@@ -2,7 +2,7 @@
 
 // Oct 29, 2026 (Dannel): YOUR TURN must not appear while a bot's move is still
 // replaying on the table (watched turns, ui-and-design.md §6a). The banner, the
-// phase pill and the marker over the table wait for the replay (state.shadow) to
+// marker over the table wait for the replay (state.shadow) to
 // end; the controls still follow the server.
 
 const fs = require('fs');
@@ -27,13 +27,12 @@ test('__yourTurnShown: only your turn AND no replay running shows YOUR TURN', ()
   assert.strictEqual(shown(null, false), false);
 });
 
-test('render() drives banner, pill and marker from the held value, controls from the server', () => {
+test('render() drives banner and marker from the held value, controls from the server', () => {
   const body = APP.slice(APP.indexOf('function render() {'));
   const head = body.slice(0, body.indexOf('renderTableSeats(v);'));
   assert.match(head, /const replaying = !!state\.shadow;/);
   assert.match(head, /const mineShown = window\.__yourTurnShown\(live, replaying\);/);
   assert.match(head, /\} else if \(mineShown\) \{\s*const phaseLabel/, 'turn banner waits');
-  assert.match(head, /\} else if \(mineShown && !v\.gameOver\) \{/, 'phase pill waits');
   assert.match(head, /renderTurnMarker\(v, mineShown, replaying\);/, 'marker waits');
   assert.ok(!/else if \(v\.isYourTurn/.test(head), 'no indicator reads the live isYourTurn directly');
   assert.match(head, /const canAct = !!live\.isYourTurn;/, 'controls still follow the server');

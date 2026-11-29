@@ -795,7 +795,7 @@ function shownView(live) {
     closingSeat: sh.closingSeat != null ? sh.closingSeat : (live.closingSeat != null ? live.closingSeat : null),
   };
 }
-// Oct 29, 2026 (Dannel): YOUR TURN (banner, phase pill, marker over the table)
+// Oct 29, 2026 (Dannel): YOUR TURN (banner and the marker over the table)
 // waits until the watched replay has finished, so it never shows while a bot is
 // still visibly moving. Controls still follow the server (§6a), only the words wait.
 window.__yourTurnShown = (live, replaying) => !!(live && live.isYourTurn) && !replaying;
@@ -1445,25 +1445,6 @@ function render() {
   } else {
     go.classList.add('hidden');
     _animState.gameover = false;
-  }
-
-  // Phase pill: tiny live indicator for the current turn phase.
-  const pill = $('phase-pill');
-  if (!pill) {
-    _animState.phasePill = null;
-  } else if (mineShown && !v.gameOver) {
-    const cls = phase === 'discard' ? 'discard' : 'draw';
-    const text = lang === 'es'
-      ? (phase === 'discard' ? 'Descarta' : 'Roba')
-      : phase;
-    pill.textContent = text;
-    pill.className = `phase-pill visible ${cls}`;
-    _animState.phasePill = cls;
-  } else if (!mineShown || v.gameOver) {
-    if (_animState.phasePill) {
-      pill.className = 'hidden';
-      _animState.phasePill = null;
-    }
   }
 
   // Table seats: opponents around the rim (face-down fans + name, counts only,

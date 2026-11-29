@@ -616,27 +616,6 @@ button, .card, .pile, input { touch-action: manipulation; }
   #room-info .code { font-weight: 800; letter-spacing: 2px; color: var(--accent); font-size: 1.2em; }
   #room-waiting { margin: 6px 0; color: var(--dim); }
   .lobby-actions .small { margin-top: 0; }
-  /* Phase pill: small colored indicator of current turn phase. */
-  #phase-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    margin-left: 8px;
-    padding: 3px 10px;
-    border-radius: 999px;
-    font-size: 0.78em;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    background: rgba(255,255,255,0.06);
-    border: 1px solid var(--border);
-    color: var(--dim);
-  }
-  #phase-pill.draw { color: var(--accent); border-color: rgba(255,207,77,0.4); }
-  #phase-pill.discard { color: #ff8a8a; border-color: rgba(255,138,138,0.4); }
-  @media (max-width: 640px) {
-    #phase-pill { font-size: 0.72em; padding: 2px 8px; }
-  }
 }
 
 /* Gameplay overlay language toggle (EN / ES). */
@@ -696,7 +675,6 @@ button, .card, .pile, input { touch-action: manipulation; }
 /* Header: room code + Leave on one line, the scores wrap underneath. */
 .board-top-row { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 2px 12px; width: 100%; }
 #room-code-tag { order: 0; }
-#phase-pill { order: 1; }
 #btn-leave-match { order: 2; margin: 0 0 0 auto; }
 #scoreboard { order: 3; flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 0 14px; }
 #scoreboard .row { margin: 1px 0; }
