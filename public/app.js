@@ -1705,8 +1705,8 @@ function render() {
   const roundEnd = !!live.roundEnd && !inLayoff;
   $('round-end').classList.toggle('hidden', !roundEnd || replaying);
   if (roundEnd) {
-    $('your-area').classList.add('hidden');
-    $('controls').classList.add('hidden');
+    // Keep #your-area in layout (reserved action slot + hand height) so the
+    // felt and hand do not jump; #round-end overlays the south slot.
     renderRoundEnd(live);
   }
   const finalLo = !inLayoff && (v.gameOver || roundEnd) && v.finalTable

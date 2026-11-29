@@ -17,6 +17,18 @@ html, body {
   margin: 0; padding: 0;
   background: var(--bg); color: var(--ink);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  overflow-x: hidden;
+  overscroll-behavior: none;
+  touch-action: manipulation;
+}
+html:has(#game:not(.hidden)),
+html:has(#game:not(.hidden)) body {
+  overflow: hidden;
+  height: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  overscroll-behavior: none;
+  touch-action: manipulation;
 }
 .hidden { display: none !important; }
 .dim { color: var(--dim); font-weight: normal; font-size: 0.85em; }
@@ -663,12 +675,23 @@ button, .card, .pile, input { touch-action: manipulation; }
    ====================================================================== */
 
 /* ---- Game screen: one full-height column; only the table flexes. ---- */
-#app:has(> #game:not(.hidden)) { padding-top: 8px; padding-bottom: 8px; }
+/* Nov 29, 2026: pin the game to the viewport (100dvh, no rubber-band, no
+   accidental pinch / double-tap zoom). Reserved south slots keep the felt
+   and the hand from jumping between play, arrange, and round-end. */
+#app:has(> #game:not(.hidden)) {
+  padding-top: 8px; padding-bottom: 8px;
+  height: 100vh; height: 100dvh; max-height: 100dvh;
+  overflow: hidden; overscroll-behavior: none; touch-action: manipulation;
+  box-sizing: border-box;
+}
 #game {
   margin-top: 0; padding: 12px 16px;
   display: flex; flex-direction: column;
+  height: calc(100vh - 16px); height: calc(100dvh - 16px);
   max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px);
   overflow-x: hidden; overflow-y: auto; /* last-resort inner scroll; the page itself never scrolls */
+  overscroll-behavior: none;
+  touch-action: manipulation;
 }
 #game > * { flex-shrink: 0; min-width: 0; }
 
@@ -682,6 +705,11 @@ button, .card, .pile, input { touch-action: manipulation; }
   margin: 2px auto 6px;
   padding: clamp(3px, 0.9dvh, 8px) 18px;
   font-size: clamp(1.05em, 3.3dvh, 1.55em);
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
 }
 
 /* The table takes whatever height is left (never taller than before). It is a
@@ -720,6 +748,14 @@ button, .card, .pile, input { touch-action: manipulation; }
 /* Hand: one row. Cards size themselves to the row width (8 cards + the drawn-
    card arrow always fit), between 36px and the full 76px. If a row is ever
    narrower than that (8 cards at 36px), the hand swipes sideways inside itself. */
+#south { position: relative; flex-shrink: 0; min-width: 0; }
+#action-slot {
+  min-height: 72px;
+  display: flex; flex-direction: column; justify-content: center;
+}
+#arrange-row {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;
+}
 #your-area { container: hand / inline-size; }
 #your-area h2 { margin: 4px 0 2px; font-size: clamp(1.05em, 2.6dvh, 1.5em); }
 #hand {
@@ -727,7 +763,27 @@ button, .card, .pile, input { touch-action: manipulation; }
   --hc-w: clamp(36px, calc((100cqw - 8 * var(--hgap) - 4px) / 8.2), 76px);
   flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; gap: var(--hgap);
   padding: 10px 2px 6px; -webkit-overflow-scrolling: touch;
+  min-height: calc(var(--hc-w) * 1.4545 + 16px);
 }
+#south:has(> #round-end:not(.hidden)) > #your-area,
+#south:has(> #round-end:not(.hidden)) > #controls,
+#south:has(> #round-end:not(.hidden)) > #status {
+  visibility: hidden; pointer-events: none;
+}
+#south:has(> #round-end:not(.hidden)) > #round-end {
+  position: absolute; inset: 0; margin: 0; max-width: none; width: 100%;
+  overflow: hidden; overscroll-behavior: none;
+  display: flex; flex-direction: column; justify-content: flex-start;
+  box-sizing: border-box; padding: 2px 8px 4px;
+}
+#south:has(> #round-end:not(.hidden)) > #round-end .re-board {
+  flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto;
+  overscroll-behavior: none; margin-bottom: 4px;
+}
+#south:has(> #round-end:not(.hidden)) > #round-end #btn-next-round {
+  flex-shrink: 0; margin: 0 auto 2px;
+}
+#controls:empty { display: none; margin: 0; }
 #hand .card {
   flex: 0 0 auto; width: var(--hc-w); height: calc(var(--hc-w) * 1.4545);
   gap: calc(var(--hc-w) * 0.06);
@@ -748,9 +804,15 @@ button, .card, .pile, input { touch-action: manipulation; }
 
 /* Phones, portrait. */
 @media (max-width: 640px) {
-  #app:has(> #game:not(.hidden)) { padding: 4px; }
-  #game { max-height: calc(100vh - 8px); max-height: calc(100dvh - 8px); padding: 8px 6px; }
+  #app:has(> #game:not(.hidden)) { padding: 4px; height: 100vh; height: 100dvh; max-height: 100dvh; }
+  #game { height: calc(100vh - 8px); height: calc(100dvh - 8px); max-height: calc(100vh - 8px); max-height: calc(100dvh - 8px); padding: 8px 6px; }
   #game > #table { flex-basis: 420px; margin: 4px auto 16px; }
+}
+
+/* Very narrow portrait: reserve the taller header so a wrapped score row
+   cannot shove the felt when names or totals grow (e.g. 360x740). */
+@media (max-width: 380px) {
+  #board-top { min-height: 130px; }
 }
 
 /* Phones, landscape (short screens): table on the left, everything else on
@@ -779,6 +841,8 @@ button, .card, .pile, input { touch-action: manipulation; }
   #close-options { display: flex; flex-wrap: wrap; gap: 4px 6px; margin: 0; }
   #close-options .close-prompt { margin: 2px 0 0; }
   #close-options .close-btn, #close-options .close-cancel { margin: 0; padding: 6px 10px; font-size: 0.9em; min-height: 44px; }
+  #action-slot { min-height: 52px; }
+  #arrange-row { flex-wrap: nowrap; gap: 6px 8px; }
   #closing-aside { margin: 0 0 2px; }
   #closing-aside .card { width: 36px; height: 52px; }
   #closing-aside .card .rank { font-size: 1.15em; }
@@ -1024,20 +1088,27 @@ button, .card, .pile, input { touch-action: manipulation; }
    above for the lifted, scaled selected card. The Discard / Close actions live
    in a fixed bar above the hand (Nov 28, 2026), not on the card, so they no
    longer need extra row padding. */
-#hand.close-mode { padding-top: 18px; padding-left: 6px; padding-right: 6px; }
-#hand.close-pick { padding-top: 18px; }
+#hand.close-mode, #hand.close-pick { padding-top: 10px; padding-left: 2px; padding-right: 2px; }
 #closing-aside {
   display: flex; align-items: center; gap: 8px;
-  margin: 2px 0 4px; min-height: 0;
+  margin: 0; min-height: 0;
 }
 #closing-aside.hidden { display: none; }
 #closing-aside .aside-label { color: var(--dim); font-size: 0.85em; }
 #closing-aside .card { width: 50px; height: 72px; gap: 2px; pointer-events: none; transform: none; }
+@media (orientation: landscape) and (max-height: 500px) {
+  #action-slot { min-height: 52px; }
+  #arrange-row { flex-wrap: nowrap; gap: 6px 8px; }
+  #closing-aside { margin: 0; }
+  #closing-aside .card { width: 36px; height: 52px; }
+  #closing-aside .card .rank { font-size: 1.15em; }
+  #closing-aside .card .emblem { width: 16px; height: 16px; }
+}
 #closing-aside .card .rank { font-size: 1.45em; }
 #closing-aside .card .emblem { width: 22px; height: 22px; }
 #close-actions {
   display: flex; flex-wrap: wrap; align-items: stretch; justify-content: space-between;
-  gap: 10px 20px; margin: 4px 0 6px;
+  gap: 10px 20px; margin: 0;
 }
 #close-actions.hidden { display: none; }
 #close-actions .close-act {
@@ -1062,6 +1133,10 @@ button, .card, .pile, input { touch-action: manipulation; }
 }
 #close-actions .close-btn:disabled { opacity: 0.45; }
 #close-options { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+#arrange-row #close-options { flex: 1 1 auto; justify-content: flex-end; gap: 8px 12px; }
+#arrange-row #close-options .close-btn,
+#arrange-row #close-options .close-cancel { flex: 1 1 0; min-width: 100px; }
+#arrange-row #close-options .close-prompt { flex: 1 1 100%; margin: 0; font-size: 0.8em; }
 #close-options .close-btn,
 #close-options .close-cancel {
   min-height: 44px; margin: 0; padding: 10px 16px; font-size: 1em; font-weight: 700;

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <title>Chinchon</title>
   <link rel="stylesheet" href="/style.css" />
 </head>
@@ -273,10 +273,16 @@
         <button id="btn-tutorial-continue" class="primary" data-i18n="tutorialContinue">Continue</button>
       </div>
 
+      <div id="south">
       <div id="your-area">
         <h2 id="your-hand-h2"><span data-i18n="yourHand">Your hand</span> <span id="deadwood" class="dim"></span></h2>
-        <div id="close-actions" class="close-actions hidden"></div>
-        <div id="closing-aside" class="closing-aside hidden"></div>
+        <div id="action-slot">
+          <div id="close-actions" class="close-actions hidden"></div>
+          <div id="arrange-row">
+            <div id="closing-aside" class="closing-aside hidden"></div>
+            <div id="close-options"></div>
+          </div>
+        </div>
         <div id="hand"></div>
         <div id="melds"></div>
         <div id="run-hint" class="run-hint hidden"></div>
@@ -297,9 +303,7 @@
         </div>
       </div>
 
-      <div id="controls">
-        <div id="close-options"></div>
-      </div>
+      <div id="controls"></div>
 
       <p id="status" class="msg"></p>
 
@@ -310,6 +314,7 @@
         <div id="re-board" class="re-board"></div>
         <button id="btn-next-round" class="primary"></button>
         <span id="re-wait" class="dim"></span>
+      </div>
       </div>
 
       <!-- Per-room chat: short gameplay notes, last 10 messages, cleared on rematch.

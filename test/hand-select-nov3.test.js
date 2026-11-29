@@ -21,8 +21,7 @@ test('close mode: the drawn card gets no arrow and no locked slot, and stays tap
   assert.match(APP, /if \(!flatHand\) \{\s*const sep = document\.createElement\('div'\);\s*sep\.className = 'hand-sep';/);
   assert.match(APP, /if \(!flatHand\) el\.classList\.add\('drawn-locked'\);/);
   assert.match(APP, /if \(arranging\) \{ arrangeTap\(c\.id\); return; \}/);
-  assert.match(CSS, /#hand\.close-mode \{ padding-top: 18px;/, 'room for the lift inside the clipped row');
-  assert.match(CSS, /#hand\.close-pick \{ padding-top: 18px; \}/, 'no extra room: actions sit in a bar above the hand');
+  assert.match(CSS, /#hand\.close-mode, #hand\.close-pick \{ padding-top: 10px;/, 'same padding as the hand row so the tray does not jump');
   assert.match(CSS, /#close-actions/);
   assert.match(CSS, /min-height: 44px/);
 });

@@ -45,8 +45,12 @@ test('game screen is a viewport-capped column; only the table flexes', () => {
   const game = rule(fit, '#game');
   assert.match(game, /display:\s*flex/);
   assert.match(game, /flex-direction:\s*column/);
+  assert.match(game, /height:\s*calc\(100dvh - 16px\)/);
   assert.match(game, /max-height:\s*calc\(100dvh - 16px\)/);
   assert.match(game, /max-height:\s*calc\(100vh - 16px\)/, 'vh fallback for browsers without dvh');
+  assert.match(game, /overscroll-behavior:\s*none/);
+  assert.match(game, /touch-action:\s*manipulation/);
+  assert.match(game, /overflow-x:\s*hidden/);
   assert.match(rule(fit, '#game > *'), /flex-shrink:\s*0/);
   const table = rule(fit, '#game > #table');
   assert.match(table, /flex:\s*1 1 430px/, 'never taller than the old 430px table');
@@ -72,6 +76,7 @@ test('hand is one row; cards size to the row (36-76px) so 8 cards + the arrow fi
 
 test('phones (portrait): game column capped to the viewport', () => {
   const phone = block(fit, '@media (max-width: 640px)');
+  assert.match(rule(phone, '#game'), /height:\s*calc\(100dvh - 8px\)/);
   assert.match(rule(phone, '#game'), /max-height:\s*calc\(100dvh - 8px\)/);
   assert.ok(!/#chat/.test(phone), 'chat is a floating bubble, not part of the column');
 });
@@ -101,4 +106,28 @@ test('lobby fills the viewport; its list and chat log scroll inside their panels
   assert.match(rule(fit, '#app:has(> #globby:not(.hidden) > #lobby-main:not(.hidden))'), /height:\s*100dvh/);
   assert.match(rule(fit, '#lobby-main #lobby-members'), /overflow-y:\s*auto/);
   assert.match(rule(fit, '#lobby-main #lobby-chat-log'), /overflow-y:\s*auto/);
+});
+
+test('layout lock: game is pinned, south slots are reserved, pinch zoom is off (Nov 29, 2026)', () => {
+  assert.match(html, /maximum-scale=1/);
+  assert.match(html, /user-scalable=no/);
+  assert.match(html, /id="south"/);
+  assert.match(html, /id="action-slot"/);
+  assert.match(html, /id="arrange-row"/);
+  assert.ok(html.indexOf('id="action-slot"') < html.indexOf('id="hand"'), 'action slot is above the hand');
+  assert.ok(html.indexOf('id="close-options"') < html.indexOf('id="hand"'), 'Confirm/Cancel sit in the reserved row above the hand');
+  assert.ok(html.indexOf('id="south"') < html.indexOf('id="your-area"'));
+  assert.ok(html.indexOf('id="your-area"') < html.indexOf('id="round-end"'));
+  assert.match(rule(fit, '#action-slot'), /min-height:\s*72px/);
+  const land = block(fit, '@media (orientation: landscape) and (max-height: 500px)');
+  assert.match(rule(land, '#action-slot'), /min-height:\s*52px/);
+  assert.match(rule(fit, '#hand'), /min-height:\s*calc\(var\(--hc-w\) \* 1\.4545 \+ 16px\)/);
+  assert.match(css, /overscroll-behavior:\s*none/);
+  assert.match(css, /html, body \{[^}]*touch-action:\s*manipulation/);
+  const reBlock = js.slice(js.indexOf('if (roundEnd) {'), js.indexOf('const finalLo'));
+  assert.ok(!/your-area.*hidden/.test(reBlock), 'round-end must not collapse #your-area');
+  assert.match(css, /#south:has\(> #round-end:not\(\.hidden\)\) > #round-end/);
+  assert.match(rule(fit, '#turn-marker'), /white-space:\s*nowrap/);
+  const narrow = block(fit, '@media (max-width: 380px)');
+  assert.match(rule(narrow, '#board-top'), /min-height:\s*130px/);
 });
