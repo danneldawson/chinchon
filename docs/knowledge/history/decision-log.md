@@ -441,3 +441,18 @@ that **have not been made yet** (see "Pending code changes" in `../README.md`).
   a run that needs two substitute wilds is still rejected. Lay-off uses the same
   validator. *Status:* In code in `ddb38bb` on branch `r23-nov12` (not deployed). Tests:
   `test/r23-chinchon-wilds-nov12.test.js`.
+
+### Sun Nov 29, 2026: crash rejoin and the stand-in bot
+- **D: a crashed player gets their same seat and hand back.** Same device: automatic, no
+  prompts. Another device: room code + the same name, only if that seat has dropped (no poll
+  for 20s); a live seat is refused. *Reason:* Dannel approved this design on Nov 29 ("Yes,
+  build crash rejoin that way").
+- **D: an away player's turn waits about 60s, then a stand-in bot plays it** (safe moves, same
+  engine and rulings) until they return. This **supersedes Aug 20** ("don't skip the away
+  player… dropped seats are never filled with bots") and the 8-minute auto-end whenever
+  someone else is still at the table. "Continue" no longer makes a spectator; it starts the
+  stand-in. *Confirmed* by Dannel on Nov 29 (he approved replacing the August rule).
+- **D: a returning player is announced.** "NAME is back" / "NAME ha vuelto", a brief toast for
+  everyone at the table, once per return (Dannel, Nov 29).
+- **Code:** branch `crash-rejoin` (not deployed). Tests: `test/crash-rejoin-nov29.test.js`,
+  `test/reconnect.test.js` (updated).

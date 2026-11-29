@@ -1298,3 +1298,36 @@ button, .card, .pile, input { touch-action: manipulation; }
   opacity: 0; will-change: transform, opacity;
 }
 @media (prefers-reduced-motion: reduce) { .shuffle-fx { display: none; } }
+
+/* Crash rejoin (Nov 29, 2026): a dropped player's seat shows a small "Away"
+   tag; "Away · bot playing" while the stand-in plays their turns. */
+.away-tag { display: inline-block; font-size: 0.68em; line-height: 1.3; padding: 0 6px; border-radius: 999px; background: #f2a93b; color: #1b1b1b; font-weight: 700; white-space: nowrap; vertical-align: middle; }
+.away-tag.standin { background: #7c4dff; color: #fff; }
+.seat .away-tag { display: block; width: max-content; margin: 2px auto 0; }
+
+/* Nov 29, 2026: the waiting / spectator banner floats over the reserved
+   action slot instead of taking a row of its own, so showing it never
+   shrinks the felt or moves the hand. */
+#action-slot { position: relative; }
+#action-slot > #status-banner {
+  position: absolute; inset: 0; z-index: 3; margin: 0;
+  padding: 4px 10px; box-sizing: border-box; overflow: hidden;
+  font-size: 0.85em; line-height: 1.25; gap: 4px 8px;
+  justify-content: center; align-content: center;
+  background-color: #1d2430; /* opaque over the empty slot */
+}
+#action-slot > #status-banner button { padding: 4px 10px; font-size: 0.9em; min-height: 32px; }
+/* Seat Away tag hangs under the seat box, so the seat never grows. */
+.seat .away-tag { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin: 2px 0 0; z-index: 2; }
+
+/* "NAME is back" toast (Nov 29, 2026): floats on the felt, out of the flow. */
+.back-toast {
+  position: absolute; left: 50%; top: 26%; transform: translate(-50%, -6px);
+  z-index: 6; pointer-events: none; opacity: 0;
+  padding: 6px 14px; border-radius: 999px; white-space: nowrap; max-width: 90%;
+  overflow: hidden; text-overflow: ellipsis;
+  background: rgba(20, 130, 80, 0.95); color: #fff; font-weight: 700; font-size: 0.95em;
+  box-shadow: 0 4px 14px rgba(0,0,0,.4);
+  transition: opacity .25s ease, transform .25s ease;
+}
+.back-toast.show { opacity: 1; transform: translate(-50%, 0); }

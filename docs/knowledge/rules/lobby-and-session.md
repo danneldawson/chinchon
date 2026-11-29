@@ -151,19 +151,33 @@ noted alongside.
 |---|---|---|
 | `CONNECTED_MS` | 45 s | no poll for 45s → **red** dot (disconnected) |
 | `AWAY_MS` | 120 s | no poll for 2 min → **amber** (away) |
-| `AWAY_END_MS` | 8 min | a player away this long → **the match ends** (`gameOver`) |
+| `AWAY_END_MS` | 8 min | a player away this long → **the match ends**, only if nobody else is at the table to play on (otherwise the stand-in covers them) |
 | `HOST_GRACE_MS` | 60 s | host away this long (3+ players) → next-oldest human is promoted |
+| `DROPPED_MS` | 20 s | no poll for 20s → seat is **dropped**: "Away" tag, the room waits on them, name reclaim allowed |
+| `STANDIN_WAIT_MS` | 60 s | dropped this long and it's their turn → a **stand-in bot** plays for them |
 
 - There's no WebSocket: every `/api/state` poll (about every 1.2–2s) stamps `lastSeen`.
-- **Away players are never skipped** (Dannel, Aug 20: "don't skip the away player,
-  just wait until they play or apply the 8 minute rule", commit `ef4817f`).
-  - When it's an away player's turn, the room **holds** until they come back and play.
-  - If they're away for **8 minutes**, the match ends.
-  - The older "host can **Continue** after 90s and turn the away player into a
-    spectator" mechanism (`CONTINUE_WAIT_MS`, still described in Hermes' reconnect
-    notes) was **reverted**.
-  - Dropped seats are never filled with bots.
+- **Crash rejoin (Dannel, Nov 29, 2026; supersedes the Aug 20 "never skip, never a bot" rule):**
+  - **Same device:** the seat is saved in localStorage (`chinchon:CODE` = `{ seatId, token, at }`).
+    A fresh page load, the room link or typing the code takes the player straight back into the
+    same seat and hand (`POST /api/room/reclaim`, or `/api/room/join` with the saved seat).
+  - **Another device:** room code + the same name (trimmed, any case) gets a **dropped** seat back
+    with its hand; the old device is displaced. A **live** seat is refused (409 `seat-live`, EN/ES).
+  - **Away player:** on their turn the room waits about 60s ("Waiting for X… a bot plays for them
+    in Ns"), then a stand-in bot (`cautious`: closes only on a Chinchon or a clean −10) plays their
+    turns through the same engine calls as every bot, so every ruling applies (R23, R41, R46...).
+    It also finishes a committed close (arrange) and their lay-off turns. Control returns on their
+    next poll. The seat shows "Away · bot playing". Only plays while another human is present.
+  - The host's **Wait longer** holds the stand-in another 60s; **Let a bot play now** starts it at
+    once. Nobody is ever made a spectator by being away.
+  - **Return notice:** when an away player comes back mid-game, everyone else at the table sees a
+    short toast on the felt, "NAME is back" / "NAME ha vuelto", once per return (`backNotices`).
+  - The waiting banner floats over the reserved action slot and the toast over the felt, so
+    neither moves the felt or the hand.
+  - All seat-reclaim identity checks go through one function, `verifySeatClaim` (server.js), so
+    accounts (email / Google sign-in) can be added there as one more proof.
 - **Scoreboard markers:**
+  - dropped: amber dot and an "Away" tag ("Away · bot playing" while the stand-in plays)
   - spectator, if that state still exists: red dot and "–"
   - eliminated player still watching: green dot and their score
 - **Server memory is wiped when Railway restarts or sleeps,** so rooms disappear. The

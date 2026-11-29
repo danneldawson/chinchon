@@ -256,7 +256,6 @@
 
       <div id="reshuffle-note" class="banner info hidden" data-i18n="reshuffle">Stock reshuffled</div>
 
-      <div id="status-banner" class="hidden"></div>
 
       <!-- 2-player alone notice: shown when the other human leaves. -->
       <div id="alone-notice" class="close-offer hidden">
@@ -277,6 +276,10 @@
       <div id="your-area">
         <h2 id="your-hand-h2"><span data-i18n="yourHand">Your hand</span> <span id="deadwood" class="dim"></span></h2>
         <div id="action-slot">
+          <!-- Waiting / spectator banner (Nov 29, 2026): overlays the reserved
+               action slot (idle while someone else is on turn) so it never
+               resizes the felt or moves the hand. -->
+          <div id="status-banner" class="hidden"></div>
           <div id="close-actions" class="close-actions hidden"></div>
           <div id="arrange-row">
             <div id="closing-aside" class="closing-aside hidden"></div>

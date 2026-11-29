@@ -46,7 +46,10 @@ async function newMulti(port, nHumans) {
   return { code, host, seats };
 }
 
-test('away player on turn freezes the match; room enters waiting', async () => {
+// Nov 29, 2026 (crash rejoin): a dropped player on turn is waited on for about
+// 60 seconds, then a stand-in bot plays for them. "Continue" from the host
+// now hands the seat to the stand-in at once; it never makes a spectator.
+test('dropped player on turn: the room waits on them before the stand-in', async () => {
   await setup();
   try {
     const { code, host, seats } = await newMulti(port, 3);
@@ -55,46 +58,54 @@ test('away player on turn freezes the match; room enters waiting', async () => {
     await state(port, code, seats[2]);
     // advance turn to seat 1 (P2)
     await passTurn(port, code, host);
-    // P2 (seat 1) goes away
-    rooms.get(code).players[1].lastSeen = Date.now() - 999999;
+    // P2 (seat 1) dropped 30s ago: past DROPPED_MS, short of the 60s stand-in.
+    rooms.get(code).players[1].lastSeen = Date.now() - 30000;
     const v = await state(port, code, host);
-    assert.ok(v.waiting, 'room should be waiting on the away player');
+    assert.ok(v.waiting, 'room should be waiting on the dropped player');
     assert.equal(v.waiting.seat, 1);
-    assert.equal(v.waiting.canContinue, false, 'cannot continue before 90s window');
+    assert.ok(v.waiting.secondsLeft > 20 && v.waiting.secondsLeft <= 30, 'about 30s until the stand-in');
+    assert.equal(v.turnSeat, 1, 'nobody has played for them yet');
+    assert.equal(rooms.get(code).players[1].standIn, undefined);
   } finally { await teardown(); }
 });
 
-test('2-player match holds forever (continue rejected)', async () => {
+test('2-player match: a dropped player is waited on, then the stand-in plays', async () => {
   await setup();
   try {
     const { code, host, seats } = await newMulti(port, 2);
     await state(port, code, host);
     await state(port, code, seats[1]);
     await passTurn(port, code, host); // turn -> seat 1
-    rooms.get(code).players[1].lastSeen = Date.now() - 999999;
+    const room = rooms.get(code);
+    room.players[1].lastSeen = Date.now() - 30000;
     const v = await state(port, code, host);
     assert.ok(v.waiting);
-    const cont = await req(port, 'POST', '/api/room/continue', { code, seat: host });
-    assert.equal(cont.status, 400);
-    assert.match(cont.body.error, /2-player/);
+    room.players[1].lastSeen = Date.now() - 61000;
+    const after = await state(port, code, host);
+    assert.ok(!after.waiting, 'no longer waiting: the stand-in covers the seat');
+    assert.equal(room.players[1].standIn, true);
+    assert.ok(after.turnSeat !== 1 || after.phase !== 'draw', 'the stand-in took the turn');
+    assert.ok(!room.players[1].spectator);
   } finally { await teardown(); }
 });
 
-test('host continue converts away player to spectator and advances turn', async () => {
+test('host continue hands the dropped seat to the stand-in (never a spectator)', async () => {
   await setup();
   try {
     const { code, host, seats } = await newMulti(port, 3);
     await state(port, code, host);
     await state(port, code, seats[2]);
-    await passTurn(port, code, host); // turn -> seat 1 (P2 away)
+    await passTurn(port, code, host); // turn -> seat 1 (P2 dropped)
     const room = rooms.get(code);
-    room.players[1].lastSeen = Date.now() - 999999;
+    room.players[1].lastSeen = Date.now() - 30000;
     await state(port, code, host); // sets waiting
-    room.waiting.since = Date.now() - 999999; // simulate 90s+ elapsed
     const cont = await req(port, 'POST', '/api/room/continue', { code, seat: host });
     assert.equal(cont.status, 200, cont.body && cont.body.error);
-    assert.equal(room.players[1].spectator, true);
+    assert.equal(room.players[1].standIn, true);
+    assert.ok(!room.players[1].spectator, 'never a spectator');
     assert.ok(!room.waiting, 'waiting cleared after continue');
+    assert.ok(room.state.turn !== 1 || room.state.phase !== 'draw', 'the stand-in played the turn');
+    assert.equal(room.state.hands[1].length, 7, 'the seat still holds a full hand');
   } finally { await teardown(); }
 });
 
@@ -119,7 +130,7 @@ test('only the host may continue/wait', async () => {
     await state(port, code, seats[1]);
     await state(port, code, seats[2]);
     await passTurn(port, code, host);
-    rooms.get(code).players[1].lastSeen = Date.now() - 999999;
+    rooms.get(code).players[1].lastSeen = Date.now() - 30000;
     await state(port, code, host); // waiting
     const p2 = seats[1];
     assert.equal((await req(port, 'POST', '/api/room/continue', { code, seat: p2 })).status, 403);

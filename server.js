@@ -187,9 +187,10 @@ function lobbyRejoin(lobbyCode) {
   const member = findMemberByLobbyCode(lobbyCode);
   if (!member) return { error: 'no such SeatID' };
   for (const room of rooms.values()) {
-    const seat = room.players.find((pl) => pl.lobbyToken === member.token && !pl.isBot);
-    if (seat) {
-      return { code: room.code, seatId: seat.id, name: member.name };
+    // Same identity check as every other way back into a seat.
+    const claim = verifySeatClaim(room, { lobbyToken: member.token });
+    if (claim.ok) {
+      return { code: room.code, seatId: claim.seat.id, name: member.name };
     }
   }
   return { error: 'no active game for this SeatID' };
@@ -406,12 +407,14 @@ function runBotTurns(room) {
     guard++;
     const seat = state.turn;
     const p = players[seat];
-    if (!p || !p.isBot) return; // hand back to a human
+    // A dropped human covered by a stand-in (see evaluateStandIn) plays here
+    // exactly like a bot: same engine calls, so every ruling applies.
+    if (!p || !(p.isBot || p.standIn)) return; // hand back to a human
     if (seatIsOut(room, seat)) { state.turn = turn.nextActiveTurn(state); continue; }
 
     // Bot draw. Recorded after it happens; the turn itself is not delayed.
     if (state.phase === 'draw') {
-      const src = bot.chooseDraw(state, p.bot ? p.bot.skill : 'balanced');
+      const src = bot.chooseDraw(state, seatSkill(p));
       const fromDiscard = src === 'discard' && topOfDiscardOk(state);
       const r = fromDiscard ? turn.drawFromDiscard(state) : turn.drawFromStock(state);
       if (!fromDiscard && r.reshuffled) room.lastReshuffle = Date.now();
@@ -420,7 +423,8 @@ function runBotTurns(room) {
     }
     // Bot discard / close.
     if (state.phase === 'discard') {
-      const decision = bot.chooseTurn(state, p.bot ? p.bot.skill : 'balanced');
+      syncTotals(room); // R46 is judged on the closer's current match total
+      const decision = bot.chooseTurn(state, seatSkill(p));
       const res = turn.discardCard(state, decision.card, decision.close);
       if (!res.ok) return;
       steps.recordDiscard(room, seat, decision.card, res);
@@ -465,13 +469,182 @@ function topOfDiscardOk(state) {
 const AWAY_MS = 120000;        // no poll in 2 min => considered away (lenient: wifi blips / backgrounded tabs don't flip to amber)
 const AWAY_END_MS = 8 * 60 * 1000; // a player away this long => match ends (auto continue-without)
 const HOST_GRACE_MS = 60000;    // host away this long => promote next-oldest
-const CONTINUE_WAIT_MS = 90000; // host must wait this long before "continue"
 const CONNECTED_MS = 45000;     // a seat that polled within this is "connected" (green)
+// Crash rejoin (Nov 29, 2026, Dannel). A human seat with no poll for DROPPED_MS
+// counts as dropped: its owner may reclaim it by room code + name from another
+// device, and the table shows it as away. Once it has been silent for
+// STANDIN_WAIT_MS and it is that seat's turn, a stand-in bot plays its turns
+// (same engine, same rulings) until the owner polls again.
+const DROPPED_MS = 20000;
+const STANDIN_WAIT_MS = 60000;
+const STANDIN_SKILL = 'cautious'; // safe moves: only closes on a Chinchon or a clean -10
+
+function seatSkill(p) {
+  if (p && p.bot) return p.bot.skill;
+  return p && p.standIn ? STANDIN_SKILL : 'balanced';
+}
+function isDropped(p, now = Date.now()) {
+  return !!p && !p.isBot && now - (p.lastSeen || 0) > DROPPED_MS;
+}
+// Another human (not this seat) is at the table right now. The stand-in only
+// plays for an absent player while someone is there to play against; a room
+// everyone has left just waits (and is swept as before).
+function othersLive(room, seat, now = Date.now()) {
+  return room.players.some((o, i) => i !== seat && !o.isBot && !o.spectator && !o.standIn && !isDropped(o, now));
+}
+// The seat that must act now: the turn in draw/discard, the lay-off's current
+// player during a lay-off, otherwise nobody.
+function actingSeat(room) {
+  const st = room.state;
+  if (!room.started || !st || (room.match && room.match.gameOver)) return null;
+  if (st.phase === 'draw' || st.phase === 'discard') return st.turn;
+  if (st.phase === 'arrange' && st.closerIndex != null) return st.closerIndex;
+  if (st.phase === 'layoff' && room.layoff && room.layoff.phase === 'layoff') return layoffInteractive.currentPlayer(room.layoff);
+  return null;
+}
+function standInDueAt(room, seat) {
+  const p = room.players[seat];
+  const hold = room.waiting && room.waiting.seat === seat && room.waiting.holdUntil ? room.waiting.holdUntil : 0;
+  return Math.max((p.lastSeen || 0) + STANDIN_WAIT_MS, hold);
+}
+// Hand a dropped player's turn to a stand-in bot once STANDIN_WAIT_MS has
+// passed (or the host's "Wait longer" hold has run out), then play every
+// stand-in turn now due. Called on every poll/action via evaluateWaiting.
+// Never eliminates, never makes anyone a spectator: the seat keeps its hand
+// and score; only normal scoring can put it out.
+function evaluateStandIn(room, now = Date.now()) {
+  if (room.tutorial) return false;
+  const seat = actingSeat(room);
+  if (seat == null) return false;
+  const p = room.players[seat];
+  if (!p || p.isBot || p.spectator || seatIsOut(room, seat)) return false;
+  if (!othersLive(room, seat, now)) return false;
+  if (!p.standIn) {
+    if (now < standInDueAt(room, seat)) return false;
+    startStandIn(room, seat, now);
+  }
+  playStandIns(room);
+  return true;
+}
+function startStandIn(room, seat, now = Date.now()) {
+  const p = room.players[seat];
+  p.standIn = true;
+  p.standInSince = now;
+  if (room.waiting && room.waiting.seat === seat) room.waiting = null;
+}
+function playStandIns(room) {
+  const ph = room.state && room.state.phase;
+  if (ph === 'arrange') standInArrange(room);
+  else if (ph === 'draw' || ph === 'discard') runBotTurns(room);
+  else if (ph === 'layoff') runBotLayoffTurns(room);
+}
+// The owner dropped after "Discard & close" but before laying out the seven.
+// The close is already committed and legal (checked at the discard, R46
+// included), so the stand-in lays the engine's best split, exactly as the
+// close-confirm route would for that declaration.
+function standInArrange(room) {
+  const st = room.state;
+  const seat = st.closerIndex;
+  const p = room.players[seat];
+  if (!p || !p.standIn || st.phase !== 'arrange') return false;
+  const hand = st.hands[seat];
+  const total = room.match.players[seat].total;
+  const best = scoring.canClose(hand, total);
+  const groups = best.ok ? (best.split.chinchon ? [hand.slice()] : best.split.melds) : [];
+  const verdict = groups.length ? scoring.validateDeclaredClose(hand, groups, total) : { ok: false };
+  room.pendingCloseChoice = verdict.ok ? verdict : null;
+  room.closing = null;
+  st.phase = 'closed';
+  steps.pushStep(room, { type: 'close', seat, melds: verdict.ok ? groups : [] });
+  beginLayoffForRoom(room);
+  return true;
+}
+// "NAME is back" (Dannel, Nov 29, 2026): when a dropped player (or one the
+// stand-in was covering) comes back mid-game, everyone at the table gets a
+// short notice. Fired once per return: the first poll or reclaim that ends
+// the absence records it; later polls find the seat live and add nothing.
+const BACK_NOTICE_MS = 8000;  // served this long after the return
+const BACK_NOTICE_CAP = 10;
+function wasAwayFromGame(room, p, now = Date.now()) {
+  if (!p || p.isBot || !room.started || !room.match || room.match.gameOver) return false;
+  return !!p.standIn || isDropped(p, now);
+}
+function noteBack(room, p, now = Date.now()) {
+  if (!Array.isArray(room.backNotices)) room.backNotices = [];
+  room.backSeq = (room.backSeq || 0) + 1;
+  room.backNotices.push({ seq: room.backSeq, seat: room.players.indexOf(p), name: p.name, at: now });
+  if (room.backNotices.length > BACK_NOTICE_CAP) room.backNotices.splice(0, room.backNotices.length - BACK_NOTICE_CAP);
+}
+function backNoticesFor(room, now = Date.now()) {
+  return (room.backNotices || []).filter((n) => now - n.at < BACK_NOTICE_MS).map((n) => ({ seq: n.seq, seat: n.seat, name: n.name }));
+}
+// The owner is back: control returns at once (the next poll sees their turn).
+function endStandIn(p) {
+  if (p && p.standIn) { p.standIn = false; p.standInSince = null; }
+}
+
+// ---- Seat reclaim: ONE identity check --------------------------------------
+// Every way of getting back into a seat (same-device auto rejoin, room code +
+// name from another device, the SeatID rejoin, the lobby's rejoin) asks this
+// one function who you are. Proofs are tried in order; each says whether it
+// only works on a dropped seat. Accounts (email / Google sign-in) slot in here
+// later as one more proof, e.g.
+//   { via: 'account', match: (seat, proof) => !!proof.accountId && seat.accountId === proof.accountId, needsDropped: false }
+function sameName(a, b) {
+  const x = String(a || '').trim().toLowerCase();
+  return !!x && x === String(b || '').trim().toLowerCase();
+}
+const SEAT_PROOFS = [
+  // This device: the seat's secret session token (saved with the seat).
+  { via: 'token', match: (seat, proof) => !!proof.seatId && !!proof.token && seat.id === proof.seatId && seat.sessionToken === proof.token, needsDropped: false },
+  // This device's lobby identity (long secret kept in localStorage).
+  { via: 'lobby', match: (seat, proof) => !!proof.lobbyToken && seat.lobbyToken === proof.lobbyToken, needsDropped: false },
+  // The SeatID (shown to the owner, typed to rejoin; pre-existing contract).
+  // A token that is presented must still be the seat's: a stale one means the
+  // seat was taken over on another device, or the code now names a new room.
+  { via: 'seatId', match: (seat, proof) => !!proof.seatId && seat.id === proof.seatId && (!proof.token || seat.sessionToken === proof.token), needsDropped: false },
+  // Another device: the same name, only for a seat that has dropped, so
+  // nobody can take over a player who is still at the table.
+  { via: 'name', match: (seat, proof) => !!proof.name && sameName(seat.name, proof.name), needsDropped: true },
+];
+// proof: { seatId?, token?, lobbyToken?, name? }. Returns
+//   { ok: true, seat, via }  or  { ok: false, error: 'banned' | 'seat-live' | 'no-seat' }.
+function verifySeatClaim(room, proof = {}, now = Date.now()) {
+  if (!room) return { ok: false, error: 'no-seat' };
+  if (proof.lobbyToken && Array.isArray(room.banned) && room.banned.includes(proof.lobbyToken)) return { ok: false, error: 'banned' };
+  let live = false;
+  for (const rule of SEAT_PROOFS) {
+    for (const seat of room.players) {
+      if (seat.isBot || !rule.match(seat, proof)) continue;
+      if (rule.needsDropped && !isDropped(seat, now)) { live = true; continue; }
+      return { ok: true, seat, via: rule.via };
+    }
+  }
+  return { ok: false, error: live ? 'seat-live' : 'no-seat' };
+}
+// Put the claimant in the seat. A claim from another device (by name) rotates
+// the seat token so a stale tab on the old device is displaced on its next poll.
+function applySeatClaim(room, seat, via, now = Date.now()) {
+  const back = wasAwayFromGame(room, seat, now);
+  if (via === 'name') seat.sessionToken = newSessionToken();
+  seat.lastSeen = now; seat.connected = true; seat.lastActive = now;
+  endStandIn(seat);
+  if (room.waiting && room.players[room.waiting.seat] === seat) room.waiting = null;
+  if (back) noteBack(room, seat, now);
+  return seat;
+}
+const SEAT_LIVE_MSG = {
+  en: 'That player is still at the table. You can take the seat back only once it has dropped.',
+  es: 'Ese jugador sigue en la mesa. Solo puedes recuperar el asiento cuando se haya desconectado.',
+};
 
 function stampSeen(room, seatId, act = false) {
   const p = room.players.find((x) => x.id === seatId);
   if (p) {
+    const back = wasAwayFromGame(room, p);
     p.lastSeen = Date.now(); p.connected = true;
+    endStandIn(p); // back: they take their own turns again
+    if (back) noteBack(room, p);
     // Only a reported tap/key (act=1) is input. A poll by itself, including
     // the first one after the seat is created, does not move lastActive.
     if (act) p.lastActive = p.lastSeen;
@@ -490,24 +663,24 @@ function isAway(p) {
 function humanSeats(room) {
   return room.players.filter((p) => !p.isBot);
 }
-// Next seat that is allowed to act (skips bots — runBotTurns handles those —
-// and skips out/spectator humans).
-function nextActiveSeat(room) {
-  const n = room.players.length;
-  let s = room.state.turn;
-  for (let i = 0; i < n; i++) {
-    s = (s + 1) % n;
-    const p = room.players[s];
-    if (p.isBot) return s; // bots resolved by runBotTurns
-    if (seatIsOut(room, s) || p.spectator) continue;
-    return s;
-  }
-  return room.state.turn;
-}
+// Nov 29, 2026: "continue" no longer turns the away player into a spectator.
+// The host may hand the turn to the stand-in bot straight away instead of
+// waiting out the 60 seconds; the seat keeps its hand and comes back the
+// moment its owner does.
 function canContinue(room) {
-  if (!room.waiting) return false;
-  if (humanSeats(room).length <= 2) return false; // 2-player: always hold
-  return Date.now() - room.waiting.since >= CONTINUE_WAIT_MS;
+  return !!room.waiting;
+}
+// What the table sees while it waits on a dropped player: who, and how many
+// seconds until the stand-in bot plays for them.
+function waitingView(room, now = Date.now()) {
+  const w = room.waiting;
+  if (!w || !room.players[w.seat]) return null;
+  return {
+    seat: w.seat,
+    name: room.players[w.seat].name,
+    canContinue: canContinue(room),
+    secondsLeft: Math.max(0, Math.ceil((standInDueAt(room, w.seat) - now) / 1000)),
+  };
 }
 // Promote the next-oldest joined human to host after the grace window.
 function promoteHost(room) {
@@ -519,13 +692,15 @@ function promoteHost(room) {
   room.waiting = null;
 }
 // Called on every poll/action: update waiting state, host grace, rejoins.
-function evaluateWaiting(room) {
+function evaluateWaiting(room, now = Date.now()) {
   if (!room.started || !room.state) return;
+  evaluateStandIn(room, now);
   const phase = room.state.phase;
   if (phase !== 'draw' && phase !== 'discard') { room.waiting = null; }
   if (room.waiting) {
     const wp = room.players[room.waiting.seat];
-    if (wp && !isAway(wp) && !wp.spectator) room.waiting = null; // they're back
+    // Back, or covered by the stand-in: nobody is waited on any more.
+    if (!wp || wp.standIn || wp.spectator || !isDropped(wp, now) || room.state.turn !== room.waiting.seat) room.waiting = null;
   }
   const host = room.players.find((p) => p.id === room.hostId);
   if (host && !host.isBot && isAway(host) && !host.spectator) {
@@ -534,18 +709,22 @@ function evaluateWaiting(room) {
   } else {
     room.hostGraceSince = null;
   }
+  // Waiting starts as soon as the player on turn has dropped (DROPPED_MS), so
+  // the table sees who it is waiting on before the stand-in takes over.
   if (!room.waiting && (phase === 'draw' || phase === 'discard')) {
     const cur = room.players[room.state.turn];
-    if (cur && !cur.isBot && isAway(cur) && !cur.spectator) {
-      room.waiting = { seat: room.state.turn, since: Date.now() };
+    if (cur && !cur.isBot && !cur.standIn && isDropped(cur, now) && !cur.spectator) {
+      room.waiting = { seat: room.state.turn, since: now };
     }
   }
   // Auto-end: if any player has been away longer than AWAY_END_MS (8 min), the
   // match ends. We don't skip them — we just wait until they return or the
   // timeout hits, then stop the game.
   if (room.started && room.state && !room.match.gameOver) {
-    const goneTooLong = room.players.some((p) => !p.isBot && !p.spectator
-      && Date.now() - (p.lastSeen || 0) > AWAY_END_MS);
+    // A seat the stand-in covers (or can cover: someone else is here) never
+    // ends the match; it plays on until normal scoring decides it.
+    const goneTooLong = room.players.some((p, i) => !p.isBot && !p.spectator && !p.standIn
+      && now - (p.lastSeen || 0) > AWAY_END_MS && !othersLive(room, i, now));
     if (goneTooLong) {
       room.match.gameOver = true;
       room.state.phase = 'over';
@@ -769,7 +948,9 @@ function loadRooms(file = STATE_FILE, now = Date.now()) {
     shiftTime(room, 'hostGraceSince', gap);
     shiftTime(room, 'startedAt', gap);
     shiftTime(room, 'gameOverAt', gap);
-    for (const p of room.players) { shiftTime(p, 'lastSeen', gap); shiftTime(p, 'lastActive', gap); }
+    shiftTime(room.waiting, 'holdUntil', gap);
+    if (Array.isArray(room.backNotices)) room.backNotices.forEach((n) => shiftTime(n, 'at', gap));
+    for (const p of room.players) { shiftTime(p, 'lastSeen', gap); shiftTime(p, 'lastActive', gap); shiftTime(p, 'standInSince', gap); }
     if (!Array.isArray(room.chat)) room.chat = [];
     if (!Array.isArray(room.banned)) room.banned = [];
     if (room.voiceLink) {
@@ -842,7 +1023,7 @@ function runBotLayoffTurns(room) {
     guard++;
     const seat = layoffInteractive.currentPlayer(lo);
     const p = players[seat];
-    if (!p || !p.isBot) return; // hand back to a human
+    if (!p || !(p.isBot || p.standIn)) return; // hand back to a human
     if (seatIsOut(room, seat)) {
       layoffInteractive.declareReady(lo);
       steps.pushStep(room, { type: 'ready', seat, nextSeat: layoffInteractive.currentPlayer(lo) });
@@ -1092,6 +1273,8 @@ function serialize(room, seatId, since) {
           kickSeatId: (!!viewer && viewer.id === room.hostId && pc.id !== seatId) ? pc.id : null,
           eliminatedRank: 0,
           away: isAway(pc),
+          dropped: isDropped(pc),
+          standIn: !!pc.standIn,
           connected,
           spectator: !!pc.spectator,
         };
@@ -1114,14 +1297,7 @@ function serialize(room, seatId, since) {
         isHost: !!viewer && viewer.id === room.hostId,
         spectator: !!viewer && !!viewer.spectator,
         voiceLink: room.voiceLink || null,
-        waiting: room.waiting
-          ? {
-              seat: room.waiting.seat,
-              name: players[room.waiting.seat].name,
-              canContinue: canContinue(room),
-              secondsLeft: Math.max(0, Math.ceil((CONTINUE_WAIT_MS - (Date.now() - room.waiting.since)) / 1000)),
-            }
-          : null,
+        waiting: waitingView(room),
         phase: null,
         turnSeat: null,
         isYourTurn: false,
@@ -1142,6 +1318,7 @@ function serialize(room, seatId, since) {
         lobby: players.map((p) => ({ name: p.name, isBot: p.isBot })),
         aloneNotice: !!room.aloneNotice,
         sessionToken: viewer && viewer.sessionToken ? viewer.sessionToken : null,
+        backNotices: backNoticesFor(room),
         ...steps.stepsFor(room, since, viewerSeat),
       };
     }
@@ -1158,6 +1335,8 @@ function serialize(room, seatId, since) {
     out: match.players[i].out,
     spectator: !!p.spectator,
     away: isAway(p),
+    dropped: isDropped(p),
+    standIn: !!p.standIn,
     total: match.players[i].total,
     handCount: seatHandCount(room, i),
     // In a tutorial, the "open" bot exposes its hand; the "hidden" bot does not
@@ -1234,14 +1413,7 @@ function serialize(room, seatId, since) {
     roundEnd: state.phase === 'roundEnd',
     roundReveal: (state.phase === 'roundEnd' || match.gameOver) && room.lastRound ? room.lastRound : null,
     canContinueRound: state.phase === 'roundEnd' && !!viewer && roundEndHumans(room).includes(viewer.seat),
-    waiting: room.waiting
-      ? {
-          seat: room.waiting.seat,
-          name: players[room.waiting.seat].name,
-          canContinue: canContinue(room),
-          secondsLeft: Math.max(0, Math.ceil((CONTINUE_WAIT_MS - (Date.now() - room.waiting.since)) / 1000)),
-        }
-      : null,
+    waiting: waitingView(room),
     phase: state.phase,
     turnSeat: state.turn,
     isYourTurn: !tutorialPaused && (state.turn === viewerSeat && (state.phase === 'draw' || state.phase === 'discard' || state.phase === 'arrange') || layoffYourTurn),
@@ -1278,6 +1450,8 @@ function serialize(room, seatId, since) {
         kickSeatId: (!!viewer && viewer.id === room.hostId && pc.id !== seatId) ? pc.id : null, // host-only: null for non-host viewers or self
         eliminatedRank: match.eliminatedOrder.indexOf(i) + 1, // 1=first out, 0=still in/winner
         away: isAway(pc),
+        dropped: isDropped(pc),
+        standIn: !!pc.standIn,
         connected,
         spectator: !!pc.spectator,
       };
@@ -1286,6 +1460,7 @@ function serialize(room, seatId, since) {
     chatEnabled: roomChatEnabled(room),
     aloneNotice: !!room.aloneNotice,
     sessionToken: viewer && viewer.sessionToken ? viewer.sessionToken : null,
+    backNotices: backNoticesFor(room),
     ...steps.stepsFor(room, since, viewerSeat),
   };
 }
@@ -1509,28 +1684,42 @@ function handleApi(req, res, url) {
 
       // Rejoin: a returning player supplies their existing seatId to resume the
       // SAME seat (spectator if eliminated/match moved on, active if just back).
+      // All reclaim proofs go through verifySeatClaim (one identity check).
       if (body.seatId) {
-        const existing = room.players.find((pl) => pl.id === body.seatId);
-        if (existing && !existing.isBot) {
-          // A banned player cannot rejoin, even with a saved seat.
-          if (room.banned.includes(body.lobbyToken)) return sendJson(res, 403, { error: 'you have been removed from this room' });
-          stampSeen(room, body.seatId);
+        // A banned player cannot rejoin, even with a saved seat.
+        if (room.banned.includes(body.lobbyToken)) return sendJson(res, 403, { error: 'you have been removed from this room' });
+        const claim = verifySeatClaim(room, { seatId: String(body.seatId), token: body.token });
+        // A saved seat must be the one presented (not just any lobby match).
+        if (claim.ok && claim.seat.id === String(body.seatId)) {
+          applySeatClaim(room, claim.seat, claim.via);
           evaluateWaiting(room);
-          return sendJson(res, 200, { seatId: existing.id, rejoined: true });
+          return sendJson(res, 200, { seatId: claim.seat.id, rejoined: true, token: claim.seat.sessionToken });
         }
         return sendJson(res, 404, { error: 'no such seat to rejoin' });
       }
 
       // No explicit seatId: if a human with this same lobby token already holds
       // a seat here, reuse it (one seat per human) instead of duplicating.
-      if (!body.seatId && body.lobbyToken) {
-        const existing = room.players.find((pl) => !pl.isBot && pl.lobbyToken === body.lobbyToken);
-        if (existing) {
-          if (room.banned.includes(body.lobbyToken)) return sendJson(res, 403, { error: 'you have been removed from this room' });
-          stampSeen(room, existing.id);
+      if (body.lobbyToken) {
+        const claim = verifySeatClaim(room, { lobbyToken: body.lobbyToken });
+        if (claim.error === 'banned') return sendJson(res, 403, { error: 'you have been removed from this room' });
+        if (claim.ok) {
+          applySeatClaim(room, claim.seat, claim.via);
           evaluateWaiting(room);
-          return sendJson(res, 200, { seatId: existing.id, rejoined: true });
+          return sendJson(res, 200, { seatId: claim.seat.id, rejoined: true, token: claim.seat.sessionToken });
         }
+      }
+
+      // Crash rejoin from another device (Nov 29, 2026): a game already
+      // under way, and a seat with this same name (trimmed, any case). A
+      // dropped seat is handed back with its hand; a live one is refused so
+      // nobody can take a player's cards while they are still playing.
+      if (room.started && body.name && room.players.some((pl) => !pl.isBot && sameName(pl.name, body.name))) {
+        const claim = verifySeatClaim(room, { name: body.name });
+        if (!claim.ok) return sendJson(res, 409, { error: SEAT_LIVE_MSG.en, code: 'seat-live', message: SEAT_LIVE_MSG });
+        applySeatClaim(room, claim.seat, claim.via);
+        evaluateWaiting(room);
+        return sendJson(res, 200, { seatId: claim.seat.id, rejoined: true, token: claim.seat.sessionToken });
       }
 
       // A kicked player (by lobby token) cannot rejoin this room by code.
@@ -1572,13 +1761,14 @@ function handleApi(req, res, url) {
     });
   }
 
-  // Host controls when a player is away: wait/extend, or continue without them
-  // (the away player becomes a spectator for the rest of the match).
+  // Host controls when a player has dropped: wait longer (holds the stand-in
+  // another 60s), or let the stand-in bot play for them now.
   if (method === 'POST' && p === '/api/room/wait') {
     return withRoom((body, room) => {
       const viewer = room.players.find((pl) => pl.id === body.seat);
       if (!viewer || viewer.id !== room.hostId) return sendJson(res, 403, { error: 'only the host can wait' });
-      if (room.waiting) room.waiting.since = Date.now(); // extend the window
+      // Extend the window: the stand-in waits another STANDIN_WAIT_MS.
+      if (room.waiting) { room.waiting.since = Date.now(); room.waiting.holdUntil = Date.now() + STANDIN_WAIT_MS; }
       room.hostGraceSince = null;
       return sendJson(res, 200, { ok: true });
     });
@@ -1589,17 +1779,10 @@ function handleApi(req, res, url) {
       const viewer = room.players.find((pl) => pl.id === body.seat);
       if (!viewer || viewer.id !== room.hostId) return sendJson(res, 403, { error: 'only the host can continue' });
       if (!room.waiting) return sendJson(res, 400, { error: 'nobody is waiting' });
-      if (humanSeats(room).length <= 2) return sendJson(res, 400, { error: 'cannot continue a 2-player game' });
-      if (!canContinue(room)) {
-        const left = Math.ceil((CONTINUE_WAIT_MS - (Date.now() - room.waiting.since)) / 1000);
-        return sendJson(res, 400, { error: `wait ${left}s before continuing`, secondsLeft: left });
-      }
-      const wp = room.players[room.waiting.seat];
-      wp.spectator = true;
-      room.waiting = null;
-      room.state.turn = nextActiveSeat(room);
-      runBotTurns(room);
-      return sendJson(res, 200, { ok: true });
+      // Never a spectator (Nov 29, 2026): the stand-in bot plays the seat now.
+      startStandIn(room, room.waiting.seat);
+      playStandIns(room);
+      return sendJson(res, 200, { ok: true, standIn: true });
     });
   }
 
@@ -1674,6 +1857,37 @@ function handleApi(req, res, url) {
     return { ok: true, remaining: room.players.length };
   }
 
+  // Crash rejoin, same device (Nov 29, 2026). The page boots, finds the seat it
+  // saved for a room (localStorage 'chinchon:'+code) and asks for it back. The
+  // identity check is verifySeatClaim; a name alone works only on a dropped
+  // seat. Never makes anyone a spectator. Answers:
+  //   200 { ok, code, seatId, token, name, started, gameOver }
+  //   404 { error: 'no-room' | 'no-seat' }, 403 { error: 'banned' },
+  //   409 { error, code: 'seat-live', message: { en, es } }
+  if (method === 'POST' && p === '/api/room/reclaim') {
+    return readBody(req).then((body) => {
+      const code = String(body.code || '').trim().toUpperCase();
+      const room = rooms.get(code);
+      if (!room || room.gone) return sendJson(res, 404, { error: 'no-room' });
+      const proof = {
+        seatId: body.seatId ? String(body.seatId).slice(0, 64) : null,
+        token: body.token ? String(body.token).slice(0, 64) : null,
+        lobbyToken: body.lobbyToken ? String(body.lobbyToken).slice(0, 64) : null,
+        name: body.name ? String(body.name).slice(0, 40) : null,
+      };
+      const claim = verifySeatClaim(room, proof);
+      if (claim.error === 'banned') return sendJson(res, 403, { error: 'banned' });
+      if (claim.error === 'seat-live') return sendJson(res, 409, { error: SEAT_LIVE_MSG.en, code: 'seat-live', message: SEAT_LIVE_MSG });
+      if (!claim.ok) return sendJson(res, 404, { error: 'no-seat' });
+      const seat = applySeatClaim(room, claim.seat, claim.via);
+      evaluateWaiting(room);
+      return sendJson(res, 200, {
+        ok: true, code: room.code, seatId: seat.id, token: seat.sessionToken, name: seat.name,
+        started: !!room.started, gameOver: !!(room.match && room.match.gameOver), via: claim.via,
+      });
+    });
+  }
+
   // Reclaim your own seat mid-game by presenting your room code together with
   // your SeatID. This is the only way to replace a displaced client during a
   // running game. Returns { success: true, token } on success, { success: false }
@@ -1689,9 +1903,11 @@ function handleApi(req, res, url) {
       const room = rooms.get(code);
       if (!room) return sendJson(res, 200, { success: false });
       if (!room.started) return sendJson(res, 200, { success: false });
-      const seat = room.players.find((pl) => pl.id === seatId);
-      if (!seat || seat.isBot || seat.spectator) return sendJson(res, 200, { success: false });
+      const claim = verifySeatClaim(room, { seatId });
+      const seat = claim.ok && claim.seat.id === seatId ? claim.seat : null;
+      if (!seat || seat.spectator) return sendJson(res, 200, { success: false });
       if (room.match && room.match.gameOver) return sendJson(res, 200, { success: false });
+      applySeatClaim(room, seat, claim.via);
       // Rotate the session token — the displaced client detects it on the next poll.
       seat.sessionToken = newSessionToken();
       return sendJson(res, 200, { success: true, token: seat.sessionToken });
@@ -2107,4 +2323,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { createServer, rooms, _internals: { continueRound, finishLayoff, beginLayoffForRoom, seatHandCount, roomChatEnabled, createRoom, runBotTurns, maybeRedeal, serialize, sweepRooms, sweepLobby, sweepLobbyChat, runCleanup, CLEANUP, humanSeats, lobbyRef: lobby, saveRooms, loadRooms, snapshot, activitySummary, visitors, cardDeckOf } };
+module.exports = { createServer, rooms, _internals: { continueRound, finishLayoff, beginLayoffForRoom, seatHandCount, roomChatEnabled, createRoom, runBotTurns, maybeRedeal, serialize, sweepRooms, sweepLobby, sweepLobbyChat, runCleanup, CLEANUP, humanSeats, verifySeatClaim, applySeatClaim, evaluateStandIn, evaluateWaiting, DROPPED_MS, STANDIN_WAIT_MS, lobbyRef: lobby, saveRooms, loadRooms, snapshot, activitySummary, visitors, cardDeckOf } };

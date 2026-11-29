@@ -31,7 +31,7 @@ const LOOKS_LIKE_BROWSER = /^Mozilla\//;
 // Requests that never count, whoever makes them.
 const SKIP_PATHS = new Set(['/api/activity', '/api/visitors', '/health', '/healthz', '/favicon.ico', '/robots.txt']);
 // Requests that mean "this visitor actually played" (entered the lobby or a room).
-const PLAY_PATHS = new Set(['/api/lobby/enter', '/api/room/new', '/api/room/join', '/api/room/rejoin', '/api/room/join-rematch']);
+const PLAY_PATHS = new Set(['/api/lobby/enter', '/api/room/new', '/api/room/join', '/api/room/rejoin', '/api/room/reclaim', '/api/room/join-rematch']);
 
 function dayOf(ms) {
   // en-CA formats as YYYY-MM-DD.

@@ -131,6 +131,15 @@ const I18N = {
     createRoomError: 'Could not create the room. Try again.',
     // Reclaim-flow strings
     seatReconnectedMsg: 'Your seat was opened on another device.',
+    // Crash rejoin (Nov 29, 2026)
+    seatLive: 'That player is still at the table. You can take the seat back only once it has dropped.',
+    awayTag: 'Away',
+    standInTag: 'Away · bot',
+    standInTitle: 'Away: a bot is playing for them until they are back',
+    waitingStandIn: 'Waiting for {name}… a bot plays for them in {s}s',
+    standInNow: 'Let a bot play now',
+    waitLonger: 'Wait longer',
+    playerBack: '{name} is back',
     makeANewGame: 'Start a new game',
     shareCodeNote: 'Send this code to the other players so they can join.',
     playersJoined: 'Players joined:',
@@ -242,6 +251,15 @@ const I18N = {
     createRoomError: 'No se pudo crear la sala. Inténtalo de nuevo.',
     // Reclaim-flow strings
     seatReconnectedMsg: 'Este asiento se reconecto desde otro dispositivo.',
+    // Crash rejoin (Nov 29, 2026)
+    seatLive: 'Ese jugador sigue en la mesa. Solo puedes recuperar el asiento cuando se haya desconectado.',
+    awayTag: 'Ausente',
+    standInTag: 'Ausente · bot',
+    standInTitle: 'Ausente: un bot juega por el hasta que vuelva',
+    waitingStandIn: 'Esperando a {name}… un bot juega por el en {s}s',
+    standInNow: 'Que juegue un bot ya',
+    waitLonger: 'Esperar mas',
+    playerBack: '{name} ha vuelto',
     makeANewGame: 'Crear una partida nueva',
     roundOverTitle: 'Fin de la ronda',
     nextRound: 'Siguiente ronda',
@@ -344,11 +362,66 @@ const $ = (id) => {
 // Resume token: remember each room's seat on this device so a dropped player
 // can rejoin their SAME seat by reopening the (seat-embedded) link or just the
 // room code on the same phone.
-function persistSeat(code, seatId) {
-  try { localStorage.setItem('chinchon:' + code, seatId); } catch { /* ignore */ }
+// Nov 29, 2026 (crash rejoin): the saved value is { seatId, token, at }. Older
+// saves were the bare seat id; readSeat still understands them.
+const SEAT_KEY_RE = /^chinchon:([A-Z]{4})$/;
+const SAVED_SEAT_MAX_AGE_MS = 12 * 60 * 60 * 1000;
+function persistSeat(code, seatId, token) {
+  if (!code || !seatId) return;
+  try { localStorage.setItem('chinchon:' + code, JSON.stringify({ seatId, token: token || null, at: Date.now() })); } catch { /* ignore */ }
+}
+function readSeat(code) {
+  let raw = null;
+  try { raw = localStorage.getItem('chinchon:' + code); } catch { return null; }
+  if (!raw) return null;
+  try {
+    const v = JSON.parse(raw);
+    if (v && typeof v === 'object' && v.seatId) return { code, seatId: String(v.seatId), token: v.token || null, at: Number(v.at) || 0 };
+  } catch { /* a bare seat id from an older save */ }
+  return { code, seatId: String(raw), token: null, at: 0 };
+}
+// Every seat saved on this device, newest first, dropping stale ones.
+function savedSeats() {
+  const out = [];
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const m = SEAT_KEY_RE.exec(localStorage.key(i) || '');
+      if (!m) continue;
+      const s = readSeat(m[1]);
+      if (s && s.at && Date.now() - s.at < SAVED_SEAT_MAX_AGE_MS) out.push(s);
+    }
+  } catch { /* private mode */ }
+  return out.sort((a, b) => b.at - a.at);
 }
 function clearSeat(code) {
   try { localStorage.removeItem('chinchon:' + code); } catch { /* ignore */ }
+}
+// Crash rejoin, same device: ask for a saved seat back (seat id + token +
+// this device's lobby identity) and drop straight into the game, no prompts.
+// Only a game still in play is resumed. Returns true when it took us in.
+async function autoReclaim(onlyCode) {
+  const lobbySaved = loadLobby();
+  const list = onlyCode ? [readSeat(onlyCode)].filter(Boolean) : savedSeats().slice(0, 3);
+  for (const s of list) {
+    const res = await postJson('/api/room/reclaim', {
+      code: s.code, seatId: s.seatId, token: s.token, lobbyToken: lobbySaved && lobbySaved.token,
+    }).then((r) => r.json().then((j) => ({ status: r.status, j }))).catch(() => null);
+    if (!res) return false;
+    if (res.status === 404) { clearSeat(s.code); continue; }
+    const j = res.j || {};
+    if (!j.ok || !j.started || j.gameOver) continue;
+    state.code = j.code;
+    state.seatId = j.seatId;
+    state.sessionToken = j.token || null;
+    state.sessionSeat = j.seatId;
+    state.lobbyToken = (lobbySaved && lobbySaved.token) || null;
+    state.lobbyName = (lobbySaved && lobbySaved.name) || j.name || null;
+    persistSeat(j.code, j.seatId, j.token);
+    clearInterval(lobbyTimer);
+    enterGame();
+    return true;
+  }
+  return false;
 }
 // Room link (Oct 18, 2026): https://<origin>/?room=CODE takes whoever opens it
 // to that room. The name is still the gate: no saved name -> the landing name
@@ -679,7 +752,18 @@ $('btn-join').onclick = () => {
 // A bad, expired or full code shows the server's error on the join pane.
 async function joinByCode(code) {
   const name = state.lobbyName || $('lobby-name').value.trim() || t('player');
-  const res = await postJson('/api/room/join', { code, name, lobbyToken: state.lobbyToken }).then((r) => r.json());
+  // Crash rejoin: a seat saved on this device for this room is offered first.
+  // If it is gone (the code now names a new room), join normally; in a game
+  // already under way the server then matches the same name to a dropped seat.
+  const saved = readSeat(code);
+  let res = null;
+  if (saved) {
+    res = await postJson('/api/room/join', { code, name, lobbyToken: state.lobbyToken, seatId: saved.seatId, token: saved.token }).then((r) => r.json()).catch(() => null);
+    if (!res || res.error) { clearSeat(code); res = null; }
+  }
+  if (!res) res = await postJson('/api/room/join', { code, name, lobbyToken: state.lobbyToken }).then((r) => r.json());
+  // A live seat with this name: say so in the player's language (EN/ES).
+  if (res.code === 'seat-live') res.error = t('seatLive');
   if (res.error) {
     clearInterval(lobbyTimer);
     show($('lobby'));
@@ -690,8 +774,8 @@ async function joinByCode(code) {
   }
   state.code = code;
   state.seatId = res.seatId;
-  state.sessionToken = null; // a new seat adopts its own token on the first poll
-  persistSeat(code, res.seatId);
+  state.sessionToken = null; // adopts the seat's (possibly rotated) token on the first poll
+  persistSeat(code, res.seatId, res.token);
   // Make sure the lobby panel (which holds the waiting view) is visible.
   show($('lobby'));
   // Joining an already-started room -> straight into the game; a pending one
@@ -1036,6 +1120,7 @@ async function poll() {
   if (res.sessionToken && res.sessionToken !== state.sessionToken) {
     if (!state.sessionToken) {
       state.sessionToken = res.sessionToken;
+      persistSeat(state.code, state.seatId, res.sessionToken); // for a crash rejoin
     } else {
       showDisplaced();
       return;
@@ -1046,6 +1131,35 @@ async function poll() {
   if (window.ChinchonSound && window.ChinchonSound.shouldShuffle(prevView, res)) playShuffle();
   ingestSteps(res);
   render();
+  showBackNotices(res);
+}
+
+// "NAME is back" (Nov 29, 2026, Dannel): the server keeps each return for a
+// few seconds; every client shows each one once, as a toast floating on the
+// felt (absolute, so nothing moves). Your own return is not announced to you.
+const BACK_TOAST_MS = 3500;
+function showBackNotices(v) {
+  const list = (v && v.backNotices) || [];
+  if (state.backSeenCode !== state.code) { state.backSeenCode = state.code; state.backSeen = new Set(); }
+  const fresh = list.filter((n) => !state.backSeen.has(n.seq));
+  fresh.forEach((n) => state.backSeen.add(n.seq));
+  const mine = (v.opponents || []).find((o) => o.isYou);
+  const shown = fresh.filter((n) => !mine || n.seat !== mine.seat);
+  if (!shown.length) return;
+  const table = document.getElementById('table');
+  if (!table) return;
+  let el = document.getElementById('back-toast');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'back-toast';
+    el.className = 'back-toast';
+    el.setAttribute('role', 'status');
+    table.appendChild(el);
+  }
+  el.textContent = shown.map((n) => t('playerBack').replace('{name}', n.name)).join(' · ');
+  el.classList.add('show');
+  clearTimeout(state.backToastTimer);
+  state.backToastTimer = setTimeout(() => el.classList.remove('show'), BACK_TOAST_MS);
 }
 
 // ---- Sounds and the between-round shuffle (Nov 23, 2026, Dannel) ----
@@ -1321,8 +1435,8 @@ function render() {
   // The host sees a Kick button on every other player (sends them back to lobby).
   $('scoreboard').innerHTML = v.scoreboard
     .map((p) => {
-      const dot = p.spectator ? 'red' : !p.connected ? 'red' : p.away ? 'amber' : 'green';
-      const title = p.spectator ? 'disconnected' : !p.connected ? 'disconnected' : p.away ? 'idle' : 'connected';
+      const dot = p.spectator ? 'red' : !p.connected ? 'red' : (p.away || p.dropped) ? 'amber' : 'green';
+      const title = p.spectator ? 'disconnected' : !p.connected ? 'disconnected' : (p.away || p.dropped) ? 'idle' : 'connected';
       const dotEl = `<span class="dot dot-${dot}" title="${title}"></span>`;
       const score = p.spectator ? '–' : p.total;
       // Kick is only offered in all-human games (no bots present), and only
@@ -1331,7 +1445,7 @@ function render() {
       const kick = (v.isHost && !anyBots && p.kickSeatId && p.kickSeatId !== state.seatId)
         ? ` <button class="kick" data-kick="${p.kickSeatId}" title="Send back to the lobby">✕</button>`
         : '';
-      return `<div class="row ${p.out ? 'out' : ''}">${dotEl}${escapeHtml(p.name)} ${scoreBadge(score)}${p.out ? ' · ' + t('out') : ''}${kick}</div>`;
+      return `<div class="row ${p.out ? 'out' : ''}">${dotEl}${escapeHtml(p.name)} ${scoreBadge(score)}${p.out ? ' · ' + t('out') : ''}${awayTagHtml(p)}${kick}</div>`;
     })
     .join('');
 
@@ -2107,26 +2221,24 @@ function renderStatusBanner(v) {
   if (v.spectator) {
     el.classList.remove('hidden');
     el.className = 'banner spectator';
-    el.textContent = (lang === 'es') ? 'Estás como espectador; vuelves en la proxima partida.' : 'You’re watching — you’ll rejoin in the next match.';
+    el.textContent = (lang === 'es') ? 'Estas como espectador; vuelves en la proxima partida.' : 'You’re watching — you’ll rejoin in the next match.';
     return;
   }
   if (v.waiting) {
     el.classList.remove('hidden');
     el.className = 'banner waiting';
     const secs = v.waiting.secondsLeft;
-    const head = (lang === 'es')
-      ? `Esperando a ${v.waiting.name}… (${secs}s)`
-      : `Waiting for ${v.waiting.name}… (${secs}s)`;
-    el.textContent = head;
+    el.textContent = t('waitingStandIn').replace('{name}', v.waiting.name).replace('{s}', String(secs));
     if (v.isHost) {
       const wait = document.createElement('button');
       wait.className = 'small';
-      wait.textContent = (lang === 'es') ? 'Esperar más' : 'Wait longer';
+      wait.textContent = t('waitLonger');
       wait.onclick = () => apiPost('/api/room/wait');
       el.appendChild(wait);
+      // Nov 29, 2026: never a spectator; the stand-in bot plays their turn now.
       const cont = document.createElement('button');
       cont.className = 'small primary';
-      cont.textContent = (lang === 'es') ? 'Continuar sin él' : 'Continue without them';
+      cont.textContent = t('standInNow');
       cont.disabled = !v.waiting.canContinue;
       cont.onclick = () => apiPost('/api/room/continue');
       el.appendChild(cont);
@@ -2299,7 +2411,8 @@ function renderTableSeats(v) {
       (closing ? `<div class="closing-badge">${t('closingBadge')}</div>` : '') +
       `<div class="seat-fan">${fan}</div>` +
       `<div class="seat-name">${avatar}${escapeHtml(o.name)}</div>` +
-      (o.out ? `<div class="seat-count">${t('out')}</div>` : '');
+      (o.out ? `<div class="seat-count">${t('out')}</div>` : '') +
+      awayTagHtml(o);
     wrap.appendChild(el);
   });
   // You, at the near rim. Your own hand stays big and tappable below the table.
@@ -2787,6 +2900,15 @@ async function joinRematch(code) {
 
 // Scores next to names (Nov 3, 2026, Dannel): the number is bold black on a
 // white circle, a different colour from the name, and a little bigger.
+// Crash rejoin (Nov 29, 2026): a small tag on a seat whose player has dropped,
+// and "bot playing" while the stand-in plays their turns.
+function awayTagHtml(p) {
+  if (!p || p.isBot || p.spectator || p.out) return '';
+  if (p.standIn) return ` <span class="away-tag standin" title="${escapeHtml(t('standInTitle'))}">${escapeHtml(t('standInTag'))}</span>`;
+  if (p.dropped) return ` <span class="away-tag">${escapeHtml(t('awayTag'))}</span>`;
+  return '';
+}
+
 function scoreBadge(n) {
   return `<span class="score-badge">${escapeHtml(String(n))}</span>`;
 }
@@ -2983,6 +3105,8 @@ function backToLanding(msg) {
     enterGame();
     return;
   }
+  // Crash rejoin (Nov 29): back into a saved seat; links use joinByCode.
+  if (!linkRoom && savedSeats().length) autoReclaim().catch(() => false);
   if (linkRoom) {
     const saved = loadLobby();
     if (saved && saved.name && String(saved.name).trim().length >= 3) {
