@@ -37,10 +37,10 @@ test('birra files cover every rank and suit and stay small', () => {
   assert.strictEqual(srcFor('stained-glass')({ suit: 'Oros', rank: 1 }), '/decks/stained-glass/01-oros.webp');
 });
 
-test('the server keeps birra and both pickers offer it', () => {
+test('the server keeps birra and both pickers offer it, locked until unlocked', () => {
   assert.strictEqual(_internals.cardDeckOf('birra'), 'birra');
   assert.strictEqual(_internals.cardDeckOf('fournier'), 'classic');
-  assert.match(HTML, /name="card-deck"[^>]*value="birra"/);
-  assert.match(HTML, /name="card-deck-solo"[^>]*value="birra"/);
+  assert.match(HTML, /name="card-deck-room"[^>]*value="birra"[^>]*disabled/);
+  assert.match(HTML, /name="card-deck-solo"[^>]*value="birra"[^>]*disabled/);
   assert.doesNotMatch(HTML, /id="deck-birra-preview[^"]*"[^>]*src=/);
 });

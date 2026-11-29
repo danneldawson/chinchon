@@ -87,26 +87,6 @@
         <h3 id="create-h" data-i18n="createRoom">Create a room</h3>
 
         <div id="create-choices">
-          <fieldset id="deck-picker" class="deck-picker">
-            <legend id="deck-picker-label" data-i18n="deckLabel">Card deck</legend>
-            <div class="deck-options">
-              <label class="deck-option">
-                <input type="radio" name="card-deck" data-deck-choice value="classic" checked />
-                <span class="deck-thumb deck-thumb-classic" aria-hidden="true"><span class="dt-rank">1</span><span class="dt-coin"></span></span>
-                <span class="deck-name" data-i18n="deckClassic">Classic</span>
-              </label>
-              <label class="deck-option">
-                <input type="radio" name="card-deck" data-deck-choice value="stained-glass" />
-                <span class="deck-thumb" aria-hidden="true"><img id="deck-stained-preview" alt="" width="40" height="66" /></span>
-                <span class="deck-name" data-i18n="deckStained">Stained Glass</span>
-              </label>
-              <label class="deck-option">
-                <input type="radio" name="card-deck" data-deck-choice value="birra" />
-                <span class="deck-thumb" aria-hidden="true"><img id="deck-birra-preview" alt="" width="40" height="66" /></span>
-                <span class="deck-name" data-i18n="deckBirra">Birra</span>
-              </label>
-            </div>
-          </fieldset>
           <button id="btn-create-public" class="primary" data-i18n="createPublic">Create public room</button>
           <button id="btn-create-private" class="primary" data-i18n="createPrivate">Create private room</button>
         </div>
@@ -129,15 +109,17 @@
               <span class="deck-thumb deck-thumb-classic" aria-hidden="true"><span class="dt-rank">1</span><span class="dt-coin"></span></span>
               <span class="deck-name" data-i18n="deckClassic">Classic</span>
             </label>
-            <label class="deck-option">
-              <input type="radio" name="card-deck-solo" data-deck-choice value="stained-glass" />
+            <label class="deck-option locked">
+              <input type="radio" name="card-deck-solo" data-deck-choice value="stained-glass" disabled />
               <span class="deck-thumb" aria-hidden="true"><img id="deck-stained-preview-solo" alt="" width="40" height="66" /></span>
               <span class="deck-name" data-i18n="deckStained">Stained Glass</span>
+              <span class="deck-lock" data-i18n="deckLocked">Locked</span>
             </label>
-          <label class="deck-option">
-            <input type="radio" name="card-deck-solo" data-deck-choice value="birra" />
+          <label class="deck-option locked">
+            <input type="radio" name="card-deck-solo" data-deck-choice value="birra" disabled />
             <span class="deck-thumb" aria-hidden="true"><img id="deck-birra-preview-solo" alt="" width="40" height="66" /></span>
             <span class="deck-name" data-i18n="deckBirra">Birra</span>
+            <span class="deck-lock" data-i18n="deckLocked">Locked</span>
           </label>
           </div>
         </fieldset>
@@ -171,6 +153,33 @@
             <button id="btn-share-link" class="small hidden" data-i18n="share">Share</button>
         </div>
         <p class="dim" data-i18n="shareCodeNote">Send this code to the other players so they can join.</p>
+        <!-- Host chooses the visual deck here. At open only Classic is
+             unlocked; guests see the chosen name and never get a picker. -->
+        <div id="room-deck-row" class="room-deck-row">
+          <fieldset id="deck-picker-room" class="deck-picker hidden">
+            <legend data-i18n="deckLabel">Card deck</legend>
+            <div class="deck-options">
+              <label class="deck-option">
+                <input type="radio" name="card-deck-room" data-room-deck-choice value="classic" checked />
+                <span class="deck-thumb deck-thumb-classic" aria-hidden="true"><span class="dt-rank">1</span><span class="dt-coin"></span></span>
+                <span class="deck-name" data-i18n="deckClassic">Classic</span>
+              </label>
+              <label class="deck-option locked">
+                <input type="radio" name="card-deck-room" data-room-deck-choice value="stained-glass" disabled />
+                <span class="deck-thumb" aria-hidden="true"><img id="deck-stained-preview-room" alt="" width="40" height="66" /></span>
+                <span class="deck-name" data-i18n="deckStained">Stained Glass</span>
+                <span class="deck-lock" data-i18n="deckLocked">Locked</span>
+              </label>
+              <label class="deck-option locked">
+                <input type="radio" name="card-deck-room" data-room-deck-choice value="birra" disabled />
+                <span class="deck-thumb" aria-hidden="true"><img id="deck-birra-preview-room" alt="" width="40" height="66" /></span>
+                <span class="deck-name" data-i18n="deckBirra">Birra</span>
+                <span class="deck-lock" data-i18n="deckLocked">Locked</span>
+              </label>
+            </div>
+          </fieldset>
+          <p id="room-deck-chosen" class="room-deck-chosen hidden"><span data-i18n="deckLabel">Card deck</span>: <span id="room-deck-name"></span></p>
+        </div>
         <!-- Voice-call link (Nov 3, 2026; Nov 28, 2026: any seated human may
              paste or change it, here and at the table once the game starts). -->
         <div id="voice-link-row" class="voice-link-row hidden">

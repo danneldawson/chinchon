@@ -114,6 +114,7 @@ const I18N = {
     deckClassic: 'Classic',
     deckStained: 'Stained Glass',
     deckBirra: 'Birra',
+    deckLocked: 'Locked',
     // Additional UI strings missing from EN
     rulesTitle: 'How to play',
     backToCreate: '← Back to create',
@@ -214,6 +215,7 @@ const I18N = {
     deckClassic: 'Clásica',
     deckStained: 'Vitral',
     deckBirra: 'Birra',
+    deckLocked: 'Bloqueada',
     rules: 'Reglas',
     leave: 'Salir',
     // Additional UI strings missing from ES
@@ -351,6 +353,7 @@ const state = {
   lobbyName: null,
   sessionToken: null,
   cardDeck: 'classic',
+  unlockedDecks: ['classic'],
 };
 
 const $ = (id) => {
@@ -455,11 +458,6 @@ function showCreatePane() {
   $('room-waiting').textContent = '';
   // Drop any pending learning-session intent when returning to a normal create.
   const lm = $('lobby-msg'); if (lm) lm.textContent = '';
-  applyDeckChoice(rememberedCardDeck(), false);
-  // One thumbnail for the picker. The 40 card faces stay unloaded until a
-  // room actually uses the stained-glass deck.
-  loadDeckPreview('deck-stained-preview');
-  loadDeckPreview('deck-birra-preview', 'birra');
 }
 function showSoloPane() {
   $('solo-pane').classList.remove('hidden');
@@ -549,9 +547,7 @@ function createRoomLocked(visibility, bots, learning = false, tutorial = false, 
   $('btn-create-private').disabled = true;
   const status = $('create-status');
   if (status) status.textContent = 'Creating room…';
-  const deck = chosenCardDeck('card-deck');
-  applyDeckChoice(deck, true);
-  createRoom(visibility, bots, learning, tutorial, mode, deck).finally(() => {
+  createRoom(visibility, bots, learning, tutorial, mode).finally(() => {
     creatingRoom = false;
     $('btn-create-public').disabled = false;
     $('btn-create-private').disabled = false;
@@ -564,10 +560,11 @@ async function createRoom(visibility, bots, learning = false, tutorial = false, 
   const status = $('create-status');
   const name = state.lobbyName || 'Host';
   const payload = { mode, name, visibility, bots, learning, tutorial, lobbyToken: state.lobbyToken };
-  // Callers that omit a deck (older clients) leave the field off. The server
-  // then keeps Classic, which is also the first-time default.
-  if (deck === 'stained-glass' || deck === 'classic') payload.deck = deck;
-  else if (deck === 'birra') payload.deck = deck;
+  // Multiplayer rooms always open on Classic; the host picks in the waiting
+  // room. Solo may send a deck, but only if this player has unlocked it.
+  if ((deck === 'stained-glass' || deck === 'classic' || deck === 'birra') && deckIsUnlocked(deck)) {
+    payload.deck = deck;
+  }
   const res = await postJson('/api/room/new', payload).then((r) => r.json()).catch(() => null);
   if (!res || !res.code) { if (status) status.textContent = t('createRoomError'); return; }
   state.code = res.code;
@@ -579,6 +576,7 @@ async function createRoom(visibility, bots, learning = false, tutorial = false, 
   $('room-code').textContent = res.code;
   showWaitingView();
   if (mode === 'multi' && !learning && !tutorial) showShareLink(res.code);
+  renderRoomDeck({ isHost: true, cardDeck: 'classic', unlockedDecks: state.unlockedDecks });
   $('create-choices').classList.add('hidden');
   if (status) status.textContent = 'Room ' + res.code + ' — waiting for players…';
   const seatEl = $('room-seatid');
@@ -717,6 +715,7 @@ async function watchRoom() {
   } catch { return; }
   if (!res || typeof res !== 'object') return;
   if (res.gone) { goToLobby(); return; }
+  if (Array.isArray(res.unlockedDecks)) noteUnlockedDecks(res.unlockedDecks);
   noteCardDeck(res.cardDeck);
   if (res.started) { clearInterval(state.pollTimer); enterGame(); return; }
   // Still waiting: list who's in and show the countdown.
@@ -728,6 +727,7 @@ async function watchRoom() {
     ul.appendChild(li);
   }
   renderVoiceLinkRow(res);
+  renderRoomDeck(res);
   const secs = res.pending ? res.pending.secondsLeft : null;
   $('room-waiting').textContent = secs != null ? `Match starts in ${secs}s…` : 'Waiting for the match to start…';
   // Show/hide the host start button each poll; the handler itself is wired once.
@@ -1281,6 +1281,8 @@ function artDeckDir() {
 const artDecksWarmed = {};
 
 function noteCardDeck(deck) {
+  // Room deck only. Do not consult the viewer's unlocks: every player at the
+  // table renders the host's chosen deck, even if they have not unlocked it.
   state.cardDeck = deck === 'stained-glass' || deck === 'birra' ? deck : 'classic';
   const game = document.getElementById('game');
   if (game) game.classList.toggle('deck-stained', state.cardDeck !== 'classic');
@@ -1309,29 +1311,92 @@ function warmStainedGlass() {
   }
 }
 const DECK_PREF_KEY = 'chinchonDeck';
+const DEFAULT_UNLOCKED_DECKS = ['classic'];
+function noteUnlockedDecks(list) {
+  const next = Array.isArray(list) ? list : DEFAULT_UNLOCKED_DECKS;
+  state.unlockedDecks = next.filter((d) => d === 'classic' || ART_DECKS[d]);
+  if (!state.unlockedDecks.includes('classic')) state.unlockedDecks.unshift('classic');
+}
+function viewerUnlockedDecks() {
+  return Array.isArray(state.unlockedDecks) && state.unlockedDecks.length
+    ? state.unlockedDecks
+    : DEFAULT_UNLOCKED_DECKS;
+}
+function deckIsUnlocked(deck) {
+  return viewerUnlockedDecks().includes(artDeckOf(deck));
+}
+function deckNameOf(deck) {
+  if (deck === 'stained-glass') return t('deckStained');
+  if (deck === 'birra') return t('deckBirra');
+  return t('deckClassic');
+}
 function rememberedCardDeck() {
   try {
     const saved = localStorage.getItem(DECK_PREF_KEY);
     return saved === 'stained-glass' || saved === 'birra' ? saved : 'classic';
   } catch { return 'classic'; }
 }
-// save: write the choice so the next create or solo screen opens on it.
-// Both pickers stay on the same value. Classic is the first-time default.
+// save: write the choice so the next solo screen opens on it, once that deck
+// is unlocked. A locked remembered value falls back to Classic. Multiplayer
+// rooms ignore this and use the host's room.cardDeck instead.
 function applyDeckChoice(deck, save) {
-  const value = artDeckOf(deck);
+  let value = artDeckOf(deck);
+  if (!deckIsUnlocked(value)) value = 'classic';
   if (save) {
     try { localStorage.setItem(DECK_PREF_KEY, value); } catch { /* private mode */ }
   }
-  document.querySelectorAll('input[data-deck-choice]').forEach((el) => { el.checked = el.value === value; });
+  document.querySelectorAll('input[data-deck-choice]').forEach((el) => {
+    const unlocked = deckIsUnlocked(el.value);
+    el.disabled = !unlocked;
+    el.checked = el.value === value;
+    const label = el.closest('.deck-option');
+    if (label) label.classList.toggle('locked', !unlocked);
+  });
   return value;
 }
 function chosenCardDeck(group) {
   const el = document.querySelector(`input[name="${group}"]:checked`);
   return artDeckOf(el && el.value);
 }
+function renderRoomDeck(res) {
+  const picker = document.getElementById('deck-picker-room');
+  const chosen = document.getElementById('room-deck-chosen');
+  if (!picker || !chosen) return;
+  if (Array.isArray(res && res.unlockedDecks)) noteUnlockedDecks(res.unlockedDecks);
+  const deck = artDeckOf(res && res.cardDeck);
+  const isHost = !!(res && res.isHost);
+  picker.classList.toggle('hidden', !isHost);
+  chosen.classList.toggle('hidden', isHost);
+  const nameEl = document.getElementById('room-deck-name');
+  if (nameEl) nameEl.textContent = deckNameOf(deck);
+  if (!isHost) return;
+  loadDeckPreview('deck-stained-preview-room');
+  loadDeckPreview('deck-birra-preview-room', 'birra');
+  document.querySelectorAll('input[data-room-deck-choice]').forEach((el) => {
+    const unlocked = deckIsUnlocked(el.value);
+    el.disabled = !unlocked;
+    el.checked = el.value === deck;
+    const label = el.closest('.deck-option');
+    if (label) label.classList.toggle('locked', !unlocked);
+  });
+}
 applyDeckChoice(rememberedCardDeck(), false);
 document.querySelectorAll('input[data-deck-choice]').forEach((el) => {
-  el.addEventListener('change', () => { if (el.checked) applyDeckChoice(el.value, true); });
+  el.addEventListener('change', () => { if (el.checked && deckIsUnlocked(el.value)) applyDeckChoice(el.value, true); });
+});
+document.querySelectorAll('input[data-room-deck-choice]').forEach((el) => {
+  el.addEventListener('change', async () => {
+    if (!el.checked || el.disabled || !deckIsUnlocked(el.value)) return;
+    const deck = artDeckOf(el.value);
+    const res = await postJson('/api/room/deck', { code: state.code, seat: state.seatId, deck }).then((r) => r.json()).catch(() => null);
+    if (!res || !res.ok) {
+      document.querySelectorAll('input[data-room-deck-choice]').forEach((x) => { x.checked = x.value === state.cardDeck; });
+      return;
+    }
+    // Host choice only. Guests never post here; they just receive cardDeck.
+    noteCardDeck(res.cardDeck);
+    try { localStorage.setItem(DECK_PREF_KEY, res.cardDeck); } catch { /* private mode */ }
+  });
 });
 function faceClass(card) {
   const suit = String((card && card.suit) || '').toLowerCase();
@@ -1410,6 +1475,7 @@ function render() {
   const live = state.view;
   if (!live || !live.started) return;
   renderSoundToggle();
+  if (Array.isArray(live.unlockedDecks)) noteUnlockedDecks(live.unlockedDecks);
   noteCardDeck(live.cardDeck);
   // Shadow drives the table (piles, seat ring, felt) while a watched turn
   // replays. canAct/phase stay on the server so your controls unlock the
@@ -2944,7 +3010,7 @@ $('btn-go-create').onclick = () => {
 const goLearn = $('btn-go-learn');
 if (goLearn) goLearn.onclick = () => {
   clearInterval(lobbyTimer);
-  createRoom('private', 2, true, true, 'multi', rememberedCardDeck());
+  createRoom('private', 2, true, true, 'multi');
 };
 $('btn-go-join').onclick = () => {
   clearInterval(lobbyTimer);
@@ -3024,8 +3090,7 @@ $('btn-gameplay').onclick = () => {
 $('btn-solo-start').onclick = () => {
   if (creatingRoom) return;
   creatingRoom = true;
-  const deck = chosenCardDeck('card-deck-solo');
-  applyDeckChoice(deck, true);
+  const deck = applyDeckChoice(chosenCardDeck('card-deck-solo'), true);
   const btn = $('btn-solo-start');
   btn.disabled = true;
   createRoom('private', 2, false, false, 'solo', deck).finally(() => {
@@ -3052,9 +3117,9 @@ $('btn-rules-top').onclick = () => {
 // only — no voice). Closes the overlay and starts a Learning session.
 $('btn-gameplay-tutorial').onclick = () => {
   clearInterval(lobbyTimer);
-  // No separate picker here. The tutorial uses the deck last chosen elsewhere,
-  // which is Classic until the player picks Stained Glass.
-  createRoom('private', 2, true, true, 'multi', rememberedCardDeck());
+  // Tutorial opens on Classic. The host can change the deck in the waiting
+  // room if they have unlocked another one.
+  createRoom('private', 2, true, true, 'multi');
 };
 
 // Leave the global lobby entirely: drop the name + token on the server, clear

@@ -349,8 +349,37 @@ function pickFamilyBots(n) {
 // card came from in the 80-card shoe; it is not a theme. An unknown or missing
 // value stays on the original emblem deck, so saved rooms and older clients
 // keep the look they already have.
+//
+// The host chooses the deck in the waiting room. Everyone at the table uses
+// that one deck. Unlock checks apply only when the host picks; guests never
+// have their own unlocks consulted for rendering. At open, only the classic
+// (first) deck is unlocked.
+const CARD_DECKS = ['classic', 'stained-glass', 'birra'];
+const DEFAULT_UNLOCKED_DECKS = ['classic'];
+
+function isCardDeck(value) {
+  return CARD_DECKS.includes(value);
+}
+
 function cardDeckOf(value) {
-  return value === 'stained-glass' || value === 'birra' ? value : 'classic';
+  return isCardDeck(value) ? value : 'classic';
+}
+
+function unlockedDecksFor(player) {
+  const granted = Array.isArray(player && player.unlockedDecks) ? player.unlockedDecks : DEFAULT_UNLOCKED_DECKS;
+  const allowed = new Set(DEFAULT_UNLOCKED_DECKS);
+  for (const d of granted) {
+    if (isCardDeck(d)) allowed.add(d);
+  }
+  return CARD_DECKS.filter((d) => allowed.has(d));
+}
+
+// HTTP room creation: a new host only gets a non-classic deck if they have
+// already unlocked it. Unknown or locked values fall back to classic so a
+// room still opens.
+function requestedDeckForNewHost(deck, player) {
+  const value = cardDeckOf(deck);
+  return unlockedDecksFor(player).includes(value) ? value : 'classic';
 }
 
 function createRoom({ mode, name, bots, lobbyToken, visibility, countdownMs, learning, tutorial, deck }) {
@@ -1283,6 +1312,7 @@ function serialize(room, seatId, since) {
         code: room.code,
         mode: room.mode,
         cardDeck: cardDeckOf(room.cardDeck),
+        unlockedDecks: unlockedDecksFor(viewer),
         learning: !!room.learning,
         tutorial: !!room.tutorial,
         tutorialRuleIndex: room.tutorialRuleIndex,
@@ -1390,6 +1420,7 @@ function serialize(room, seatId, since) {
     code: room.code,
     mode: room.mode,
     cardDeck: cardDeckOf(room.cardDeck),
+    unlockedDecks: unlockedDecksFor(viewer),
     learning: !!room.learning,
     tutorial: !!room.tutorial,
     tutorialRuleIndex: room.tutorialRuleIndex,
@@ -1652,12 +1683,13 @@ function handleApi(req, res, url) {
       const tutorial = !!body.tutorial;
       // Reserve ".Bot" usernames for our official bots only.
       if (isReservedName(body.name)) return sendJson(res, 400, { error: 'that name is reserved for bots' });
+      const deck = requestedDeckForNewHost(body.deck, null);
       if (mode === 'solo') {
-        const room = createRoom({ mode, name: body.name, bots, lobbyToken: body.lobbyToken, learning, tutorial, deck: body.deck });
+        const room = createRoom({ mode, name: body.name, bots, lobbyToken: body.lobbyToken, learning, tutorial, deck });
         runBotTurns(room);
         return sendJson(res, 200, { code: room.code, seatId: room.players[0].id, shareUrl: `${publicBase(req)}/?code=${room.code}` });
       }
-      const room = createRoom({ mode, name: body.name, bots, lobbyToken: body.lobbyToken, visibility, countdownMs: body.countdownMs, learning, tutorial, deck: body.deck });
+      const room = createRoom({ mode, name: body.name, bots, lobbyToken: body.lobbyToken, visibility, countdownMs: body.countdownMs, learning, tutorial, deck });
       // Private + bots starts immediately (no pending); others wait for the countdown.
       if (!room.pending) runBotTurns(room);
       return sendJson(res, 200, { code: room.code, seatId: room.players[0].id, shareUrl: `${publicBase(req)}/?code=${room.code}`, pending: room.pending ? pendingView(room) : null, visibility: room.visibility });
@@ -1974,6 +2006,25 @@ function handleApi(req, res, url) {
 
   // Per-room chat: short gameplay notes only, capped at the last 10 messages.
   // Available while the room is up; cleared on rematch (fresh match).
+  // Visual deck (Nov 29, 2026): the host chooses it in the waiting room.
+  // Only a deck they have unlocked is accepted; the allowed list is
+  // classic / stained-glass / birra. Locked once the game starts. Guests
+  // never have their unlocks checked — they just receive room.cardDeck.
+  if (method === 'POST' && p === '/api/room/deck') {
+    return withRoom((body, room) => {
+      const viewer = room.players.find((pl) => pl.id === body.seat);
+      if (!viewer || viewer.isBot || viewer.id !== room.hostId) {
+        return sendJson(res, 403, { error: 'only the host can choose the deck' });
+      }
+      if (room.started) return sendJson(res, 403, { error: 'the deck is locked once the game starts' });
+      if (!isCardDeck(body.deck)) return sendJson(res, 400, { error: 'invalid deck' });
+      if (!unlockedDecksFor(viewer).includes(body.deck)) {
+        return sendJson(res, 400, { error: 'deck not unlocked' });
+      }
+      room.cardDeck = body.deck;
+      return sendJson(res, 200, { ok: true, cardDeck: room.cardDeck });
+    });
+  }
   // Voice-call link (Nov 3, 2026; opened up Nov 28, 2026): any seated human
   // may set or change it in the waiting room or mid-game. Validated here
   // (https only, allow-listed call services, max 300 characters).
@@ -2323,4 +2374,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { createServer, rooms, _internals: { continueRound, finishLayoff, beginLayoffForRoom, seatHandCount, roomChatEnabled, createRoom, runBotTurns, maybeRedeal, serialize, sweepRooms, sweepLobby, sweepLobbyChat, runCleanup, CLEANUP, humanSeats, verifySeatClaim, applySeatClaim, evaluateStandIn, evaluateWaiting, DROPPED_MS, STANDIN_WAIT_MS, lobbyRef: lobby, saveRooms, loadRooms, snapshot, activitySummary, visitors, cardDeckOf } };
+module.exports = { createServer, rooms, _internals: { continueRound, finishLayoff, beginLayoffForRoom, seatHandCount, roomChatEnabled, createRoom, runBotTurns, maybeRedeal, serialize, sweepRooms, sweepLobby, sweepLobbyChat, runCleanup, CLEANUP, humanSeats, verifySeatClaim, applySeatClaim, evaluateStandIn, evaluateWaiting, DROPPED_MS, STANDIN_WAIT_MS, lobbyRef: lobby, saveRooms, loadRooms, snapshot, activitySummary, visitors, cardDeckOf, isCardDeck, unlockedDecksFor, requestedDeckForNewHost, CARD_DECKS, DEFAULT_UNLOCKED_DECKS } };
