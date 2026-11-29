@@ -136,7 +136,7 @@ ul#lobby-players { padding-left: 18px; color: var(--ink); }
 .discard-tray { display: flex; align-items: flex-start; padding-top: 14px; margin-right: -14px; }
 .discard-tray.empty { display: none; }
 .tray-card {
-  position: relative; width: 48px; height: 70px; margin-left: -24px; border-radius: 7px;
+  position: relative; width: 55px; height: 80px; margin-left: -28px; border-radius: 7px;
   background: #f7f3e9; border: 1px solid #d8cfb8; box-shadow: 0 1px 4px rgba(0,0,0,.45);
   transform: rotate(var(--tilt, 0deg)); color: #1a1d24; pointer-events: none;
   display: flex; flex-direction: column; align-items: flex-start; padding: 3px 4px;
@@ -181,10 +181,14 @@ ul#lobby-players { padding-left: 18px; color: var(--ink); }
 .pile-label { font-weight: 600; letter-spacing: .04em; color: var(--ink); }
 .pile.tappable { cursor: pointer; border-color: var(--accent); border-style: solid; }
 .pile.tappable:hover { transform: translateY(-3px); box-shadow: 0 6px 14px rgba(0,0,0,.28); }
-.pile.disabled-pile { opacity: .5; cursor: default; }
-.pile-stock .stock-stack { position: relative; width: 66px; height: 96px; }
+.pile.disabled-pile { cursor: default; }
+/* The stock may still dim when it is not tappable. The discard top stays
+   full colour at all times (Nov 28, 2026). */
+.pile-stock.disabled-pile { opacity: .5; }
+#discard.disabled-pile { opacity: 1; }
+.pile-stock .stock-stack { position: relative; width: 76px; height: 110px; }
 .pile-stock .card-back {
-  position: absolute; left: 0; width: 66px; height: 96px; border-radius: 10px;
+  position: absolute; left: 0; width: 76px; height: 110px; border-radius: 10px;
   background: #f7f3e9 url("card-back.jpg") center/cover no-repeat;
   border: 1px solid #d8cfb8; box-shadow: 0 1px 2px rgba(0,0,0,.4);
 }
@@ -201,7 +205,7 @@ ul#lobby-players { padding-left: 18px; color: var(--ink); }
 #your-area h2 { margin: 18px 0 8px; }
 #hand { display: flex; gap: 10px; flex-wrap: wrap; }
 .card {
-  width: 66px; height: 96px; background: #f7f3e9; border: 1px solid #d8cfb8;
+  width: 76px; height: 110px; background: #f7f3e9; border: 1px solid #d8cfb8;
   border-radius: 10px; display: flex; flex-direction: column; align-items: center;
   justify-content: center; gap: 4px; position: relative;
   cursor: pointer; user-select: none; color: #1a1d24;
@@ -227,11 +231,11 @@ ul#lobby-players { padding-left: 18px; color: var(--ink); }
 .card.disabled:hover { border-color: #d8cfb8; transform: none; }
 
 /* Discard pile: one full-size FACE-UP card (never a card back), in the same
-   66x96 box as the stock, so both piles read as the same size. */
-.discard-stack { position: relative; width: 66px; height: 96px; }
+   76x110 box as the stock, so both piles read as the same size. */
+.discard-stack { position: relative; width: 76px; height: 110px; }
 
 .discard-top {
-  position: absolute; left: 0; top: 0; width: 66px; height: 96px; border-radius: 10px;
+  position: absolute; left: 0; top: 0; width: 76px; height: 110px; border-radius: 10px;
   background: #f7f3e9; border: 1px solid #d8cfb8; box-shadow: 0 2px 6px rgba(0,0,0,0.35);
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
   cursor: pointer; user-select: none; color: #1a1d24;
@@ -249,9 +253,11 @@ ul#lobby-players { padding-left: 18px; color: var(--ink); }
 .discard-top.has-wild { border-color: #c9971b; }
 .discard-top .wild { position: absolute; top: 3px; right: 6px; color: #c9971b; font-size: 0.95em; text-shadow: 0 0 3px rgba(0,0,0,0.4); }
 
-/* When it's not your draw turn, the discard top looks locked. */
-.pile.disabled-pile .discard-top { opacity: 0.5; cursor: default; filter: grayscale(0.2); }
-.pile.disabled-pile .discard-top:hover { border-color: #d8cfb8; transform: none; }
+/* When it's not your draw turn the discard top is not tappable, but it
+   always stays in full colour (Nov 28, 2026). Hover lift is off so it
+   does not look clickable. */
+.pile.disabled-pile .discard-top { opacity: 1; filter: none; cursor: default; }
+.pile.disabled-pile .discard-top:hover { border-color: #d8cfb8; transform: none; box-shadow: 0 2px 6px rgba(0,0,0,0.35); }
 
 .meld { color: var(--dim); font-size: 0.9em; margin: 2px 0; }
 
@@ -502,7 +508,7 @@ button, .card, .pile, input { touch-action: manipulation; }
   /* Hand: one swipeable row so all 8 cards stay big and tappable (no ugly wrap). */
   #hand { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 8px; -webkit-overflow-scrolling: touch; gap: 8px; }
   #hand .card { flex: 0 0 auto; }
-  .card { width: 66px; height: 96px; }
+  .card { width: 76px; height: 110px; }
   .card .rank { font-size: 2em; }
   .card .emblem { width: 32px; height: 32px; }
   .hand-sep { font-size: 1.4em; padding: 0 1px; }
@@ -707,7 +713,7 @@ button, .card, .pile, input { touch-action: manipulation; }
   container: table / size;
 }
 #center {
-  --pc-h: clamp(46px, min(26cqh, 24cqw), 96px);   /* pile card height (96px max = as before) */
+  --pc-h: clamp(50px, min(30cqh, 28cqw), 110px);  /* pile card height (110px max, ~15% up) */
   --pc-w: calc(var(--pc-h) * 0.6875);
   gap: clamp(12px, 5.5cqw, 44px);
 }
@@ -734,13 +740,13 @@ button, .card, .pile, input { touch-action: manipulation; }
 }
 
 /* Hand: one row. Cards size themselves to the row width (8 cards + the drawn-
-   card arrow always fit), between 36px and the full 66px. If a row is ever
+   card arrow always fit), between 36px and the full 76px. If a row is ever
    narrower than that (8 cards at 36px), the hand swipes sideways inside itself. */
 #your-area { container: hand / inline-size; }
 #your-area h2 { margin: 4px 0 2px; font-size: clamp(1.05em, 2.6dvh, 1.5em); }
 #hand {
   --hgap: clamp(3px, 1cqw, 10px);
-  --hc-w: clamp(36px, calc((100cqw - 8 * var(--hgap) - 4px) / 8.4), 66px);
+  --hc-w: clamp(36px, calc((100cqw - 8 * var(--hgap) - 4px) / 8.2), 76px);
   flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; gap: var(--hgap);
   padding: 10px 2px 6px; -webkit-overflow-scrolling: touch;
 }
@@ -792,9 +798,15 @@ button, .card, .pile, input { touch-action: manipulation; }
   #hand { padding-top: 8px; padding-bottom: 4px; }
   #scoreboard { font-size: 0.82em; gap: 0 12px; }
   #game > #table { max-height: calc(100dvh - 34px); }
-  #close-options { display: flex; flex-wrap: wrap; gap: 4px 6px; }
+  #close-options { display: flex; flex-wrap: wrap; gap: 4px 6px; margin: 0; }
   #close-options .close-prompt { margin: 2px 0 0; }
-  #close-options .close-btn, #close-options .close-cancel { margin: 0; padding: 6px 10px; font-size: 0.9em; }
+  #close-options .close-btn, #close-options .close-cancel { margin: 0; padding: 6px 10px; font-size: 0.9em; min-height: 44px; }
+  #closing-aside { margin: 0 0 2px; }
+  #closing-aside .card { width: 36px; height: 52px; }
+  #closing-aside .card .rank { font-size: 1.15em; }
+  #closing-aside .card .emblem { width: 16px; height: 16px; }
+  #close-actions { margin: 2px 0; }
+  #table-voice { left: 6%; bottom: 2%; max-width: min(160px, 38%); }
 
 }
 
@@ -866,7 +878,7 @@ button, .card, .pile, input { touch-action: manipulation; }
    meld fits inside the felt, so nothing scrolls.
    ====================================================================== */
 #felt-melds {
-  --fm-w: 40px;
+  --fm-w: 58px;
   position: absolute; left: 12%; right: 12%; top: 29%; bottom: 9%;
   display: flex; flex-wrap: wrap; align-content: center; justify-content: center;
   gap: calc(var(--fm-w) * 0.3) calc(var(--fm-w) * 0.4);
@@ -914,7 +926,7 @@ button, .card, .pile, input { touch-action: manipulation; }
 }
 /* R24 false close: the would-be closer's hand, face up, above the table. */
 #false-close {
-  --fm-w: 26px;
+  --fm-w: 30px;
   display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 10px;
   margin: 0 auto 4px; padding: 3px 10px; border-radius: 10px;
   background: rgba(210, 59, 59, 0.18); border: 1px solid rgba(210, 59, 59, 0.55);
@@ -928,7 +940,7 @@ button, .card, .pile, input { touch-action: manipulation; }
 #layoff-cards-label { margin: 2px 0; }
 #layoff-hand {
   --hgap: clamp(3px, 1cqw, 10px);
-  --hc-w: clamp(36px, calc((100cqw - 8 * var(--hgap) - 4px) / 8.4), 66px);
+  --hc-w: clamp(36px, calc((100cqw - 8 * var(--hgap) - 4px) / 8.2), 76px);
   flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; gap: var(--hgap);
   min-height: 0; margin: 0; padding: 10px 2px 6px;
 }
@@ -980,13 +992,31 @@ button, .card, .pile, input { touch-action: manipulation; }
   .fly-card { transition: none !important; }
 }
 
-/* Voice-call link (Nov 3, 2026): waiting-room field + in-game button. */
+/* Voice-call link (Nov 3, 2026): waiting-room field + in-game button.
+   Nov 28, 2026: a compact control also sits on the felt so any player can
+   paste or change a link mid-game without growing the page. */
 .voice-link-row { margin: 10px 0; }
 .voice-link-row label { display: block; font-size: 0.9em; color: var(--dim); margin-bottom: 4px; }
-#voice-link-input { flex: 1; min-width: 0; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--border); background: #11141a; color: var(--ink); }
+#voice-link-input, #table-voice-input { flex: 1; min-width: 0; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--border); background: #11141a; color: var(--ink); }
 .voice-call {
   display: inline-block; padding: 3px 10px; border-radius: 14px; font-size: 0.82em; font-weight: 700;
   background: #2ecc71; color: #0f1115; text-decoration: none; white-space: nowrap;
+}
+#table-voice {
+  position: absolute; left: 10%; bottom: 2%; z-index: 8;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+  max-width: min(190px, 36%); pointer-events: auto;
+}
+#table-voice.hidden { display: none; }
+#table-voice .voice-call { font-size: 0.72em; padding: 3px 7px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+#table-voice .tv-edit-btn { margin: 0; padding: 2px 7px; font-size: 0.68em; line-height: 1.2; }
+#table-voice-edit { display: flex; gap: 4px; width: 100%; }
+#table-voice-edit.hidden { display: none; }
+#table-voice-input { padding: 4px 6px; font-size: 0.78em; }
+#table-voice-msg { margin: 0; font-size: 0.7em; max-width: 100%; text-align: left; color: #f3efe2; }
+@media (max-width: 640px) {
+  #table-voice { left: 8%; bottom: 2%; max-width: min(170px, 40%); }
+  #table-voice .voice-call { font-size: 0.66em; padding: 2px 6px; }
 }
 /* Closing discard marker (Nov 3, 2026): the card Discard & close will throw. */
 .card.close-discard { position: relative; outline: 3px solid #e74c3c; transform: translateY(-8px); }
@@ -1013,25 +1043,52 @@ button, .card, .pile, input { touch-action: manipulation; }
 @media (prefers-reduced-motion: reduce) { .closing-badge { animation: none; } }
 
 /* Close mode: the hand row clips vertically (overflow-x scroll), so leave room
-   above for the lifted, scaled selected card and the marked discard. */
+   above for the lifted, scaled selected card. The Discard / Close actions live
+   in a fixed bar above the hand (Nov 28, 2026), not on the card, so they no
+   longer need extra row padding. */
 #hand.close-mode { padding-top: 18px; padding-left: 6px; padding-right: 6px; }
-/* Discard & close sits above the selected card. The row's overflow clips
-   anything outside the padding, so the padding is the button's room. */
-#hand.close-pick { padding-top: 78px; }
-#hand .card-slot { position: relative; flex: 0 0 auto; }
-#hand .close-act {
-  position: absolute; left: 50%; bottom: calc(100% + 4px); transform: translateX(-50%);
-  display: flex; flex-direction: column; align-items: center; gap: 3px;
-  width: max-content; max-width: 148px; z-index: 4;
+#hand.close-pick { padding-top: 18px; }
+#closing-aside {
+  display: flex; align-items: center; gap: 8px;
+  margin: 2px 0 4px; min-height: 0;
 }
-#hand .close-act button {
-  margin: 0; padding: 4px 8px; font-size: 12px; line-height: 1.15; white-space: nowrap;
+#closing-aside.hidden { display: none; }
+#closing-aside .aside-label { color: var(--dim); font-size: 0.85em; }
+#closing-aside .card { width: 50px; height: 72px; gap: 2px; pointer-events: none; transform: none; }
+#closing-aside .card .rank { font-size: 1.45em; }
+#closing-aside .card .emblem { width: 22px; height: 22px; }
+#close-actions {
+  display: flex; flex-wrap: wrap; align-items: stretch; justify-content: space-between;
+  gap: 10px 20px; margin: 4px 0 6px;
 }
-#hand .close-act button:disabled { opacity: 0.45; }
-#hand .close-why {
-  font-size: 11px; line-height: 1.15; text-align: center; color: #f0d28a;
-  max-width: 140px;
+#close-actions.hidden { display: none; }
+#close-actions .close-act {
+  display: flex; flex-wrap: wrap; align-items: stretch; justify-content: space-between;
+  gap: 10px 20px; width: 100%;
 }
+#close-actions .close-why {
+  flex: 1 1 100%; font-size: 0.85em; line-height: 1.25; text-align: center; color: #f0d28a;
+  margin: 0;
+}
+#close-actions .close-plain,
+#close-actions .close-btn {
+  flex: 1 1 0; min-width: 120px; min-height: 44px; margin: 0;
+  padding: 10px 16px; font-size: 1em; font-weight: 800; line-height: 1.2;
+}
+#close-actions .close-plain {
+  background: #2a3342; color: #f3efe2; border: 1px solid var(--border);
+}
+#close-actions .close-btn {
+  background: #2e7d32; color: #fff; border: 1px solid #4caf50;
+  box-shadow: 0 0 0 1px rgba(76, 175, 80, 0.35);
+}
+#close-actions .close-btn:disabled { opacity: 0.45; }
+#close-options { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+#close-options .close-btn,
+#close-options .close-cancel {
+  min-height: 44px; margin: 0; padding: 10px 16px; font-size: 1em; font-weight: 700;
+}
+#close-options .close-cancel { background: transparent; border: 1px solid var(--border); color: var(--ink); }
 
 /* Game over OVER the table (Nov 3, 2026, Dannel): no full-screen backdrop, no
    cut away. The panel floats on the felt; the last melds, the piles, your hand

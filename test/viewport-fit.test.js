@@ -55,18 +55,18 @@ test('game screen is a viewport-capped column; only the table flexes', () => {
 });
 
 test('piles and seats scale with the table, capped at their old sizes', () => {
-  assert.match(rule(fit, '#center'), /--pc-h:\s*clamp\(46px, min\(26cqh, 24cqw\), 96px\)/);
+  assert.match(rule(fit, '#center'), /--pc-h:\s*clamp\(50px, min\(30cqh, 28cqw\), 110px\)/);
   assert.match(fit, /@container table \(max-width: 560px\) or \(max-height: 330px\)/);
 });
 
-test('hand is one row; cards size to the row (36-66px) so 8 cards + the arrow fit', () => {
+test('hand is one row; cards size to the row (36-76px) so 8 cards + the arrow fit', () => {
   const hand = rule(fit, '#hand');
   assert.match(hand, /flex-wrap:\s*nowrap/);
   assert.match(hand, /overflow-x:\s*auto/, 'last resort: swipe inside the hand, never the page');
-  assert.match(hand, /--hc-w:\s*clamp\(36px, calc\(\(100cqw - 8 \* var\(--hgap\) - 4px\) \/ 8\.4\), 66px\)/);
+  assert.match(hand, /--hc-w:\s*clamp\(36px, calc\(\(100cqw - 8 \* var\(--hgap\) - 4px\) \/ 8\.2\), 76px\)/);
   const card = rule(fit, '#hand .card');
   assert.match(card, /width:\s*var\(--hc-w\)/);
-  assert.match(card, /height:\s*calc\(var\(--hc-w\) \* 1\.4545\)/, 'same 66x96 proportions');
+  assert.match(card, /height:\s*calc\(var\(--hc-w\) \* 1\.4545\)/, 'same 76x110 proportions');
   assert.match(rule(fit, '#your-area'), /container:\s*hand \/ inline-size/);
 });
 

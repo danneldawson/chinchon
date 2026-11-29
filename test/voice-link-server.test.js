@@ -1,9 +1,9 @@
 'use strict';
 
-// Server slice. Nov 3, 2026 (Dannel): the host may paste a voice-call link in the waiting
-// room; once the table launches every player sees "Join voice call". Only https
-// links to call.whatsapp.com, chat.whatsapp.com and facetime.apple.com are
-// accepted, at most 300 characters, validated on the server.
+// Server slice. Nov 3, 2026 (Dannel): a voice-call link on a room, shown to
+// every player in game. Nov 28, 2026: any seated human may set or change it
+// in the waiting room or mid-game. Only https links to the allow-listed call
+// services are accepted, at most 300 characters, validated on the server.
 
 const test = require('node:test');
 const assert = require('node:assert');
@@ -38,14 +38,15 @@ test.before(async () => {
 test.after(() => new Promise((r) => server.close(r)));
 
 const WA = 'https://call.whatsapp.com/voice/AbCdEf123';
+const MEET = 'https://meet.google.com/abc-defg-hij';
 
 test('server: the host sets it in the waiting room and every player sees it in game', async () => {
   const host = (await api('POST', '/api/room/new', { mode: 'multi', name: 'VoiceHost', visibility: 'private', bots: 0 })).json;
   const guest = (await api('POST', '/api/room/join', { code: host.code, name: 'VoiceGuest' })).json;
   rooms.get(host.code).pending.hold = true;
-  assert.strictEqual((await api('POST', '/api/room/voice', { code: host.code, seat: guest.seatId, url: WA })).status, 403, 'guests cannot set it');
   const bad = await api('POST', '/api/room/voice', { code: host.code, seat: host.seatId, url: 'https://evil.example/x' });
   assert.strictEqual(bad.status, 400);
+  assert.strictEqual((await api('POST', '/api/room/voice', { code: host.code, seat: host.seatId, url: 'http://meet.google.com/abc-defg-hij' })).status, 400, 'http refused');
   assert.strictEqual((await api('POST', '/api/room/voice', { code: host.code, seat: host.seatId, url: 'x'.repeat(5000) })).status, 400);
   const ok = await api('POST', '/api/room/voice', { code: host.code, seat: host.seatId, url: WA });
   assert.strictEqual(ok.status, 200);
@@ -56,8 +57,23 @@ test('server: the host sets it in the waiting room and every player sees it in g
   const inGame = (await api('GET', `/api/state?code=${host.code}&seat=${guest.seatId}`)).json;
   assert.ok(inGame.started);
   assert.deepStrictEqual(inGame.voiceLink, { url: WA, host: 'call.whatsapp.com' }, 'every player gets it in game');
-  assert.strictEqual((await api('POST', '/api/room/voice', { code: host.code, seat: host.seatId, url: '' })).status, 409, 'not changed mid-game');
 });
+
+test('server: a non-host player can set or change the link mid-game', async () => {
+  const host = (await api('POST', '/api/room/new', { mode: 'multi', name: 'VoiceHost2', visibility: 'private', bots: 0 })).json;
+  const guest = (await api('POST', '/api/room/join', { code: host.code, name: 'VoiceGuest2' })).json;
+  rooms.get(host.code).pending.hold = true;
+  assert.strictEqual((await api('POST', '/api/room/start', { code: host.code, seat: host.seatId })).status, 200);
+  const set = await api('POST', '/api/room/voice', { code: host.code, seat: guest.seatId, url: MEET });
+  assert.strictEqual(set.status, 200, set.json && set.json.error);
+  assert.deepStrictEqual(rooms.get(host.code).voiceLink, { url: MEET, host: 'meet.google.com' });
+  const hostView = (await api('GET', `/api/state?code=${host.code}&seat=${host.seatId}`)).json;
+  assert.deepStrictEqual(hostView.voiceLink, { url: MEET, host: 'meet.google.com' }, 'the host sees the guest-set link');
+  const cleared = await api('POST', '/api/room/voice', { code: host.code, seat: guest.seatId, url: '' });
+  assert.strictEqual(cleared.status, 200);
+  assert.strictEqual(rooms.get(host.code).voiceLink, null);
+});
+
 test('no link: the view carries null; a tampered state file link is dropped on load', async () => {
   const solo = (await api('POST', '/api/room/new', { mode: 'solo', name: 'NoVoice', bots: 2 })).json;
   assert.strictEqual((await api('GET', `/api/state?code=${solo.code}&seat=${solo.seatId}`)).json.voiceLink, null);

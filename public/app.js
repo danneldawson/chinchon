@@ -51,6 +51,9 @@ const I18N = {
     voiceLinkSaved: 'Voice call',
     voiceLinkNone: 'No voice call link yet.',
     joinVoiceCall: 'Join voice call',
+    joinCall: 'Join call',
+    addCallLink: 'Add call link',
+    changeCallLink: 'Change link',
     idleRemoved: 'You were idle in the lobby for 30 minutes, so you were taken out. Enter your name to come back.',
     joinRoom: 'Join room',
     player: 'Player',
@@ -217,8 +220,11 @@ const I18N = {
     voiceLinkLabel: 'Enlace de llamada (opcional)',
     voiceLinkSave: 'Guardar',
     voiceLinkSaved: 'Llamada de voz',
-    voiceLinkNone: 'Aún no hay enlace de llamada.',
+    voiceLinkNone: 'Aun no hay enlace de llamada.',
     joinVoiceCall: 'Unirse a la llamada',
+    joinCall: 'Unirse',
+    addCallLink: 'Agregar enlace',
+    changeCallLink: 'Cambiar enlace',
     idleRemoved: 'Estuviste inactivo en el lobby 30 minutos y saliste. Escribe tu nombre para volver.',
     joinRoom: 'Unirse a sala',
     player: 'Jugador',
@@ -540,44 +546,92 @@ function wireHostStart() {
   };
 }
 
-// Voice-call link (Nov 3, 2026). Waiting room: the host pastes / saves it,
-// everyone sees which call it is. In game: a "Join voice call" button (new
-// tab), hidden when there is no link. The server validates every link.
-function voiceLinkText(link) {
-  return link && link.url ? `🎙 ${t('joinVoiceCall')} · ${link.host}` : '';
+// Voice-call link (Nov 3, 2026; Nov 28, 2026: any seated human can set or
+// change it in the waiting room or at the table). Everyone sees a "Join
+// call" button once a link is saved. The server validates every link.
+function voiceLinkText(link, short) {
+  if (!(link && link.url)) return '';
+  return short ? `🎙 ${t('joinCall')} · ${link.host}` : `🎙 ${t('joinVoiceCall')} · ${link.host}`;
 }
-function renderVoiceCall(link) {
-  const a = $('btn-voice-call');
+function paintJoinCall(a, link, short) {
   if (!a) return;
   const has = !!(link && link.url);
   a.classList.toggle('hidden', !has);
   if (!has) { a.removeAttribute('href'); a.textContent = ''; return; }
   if (a.getAttribute('href') !== link.url) a.setAttribute('href', link.url);
-  a.textContent = voiceLinkText(link);
+  a.textContent = voiceLinkText(link, short);
+}
+function renderVoiceCall(link) {
+  paintJoinCall($('btn-voice-call'), link, false);
+}
+function canEditVoiceLink(res) {
+  return !!(res && state.seatId && !res.spectator);
 }
 function renderVoiceLinkRow(res) {
   const row = $('voice-link-row');
   if (!row) return;
   const link = res.voiceLink;
-  row.classList.toggle('hidden', !res.isHost && !(link && link.url));
-  $('voice-link-edit').classList.toggle('hidden', !res.isHost);
+  const canEdit = canEditVoiceLink(res) || !!res.isHost;
+  row.classList.toggle('hidden', !canEdit && !(link && link.url));
+  $('voice-link-edit').classList.toggle('hidden', !canEdit);
   const input = $('voice-link-input');
-  if (res.isHost && document.activeElement !== input && !input.dataset.dirty) input.value = link && link.url ? link.url : '';
+  if (canEdit && document.activeElement !== input && !input.dataset.dirty) input.value = link && link.url ? link.url : '';
   if (!$('voice-link-msg').dataset.error) {
-    $('voice-link-msg').textContent = link && link.url ? `${t('voiceLinkSaved')}: ${link.host}` : (res.isHost ? '' : t('voiceLinkNone'));
+    $('voice-link-msg').textContent = link && link.url ? `${t('voiceLinkSaved')}: ${link.host}` : (canEdit ? '' : t('voiceLinkNone'));
   }
 }
-$('voice-link-input').oninput = () => { $('voice-link-input').dataset.dirty = '1'; };
-$('btn-voice-save').onclick = async () => {
-  const input = $('voice-link-input');
-  const msg = $('voice-link-msg');
+async function saveVoiceLink(input, msg) {
+  if (!input || !msg) return;
   const r = await postJson('/api/room/voice', { code: state.code, seat: state.seatId, url: input.value })
     .then((x) => x.json()).catch(() => ({ error: 'network error' }));
   if (r.error) { msg.dataset.error = '1'; msg.textContent = r.error; return; }
   delete msg.dataset.error; delete input.dataset.dirty;
   input.value = r.voiceLink ? r.voiceLink.url : '';
   msg.textContent = r.voiceLink ? `${t('voiceLinkSaved')}: ${r.voiceLink.host}` : '';
+  if (state.view) {
+    state.view.voiceLink = r.voiceLink || null;
+    renderVoiceCall(state.view.voiceLink);
+    renderTableVoice(state.view);
+  }
+}
+$('voice-link-input').oninput = () => { $('voice-link-input').dataset.dirty = '1'; };
+$('btn-voice-save').onclick = () => saveVoiceLink($('voice-link-input'), $('voice-link-msg'));
+$('table-voice-input').oninput = () => { $('table-voice-input').dataset.dirty = '1'; };
+$('btn-table-voice-save').onclick = () => saveVoiceLink($('table-voice-input'), $('table-voice-msg'));
+$('btn-table-voice-edit').onclick = () => {
+  const edit = $('table-voice-edit');
+  if (!edit) return;
+  const open = edit.classList.contains('hidden');
+  edit.classList.toggle('hidden', !open);
+  if (open) {
+    const input = $('table-voice-input');
+    if (input && !input.dataset.dirty && state.view && state.view.voiceLink) input.value = state.view.voiceLink.url;
+    if (input) input.focus();
+  }
 };
+function renderTableVoice(v) {
+  const box = $('table-voice');
+  if (!box || !box.classList) return;
+  const started = !!(v && v.started);
+  box.classList.toggle('hidden', !started);
+  if (!started) return;
+  const link = v.voiceLink;
+  paintJoinCall($('btn-table-join-call'), link, true);
+  const canEdit = canEditVoiceLink(v) || !!v.isHost;
+  const editBtn = $('btn-table-voice-edit');
+  if (editBtn) {
+    editBtn.classList.toggle('hidden', !canEdit);
+    editBtn.textContent = link && link.url ? t('changeCallLink') : t('addCallLink');
+  }
+  const input = $('table-voice-input');
+  if (canEdit && input && document.activeElement !== input && !input.dataset.dirty) {
+    input.value = link && link.url ? link.url : '';
+  }
+  const msg = $('table-voice-msg');
+  if (msg && !msg.dataset.error) {
+    msg.textContent = '';
+  }
+}
 
 // Polls a pending room (host or joiner) and transitions into the game once it
 // starts. If a private room expires with no humans, bounces back to the lobby.
@@ -1260,6 +1314,7 @@ function render() {
   // game has started the code is only the room's name, never "room code".
   $('room-code-tag').textContent = v.code ? `${t('roomNameLabel')} ${v.code}` : '';
   renderVoiceCall(v.voiceLink);
+  renderTableVoice(v);
 
   // Scoreboard: order = join order (host first). Dot = live connection status.
   // Playing/eliminated show their score; a dropped (spectator) player shows "–".
@@ -1474,16 +1529,21 @@ function render() {
   const byId = new Map(seven.map((c) => [c.id, c]));
   const ordered = state.handOrder.map((id) => byId.get(id)).filter(Boolean);
 
-  // Discard & close: with 8 cards and a legal close somewhere, a tap selects
-  // the throw. The button on that card commits the discard and the close.
-  // After that the phase is 'arrange': only meld-building and Confirm remain.
+  // Close flow (Nov 28, 2026): with 8 cards and a legal close somewhere, a
+  // tap selects the throw. Discard or Close (in a bar above the hand) is the
+  // first action. Close sets that card aside and then the player builds
+  // melds; Confirm is what calls the server. Server validation is unchanged.
   const discarding = canAct && phase === 'discard';
-  const arranging = canAct && phase === 'arrange';
-  const pickClose = discarding && v.yourHand.length === 8 && !!v.canClose;
+  const pendingClose = !!(state.closeMode && state.closeMode.pendingDiscard && discarding && v.yourHand.length === 8);
+  const arranging = (canAct && phase === 'arrange') || pendingClose;
+  const pickClose = discarding && v.yourHand.length === 8 && !!v.canClose && !pendingClose;
   const handKey = v.yourHand.map((c) => c.id).sort().join(',');
   if (arranging) {
-    if (!state.closeMode || !state.closeMode.arrange || state.closeMode.handKey !== handKey) {
-      state.closeMode = { groups: [], sel: new Set(), handKey, msg: '', arrange: true };
+    if (!state.closeMode || !state.closeMode.arrange || (state.closeMode.handKey !== handKey && !pendingClose)) {
+      const kept = Array.isArray(state.pendingCloseMelds)
+        ? state.pendingCloseMelds.map((g) => [...g])
+        : (state.closeMode && state.closeMode.arrange && state.closeMode.handKey === handKey ? state.closeMode.groups : []);
+      state.closeMode = { groups: kept, sel: new Set(), handKey, msg: (state.closeMode && state.closeMode.msg) || '', arrange: true };
     }
   } else if (state.closeMode) {
     state.closeMode = null;
@@ -1492,6 +1552,7 @@ function render() {
   else if (state.closePick && !v.yourHand.some((c) => c.id === state.closePick)) state.closePick = null;
   const cm = state.closeMode;
   const grouped = new Set(cm ? cm.groups.flat() : []);
+  if (pendingClose && state.closeMode.pendingDiscard) grouped.add(state.closeMode.pendingDiscard);
 
   const reorderable = !cm && !pickClose && (!canAct || phase === 'draw');
   const onHandClick = (c) => {
@@ -1511,14 +1572,7 @@ function render() {
     state.swapPick = null;
     render();
   };
-  const placeHandCard = (el, c) => {
-    if (!(pickClose && state.closePick === c.id)) { handWrap.appendChild(el); return; }
-    const slot = document.createElement('div');
-    slot.className = 'card-slot';
-    slot.appendChild(el);
-    slot.appendChild(closeThrowControl(c, v));
-    handWrap.appendChild(slot);
-  };
+  const placeHandCard = (el, c) => { handWrap.appendChild(el); };
   for (const c of ordered) {
     if (grouped.has(c.id)) continue;
     const el = renderCardEl(c, {
@@ -1559,6 +1613,39 @@ function render() {
     placeHandCard(el, drawn);
   }
 
+  const actionBar = $('close-actions');
+  if (actionBar && actionBar.classList) {
+    if (pickClose && state.closePick) {
+      const card = v.yourHand.find((c) => c.id === state.closePick);
+      actionBar.classList.remove('hidden');
+      actionBar.innerHTML = '';
+      if (card) actionBar.appendChild(closeThrowControl(card, v));
+    } else {
+      actionBar.classList.add('hidden');
+      actionBar.innerHTML = '';
+    }
+  }
+  const aside = $('closing-aside');
+  if (aside && aside.classList) {
+    const pendingId = pendingClose && state.closeMode ? state.closeMode.pendingDiscard : null;
+    const asideCard = pendingId ? v.yourHand.find((c) => c.id === pendingId) : null;
+    if (asideCard) {
+      aside.classList.remove('hidden');
+      aside.innerHTML = '';
+      const lab = document.createElement('div');
+      lab.className = 'aside-label';
+      lab.textContent = t('closeDiscardTag');
+      const el = renderCardEl(asideCard, {});
+      el.classList.add('close-discard');
+      el.dataset.tag = t('closeDiscardTag');
+      aside.appendChild(lab);
+      aside.appendChild(el);
+    } else {
+      aside.classList.add('hidden');
+      aside.innerHTML = '';
+    }
+  }
+
   // Deadwood stays as a reference; live combination hints are intentionally
   // NOT shown so the player does their own counting (mirrors the TTY client).
   $('deadwood').textContent = `${t('deadwood')} ${v.yourDeadwood}`;
@@ -1590,9 +1677,9 @@ function render() {
     tutEl.classList.add('hidden');
   }
 
-  // After Discard & close the throw and the close are already committed.
-  // This step only arranges the seven and confirms. No Close, Discard, or
-  // Discard & close button is offered again.
+  // After Close, this step only arranges the seven and confirms. Discard and
+  // Close are not offered again. Cancel is shown only while the closing
+  // discard is still just set aside (not yet sent to the server).
   const co = $('close-options');
   co.innerHTML = '';
   if (arranging && cm && cm.arrange) {
@@ -1612,6 +1699,7 @@ function render() {
       co.appendChild(help);
     }
     btn('btn-close-confirm', 'close-btn', t('confirmMelds'), confirmArrange);
+    if (cm.pendingDiscard && !cm.committing) btn('btn-close-cancel', 'close-cancel', t('cancel'), cancelPendingClose);
   } else {
     _animState.close = false;
   }
@@ -1783,16 +1871,40 @@ function makeMeld() {
   render();
 }
 
-function confirmArrange() {
+async function confirmArrange() {
   const cm = state.closeMode;
   if (!cm || !cm.arrange || !state.view) return;
   if (!cm.groups.length) { cm.msg = t('needMeld'); render(); return; }
   const melds = cm.groups.map((g) => [...g]);
+  if (cm.pendingDiscard) {
+    const card = state.view.yourHand.find((c) => c.id === cm.pendingDiscard);
+    if (!card) return;
+    cm.committing = true;
+    state.pendingCloseMelds = melds;
+    await doDiscard(card, true);
+    const leftover = state.pendingCloseMelds;
+    state.pendingCloseMelds = null;
+    if (state.view && state.view.phase === 'arrange' && leftover) {
+      if (state.closeMode && state.closeMode.arrange) {
+        state.closeMode.groups = leftover.map((g) => [...g]);
+        state.closeMode.sel = new Set();
+        state.closeMode.pendingDiscard = null;
+        state.closeMode.committing = false;
+      }
+      await apiPost('/api/close-confirm', { melds: leftover });
+    } else if (state.closeMode) {
+      state.closeMode.committing = false;
+      render();
+    }
+    return;
+  }
   apiPost('/api/close-confirm', { melds });
 }
 
-// The selected card, while 8 cards can close. Discard & close is enabled only
-// when throwing this card leaves a legal close. Discard still throws it normally.
+// The selected card, while 8 cards can close. Close is enabled only when
+// throwing this card leaves a legal close. Discard still throws it normally.
+// Close sets the card aside and opens the meld-building step; the server is
+// called only when the player confirms the melds.
 function closeThrowControl(card, v) {
   const info = (v.closeCards || []).find((c) => c.id === card.id);
   const ok = !!(info && info.ok);
@@ -1804,22 +1916,38 @@ function closeThrowControl(card, v) {
     why.textContent = info && info.reason === 'over' ? t('errOver100') : t('closeThrowNo');
     wrap.appendChild(why);
   }
-  const go = document.createElement('button');
-  go.id = 'btn-discard-close';
-  go.type = 'button';
-  go.className = 'close-btn';
-  go.textContent = t('discardClose');
-  go.disabled = !ok;
-  go.onclick = (e) => { e.stopPropagation(); if (ok) doDiscard(card, true); };
   const plain = document.createElement('button');
   plain.id = 'btn-discard-plain';
   plain.type = 'button';
   plain.className = 'close-plain';
   plain.textContent = t('discardPlain');
   plain.onclick = (e) => { e.stopPropagation(); doDiscard(card, false); };
-  wrap.appendChild(go);
+  const go = document.createElement('button');
+  go.id = 'btn-discard-close';
+  go.type = 'button';
+  go.className = 'close-btn';
+  go.textContent = t('close');
+  go.disabled = !ok;
+  go.onclick = (e) => { e.stopPropagation(); if (ok) startPendingClose(card); };
   wrap.appendChild(plain);
+  wrap.appendChild(go);
   return wrap;
+}
+
+function startPendingClose(card) {
+  const v = state.view;
+  if (!v || !card) return;
+  const handKey = v.yourHand.map((c) => c.id).sort().join(',');
+  state.closeMode = { groups: [], sel: new Set(), handKey, msg: '', arrange: true, pendingDiscard: card.id };
+  state.closePick = card.id;
+  render();
+}
+
+function cancelPendingClose() {
+  const pending = state.closeMode && state.closeMode.pendingDiscard;
+  state.closeMode = null;
+  state.closePick = pending || null;
+  render();
 }
 
 function discardAndClose() {
@@ -1957,7 +2085,7 @@ function fitFelt(felt) {
       return seats.some((st) => hits(b, st));
     });
   };
-  let w = 44;
+  let w = 58;
   felt.style.setProperty('--fm-w', w + 'px');
   while (w > 12 && spills()) {
     w -= 2;

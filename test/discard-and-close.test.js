@@ -136,7 +136,9 @@ test('the arrange step offers only Confirm, and a legal selection groups itself'
   const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
   const arrange = js.slice(js.indexOf('if (arranging && cm && cm.arrange)'), js.indexOf('} else {', js.indexOf('if (arranging && cm && cm.arrange)')));
   assert.match(arrange, /btn-close-confirm/);
-  assert.ok(!/btn-make-meld|btn-discard-close|btn-discard-plain|btn-close-mode|btn-close-cancel|undo/.test(arrange), arrange);
+  assert.match(arrange, /btn-close-cancel/, 'Cancel is offered only while the closing discard is still just set aside');
+  assert.match(arrange, /cm\.pendingDiscard && !cm\.committing/, 'Cancel is not offered after the server has the throw');
+  assert.ok(!/btn-make-meld|btn-discard-close|btn-discard-plain|btn-close-mode|undo/.test(arrange), arrange);
   assert.match(js, /if \(legalMeld\(chosen\)\)/);
   assert.match(js, /function arrangeTap/);
   const { isValidMeld } = require('../src/melds');

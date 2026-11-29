@@ -1758,12 +1758,13 @@ function handleApi(req, res, url) {
 
   // Per-room chat: short gameplay notes only, capped at the last 10 messages.
   // Available while the room is up; cleared on rematch (fresh match).
-  // Voice-call link (Nov 3, 2026): the host sets or clears it in the waiting
-  // room (before the deal, or while a rematch is pending). Validated here.
+  // Voice-call link (Nov 3, 2026; opened up Nov 28, 2026): any seated human
+  // may set or change it in the waiting room or mid-game. Validated here
+  // (https only, allow-listed call services, max 300 characters).
   if (method === 'POST' && p === '/api/room/voice') {
     return withRoom((body, room) => {
-      if (!body.seat || body.seat !== room.hostId) return sendJson(res, 403, { error: 'only the host can set the voice link' });
-      if (room.started && !room.pending) return sendJson(res, 409, { error: 'set the voice link in the waiting room' });
+      const viewer = room.players.find((pl) => pl.id === body.seat);
+      if (!viewer || viewer.isBot) return sendJson(res, 403, { error: 'only players can set the voice link' });
       const v = validateVoiceLink(body.url);
       if (v.error) return sendJson(res, 400, { error: v.error });
       room.voiceLink = v.url ? { url: v.url, host: v.host } : null;

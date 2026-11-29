@@ -499,7 +499,7 @@ test('public countdown expiry starts the match with a real hand for the host', a
 // --- Pile UI assets ---------------------------------------------------------
 // Guards the three things the discard/stock piles must always satisfy:
 //   1. the discard shows a FACE-UP card (no card-back divs stacked behind it)
-//   2. both piles are the same size (66x96)
+//   2. both piles are the same size (76x110)
 //   3. the card back is the card-back.jpg image, served as image/jpeg
 function rawGet(path) {
   return new Promise((resolve, reject) => {
@@ -536,8 +536,8 @@ test('stock and discard piles are the same size', async () => {
   const stock = css.match(/\.pile-stock \.stock-stack \{[^}]*\}/)[0];
   const discard = css.match(/\.discard-stack \{[^}]*\}/)[0];
   const size = (rule) => rule.match(/(\d+)px; height: (\d+)px/).slice(1, 3).join('x');
-  assert.equal(size(stock), '66x96', `stock stack sized ${size(stock)}`);
-  assert.equal(size(discard), '66x96', `discard stack sized ${size(discard)}`);
+  assert.equal(size(stock), '76x110', `stock stack sized ${size(stock)}`);
+  assert.equal(size(discard), '76x110', `discard stack sized ${size(discard)}`);
   assert.equal(size(stock), size(discard), 'both piles are the same size');
 });
 

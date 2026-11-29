@@ -171,8 +171,8 @@
             <button id="btn-share-link" class="small hidden" data-i18n="share">Share</button>
         </div>
         <p class="dim" data-i18n="shareCodeNote">Send this code to the other players so they can join.</p>
-        <!-- Voice-call link (Nov 3, 2026): the host may paste one; every player
-             gets a "Join voice call" button once the table launches. -->
+        <!-- Voice-call link (Nov 3, 2026; Nov 28, 2026: any seated human may
+             paste or change it, here and at the table once the game starts). -->
         <div id="voice-link-row" class="voice-link-row hidden">
           <label for="voice-link-input" data-i18n="voiceLinkLabel">Voice chat link (optional)</label>
           <div id="voice-link-edit" class="share-buttons hidden">
@@ -218,6 +218,17 @@
       <!-- Melds face up on the felt: the closer's own groups while closing, then
            every table meld (with the seat that laid it) during the lay-off. -->
       <div id="felt-melds" class="felt-melds hidden"></div>
+      <!-- In-game call link (Nov 28, 2026): compact, on the felt. Any seated
+           human can paste or change a link; once set, Join call is tappable. -->
+      <div id="table-voice" class="hidden">
+        <a id="btn-table-join-call" class="voice-call hidden" target="_blank" rel="noopener noreferrer"></a>
+        <button id="btn-table-voice-edit" class="small tv-edit-btn" type="button" data-i18n="addCallLink">Add call link</button>
+        <div id="table-voice-edit" class="hidden">
+          <input id="table-voice-input" type="url" inputmode="url" maxlength="300" autocomplete="off" placeholder="https://…" />
+          <button id="btn-table-voice-save" class="small" data-i18n="voiceLinkSave">Save</button>
+        </div>
+        <p id="table-voice-msg" class="dim"></p>
+      </div>
       <div id="opponents" class="table-seats"></div>
       <div id="center">
         <div id="stock" class="pile pile-stock" title="Tap to draw from the stock">
@@ -265,6 +276,8 @@
 
       <div id="your-area">
         <h2 id="your-hand-h2"><span data-i18n="yourHand">Your hand</span> <span id="deadwood" class="dim"></span></h2>
+        <div id="close-actions" class="close-actions hidden"></div>
+        <div id="closing-aside" class="closing-aside hidden"></div>
         <div id="hand"></div>
         <div id="melds"></div>
         <div id="run-hint" class="run-hint hidden"></div>
