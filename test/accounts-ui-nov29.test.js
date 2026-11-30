@@ -30,6 +30,12 @@ test('every sign-in string exists in English and Spanish, and the Spanish has no
   }
 });
 
+test('the name hint says no spaces, in English and Spanish', () => {
+  assert.ok(APP.includes("3 to 14 letters or numbers, no spaces."));
+  assert.ok(APP.includes("3 a 14 letras o numeros, sin espacios."));
+  assert.ok(HTML.includes('3 to 14 letters or numbers, no spaces.'));
+});
+
 test('the four steps are on the page: email, code, name, confirm with a can-never-change warning', () => {
   for (const id of ['auth-email', 'auth-code', 'auth-name', 'auth-confirm', 'auth-email-input', 'auth-code-input', 'auth-name-input', 'btn-auth-confirm', 'btn-auth-rename', 'account-bar', 'go-xp']) {
     assert.ok(HTML.includes(`id="${id}"`), id);
