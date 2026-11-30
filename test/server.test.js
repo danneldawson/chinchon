@@ -265,20 +265,27 @@ test('concurrent lay-off calls do not crash the server', async () => {
   // as `error`, so the handler's `if (g.error)` fell through and crashed on a
   // rapid second call (e.g. a double-click). The server must stay up and the
   // second call must be rejected cleanly.
+  //
+  // Nov 29, 2026: this used to play random games until a bot closed. When the
+  // human closed instead, the round paused on roundEnd (Nov 8 "Next round"
+  // pause), which the loop never tapped, so it polled for ~45s and failed
+  // about half the time. Not a server race: the test now deals a fixed hand
+  // where a bot (seat 2) has closed and seat 0, the human, is next to lay off.
+  const L = require('../src/layoff-interactive');
   const { json: created } = await api('POST', '/api/room/new', { mode: 'solo', name: 'You', bots: 2 });
   const code = created.code, seat = created.seatId;
-  // Drive to the first lay-off turn for the human.
-  let reached = false;
-  for (let i = 0; i < 3000 && !reached; i++) {
-    const { json: v } = await api('GET', `/api/state?code=${code}&seat=${seat}`);
-    if (v.layoff && v.layoff.isYourTurn) { reached = true; break; }
-    if (v.isYourTurn && v.phase === 'draw') { await api('POST', '/api/draw', { code, seat, from: 'stock' }); }
-    else if (v.isYourTurn && v.phase === 'discard') {
-      const d = v.canClose ? declareClose(v.yourHand) : null;
-      if (d) await api('POST', '/api/discard', { code, seat, cardId: d.cardId, close: true, melds: d.melds });
-      else await api('POST', '/api/discard', { code, seat, cardId: v.yourHand[0].id });
-    } else { await new Promise((r) => setTimeout(r, 15)); }
-  }
+  const c = (r, su, d = 0) => ({ rank: r, suit: su, deckId: d, id: `${r}-${su}-${d}` });
+  const human = [c(5, 'Bastos'), c(6, 'Bastos'), c(7, 'Bastos'), c(12, 'Copas'), c(12, 'Espadas'), c(12, 'Oros'), c(2, 'Copas')];
+  const bot1 = [c(10, 'Copas'), c(2, 'Espadas'), c(7, 'Oros'), c(10, 'Oros'), c(4, 'Copas'), c(11, 'Bastos'), c(3, 'Espadas')];
+  const closer = [c(1, 'Copas', 1), c(2, 'Copas', 1), c(3, 'Copas', 1), c(5, 'Copas', 1), c(5, 'Espadas', 1), c(5, 'Oros', 1), c(4, 'Bastos', 1)];
+  const room = rooms.get(code);
+  const lo = L.beginLayoff([human, bot1, closer], 2, [0, 1, 2]);
+  assert.ok(lo.valid, 'the bot close is legal');
+  L.openPastCloser(lo);
+  room.layoff = lo;
+  room.state.phase = 'layoff';
+  const { json: v } = await api('GET', `/api/state?code=${code}&seat=${seat}`);
+  const reached = !!(v.layoff && v.layoff.isYourTurn);
   assert.ok(reached, 'reached a human lay-off turn');
   // Fire two Ready calls back-to-back (as a double-click / race would).
   const [a, b] = await Promise.all([
@@ -287,7 +294,7 @@ test('concurrent lay-off calls do not crash the server', async () => {
   ]);
   // At least one succeeded; the other must be a clean 400, never a 500/crash.
   assert.ok([a.status, b.status].includes(200), 'one lay-off action succeeded');
-  assert.ok([a.status, b.status].includes(400) || [a.status, b.status].includes(200), 'no 500');
+  for (const r of [a, b]) assert.ok(r.status === 200 || r.status === 400, `no 500 (got ${r.status})`);
   // Server still responds on a fresh request.
   const { status: alive } = await api('GET', `/api/state?code=${code}&seat=${seat}`);
   assert.equal(alive, 200, 'server still alive after concurrent calls');
