@@ -131,7 +131,7 @@ const I18N = {
     signInBtn: 'Sign in',
     sendNewCode: 'Send a new code',
     pickNameTitle: 'Pick your player name',
-    pickNameHelp: 'This is the name everyone sees at the table. 3 to 14 letters or numbers.',
+    pickNameHelp: 'This is the name everyone sees at the table. 3 to 14 letters or numbers, no spaces.',
     continueBtn: 'Continue',
     confirmNameTitle: 'Is this your name?',
     nameForever: 'You can never change this name. It stays with this email and your XP for good.',
@@ -147,7 +147,8 @@ const I18N = {
     authNameTaken: 'That name is taken. Pick another.',
     authNameShort: 'At least 3 characters.',
     authNameLong: 'At most 14 characters.',
-    authNameChars: 'Letters, numbers, spaces, dots and dashes only.',
+    authNameChars: 'Use only letters and numbers (no spaces, accents or symbols).',
+    nameIsBot: 'That name belongs to a bot. Pick another.',
     authNameReserved: 'That name is reserved. Pick another.',
     authError: 'Something went wrong. Try again.',
     nameRegistered: 'That name belongs to a signed-in player. Pick another, or sign in.',
@@ -272,7 +273,7 @@ const I18N = {
     signInBtn: 'Entrar',
     sendNewCode: 'Enviar otro codigo',
     pickNameTitle: 'Elige tu nombre de jugador',
-    pickNameHelp: 'Es el nombre que todos ven en la mesa. De 3 a 14 letras o numeros.',
+    pickNameHelp: 'Es el nombre que todos ven en la mesa. De 3 a 14 letras o numeros, sin espacios.',
     continueBtn: 'Seguir',
     confirmNameTitle: 'Es este tu nombre?',
     nameForever: 'Nunca podras cambiar este nombre. Queda unido a este correo y a tu XP para siempre.',
@@ -288,7 +289,8 @@ const I18N = {
     authNameTaken: 'Ese nombre ya esta cogido. Elige otro.',
     authNameShort: 'Minimo 3 caracteres.',
     authNameLong: 'Maximo 14 caracteres.',
-    authNameChars: 'Solo letras, numeros, espacios, puntos y guiones.',
+    authNameChars: 'Usa solo letras y numeros (sin espacios, acentos ni simbolos).',
+    nameIsBot: 'Ese nombre es de un bot. Elige otro.',
     authNameReserved: 'Ese nombre esta reservado. Elige otro.',
     authError: 'Algo salio mal. Intentalo otra vez.',
     nameRegistered: 'Ese nombre es de un jugador con cuenta. Elige otro o inicia sesion.',
@@ -862,7 +864,7 @@ async function joinByCode(code) {
     show($('lobby'));
     showJoinPane();
     $('join-code').value = code;
-    $('join-msg').textContent = res.error;
+    $('join-msg').textContent = serverMsg(res);
     return;
   }
   state.code = code;
@@ -2909,10 +2911,8 @@ async function enterLobby() {
   $('btn-lobby-enter').disabled = false;
   enteringLobby = false;
   if (!res || res.error) {
-    $('lobby-msg').textContent = res && res.error === 'name reserved'
-      ? 'That name is reserved — pick another.'
-      : res && res.error === 'name-registered' ? t('nameRegistered')
-      : 'Couldn’t enter the lobby. Try again.';
+    $('lobby-msg').textContent = res && res.error === 'name-registered' ? t('nameRegistered')
+      : serverMsg(res) || 'Couldn’t enter the lobby. Try again.';
     return;
   }
   state.lobbyToken = res.token;
@@ -2952,6 +2952,9 @@ async function lobbyPoll() {
     lobbyPoll._healing = true;
     const r2 = await postJson('/api/lobby/enter', { name: state.lobbyName, token: state.lobbyToken, build: PAGE_BUILD }).then((r) => r.json()).catch(() => null);
     if (r2 && r2.removed === 'idle') { lobbyPoll._healing = false; backToLanding(t('idleRemoved')); return; }
+    // A name saved before the Nov 29 name rules (accents, spaces, a bot's
+    // name) is refused now: back to the start with the reason, no retry loop.
+    if (r2 && r2.message && !r2.token) { lobbyPoll._healing = false; backToLanding(serverMsg(r2)); return; }
     if (r2 && r2.token) {
       state.lobbyToken = r2.token;
       state.lobbyName = r2.name;
@@ -3030,7 +3033,7 @@ async function joinPublicOrRematch(code, isFresh) {
   if (isFresh) {
     const name = state.lobbyName || $('lobby-name').value.trim() || 'Player';
     const res = await postJson('/api/room/join', { code, name, lobbyToken: state.lobbyToken }).then((r) => r.json());
-    if (res.error) { alert(res.error); return; }
+    if (res.error) { alert(serverMsg(res)); return; }
     state.code = code;
     state.seatId = res.seatId;
     state.sessionToken = null; // a new seat adopts its own token on the first poll
@@ -3050,7 +3053,7 @@ async function joinPublicOrRematch(code, isFresh) {
 
 async function joinRematch(code) {
   const res = await postJson('/api/room/join-rematch', { code, name: state.lobbyName || $('lobby-name').value.trim() || 'Player' }).then((r) => r.json());
-  if (res.error) { alert(res.error); return; }
+  if (res.error) { alert(serverMsg(res)); return; }
   state.code = res.code;
   state.seatId = res.seatId;
   state.sessionToken = null; // a new seat adopts its own token on the first poll
@@ -3240,6 +3243,31 @@ function backToLanding(msg) {
   $('lobby-msg').textContent = msg || '';
 }
 
+// ----------------------------------------------------------- names
+// Nov 29, 2026 (Dannel): names are plain letters and digits only (no spaces,
+// accents, dots or symbols), 3-14, and never a bot's name. The fields drop
+// anything else as you type (José -> Jose); the server checks again.
+function filterNameValue(raw) {
+  return String(raw || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]/g, '').slice(0, 14);
+}
+function filterNameField(e) {
+  const el = e.target;
+  if (el.readOnly) return;
+  const clean = filterNameValue(el.value);
+  if (clean !== el.value) el.value = clean;
+}
+$('lobby-name').addEventListener('input', filterNameField);
+$('auth-name-input').addEventListener('input', filterNameField);
+// A server error in the player's language: name errors carry { message: { en, es } }.
+function serverMsg(res) {
+  if (!res) return '';
+  if (res.message && typeof res.message === 'object') return res.message[lang] || res.message.en || res.error || '';
+  return res.error || '';
+}
+function savedNameOk(name) {
+  return filterNameValue(name) === String(name || '') && String(name || '').length >= 3;
+}
+
 // ----------------------------------------------------------- accounts
 // Nov 29, 2026: optional email sign-in (a 6-digit code, no password), one
 // permanent name, XP and levels. Guests keep playing exactly as before.
@@ -3247,7 +3275,7 @@ const AUTH_ERRORS = {
   'bad-email': 'authBadEmail', 'rate-limited': 'authWait', 'mail-failed': 'authMailFailed',
   'expired': 'authExpired', 'no-code': 'authNoCode', 'too-many-tries': 'authNoCode',
   'name-taken': 'authNameTaken', 'name-short': 'authNameShort', 'name-long': 'authNameLong',
-  'name-chars': 'authNameChars', 'name-reserved': 'authNameReserved',
+  'name-chars': 'authNameChars', 'name-reserved': 'authNameReserved', 'name-bot': 'nameIsBot',
 };
 function authErrorText(res) {
   if (res && res.error === 'wrong-code') return t('authWrongCode').replace('{n}', String(res.triesLeft ?? 0));
@@ -3398,7 +3426,7 @@ $('btn-signout').onclick = async () => {
   if (!linkRoom && savedSeats().length) autoReclaim().catch(() => false);
   if (linkRoom) {
     const saved = loadLobby();
-    if (saved && saved.name && String(saved.name).trim().length >= 3) {
+    if (saved && saved.name && savedNameOk(saved.name)) {
       // Already has a name on this device: straight into the room.
       state.lobbyToken = saved.token || null;
       state.lobbyName = saved.name;

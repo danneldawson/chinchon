@@ -82,9 +82,9 @@ function lobbyEnter(name, priorToken) {
   // An idle-removed tab must not mint a fresh member. A person who types
   // their name again sends no prior token, so they can come back.
   if (priorToken && lobby.idleRemoved.has(priorToken)) return { removed: 'idle', error: 'idle' };
-  const clean = String(name || '').trim().slice(0, 14);
-  if (clean.length < 3) return { error: 'name must be at least 3 characters' };
-  if (clean.toLowerCase() === 'chinchon') return { error: 'name reserved' };
+  const checked = checkPlayerName(name);
+  if (checked.error) return { error: checked.error, nameError: true };
+  const clean = checked.name;
   const taken = new Set([...lobby.members.values()].map((m) => m.name.toLowerCase()));
   let finalName = clean;
   let n = 2;
@@ -331,18 +331,8 @@ function newSessionToken() {
 // this roster. Each keeps its own name, look, and play-style; language mirrors
 // the last chat message (handled client-side). Pro.Bot/Dee.Bot are NOT here —
 // they are the tutorial-only demo pair.
-const FAMILY_BOTS = [
-  { name: 'Sunilde.Bot', role: 'aunt', persona: 'hyped-aggressive', skill: 'aggressive', color: '#E0A93B', emoji: '🍺', quirk: 'trashtalks when ahead' },
-  { name: 'Grisel.Bot', role: 'grandma', persona: 'serious-knowledgeable', skill: 'cautious', color: '#7E8AA2', emoji: '👓', quirk: 'narrates her discards like a teacher' },
-  { name: 'Flor.Bot', role: 'neighbour', persona: 'hyped', skill: 'balanced', color: '#E23B3B', emoji: '🎀', quirk: 'cheers for everyone’s good draws' },
-  { name: 'Clavillazo.Bot', role: 'neighbour', persona: 'hyped-underdog', skill: 'cautious', color: '#3B6FE2', emoji: '👖', quirk: 'celebrates surviving each round even when losing' },
-  { name: 'Yoya.Bot', role: 'aunt', persona: 'happy-laughing', skill: 'cautious', color: '#FF7E6B', emoji: '👗', quirk: 'laughs in chat after every discard' },
-  { name: 'Ernesto.Bot', role: 'uncle', persona: 'calm-dry', skill: 'balanced', color: '#1F7A4D', emoji: '🎩', quirk: 'only speaks when someone closes' },
-  { name: 'Barrabah.Bot', role: 'uncle', persona: 'hyped-aggressive', skill: 'aggressive', color: '#E2542B', emoji: '🔥', quirk: 'trash-talks the most of the family' },
-  { name: 'Tibursio.Bot', role: 'cousin', persona: 'playful-competitive', skill: 'aggressive', color: '#7C4DFF', emoji: '🎮', quirk: 'spams quick chat after every win' },
-  { name: 'Chon.Bot', role: 'kid', persona: 'excited-naive', skill: 'cautious', color: '#F2C94C', emoji: '🧸', quirk: 'asks “is this a good card?” in chat' },
-  { name: 'Matea.Bot', role: 'big-sister', persona: 'encouraging-steady', skill: 'balanced', color: '#2BB3A3', emoji: '🌟', quirk: 'hypes the human player specifically' },
-];
+const { FAMILY_BOTS, isBotName } = require('./src/family-bots');
+const { checkPlayerName, NAME_MSGS } = require('./src/player-names');
 
 // Pick n distinct family bots at random (Fisher-Yates partial shuffle).
 function pickFamilyBots(n) {
@@ -1540,8 +1530,16 @@ function serialize(room, seatId, since) {
 // Reserved suffix: only our official bots may use a name ending in ".Bot"
 // (single word, e.g. "Professor.Bot"). Human/Cuchi players may not register
 // such a name — it is reserved for track-keeping and deployment.
+// Nov 29, 2026 (Dannel): every bot's name is reserved too, with or without
+// the Bot suffix, any case or accents ("grisel", "Grisel Bot", "Grisél").
+// A guest's typed name, checked by src/player-names.js. Answers the 400 body
+// (with an en/es message) or null when the name is fine.
+function guestNameError(name) {
+  const c = checkPlayerName(name, { length: false });
+  return c.error ? { error: NAME_MSGS[c.error].en, code: c.error, message: NAME_MSGS[c.error] } : null;
+}
 function isReservedName(name) {
-  return typeof name === 'string' && /\.Bot$/i.test(name.trim());
+  return typeof name === 'string' && (/\.Bot$/i.test(name.trim()) || isBotName(name));
 }
 
 //   1. An explicit tunnel URL dropped into .tunnel-url (local dev via cloudflared).
@@ -1718,6 +1716,11 @@ function handleApi(req, res, url) {
       if (!me && guestNameTaken(req, body.name)) return sendJson(res, 400, { error: 'name-registered', message: NAME_REGISTERED_MSG });
       const entered = lobbyEnter(me ? me.name : body.name, body.token);
       if (entered.removed === 'idle') return sendJson(res, 403, { removed: 'idle', error: 'idle' });
+      if (entered.nameError) {
+        // The two older error strings stay as they were (clients and tests read them).
+        const legacy = { 'name-short': 'name must be at least 3 characters', 'name-reserved': 'name reserved' };
+        return sendJson(res, 400, { error: legacy[entered.error] || entered.error, code: entered.error, message: NAME_MSGS[entered.error] });
+      }
       if (entered.error) return sendJson(res, 400, { error: entered.error });
       return sendJson(res, 200, { token: entered.token, name: entered.name });
     });
@@ -1805,8 +1808,12 @@ function handleApi(req, res, url) {
       const learning = !!body.learning;
       const tutorial = !!body.tutorial;
       // Reserve ".Bot" usernames for our official bots only.
-      if (isReservedName(body.name)) return sendJson(res, 400, { error: 'that name is reserved for bots' });
       const me = requestAccount(req);
+      // Guests: plain letters/digits, 3-14, never a bot's name (Nov 29, 2026).
+      if (!me && body.name != null && body.name !== '') {
+        const bad = guestNameError(body.name);
+        if (bad) return sendJson(res, 400, bad);
+      }
       if (!me && guestNameTaken(req, body.name)) return sendJson(res, 400, { error: 'name-registered', message: NAME_REGISTERED_MSG });
       if (me) body.name = me.name; // a signed-in player always plays as their account name
       const deck = requestedDeckForNewHost(body.deck, me ? { accountId: me.id } : null);
@@ -1839,9 +1846,10 @@ function handleApi(req, res, url) {
   if (method === 'POST' && p === '/api/room/join') {
     return withRoom((body, room) => {
       // Reserve ".Bot" usernames for our official bots only.
-      if (isReservedName(body.name)) return sendJson(res, 400, { error: 'that name is reserved for bots' });
       const me = requestAccount(req);
       if (me) body.name = me.name;
+      // A bot's name never takes or reclaims a seat (bots are never reclaimed).
+      if (!me && body.name && isBotName(body.name)) return sendJson(res, 400, guestNameError(body.name) || { error: NAME_MSGS['name-bot'].en, code: 'name-bot', message: NAME_MSGS['name-bot'] });
 
       // Signed in (Nov 29, 2026): your seat here is found by your account,
       // from any device, instead of by room code + name.
@@ -1900,6 +1908,12 @@ function handleApi(req, res, url) {
       // A kicked player (by lobby token) cannot rejoin this room by code.
       if (room.banned.includes(body.lobbyToken)) return sendJson(res, 403, { error: 'you have been removed from this room' });
       if (room.started) return sendJson(res, 400, { error: 'game already started' });
+      // A new guest seat: the typed name must pass the name rules (letters and
+      // digits only, 3-14, not a bot's). Rejoin paths above are not affected.
+      if (!me && body.name != null && body.name !== '') {
+        const bad = guestNameError(body.name);
+        if (bad) return sendJson(res, 400, bad);
+      }
       const humans = room.players.filter((pl) => !pl.isBot).length;
       // Learning sessions are capped at 3 humans (per house rules); other rooms at 7.
       const humanCap = room.learning ? 3 : 7;
@@ -1985,6 +1999,10 @@ function handleApi(req, res, url) {
       const id = newSeatId();
       const reclaim = newSessionToken();
       const me = requestAccount(req);
+      if (!me && body.name != null && body.name !== '') {
+        const bad = guestNameError(body.name);
+        if (bad) return sendJson(res, 400, bad);
+      }
       if (me) body.name = me.name;
       else if (guestNameTaken(req, body.name)) return sendJson(res, 400, { error: 'name-registered', message: NAME_REGISTERED_MSG });
       room.players.push({ id, name: body.name || `Player ${seat + 1}`, seat, isBot: false, connected: true, lastSeen: Date.now(), lastActive: Date.now(), sessionToken: reclaim, accountId: me ? me.id : null });
@@ -2525,4 +2543,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { createServer, rooms, _internals: { continueRound, finishLayoff, beginLayoffForRoom, seatHandCount, roomChatEnabled, createRoom, runBotTurns, maybeRedeal, serialize, sweepRooms, sweepLobby, sweepLobbyChat, runCleanup, CLEANUP, humanSeats, verifySeatClaim, applySeatClaim, evaluateStandIn, evaluateWaiting, DROPPED_MS, STANDIN_WAIT_MS, lobbyRef: lobby, saveRooms, loadRooms, snapshot, activitySummary, visitors, cardDeckOf, isCardDeck, unlockedDecksFor, requestedDeckForNewHost, CARD_DECKS, DEFAULT_UNLOCKED_DECKS, DECK_UNLOCK_LEVELS, accounts, mailer, awardMatchXp, SESSION_COOKIE } };
+module.exports = { createServer, rooms, _internals: { continueRound, finishLayoff, beginLayoffForRoom, seatHandCount, roomChatEnabled, createRoom, runBotTurns, maybeRedeal, serialize, sweepRooms, sweepLobby, sweepLobbyChat, runCleanup, CLEANUP, humanSeats, verifySeatClaim, applySeatClaim, evaluateStandIn, evaluateWaiting, DROPPED_MS, STANDIN_WAIT_MS, lobbyRef: lobby, saveRooms, loadRooms, snapshot, activitySummary, visitors, cardDeckOf, isCardDeck, unlockedDecksFor, requestedDeckForNewHost, CARD_DECKS, DEFAULT_UNLOCKED_DECKS, DECK_UNLOCK_LEVELS, accounts, mailer, awardMatchXp, SESSION_COOKIE, isReservedName, FAMILY_BOTS } };

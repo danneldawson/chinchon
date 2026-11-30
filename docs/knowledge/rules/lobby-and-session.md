@@ -188,7 +188,7 @@ noted alongside.
 ## 7b. Accounts, XP and deck unlocks [branch accounts-xp, not deployed]
 
 Dannel, Nov 29, 2026. Status: **In code on branch `accounts-xp`** (commits `24b77ba`,
-`4bce4d4`, `1e7fab1`, `fc7e400`); **not deployed**. Tests: `test/deck-unlock-levels-nov29.test.js`,
+`4bce4d4`, `1e7fab1`, `fc7e400`); **not deployed**. Tests: `test/deck-unlock-levels-nov29.test.js`, `test/player-names-nov29.test.js`,
 `test/accounts-engine-nov29.test.js`, `test/accounts-server-nov29.test.js`,
 `test/accounts-ui-nov29.test.js`.
 
@@ -196,17 +196,31 @@ Dannel, Nov 29, 2026. Status: **In code on branch `accounts-xp`** (commits `24b7
   No passwords. Codes expire after 10 minutes, allow 5 wrong tries, and work once. Limits: one
   code per email every 30s, 5 an hour per email, 20 an hour per IP. Only hashes of codes and
   session tokens are stored. Session: HttpOnly cookie, about 6 months, renewed on use.
-- **One permanent name.** First sign-in asks for a display name (3-14 letters/numbers, also
-  space . - _). It is unique ignoring case and accents ("Jose" = "José"); no ".Bot" names, no
-  "Chinchon". A warning and a confirm step come first; it can **never** be changed.
+- **One permanent name.** First sign-in asks for a display name. It is unique ignoring case, and a
+  warning and a confirm step come first; it can **never** be changed.
+- **Name rules (every name a person picks: guest names and account names; Dannel, Nov 29):**
+  - plain letters **A-Z / a-z and digits 0-9 only**: no accents, no dots, **no spaces** (Grok
+    Bot's choice of the options Dannel allowed), no symbols; 3-14 characters;
+  - **never a bot's name**, with or without "Bot"/".Bot", any case or accents ("grisel",
+    "Grisel Bot", "Grisél", "GriselBot"). Reserved: Sunilde, Grisel, Flor, Clavillazo, Yoya,
+    Ernesto, Barrabah, Tibursio, Chon, Matea (`src/family-bots.js`, the roster the server seats);
+  - not "Chinchon". Bots are exempt: their ".Bot" names are set by the server only.
+  - One check, `src/player-names.js` `checkPlayerName`, used by the lobby, room create/join,
+    rematch join and account name claims. Room create/join check characters and bot names; the
+    3-14 length gate is the lobby's (and the account's), as before. The name fields drop
+    anything else as you type (José -> Jose). Messages: "Use only letters and numbers (no
+    spaces, accents or symbols)." / "Usa solo letras y numeros (sin espacios, acentos ni
+    simbolos)."; "That name belongs to a bot. Pick another." / "Ese nombre es de un bot. Elige
+    otro." A name saved on a device before this rule sends the player back to the name entry
+    with the reason. Seats already taken keep their names (rejoin is not blocked).
 - **One email = one name = one XP total.** No transfers, merges or renames.
 - **Guests still play** exactly as before, without XP. A guest may not use a name that belongs to
-  an account. A signed-in player always plays under their account name.
+  an account (confirmed by Dannel, Nov 29). A signed-in player always plays under their account name.
 - **XP** (signed-in humans only, once per game): finishing a game (losing, or knocked out on the
   way) **100**; winning **250**; a **Chinchon close** ends the game: closer **500**, everyone else
   **100**. A **level every 1,000 XP** (0-999 = level 0).
-  - Not awarded (Grok Bot's call, ask Dannel if he wants otherwise): tutorials; a game that ends
-    with no winner (the away auto-end). Solo games against bots **do** award XP.
+  - Solo games against bots **do** award XP (confirmed by Dannel, Nov 29). Not awarded: tutorials;
+    a game that ends with no winner (the away auto-end), kept as is.
 - **Deck unlocks** (one config, `public/deck-levels.js`): classic **0**, stained glass **1**,
   birra **3** (Dannel corrected birra from 2 to 3 on Nov 29). `unlockedDecksFor` returns the decks
   whose level is at or below the player's; locked decks say "Unlocks at level N" / "Se

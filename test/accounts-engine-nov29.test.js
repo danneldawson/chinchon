@@ -102,20 +102,24 @@ test('sign-in: rate limits per email and per IP', () => {
   assert.strictEqual(s.requestCode('not-an-email', 'z').error, 'bad-email');
 });
 
-test('names: unique ignoring case and accents; no bots, no "chinchon", 3-14 chars', () => {
-  const { s, tick } = store({ reservedName: (n) => /^sunilde$/i.test(n) });
+test('names: unique ignoring case; plain letters/digits only; never a bot name; 3-14 chars', () => {
+  const { s, tick } = store();
   const v = s.verifyCode('one@x.co', s.requestCode('one@x.co', 'i').code, 'i');
-  assert.ok(s.claimName(v.token, 'José', true).ok);
+  assert.strictEqual(s.claimName(v.token, 'José', true).error, 'name-chars', 'no accents');
+  assert.ok(s.claimName(v.token, 'Jose', true).ok);
   tick(31_000);
   const v2 = s.verifyCode('two@x.co', s.requestCode('two@x.co', 'i').code, 'i');
-  assert.strictEqual(s.claimName(v2.token, 'jose', true).error, 'name-taken');
+  assert.strictEqual(s.claimName(v2.token, 'JOSE', true).error, 'name-taken');
   assert.strictEqual(s.claimName(v2.token, 'Ab', true).error, 'name-short');
   assert.strictEqual(s.claimName(v2.token, 'A'.repeat(15), true).error, 'name-long');
-  assert.strictEqual(s.claimName(v2.token, 'Grisel.Bot', true).error, 'name-reserved');
-  assert.strictEqual(s.claimName(v2.token, 'Chinchón', true).error, 'name-reserved');
-  assert.strictEqual(s.claimName(v2.token, 'Sunilde', true).error, 'name-reserved');
+  assert.strictEqual(s.claimName(v2.token, 'Grisel.Bot', true).error, 'name-bot');
+  assert.strictEqual(s.claimName(v2.token, 'Grisel', true).error, 'name-bot');
+  assert.strictEqual(s.claimName(v2.token, 'griselbot', true).error, 'name-bot');
+  assert.strictEqual(s.claimName(v2.token, 'Sunilde', true).error, 'name-bot');
+  assert.strictEqual(s.claimName(v2.token, 'Chinchon', true).error, 'name-reserved');
+  assert.strictEqual(s.claimName(v2.token, 'Ana Maria', true).error, 'name-chars', 'no spaces');
   assert.strictEqual(s.claimName(v2.token, '<b>hi</b>', true).error, 'name-chars');
-  assert.ok(s.isRegisteredName('JOSÉ'));
+  assert.ok(s.isRegisteredName('jose'));
 });
 
 test('one email = one name = one XP total; awards count once per key', () => {
