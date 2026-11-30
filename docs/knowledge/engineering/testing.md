@@ -249,3 +249,18 @@ change that updates the engine; until then they pass against the old engine.
    - `file` reports a valid JPEG;
    - all edge strips are light;
    - `curl -w '%{content_type}'` returns `image/jpeg`.
+
+## Flaky tests fixed (Nov 29, 2026)
+
+Three tests used to fail now and then. All three were test bugs, not server races; the fixes
+are test-only commits that also apply cleanly to main.
+- **"concurrent lay-off calls do not crash the server"** (`test/server.test.js`): it played random
+  games until the human had a lay-off turn; when the human closed first, the round paused on
+  roundEnd (the Nov 8 Next-round pause) and the loop never tapped it. It now deals a fixed legal
+  bot close with the human next, then fires the two concurrent Ready calls (one 200, one clean 400).
+- **"7 humans, no bots: full match to a winner"**: the test's `declareClose` ignored R46, so a
+  seat on 100 retried a forbidden close 5,000 times. It now passes the seat's total, and fails
+  loudly if a close the server offered is rejected.
+- **"counted cards are never served before the round ends"** (`test/round-reveal-nov8.test.js`):
+  the random deal sometimes put the bot's test card in the viewer's own hand or the discard. The
+  test now deals its own hands into the room.
