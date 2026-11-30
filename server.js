@@ -24,6 +24,7 @@ const bot = require('./src/bot');
 const layoffInteractive = require('./src/layoff-interactive');
 const steps = require('./src/steps');
 const visitorsMod = require('./src/visitors');
+const lobbyRoom = require('./src/lobby-room'); // waiting-room seat cards, ready-up, reactions (Nov 29, 2026)
 
 const dealRng = Math.random;
 
@@ -1321,6 +1322,7 @@ function serialize(room, seatId, since) {
         aloneNotice: !!room.aloneNotice,
         sessionToken: viewer && viewer.sessionToken ? viewer.sessionToken : null,
         backNotices: backNoticesFor(room),
+        ...lobbyRoom.waitingRoomView(room, seatId), // seat cards, ready, join toasts, reactions
         ...steps.stepsFor(room, since, viewerSeat),
       };
     }
@@ -1736,6 +1738,7 @@ function handleApi(req, res, url) {
       const seat = room.players.length;
       const id = newSeatId();
       room.players.push({ id, name: body.name || `Player ${seat + 1}`, seat, isBot: false, connected: true, lastSeen: Date.now(), lastActive: Date.now(), lobbyToken: body.lobbyToken || null, sessionToken: newSessionToken() });
+      lobbyRoom.noteJoin(room, room.players[room.players.length - 1]); // "NAME joined" toast
       return sendJson(res, 200, { seatId: id });
     });
   }
@@ -2019,6 +2022,34 @@ function handleApi(req, res, url) {
       room.chat.push({ name: viewer.name, text, at: Date.now() });
       if (room.chat.length > 10) room.chat = room.chat.slice(-10);
       return sendJson(res, 200, { ok: true });
+    });
+  }
+
+  // ---- Waiting room (Nov 29, 2026, Dannel) -------------------------------
+  // Ready-up: each seated human taps Ready/Listo. When every seated human
+  // (two or more; bots count as ready) is ready, the match starts right away,
+  // the same as the host tapping Start. Otherwise the R40 60s countdown runs
+  // on unchanged and starts the match at 0.
+  if (method === 'POST' && p === '/api/room/ready') {
+    return withRoom((body, room) => {
+      const viewer = room.players.find((pl) => pl.id === body.seat);
+      if (!viewer) return sendJson(res, 403, { error: 'not in this room' });
+      const r = lobbyRoom.setReady(room, viewer, body.ready !== false);
+      if (r.error) return sendJson(res, r.status, { error: r.error });
+      let started = false;
+      if (r.allReady && room.pending && room.pending.type === 'fresh') {
+        started = startFreshMatch(room) !== false && room.started;
+      }
+      return sendJson(res, 200, { ok: true, ready: r.ready, allReady: r.allReady, started });
+    });
+  }
+  // Quick reactions: preset ids only (no free text), 1 per 2s per player.
+  if (method === 'POST' && p === '/api/room/react') {
+    return withRoom((body, room) => {
+      const viewer = room.players.find((pl) => pl.id === body.seat);
+      const r = lobbyRoom.addReaction(room, viewer, String(body.reaction || ''));
+      if (r.error) return sendJson(res, r.status, { error: r.error, retryInMs: r.retryInMs });
+      return sendJson(res, 200, r);
     });
   }
 
