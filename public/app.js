@@ -226,7 +226,7 @@ const I18N = {
     createPublic: 'Crear sala pública',
     createPrivate: 'Crear sala privada',
     deckLabel: 'Baraja',
-    deckClassic: 'Clásica',
+    deckClassic: 'Clasica',
     deckStained: 'Vitral',
     deckBirra: 'Birra',
     deckLocked: 'Bloqueada',
@@ -311,6 +311,10 @@ const I18N = {
     tipLife: 'Vida',
     roomSoundOn: 'Sonido activado (toca para silenciar)',
     roomSoundOff: 'Sonido apagado (toca para activar)',
+    // Waiting screen strings that were still English in Spanish (Nov 29, 2026, Dannel).
+    copyLink: 'Copiar enlace',
+    share: 'Compartir',
+    shareCodeNote: 'Envia este codigo a los demas jugadores para que se unan.',
   },
 };
 

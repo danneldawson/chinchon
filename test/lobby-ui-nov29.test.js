@@ -85,3 +85,18 @@ test('waiting-room styles stay out of the game screen lock', () => {
   const lobbyOnly = end === -1 ? block : block.slice(0, end);
   assert.doesNotMatch(lobbyOnly, /#game\b|#action-slot/);
 });
+
+test('Spanish waiting screen: no English left, deck label without accent (Nov 29, 2026)', () => {
+  const en = table('en'); const es = table('es');
+  const keys = [...new Set([...ROOM.matchAll(/data-i18n(?:-placeholder)?="(\w+)"/g)].map((m) => m[1]))];
+  for (const k of keys) {
+    assert.ok(es.has(k), `es.${k} missing: the Spanish waiting screen would show "${en.get(k)}"`);
+  }
+  assert.strictEqual(es.get('deckClassic'), 'Clasica');
+  assert.strictEqual(es.get('waitingForMatch'), 'Esperando a que empiece la partida…');
+  assert.strictEqual(es.get('shareCodeNote'), 'Envia este codigo a los demas jugadores para que se unan.');
+  // The countdown line goes through t(), never a hard-coded English string.
+  const watch = APP.slice(APP.indexOf('async function watchRoom()'), APP.indexOf('async function watchRoom()') + 2500);
+  assert.doesNotMatch(watch, /`Match starts in|'Waiting for the match to start/);
+  assert.match(watch, /t\('waitingForMatch'\)/);
+});

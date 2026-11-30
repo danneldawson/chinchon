@@ -115,7 +115,7 @@ test('the host picks the deck in the waiting room; classic is the default and th
   assert.doesNotMatch(room, /id="deck-stained-preview-room"[^>]*src=/);
   for (const line of [
     "deckLabel: 'Card deck'", "deckClassic: 'Classic'", "deckStained: 'Stained Glass'", "deckLocked: 'Locked'",
-    "deckLabel: 'Baraja'", "deckClassic: 'Clásica'", "deckStained: 'Vitral'", "deckLocked: 'Bloqueada'",
+    "deckLabel: 'Baraja'", "deckClassic: 'Clasica'", "deckStained: 'Vitral'", "deckLocked: 'Bloqueada'",
   ]) {
     assert.ok(APP.includes(line), line);
   }
