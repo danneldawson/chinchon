@@ -66,9 +66,15 @@ async function playMatchToEnd(code, seatIds) {
         // eventually, eliminations -> a winner.
         // The server only says "a close exists" (canClose); like a real player,
         // the test works out its own melds and declares them.
-        const decl = v.canClose ? declareClose(v.yourHand) : null;
-        if (decl) await api('POST', '/api/discard', { code, seat, cardId: decl.cardId, close: true, melds: decl.melds });
-        else await api('POST', '/api/discard', { code, seat, cardId: v.yourHand[0].id });
+        // R46: the close must not take this seat over 100, so pass its total
+        // (Nov 29: without it, a seat on 100 retried an illegal close forever).
+        const me = (v.scoreboard || []).find((p) => p.id === seat);
+        const decl = v.canClose ? declareClose(v.yourHand, me ? me.total : null) : null;
+        if (v.canClose && !decl) throw new Error('server offered a close the test cannot find');
+        if (decl) {
+          const r = await api('POST', '/api/discard', { code, seat, cardId: decl.cardId, close: true, melds: decl.melds });
+          if (r.json && r.json.error) throw new Error(`legal close rejected: ${r.json.error}`);
+        } else await api('POST', '/api/discard', { code, seat, cardId: v.yourHand[0].id });
         acted = true;
       } else if (v.layoff && v.layoff.isYourTurn) {
         // Interactive lay-off: declare ready with whatever is left.
@@ -92,11 +98,12 @@ async function playMatchToEnd(code, seatIds) {
 // A test player's own close: find a legal declaration for an 8-card hand
 // (the closing discard + the melds, as card ids). Test-side only; the server
 // never sends decompositions to the client.
-function declareClose(hand) {
+// total: the closer's match total, so R46 (no close over 100) is respected.
+function declareClose(hand, total = null) {
   const { allCloseSplits } = require('../src/scoring');
   for (let i = 0; i < hand.length; i++) {
     const kept = hand.filter((_, j) => j !== i);
-    const sp = allCloseSplits(kept)[0];
+    const sp = allCloseSplits(kept, total)[0];
     if (sp) return { cardId: hand[i].id, melds: sp.melds.map((m) => m.map((c) => c.id)) };
   }
   return null;
