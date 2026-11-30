@@ -1,0 +1,8 @@
+{
+  "_note": "PLACEHOLDER tips (Nov 29, 2026). The proposed list waits for Dannel's approval; until then only these two show. Each entry: kind (game | life), en, es (no accents).",
+  "approved": false,
+  "tips": [
+    { "kind": "game", "en": "Tips of the day are coming soon.", "es": "Los consejos del dia llegan pronto." },
+    { "kind": "life", "en": "Enjoy the game with your people.", "es": "Disfruta la partida con tu gente." }
+  ]
+}

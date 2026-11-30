@@ -135,6 +135,10 @@
         <p><span data-i18n="roomCode">Room code:</span> <span id="room-code" class="code"></span></p>
         <div class="share-buttons">
             <button id="btn-copy-code" class="small" data-i18n="copy">Copy</button>
+            <!-- Share room (Nov 29, 2026): everyone; the phone share sheet where
+                 there is one, otherwise copies the room link ("Copied"). -->
+            <button id="btn-share-room" class="small" type="button"><span aria-hidden="true">📤 </span><span data-i18n="shareRoom">Share room</span></button>
+            <button id="btn-room-sound" class="small sound-toggle" type="button" aria-pressed="false">🔊</button>
         </div>
         <!-- Host only: a link straight to this room (?room=CODE). Share is the
              native share sheet and stays hidden where navigator.share is missing. -->
@@ -144,6 +148,19 @@
             <button id="btn-share-link" class="small hidden" data-i18n="share">Share</button>
         </div>
         <p class="dim" data-i18n="shareCodeNote">Send this code to the other players so they can join.</p>
+        <!-- Live waiting room (Nov 29, 2026, Dannel): seat cards (name, host,
+             ready, and level + XP when an account has them), quick reactions
+             that pop over the sender's seat, and the deck preview. -->
+        <ul id="lobby-players" class="seat-cards" aria-live="polite"></ul>
+        <div id="reaction-row" class="reaction-row hidden" role="group" aria-label="Reactions">
+          <button type="button" class="reaction" data-reaction="vamos">💪 <span data-i18n="reactVamos">Vamos!</span></button>
+          <button type="button" class="reaction" data-reaction="suerte">🍀 <span data-i18n="reactSuerte">Suerte</span></button>
+          <button type="button" class="reaction" data-reaction="ole">👏 <span data-i18n="reactOle">Ole</span></button>
+          <button type="button" class="reaction emoji-only" data-reaction="laugh" aria-label="Ja ja">😂</button>
+          <button type="button" class="reaction emoji-only" data-reaction="heart" aria-label="Heart">❤️</button>
+          <button type="button" class="reaction emoji-only" data-reaction="clap" aria-label="Applause">🎉</button>
+        </div>
+        <div id="deck-preview" class="deck-preview" aria-hidden="true"></div>
         <!-- Host chooses the visual deck here. At open only Classic is
              unlocked; guests see the chosen name and never get a picker. -->
         <div id="room-deck-row" class="room-deck-row">
@@ -182,9 +199,19 @@
           <p id="voice-link-msg" class="dim"></p>
         </div>
         <p id="room-waiting" class="dim"></p>
-        <p data-i18n="playersJoined">Players joined:</p>
-        <ul id="lobby-players"></ul>
+        <div id="ready-row" class="ready-row hidden">
+          <button id="btn-ready" class="primary" type="button" aria-pressed="false" data-i18n="readyUp">Ready</button>
+          <span id="ready-count" class="dim"></span>
+        </div>
         <button id="btn-host-start" class="primary hidden" data-i18n="startGameShort">Start game</button>
+        <!-- Tip of the day: picked by date, tap for the next one. The list is
+             public/lobby-tips.json (placeholders until Dannel approves). -->
+        <button id="tip-card" class="tip-card hidden" type="button">
+          <span class="tip-head"><span data-i18n="tipOfTheDay">Tip of the day</span> · <span id="tip-kind"></span></span>
+          <span id="tip-text" class="tip-text"></span>
+          <span class="tip-next dim" data-i18n="tipNext">Tap for another</span>
+        </button>
+        <div id="lobby-toast" class="lobby-toast" role="status" aria-live="polite"></div>
       </div>
 
     </section>

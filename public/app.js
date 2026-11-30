@@ -152,6 +152,29 @@ const I18N = {
     errClosingDiscard: 'The closing discard cannot be in a combination.',
     errReadRule: 'Read the rule first.',
     errOver100: 'You cannot close keeping that card: it would take you over 100. Close with nothing left over.',
+    // Live waiting room (Nov 29, 2026, Dannel). Spanish has no accents.
+    shareRoom: 'Share room',
+    copied: 'Copied',
+    linkCopied: 'Room link copied',
+    playerJoined: '{name} joined',
+    readyUp: 'Ready',
+    imReady: 'Ready ✓',
+    readyCount: '{n} of {m} ready',
+    allReadyStarting: 'Everyone is ready. Starting…',
+    waitForPlayer: 'Waiting for another player to join',
+    hostTag: 'Host',
+    youTag: 'you',
+    levelTag: 'Lv {n}',
+    reactVamos: 'Vamos!',
+    reactSuerte: 'Suerte',
+    reactOle: 'Ole',
+    reactSlow: 'One at a time',
+    tipOfTheDay: 'Tip of the day',
+    tipNext: 'Tap for another',
+    tipGame: 'Game',
+    tipLife: 'Life',
+    roomSoundOn: 'Sound on (tap to mute)',
+    roomSoundOff: 'Sound off (tap to unmute)',
   },
   es: {
     title: 'CHINCHON',
@@ -265,6 +288,29 @@ const I18N = {
     errClosingDiscard: 'El descarte de cierre no puede ir en una combinacion.',
     errReadRule: 'Lee la regla primero.',
     errOver100: 'No puedes cerrar con esa carta: pasarias de 100. Cierra sin carta suelta.',
+    // Live waiting room (Nov 29, 2026, Dannel). Spanish has no accents.
+    shareRoom: 'Compartir sala',
+    copied: 'Copiado',
+    linkCopied: 'Enlace de la sala copiado',
+    playerJoined: '{name} se unio',
+    readyUp: 'Listo',
+    imReady: 'Listo ✓',
+    readyCount: '{n} de {m} listos',
+    allReadyStarting: 'Todos listos. Empezamos…',
+    waitForPlayer: 'Esperando a que se una otro jugador',
+    hostTag: 'Anfitrion',
+    youTag: 'tu',
+    levelTag: 'Nv {n}',
+    reactVamos: 'Vamos!',
+    reactSuerte: 'Suerte',
+    reactOle: 'Ole',
+    reactSlow: 'De una en una',
+    tipOfTheDay: 'Consejo del dia',
+    tipNext: 'Toca para otro',
+    tipGame: 'Juego',
+    tipLife: 'Vida',
+    roomSoundOn: 'Sonido activado (toca para silenciar)',
+    roomSoundOff: 'Sonido apagado (toca para activar)',
   },
 };
 
@@ -308,6 +354,7 @@ function loadLang() {
 }
 let lang = loadLang();
 const t = (key) => (I18N[lang] && I18N[lang][key]) || I18N.en[key];
+
 
 // Nov 8, 2026 (Dannel): server errors under the hand go through the EN/ES
 // tables. Unknown errors stay visible as sent.
@@ -708,18 +755,14 @@ async function watchRoom() {
   if (Array.isArray(res.unlockedDecks)) noteUnlockedDecks(res.unlockedDecks);
   noteCardDeck(res.cardDeck);
   if (res.started) { clearInterval(state.pollTimer); enterGame(); return; }
-  // Still waiting: list who's in and show the countdown.
-  const ul = $('lobby-players');
-  ul.innerHTML = '';
-  for (const p of (res.lobby || [])) {
-    const li = document.createElement('li');
-    li.textContent = (p.isBot ? '🤖 ' : '') + p.name;
-    ul.appendChild(li);
-  }
+  // Still waiting: seat cards (who's in), ready-up, reactions, the deck
+  // preview, join toasts and the countdown (Nov 29, 2026).
+  renderSeatCards(res);
   renderVoiceLinkRow(res);
   renderRoomDeck(res);
+  renderWaitingRoom(res);
   const secs = res.pending ? res.pending.secondsLeft : null;
-  $('room-waiting').textContent = secs != null ? `Match starts in ${secs}s…` : 'Waiting for the match to start…';
+  $('room-waiting').textContent = secs != null ? t('matchStartsIn').replace('{s}', String(secs)) : t('waitingForMatch');
   // Show/hide the host start button each poll; the handler itself is wired once.
   const startBtn = $('btn-host-start');
   if (startBtn) {
@@ -3061,6 +3104,246 @@ function backToLanding(msg) {
 // ----------------------------------------------------------- boot
 // ALWAYS start on the landing page (name + language) first, never auto-resume
 // into the lobby — that confused people who expected the entry screen.
+// ---------------------------------------------------- live waiting room
+// Nov 29, 2026 (Dannel): a livelier waiting room. The server is the authority
+// (src/lobby-room.js): seat cards, ready, join notices and reactions arrive on
+// every watchRoom poll; the client only paints them, once each.
+const REACTION_EMOJI = { vamos: '💪', suerte: '🍀', ole: '👏', laugh: '😂', heart: '❤️', clap: '🎉' };
+const REACTION_POP_MS = 2000;
+const LOBBY_TOAST_MS = 2600;
+// Sample cards flipped when the host picks a deck (and on joining).
+const DECK_PREVIEW_CARDS = [
+  { id: 'pv1', rank: 1, suit: 'Oros' }, { id: 'pv2', rank: 7, suit: 'Copas' },
+  { id: 'pv3', rank: 12, suit: 'Espadas' }, { id: 'pv4', rank: 5, suit: 'Bastos' },
+];
+
+function lobbyRoomState() {
+  if (state.wrCode !== state.code) {
+    state.wrCode = state.code;
+    state.wrSeen = new Set();       // join notice + reaction seqs already shown
+    state.wrPreviewDeck = null;     // the deck last flipped in the preview
+  }
+  return state;
+}
+
+function seatCardHtml(c) {
+  const tags = [];
+  if (c.isHost) tags.push(`<span class="sc-tag host">👑 ${escapeHtml(t('hostTag'))}</span>`);
+  if (c.isYou) tags.push(`<span class="sc-tag you">${escapeHtml(t('youTag'))}</span>`);
+  const level = typeof c.level === 'number'
+    ? `<span class="sc-level">${escapeHtml(t('levelTag').replace('{n}', String(c.level)))}</span>` : '';
+  const xp = typeof c.xpPct === 'number'
+    ? `<span class="sc-xp" title="${escapeHtml(String(c.xp))} XP"><span class="sc-xp-fill" style="width:${Math.max(0, Math.min(100, c.xpPct))}%"></span></span>` : '';
+  return `<span class="sc-dot" aria-hidden="true"></span>` +
+    `<span class="sc-main"><span class="sc-name">${c.isBot ? '🤖 ' : ''}${escapeHtml(c.name)}</span>${level}${tags.join('')}</span>` +
+    xp + `<span class="sc-pop" aria-hidden="true"></span>`;
+}
+function renderSeatCards(res) {
+  const ul = $('lobby-players');
+  if (!ul) return;
+  const cards = Array.isArray(res.seatCards) ? res.seatCards
+    : (res.lobby || []).map((p, i) => ({ seat: i, name: p.name, isBot: p.isBot, ready: !!p.isBot }));
+  // Rebuild only what changed, so a reaction bubble in flight is not wiped.
+  const want = cards.map((c) => String(c.seat));
+  [...ul.children].forEach((li) => { if (!want.includes(li.dataset.seat)) li.remove(); });
+  cards.forEach((c, i) => {
+    let li = ul.querySelector(`li[data-seat="${c.seat}"]`);
+    const html = seatCardHtml(c);
+    if (!li) {
+      li = document.createElement('li');
+      li.dataset.seat = String(c.seat);
+      li.className = 'seat-card enter';
+      setTimeout(() => li.classList.remove('enter'), 400);
+    }
+    if (li.dataset.html !== html) {
+      const pop = li.querySelector('.sc-pop');
+      li.innerHTML = html;
+      if (pop && pop.classList.contains('show')) li.replaceChild(pop, li.querySelector('.sc-pop'));
+      li.dataset.html = html;
+    }
+    li.classList.toggle('ready', !!c.ready);
+    li.classList.toggle('is-you', !!c.isYou);
+    if (ul.children[i] !== li) ul.insertBefore(li, ul.children[i] || null);
+  });
+}
+
+function renderWaitingRoom(res) {
+  lobbyRoomState();
+  const humans = Number(res.humanCount) || 0;
+  const amSeated = !!state.seatId && !res.spectator;
+  // Ready-up
+  const row = $('ready-row');
+  const showReady = amSeated && humans >= 2;
+  row.classList.toggle('hidden', !amSeated);
+  const btn = $('btn-ready');
+  btn.classList.toggle('hidden', !showReady);
+  btn.classList.toggle('is-ready', !!res.youReady);
+  btn.setAttribute('aria-pressed', res.youReady ? 'true' : 'false');
+  btn.textContent = t(res.youReady ? 'imReady' : 'readyUp');
+  $('ready-count').textContent = humans >= 2
+    ? (res.allReady ? t('allReadyStarting') : t('readyCount').replace('{n}', String(res.readyCount || 0)).replace('{m}', String(humans)))
+    : t('waitForPlayer');
+  // Reactions: humans only
+  $('reaction-row').classList.toggle('hidden', !amSeated);
+  // Fresh join toasts (never your own) and reactions, each shown once.
+  const mine = (res.seatCards || []).find((c) => c.isYou);
+  const joins = (res.joinNotices || []).filter((n) => !state.wrSeen.has('j' + n.seq));
+  joins.forEach((n) => state.wrSeen.add('j' + n.seq));
+  const others = joins.filter((n) => !mine || n.seat !== mine.seat);
+  if (others.length) {
+    showLobbyToast(others.map((n) => t('playerJoined').replace('{name}', n.name)).join(' · '));
+    playSound('chime');
+  }
+  for (const r of (res.reactions || [])) {
+    if (state.wrSeen.has('r' + r.seq)) continue;
+    state.wrSeen.add('r' + r.seq);
+    popReaction(r.seat, r.id);
+  }
+  // Deck preview on join and whenever the host changes the deck.
+  const deck = res.cardDeck || 'classic';
+  if (state.wrPreviewDeck !== deck) { state.wrPreviewDeck = deck; flipDeckPreview(); }
+  renderRoomSoundToggle();
+  showTipCard();
+}
+
+function showLobbyToast(text) {
+  const el = $('lobby-toast');
+  if (!el) return;
+  el.textContent = text;
+  el.classList.add('show');
+  clearTimeout(state.lobbyToastTimer);
+  state.lobbyToastTimer = setTimeout(() => el.classList.remove('show'), LOBBY_TOAST_MS);
+}
+
+function popReaction(seat, id) {
+  const li = document.querySelector(`#lobby-players li[data-seat="${seat}"]`);
+  const pop = li && li.querySelector('.sc-pop');
+  if (!pop || !REACTION_EMOJI[id]) return;
+  const label = { vamos: t('reactVamos'), suerte: t('reactSuerte'), ole: t('reactOle') }[id];
+  pop.textContent = REACTION_EMOJI[id] + (label ? ' ' + label : '');
+  pop.classList.remove('show');
+  void pop.offsetWidth; // restart the pop animation
+  pop.classList.add('show');
+  clearTimeout(pop._t);
+  pop._t = setTimeout(() => pop.classList.remove('show'), REACTION_POP_MS);
+}
+
+function flipDeckPreview() {
+  const box = $('deck-preview');
+  if (!box) return;
+  box.innerHTML = DECK_PREVIEW_CARDS.map((c, i) =>
+    `<div class="dp-card" style="--i:${i}"><div class="dp-inner">` +
+    `<div class="dp-back"></div><div class="dp-front card ${faceClass(c)}">${cardFaceHtml(c, { mark: true })}</div>` +
+    '</div></div>').join('');
+  box.classList.remove('flip');
+  void box.offsetWidth;
+  box.classList.add('flip');
+}
+
+$('btn-ready').onclick = async () => {
+  const btn = $('btn-ready');
+  const next = !btn.classList.contains('is-ready');
+  btn.disabled = true;
+  const r = await postJson('/api/room/ready', { code: state.code, seat: state.seatId, ready: next })
+    .then((x) => x.json()).catch(() => null);
+  btn.disabled = false;
+  if (r && r.ok) {
+    btn.classList.toggle('is-ready', r.ready);
+    btn.textContent = t(r.ready ? 'imReady' : 'readyUp');
+    playSound('tap');
+  }
+  watchRoom().catch(() => null);
+};
+
+document.querySelectorAll('#reaction-row [data-reaction]').forEach((b) => {
+  b.onclick = async () => {
+    const id = b.dataset.reaction;
+    const r = await postJson('/api/room/react', { code: state.code, seat: state.seatId, reaction: id })
+      .then((x) => x.json().then((j) => ({ status: x.status, j }))).catch(() => null);
+    if (!r) return;
+    if (r.status === 429) { showLobbyToast(t('reactSlow')); return; }
+    if (r.j && r.j.ok && r.j.reaction) {
+      lobbyRoomState().wrSeen.add('r' + r.j.reaction.seq);
+      popReaction(r.j.reaction.seat, id);
+    }
+  };
+});
+
+// Share room: the phone share sheet where there is one, otherwise copy the link.
+function copyText(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text);
+  return new Promise((resolve, reject) => {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    let ok = false; try { ok = document.execCommand('copy'); } catch { /* ignore */ }
+    ta.remove();
+    ok ? resolve() : reject(new Error('copy failed'));
+  });
+}
+const isTouchPhone = () => !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+$('btn-share-room').onclick = () => {
+  if (!state.code) return;
+  const url = window.__roomLinkFor(location.origin, state.code);
+  if (typeof navigator.share === 'function' && isTouchPhone()) {
+    navigator.share({ title: 'Chinchon', text: 'Chinchon · ' + state.code, url }).catch(() => null);
+    return;
+  }
+  copyText(url).then(() => showLobbyToast('✓ ' + t('linkCopied')), () => showLobbyToast(url));
+};
+$('btn-copy-code').addEventListener('click', () => showLobbyToast('✓ ' + t('copied')));
+
+// Waiting-room mute: the same setting as the table's 🔊 button (sound.js).
+function renderRoomSoundToggle() {
+  const b = $('btn-room-sound');
+  if (!b || !window.ChinchonSound) { if (b) b.classList.add('hidden'); return; }
+  const muted = window.ChinchonSound.isMuted();
+  b.textContent = muted ? '🔇' : '🔊';
+  b.setAttribute('aria-pressed', muted ? 'true' : 'false');
+  b.setAttribute('aria-label', t(muted ? 'roomSoundOff' : 'roomSoundOn'));
+  b.title = t(muted ? 'roomSoundOff' : 'roomSoundOn');
+}
+$('btn-room-sound').onclick = () => {
+  if (!window.ChinchonSound) return;
+  window.ChinchonSound.setMuted(!window.ChinchonSound.isMuted());
+  renderRoomSoundToggle();
+  if (typeof renderSoundToggle === 'function') renderSoundToggle();
+  playSound('chime');
+};
+
+// Tip of the day: picked by the local date, tap for the next one. The list
+// lives in public/lobby-tips.json (placeholders until Dannel approves).
+window.__tipIndexFor = (date, n) => (n > 0 ? (((Math.floor((Date.UTC(date.getFullYear(), date.getMonth(), date.getDate())) / 86400000)) % n) + n) % n : 0);
+function loadTips() {
+  if (state.tipsLoad) return state.tipsLoad;
+  state.tipsLoad = fetch('/lobby-tips.json').then((r) => r.json()).then((j) => {
+    state.tips = (j && Array.isArray(j.tips) ? j.tips : []).filter((x) => x && x.en && x.es);
+    state.tipIdx = window.__tipIndexFor(new Date(), state.tips.length);
+  }).catch(() => { state.tips = []; });
+  return state.tipsLoad;
+}
+function paintTip() {
+  const card = $('tip-card');
+  const tips = state.tips || [];
+  card.classList.toggle('hidden', !tips.length);
+  if (!tips.length) return;
+  const tip = tips[(state.tipIdx || 0) % tips.length];
+  $('tip-kind').textContent = t(tip.kind === 'life' ? 'tipLife' : 'tipGame');
+  $('tip-text').textContent = lang === 'es' ? tip.es : tip.en;
+  card.classList.toggle('life', tip.kind === 'life');
+}
+function showTipCard() {
+  if (state.tips) { paintTip(); return; }
+  loadTips().then(paintTip);
+}
+$('tip-card').onclick = () => {
+  if (!state.tips || !state.tips.length) return;
+  state.tipIdx = ((state.tipIdx || 0) + 1) % state.tips.length;
+  const card = $('tip-card');
+  card.classList.remove('turn'); void card.offsetWidth; card.classList.add('turn');
+  paintTip();
+};
+
 (function boot() {
   show($('globby'));
   $('lobby-enter').classList.remove('hidden');

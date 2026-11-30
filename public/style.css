@@ -1336,3 +1336,102 @@ button, .card, .pile, input { touch-action: manipulation; }
   transition: opacity .25s ease, transform .25s ease;
 }
 .back-toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* ---- Live waiting room (Nov 29, 2026, Dannel) ----
+   Seat cards, ready-up, quick reactions, the deck preview, the tip of the day
+   and the share / joined toasts. Lobby only: nothing here touches #game. */
+#room-info:not(.hidden) { display: flex; flex-direction: column; }
+#room-info > * { order: 0; }
+#room-info > #lobby-players { order: 1; }
+#room-info > #room-waiting { order: 2; }
+#room-info > #ready-row { order: 3; }
+#room-info > #btn-host-start { order: 4; align-self: flex-start; }
+#room-info > #reaction-row { order: 5; }
+#room-info > #deck-preview { order: 6; }
+#room-info > #room-deck-row { order: 7; }
+#room-info > #voice-link-row { order: 8; }
+#room-info > #tip-card { order: 9; }
+#room-info .share-buttons { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+#room-info .share-buttons button { margin: 0; }
+#btn-room-sound { margin-left: auto !important; }
+
+ul.seat-cards { list-style: none; padding: 0; margin: 8px 0 4px; display: grid; gap: 6px;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); columns: auto; }
+.seat-card { position: relative; display: grid; grid-template-columns: auto 1fr; align-items: center;
+  column-gap: 8px; padding: 7px 10px; border-radius: 12px; border: 1px solid var(--border);
+  background: rgba(26,29,36,0.55); transition: border-color .25s, box-shadow .25s, background .25s; }
+.seat-card.enter { animation: sc-in .35s ease-out; }
+@keyframes sc-in { from { transform: translateY(6px) scale(.96); opacity: 0; } to { transform: none; opacity: 1; } }
+.seat-card .sc-dot { width: 10px; height: 10px; border-radius: 50%; background: #555b66; }
+.seat-card .sc-main { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; min-width: 0; }
+.seat-card .sc-name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.seat-card .sc-tag { font-size: .72em; color: var(--dim); }
+.seat-card .sc-tag.host { color: var(--accent); }
+.seat-card .sc-level { font-size: .72em; font-weight: 700; padding: 0 6px; border-radius: 8px; background: rgba(124,77,255,.25); }
+.seat-card .sc-xp { grid-column: 2; height: 4px; margin-top: 4px; border-radius: 2px; background: rgba(255,255,255,.12); overflow: hidden; }
+.seat-card .sc-xp-fill { display: block; height: 100%; background: linear-gradient(90deg, #7c4dff, #b388ff); }
+.seat-card.ready { border-color: #3ecf8e; background: rgba(62,207,142,.14); box-shadow: 0 0 0 2px rgba(62,207,142,.25), 0 0 14px rgba(62,207,142,.25); }
+.seat-card.ready .sc-dot { background: #3ecf8e; box-shadow: 0 0 8px #3ecf8e; }
+.seat-card.is-you .sc-name { color: var(--accent); }
+.seat-card .sc-pop { position: absolute; left: 50%; top: -6px; transform: translate(-50%, -60%) scale(.6);
+  padding: 3px 10px; border-radius: 14px; background: #fff; color: #1a1d24; font-weight: 700; white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(0,0,0,.35); opacity: 0; pointer-events: none; z-index: 5; }
+.seat-card .sc-pop.show { animation: sc-pop 2s ease-out forwards; }
+@keyframes sc-pop {
+  0% { opacity: 0; transform: translate(-50%, -30%) scale(.6); }
+  12% { opacity: 1; transform: translate(-50%, -70%) scale(1.08); }
+  20% { transform: translate(-50%, -65%) scale(1); }
+  80% { opacity: 1; transform: translate(-50%, -75%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -100%) scale(.95); }
+}
+
+.ready-row { display: flex; align-items: center; gap: 10px; margin: 4px 0; }
+.ready-row #btn-ready { margin: 0; min-width: 120px; }
+#btn-ready.is-ready { background: #3ecf8e; border-color: #3ecf8e; color: #10261b; }
+
+.reaction-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
+.reaction-row .reaction { margin: 0; padding: 6px 10px; border-radius: 18px; font-size: .9em; }
+.reaction-row .reaction.emoji-only { padding: 6px 9px; }
+
+.deck-preview { display: flex; gap: 8px; margin: 6px 0; height: 72px; perspective: 600px; }
+.deck-preview:empty { display: none; }
+.deck-preview .dp-card { width: 46px; height: 72px; }
+.deck-preview .dp-inner { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transform: rotateY(0deg); }
+.deck-preview.flip .dp-inner { animation: dp-flip .6s ease-out both; animation-delay: calc(var(--i) * 120ms); }
+@keyframes dp-flip { from { transform: rotateY(180deg); } to { transform: rotateY(0deg); } }
+.deck-preview .dp-back, .deck-preview .dp-front { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 6px; }
+.deck-preview .dp-back { background: url('/card-back.jpg') center / cover; transform: rotateY(180deg); }
+.deck-preview .dp-front.card { width: 100%; height: 100%; min-width: 0; margin: 0; padding: 0; font-size: 12px; overflow: hidden; }
+.deck-preview .dp-front.card .rank { font-size: 1.4em; }
+.deck-preview .dp-front.card .emblem { width: 22px; height: 22px; }
+.deck-preview .dp-front .sg-face { width: 100%; height: 100%; object-fit: cover; }
+@media (prefers-reduced-motion: reduce) { .deck-preview.flip .dp-inner, .seat-card.enter, .tip-card.turn { animation: none; } }
+
+.tip-card { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; width: 100%;
+  margin: 8px 0 0; padding: 10px 12px; border-radius: 12px; border: 1px dashed rgba(124,77,255,.6);
+  background: rgba(124,77,255,.1); color: var(--ink); font-weight: 400; }
+.tip-card.life { border-color: rgba(62,207,142,.6); background: rgba(62,207,142,.08); }
+.tip-card .tip-head { font-size: .75em; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--accent); }
+.tip-card .tip-text { font-size: .95em; }
+.tip-card .tip-next { font-size: .72em; }
+.tip-card.turn { animation: tip-turn .35s ease-out; }
+@keyframes tip-turn { from { transform: rotateX(70deg); opacity: .3; } to { transform: none; opacity: 1; } }
+
+.lobby-toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); z-index: 80;
+  transform: translate(-50%, 20px); padding: 9px 16px; border-radius: 20px; background: #fff; color: #1a1d24;
+  font-weight: 700; box-shadow: 0 6px 18px rgba(0,0,0,.4); opacity: 0; pointer-events: none;
+  transition: opacity .2s, transform .2s; max-width: calc(100vw - 32px); text-align: center; }
+.lobby-toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* Phones: two seat cards a row, tighter spacing. */
+@media (max-width: 480px) {
+  ul.seat-cards { grid-template-columns: 1fr 1fr; }
+  .seat-card { padding: 6px 8px; }
+  #room-info .share-buttons button { padding: 6px 10px; }
+}
+/* Phone landscape: the old 3-column player list rule must not fight the grid. */
+@media (orientation: landscape) and (max-height: 500px) {
+  ul#lobby-players.seat-cards { columns: auto; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  .deck-preview { height: 56px; } .deck-preview .dp-card { width: 36px; height: 56px; }
+}
+

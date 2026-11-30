@@ -132,6 +132,13 @@
       thump(ctx, out, t + d, { f0: 130, f1: 75, dur: 0.08, gain: 0.3 });
       return d + 0.12;
     },
+    // Waiting room (Nov 29, 2026): someone joined. Two soft, short sine
+    // notes rising a fourth, quiet next to the card sounds.
+    chime(ctx, out, t) {
+      thump(ctx, out, t, { f0: 660, f1: 655, dur: 0.16, gain: 0.12 });
+      thump(ctx, out, t + 0.11, { f0: 880, f1: 875, dur: 0.22, gain: 0.1 });
+      return 0.34;
+    },
     // Between rounds, timed to the 1.5 s animation: gather, a cut (tap),
     // the riffle (a fast run of card flaps over a soft bed), the bridge
     // (a falling cascade as the cards spring together), then the deal.
