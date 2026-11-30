@@ -1466,3 +1466,20 @@ ul#lobby-players.seat-cards { padding: 0; }
 /* Piles a little higher than on the oval, so the frames' bottom corners stay
    inside the circle (2-6 players, phone portrait and landscape). */
 #game > #table #center { top: calc(50% + 11cqmin); }
+/* Accounts (Nov 29, 2026): sign-in for XP on the landing screen. */
+.account-bar { margin-top: 4px; }
+.account-bar p { margin: 4px 0; }
+.link-btn { background: none; border: none; padding: 4px 0; color: var(--accent); text-decoration: underline; font-weight: 600; cursor: pointer; }
+.account-line { font-size: 0.95em; }
+.xp-bar { height: 8px; border-radius: 4px; background: rgba(255,255,255,0.12); overflow: hidden; max-width: 260px; }
+.xp-fill { height: 100%; width: 0; background: var(--accent); transition: width 0.4s ease; }
+.auth-box { display: flex; flex-direction: column; gap: 10px; max-width: 360px; margin: 14px 0; }
+.auth-step { display: flex; flex-direction: column; gap: 10px; }
+.auth-step h2 { margin: 0; font-size: 1.3em; }
+.auth-step p { margin: 0; }
+.auth-step input { font-size: 18px; padding: 10px 12px; }
+#auth-code-input { letter-spacing: 0.35em; font-variant-numeric: tabular-nums; }
+.auth-big-name { font-size: 1.8em; font-weight: 800; text-align: center; padding: 10px; border: 2px dashed var(--accent); border-radius: 10px; }
+.auth-warning { color: #ffcf6b; font-weight: 600; }
+.go-xp { font-weight: 700; color: var(--accent); margin: 6px 0; }
+#auth-msg:empty { display: none; }

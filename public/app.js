@@ -111,6 +111,46 @@ const I18N = {
     deckStained: 'Stained Glass',
     deckBirra: 'Birra',
     deckUnlocksAt: 'Unlocks at level {n}',
+    signInForXp: 'Sign in with email to earn XP',
+    guestsNoXp: 'Guests can play without XP.',
+    signedInAs: 'Signed in as',
+    levelWord: 'Level',
+    xpToNext: '{n} XP to level {l}',
+    signOut: 'Sign out',
+    signInTitle: 'Sign in',
+    signInHelp: 'We email you a 6-digit code. No password.',
+    emailPlaceholder: 'you@example.com',
+    sendCode: 'Send code',
+    enterCodeTitle: 'Enter your code',
+    codeSentTo: 'We sent a code to',
+    codeExpires: 'It expires in 10 minutes.',
+    signInBtn: 'Sign in',
+    sendNewCode: 'Send a new code',
+    pickNameTitle: 'Pick your player name',
+    pickNameHelp: 'This is the name everyone sees at the table. 3 to 14 letters or numbers.',
+    continueBtn: 'Continue',
+    confirmNameTitle: 'Is this your name?',
+    nameForever: 'You can never change this name. It stays with this email and your XP for good.',
+    confirmName: 'Yes, that\'s my name',
+    changeIt: 'Change it',
+    back: 'Back',
+    authBadEmail: 'That email does not look right.',
+    authWait: 'Please wait a moment before asking for another code.',
+    authMailFailed: 'We could not send the email. Try again in a minute.',
+    authWrongCode: 'That code is not right. {n} tries left.',
+    authExpired: 'That code has expired. Send a new one.',
+    authNoCode: 'Ask for a new code.',
+    authNameTaken: 'That name is taken. Pick another.',
+    authNameShort: 'At least 3 characters.',
+    authNameLong: 'At most 14 characters.',
+    authNameChars: 'Letters, numbers, spaces, dots and dashes only.',
+    authNameReserved: 'That name is reserved. Pick another.',
+    authError: 'Something went wrong. Try again.',
+    nameRegistered: 'That name belongs to a signed-in player. Pick another, or sign in.',
+    xpWin: '+{n} XP for the win',
+    xpChinchon: '+{n} XP for Chinchon!',
+    xpFinish: '+{n} XP for finishing',
+    xpLevelUp: 'Level up! You are now level {l}.',
     // Additional UI strings missing from EN
     rulesTitle: 'How to play',
     backToCreate: '← Back to create',
@@ -230,6 +270,46 @@ const I18N = {
     deckStained: 'Vitral',
     deckBirra: 'Birra',
     deckUnlocksAt: 'Se desbloquea en nivel {n}',
+    signInForXp: 'Entra con tu correo para ganar XP',
+    guestsNoXp: 'Los invitados pueden jugar sin XP.',
+    signedInAs: 'Conectado como',
+    levelWord: 'Nivel',
+    xpToNext: 'Faltan {n} XP para el nivel {l}',
+    signOut: 'Cerrar sesion',
+    signInTitle: 'Entrar',
+    signInHelp: 'Te enviamos un codigo de 6 cifras por correo. Sin contrasena.',
+    emailPlaceholder: 'tu@correo.com',
+    sendCode: 'Enviar codigo',
+    enterCodeTitle: 'Escribe tu codigo',
+    codeSentTo: 'Enviamos un codigo a',
+    codeExpires: 'Caduca en 10 minutos.',
+    signInBtn: 'Entrar',
+    sendNewCode: 'Enviar otro codigo',
+    pickNameTitle: 'Elige tu nombre de jugador',
+    pickNameHelp: 'Es el nombre que todos ven en la mesa. De 3 a 14 letras o numeros.',
+    continueBtn: 'Seguir',
+    confirmNameTitle: 'Es este tu nombre?',
+    nameForever: 'Nunca podras cambiar este nombre. Queda unido a este correo y a tu XP para siempre.',
+    confirmName: 'Si, ese es mi nombre',
+    changeIt: 'Cambiarlo',
+    back: 'Volver',
+    authBadEmail: 'Ese correo no parece correcto.',
+    authWait: 'Espera un momento antes de pedir otro codigo.',
+    authMailFailed: 'No pudimos enviar el correo. Intentalo en un minuto.',
+    authWrongCode: 'Ese codigo no es correcto. Quedan {n} intentos.',
+    authExpired: 'Ese codigo ha caducado. Pide otro.',
+    authNoCode: 'Pide un codigo nuevo.',
+    authNameTaken: 'Ese nombre ya esta cogido. Elige otro.',
+    authNameShort: 'Minimo 3 caracteres.',
+    authNameLong: 'Maximo 14 caracteres.',
+    authNameChars: 'Solo letras, numeros, espacios, puntos y guiones.',
+    authNameReserved: 'Ese nombre esta reservado. Elige otro.',
+    authError: 'Algo salio mal. Intentalo otra vez.',
+    nameRegistered: 'Ese nombre es de un jugador con cuenta. Elige otro o inicia sesion.',
+    xpWin: '+{n} XP por ganar',
+    xpChinchon: '+{n} XP por Chinchon!',
+    xpFinish: '+{n} XP por terminar',
+    xpLevelUp: 'Subes de nivel! Ahora eres nivel {l}.',
     rules: 'Reglas',
     leave: 'Salir',
     // Additional UI strings missing from ES
@@ -1611,6 +1691,7 @@ function render() {
     _animState.gameover = true;
     go.classList.remove('hidden');
     $('go-title').textContent = t('goTitle');
+    renderXpGained(v.xpGained);
 
     // Special celebration in LEARNING rooms: if a human (not a bot) wins,
     // congratulate them on beating the bots — that's the point of practice.
@@ -2868,6 +2949,7 @@ async function enterLobby() {
   if (!res || res.error) {
     $('lobby-msg').textContent = res && res.error === 'name reserved'
       ? 'That name is reserved — pick another.'
+      : res && res.error === 'name-registered' ? t('nameRegistered')
       : 'Couldn’t enter the lobby. Try again.';
     return;
   }
@@ -3116,9 +3198,137 @@ function backToLanding(msg) {
   show($('globby'));
   $('lobby-main').classList.add('hidden');
   $('lobby-enter').classList.remove('hidden');
-  $('lobby-name').value = '';
+  $('lobby-name').value = state.account ? state.account.name : '';
   $('lobby-msg').textContent = msg || '';
 }
+
+// ----------------------------------------------------------- accounts
+// Nov 29, 2026: optional email sign-in (a 6-digit code, no password), one
+// permanent name, XP and levels. Guests keep playing exactly as before.
+const AUTH_ERRORS = {
+  'bad-email': 'authBadEmail', 'rate-limited': 'authWait', 'mail-failed': 'authMailFailed',
+  'expired': 'authExpired', 'no-code': 'authNoCode', 'too-many-tries': 'authNoCode',
+  'name-taken': 'authNameTaken', 'name-short': 'authNameShort', 'name-long': 'authNameLong',
+  'name-chars': 'authNameChars', 'name-reserved': 'authNameReserved',
+};
+function authErrorText(res) {
+  if (res && res.error === 'wrong-code') return t('authWrongCode').replace('{n}', String(res.triesLeft ?? 0));
+  return t((res && AUTH_ERRORS[res.error]) || 'authError');
+}
+const authState = { email: '', name: '' };
+function authStep(id) {
+  ['auth-email', 'auth-code', 'auth-name', 'auth-confirm'].forEach((x) => $(x).classList.toggle('hidden', x !== id));
+  $('auth-msg').textContent = '';
+  const input = $(id).querySelector('input');
+  if (input) setTimeout(() => input.focus(), 0);
+}
+function openAuth(step) {
+  $('lobby-enter').classList.add('hidden');
+  $('auth-box').classList.remove('hidden');
+  authStep(step || 'auth-email');
+}
+function closeAuth() {
+  $('auth-box').classList.add('hidden');
+  $('lobby-enter').classList.remove('hidden');
+}
+function renderAccount(me) {
+  state.account = me && me.signedIn ? me.account : null;
+  const a = state.account;
+  $('account-guest').classList.toggle('hidden', !!a);
+  $('account-in').classList.toggle('hidden', !a);
+  const nameInput = $('lobby-name');
+  if (a) {
+    $('account-name').textContent = a.name;
+    $('account-level').textContent = String(a.level);
+    $('account-xp').textContent = a.xp.toLocaleString();
+    $('account-next').textContent = t('xpToNext').replace('{n}', (a.nextLevelAt - a.xp).toLocaleString()).replace('{l}', String(a.level + 1));
+    $('account-xp-fill').style.width = `${Math.round((a.intoLevel / a.perLevel) * 100)}%`;
+    nameInput.value = a.name;
+    nameInput.readOnly = true;
+    if (me.unlockedDecks) noteUnlockedDecks(me.unlockedDecks);
+  } else {
+    if (nameInput.readOnly) nameInput.value = '';
+    nameInput.readOnly = false;
+  }
+}
+async function refreshAccount() {
+  const me = await fetch('/api/auth/me').then((r) => r.json()).catch(() => null);
+  renderAccount(me);
+  if (me && !me.signedIn && me.needsName) openAuth('auth-name'); // verified, name not picked yet
+  return me;
+}
+function renderXpGained(g) {
+  const el = $('go-xp');
+  if (!el) return;
+  if (!g) { el.classList.add('hidden'); el.textContent = ''; return; }
+  const key = g.reason === 'chinchon' ? 'xpChinchon' : g.reason === 'win' ? 'xpWin' : 'xpFinish';
+  let text = `${t(key).replace('{n}', String(g.xp))} · ${t('levelWord')} ${g.level} (${Number(g.total).toLocaleString()} XP)`;
+  if (g.levelUp) text += ` ${t('xpLevelUp').replace('{l}', String(g.level))}`;
+  el.textContent = text;
+  el.classList.remove('hidden');
+}
+async function authSend() {
+  const email = $('auth-email-input').value.trim();
+  if (!email) { $('auth-email-input').focus(); return; }
+  $('btn-auth-send').disabled = true;
+  const res = await postJson('/api/auth/request', { email, locale: lang }).then((r) => r.json()).catch(() => null);
+  $('btn-auth-send').disabled = false;
+  if (!res || !res.ok) { $('auth-msg').textContent = authErrorText(res); return; }
+  authState.email = email;
+  $('auth-code-email').textContent = email;
+  $('auth-code-input').value = '';
+  authStep('auth-code');
+}
+async function authResend() {
+  const res = await postJson('/api/auth/request', { email: authState.email, locale: lang }).then((r) => r.json()).catch(() => null);
+  $('auth-msg').textContent = res && res.ok ? t('codeExpires') : authErrorText(res);
+}
+async function authVerify() {
+  const code = $('auth-code-input').value.replace(/\D/g, '');
+  if (code.length !== 6) { $('auth-code-input').focus(); return; }
+  $('btn-auth-verify').disabled = true;
+  const res = await postJson('/api/auth/verify', { email: authState.email, code }).then((r) => r.json()).catch(() => null);
+  $('btn-auth-verify').disabled = false;
+  if (!res || !res.ok) { $('auth-msg').textContent = authErrorText(res); return; }
+  if (res.needsName) { $('auth-name-input').value = ''; authStep('auth-name'); return; }
+  closeAuth();
+  await refreshAccount();
+}
+async function authCheckName() {
+  const name = $('auth-name-input').value.trim();
+  const res = await postJson('/api/auth/name-check', { name }).then((r) => r.json()).catch(() => null);
+  if (!res || !res.ok) { $('auth-msg').textContent = authErrorText(res); return; }
+  authState.name = res.name;
+  $('auth-confirm-name').textContent = res.name;
+  authStep('auth-confirm');
+}
+async function authConfirmName() {
+  $('btn-auth-confirm').disabled = true;
+  const res = await postJson('/api/auth/name', { name: authState.name, confirm: true }).then((r) => r.json()).catch(() => null);
+  $('btn-auth-confirm').disabled = false;
+  if (!res || !res.ok) {
+    authStep('auth-name');
+    $('auth-msg').textContent = authErrorText(res);
+    return;
+  }
+  closeAuth();
+  await refreshAccount();
+}
+$('btn-signin').onclick = () => openAuth('auth-email');
+$('btn-auth-send').onclick = authSend;
+$('btn-auth-resend').onclick = authResend;
+$('btn-auth-verify').onclick = authVerify;
+$('btn-auth-name').onclick = authCheckName;
+$('btn-auth-confirm').onclick = authConfirmName;
+$('btn-auth-rename').onclick = () => authStep('auth-name');
+$('btn-auth-back').onclick = closeAuth;
+$('auth-email-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') authSend(); });
+$('auth-code-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') authVerify(); });
+$('auth-name-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') authCheckName(); });
+$('btn-signout').onclick = async () => {
+  await postJson('/api/auth/signout', {}).catch(() => null);
+  renderAccount(null);
+};
 
 // ----------------------------------------------------------- boot
 // ALWAYS start on the landing page (name + language) first, never auto-resume
@@ -3369,6 +3579,7 @@ $('tip-card').onclick = () => {
   $('lobby-enter').classList.remove('hidden');
   $('lobby-main').classList.add('hidden');
   $('lobby-name').value = '';
+  refreshAccount().catch(() => null);
   // Room link: read ?room=CODE once and drop it from the address bar, so a
   // refresh does not join again.
   const linkRoom = window.__roomFromSearch(location.search);
