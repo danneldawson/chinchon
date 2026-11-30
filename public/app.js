@@ -3318,12 +3318,13 @@ $('btn-room-sound').onclick = () => {
 };
 
 // Tip of the day: picked by the local date, tap for the next one. The list
-// lives in public/lobby-tips.json (placeholders until Dannel approves).
+// lives in public/lobby-tips.json. Hidden until Dannel approves (`approved: true`).
 window.__tipIndexFor = (date, n) => (n > 0 ? (((Math.floor((Date.UTC(date.getFullYear(), date.getMonth(), date.getDate())) / 86400000)) % n) + n) % n : 0);
 function loadTips() {
   if (state.tipsLoad) return state.tipsLoad;
   state.tipsLoad = fetch('/lobby-tips.json').then((r) => r.json()).then((j) => {
-    state.tips = (j && Array.isArray(j.tips) ? j.tips : []).filter((x) => x && x.en && x.es);
+    const raw = (j && j.approved === true && Array.isArray(j.tips)) ? j.tips : [];
+    state.tips = raw.filter((x) => x && x.en && x.es);
     state.tipIdx = window.__tipIndexFor(new Date(), state.tips.length);
   }).catch(() => { state.tips = []; });
   return state.tipsLoad;

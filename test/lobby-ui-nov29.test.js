@@ -60,7 +60,7 @@ test('share room: phone share sheet, else copy the link with a Copied toast', ()
   assert.match(body, /linkCopied/);
 });
 
-test('tip of the day: picked by date, wraps, and the data file is well formed', () => {
+test('tip of the day: picked by date, wraps, and stays hidden until approved', () => {
   const def = APP.match(/window\.__tipIndexFor = (.+);\n/);
   assert.ok(def);
   const pick = new Function(`return (${def[1]});`)();
@@ -69,8 +69,10 @@ test('tip of the day: picked by date, wraps, and the data file is well formed', 
   assert.strictEqual(b, (a + 1) % 7, 'the next day shows the next tip');
   assert.strictEqual(pick(new Date(2026, 10, 29, 23, 59), 7), a, 'same all day');
   assert.strictEqual(pick(new Date(), 0), 0);
+  assert.match(APP, /j\.approved === true/, 'the tip card stays hidden until the tips are approved');
   const data = JSON.parse(fs.readFileSync(path.join(PUB, 'lobby-tips.json'), 'utf8'));
-  assert.ok(Array.isArray(data.tips) && data.tips.length >= 1);
+  assert.strictEqual(data.approved, false, 'tips are not approved yet');
+  assert.ok(Array.isArray(data.tips));
   for (const tip of data.tips) {
     assert.ok(['game', 'life'].includes(tip.kind));
     assert.ok(tip.en && tip.es);
