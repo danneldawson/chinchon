@@ -1423,9 +1423,11 @@ ul.seat-cards { list-style: none; padding: 0; margin: 8px 0 4px; display: grid; 
   transition: opacity .2s, transform .2s; max-width: calc(100vw - 32px); text-align: center; }
 .lobby-toast.show { opacity: 1; transform: translate(-50%, 0); }
 
-/* Phones: two seat cards a row, tighter spacing. */
+ul#lobby-players.seat-cards { padding: 0; }
+/* Phones: two seat cards a row, tighter spacing, a smaller deck preview. */
 @media (max-width: 480px) {
   ul.seat-cards { grid-template-columns: 1fr 1fr; }
+  .deck-preview { height: 58px; } .deck-preview .dp-card { width: 37px; height: 58px; }
   .seat-card { padding: 6px 8px; }
   #room-info .share-buttons button { padding: 6px 10px; }
 }
