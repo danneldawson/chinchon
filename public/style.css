@@ -1435,3 +1435,31 @@ ul.seat-cards { list-style: none; padding: 0; margin: 8px 0 4px; display: grid; 
   .deck-preview { height: 56px; } .deck-preview .dp-card { width: 36px; height: 56px; }
 }
 
+/* ---- Round table (Nov 29, 2026, Dannel: "a circle, not an oval") ----
+   The #table box keeps its flex sizing (the layout lock above is unchanged);
+   the felt is a circle drawn inside it, 100cqmin across, so it stays round
+   whatever shape the box is. Seats are placed on that circle in cqmin units
+   (renderTableSeats), and the meld area is kept inside it. */
+#game > #table {
+  background: none; box-shadow: none; border-radius: 0;
+}
+#game > #table::before {
+  content: ''; position: absolute; left: 50%; top: 50%;
+  width: 100cqmin; height: 100cqmin; transform: translate(-50%, -50%);
+  border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle at 50% 42%, #2f6aa8 0%, #23558c 55%, #183d66 100%);
+  box-shadow:
+    inset 0 0 0 9px #6e4524, inset 0 0 0 12px #3f2713,
+    inset 0 0 46px rgba(0,0,0,.5), 0 12px 28px rgba(0,0,0,.45);
+}
+#game > #table #felt-melds { left: calc(50% - 38cqmin); right: calc(50% - 38cqmin); }
+#game > #table #me-seat { top: calc(50% + 50cqmin); }
+#game > #table #table-voice { left: calc(50% - 46cqmin); bottom: auto; top: calc(50% + 34cqmin); }
+/* Phones, portrait: the box was a tall oval; cap it at about its width so the
+   circle fills it, and let the spare height sit evenly above and below. */
+@media (max-width: 640px) {
+  #game > #table { max-height: calc(100vw - 12px); margin-top: auto; margin-bottom: auto; }
+}
+/* Piles a little higher than on the oval, so the frames' bottom corners stay
+   inside the circle (2-6 players, phone portrait and landscape). */
+#game > #table #center { top: calc(50% + 11cqmin); }

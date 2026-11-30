@@ -2440,7 +2440,7 @@ function seatName(seat) {
 // Phones in portrait (narrow) or landscape (short): compact seat arc.
 const COMPACT_MQ = '(max-width: 640px), (orientation: landscape) and (max-height: 500px)';
 
-// ---- Table layout (seats around an oval felt) ----
+// ---- Table layout (seats around the round felt) ----
 // Seat angle (degrees, 0 = right, 90 = near/bottom, 270 = far/top) for opponent
 // i of n. Opponents fill the far half of the rim, clockwise from your left, so
 // the next player to act sits on your left. The spread widens with the count
@@ -2493,8 +2493,10 @@ function renderTableSeats(v) {
     const turn = activeSeat != null && activeSeat === o.seat;
     el.className = 'seat opp' + (turn ? ' turn active' : '') + (turn && midMove ? ' mid-move' : '') + (o.out ? ' out' : '');
     el.dataset.seat = String(o.seat);
-    el.style.left = `${(50 + rx * Math.cos(rad)).toFixed(2)}%`;
-    el.style.top = `${(50 + ry * Math.sin(rad)).toFixed(2)}%`;
+    // Round table (Nov 29, 2026): on the circle, in cqmin (1% of the
+    // table's shorter side), so the seats sit on the round felt.
+    el.style.left = `calc(50% + ${(rx * Math.cos(rad)).toFixed(2)}cqmin)`;
+    el.style.top = `calc(50% + ${(ry * Math.sin(rad)).toFixed(2)}cqmin)`;
     const shown = Math.min(o.handCount || 0, 8);
     let fan = '';
     for (let k = 0; k < shown; k++) {
