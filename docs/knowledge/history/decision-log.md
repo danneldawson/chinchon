@@ -456,3 +456,22 @@ that **have not been made yet** (see "Pending code changes" in `../README.md`).
   everyone at the table, once per return (Dannel, Nov 29).
 - **Code:** branch `crash-rejoin` (not deployed). Tests: `test/crash-rejoin-nov29.test.js`,
   `test/reconnect.test.js` (updated).
+
+### Sun Nov 29, 2026: email sign-in, permanent names, XP and deck unlock levels
+- **D: locked decks say when they unlock.** Not "Locked": "Unlocks at level 1" on stained glass and
+  "Unlocks at level 3" on birra ("Se desbloquea en nivel N"). Dannel first said birra at level 2,
+  then corrected it to **3** the same day. Classic is open to everyone (level 0). *Code:* one config
+  `public/deck-levels.js`, used by `unlockedDecksFor` and the labels; `24b77ba` on `accounts-xp`.
+- **D: optional accounts.** Sign-in by an emailed one-time code only, no passwords. Each person picks
+  a unique display name that can never be changed (warning + confirm). One email = one name = one XP
+  total, no transfers. Guests can still play, without XP.
+- **D: XP.** Losing/finishing a game 100, a normal win 250, a Chinchon close 500 (the game ends and
+  everyone else gets 100). A new level every 1,000 XP. Level unlocks feed the host's deck choice,
+  which the whole table uses.
+- **D: signed-in seat reclaim is by account**, not room code + name; guests keep the old path.
+- **Grok Bot's calls, to confirm with Dannel:** no XP in tutorials or for a game that ends with no
+  winner (away auto-end); solo games vs bots do earn XP; a guest cannot use a registered name.
+- **Status:** In code on branch `accounts-xp` (`24b77ba`, `4bce4d4`, `1e7fab1`, `fc7e400`), **not
+  deployed**. Tests: `test/deck-unlock-levels-nov29.test.js`, `test/accounts-engine-nov29.test.js`,
+  `test/accounts-server-nov29.test.js`, `test/accounts-ui-nov29.test.js`. Before go-live: an email
+  provider (see `rules/lobby-and-session.md` §7b).
