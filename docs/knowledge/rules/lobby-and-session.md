@@ -177,14 +177,48 @@ noted alongside.
     short toast on the felt, "NAME is back" / "NAME ha vuelto", once per return (`backNotices`).
   - The waiting banner floats over the reserved action slot and the toast over the felt, so
     neither moves the felt or the hand.
-  - All seat-reclaim identity checks go through one function, `verifySeatClaim` (server.js), so
-    accounts (email / Google sign-in) can be added there as one more proof.
+  - All seat-reclaim identity checks go through one function, `verifySeatClaim` (server.js).
+    Since Nov 29, 2026 (branch `accounts-xp`) it also takes an **account** proof: a signed-in
+    player gets their seat back from any device by their account, and a seat that belongs to an
+    account is never handed out by name alone. Guests keep the room code + name path.
 - **Scoreboard markers:**
   - dropped: amber dot and an "Away" tag ("Away · bot playing" while the stand-in plays)
   - spectator, if that state still exists: red dot and "–"
   - eliminated player still watching: green dot and their score
 - **Server memory is wiped when Railway restarts or sleeps,** so rooms disappear. The
   client recovers by going back to the landing screen.
+
+## 7b. Accounts, XP and deck unlocks [branch accounts-xp, not deployed]
+
+Dannel, Nov 29, 2026. Status: **In code on branch `accounts-xp`** (commits `24b77ba`,
+`4bce4d4`, `1e7fab1`, `fc7e400`); **not deployed**. Tests: `test/deck-unlock-levels-nov29.test.js`,
+`test/accounts-engine-nov29.test.js`, `test/accounts-server-nov29.test.js`,
+`test/accounts-ui-nov29.test.js`.
+
+- **Sign-in is optional, by emailed code only.** Type your email, get a 6-digit code, type it.
+  No passwords. Codes expire after 10 minutes, allow 5 wrong tries, and work once. Limits: one
+  code per email every 30s, 5 an hour per email, 20 an hour per IP. Only hashes of codes and
+  session tokens are stored. Session: HttpOnly cookie, about 6 months, renewed on use.
+- **One permanent name.** First sign-in asks for a display name (3-14 letters/numbers, also
+  space . - _). It is unique ignoring case and accents ("Jose" = "José"); no ".Bot" names, no
+  "Chinchon". A warning and a confirm step come first; it can **never** be changed.
+- **One email = one name = one XP total.** No transfers, merges or renames.
+- **Guests still play** exactly as before, without XP. A guest may not use a name that belongs to
+  an account. A signed-in player always plays under their account name.
+- **XP** (signed-in humans only, once per game): finishing a game (losing, or knocked out on the
+  way) **100**; winning **250**; a **Chinchon close** ends the game: closer **500**, everyone else
+  **100**. A **level every 1,000 XP** (0-999 = level 0).
+  - Not awarded (Grok Bot's call, ask Dannel if he wants otherwise): tutorials; a game that ends
+    with no winner (the away auto-end). Solo games against bots **do** award XP.
+- **Deck unlocks** (one config, `public/deck-levels.js`): classic **0**, stained glass **1**,
+  birra **3** (Dannel corrected birra from 2 to 3 on Nov 29). `unlockedDecksFor` returns the decks
+  whose level is at or below the player's; locked decks say "Unlocks at level N" / "Se
+  desbloquea en nivel N". The host's deck is used by the whole table.
+- **Storage:** `accounts.json` beside `rooms.json` on the Railway volume (`CHINCHON_STATE_FILE`
+  folder, or `CHINCHON_ACCOUNTS_FILE`).
+- **Email:** `src/mailer.js` adapter. `CHINCHON_MAIL_PROVIDER=resend|postmark` plus its key and
+  `CHINCHON_MAIL_FROM`; anything missing falls back to `console` (the code is printed in the
+  server log), so it works with no email service in development.
 
 ## 8. Rematch, Hold and sweeps [live]
 
