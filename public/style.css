@@ -1248,6 +1248,7 @@ button, .card, .pile, input { touch-action: manipulation; }
   font-weight: 600;
   color: var(--dim);
 }
+.deck-option:not(.locked) .deck-lock { display: none; }
 .room-deck-row { margin: 0 0 12px; }
 .room-deck-chosen { margin: 0; color: var(--dim); }
 .room-deck-row .deck-picker { margin-bottom: 0; }

@@ -328,7 +328,8 @@ function pickFamilyBots(n) {
 // have their own unlocks consulted for rendering. At open, only the classic
 // (first) deck is unlocked.
 const CARD_DECKS = ['classic', 'stained-glass', 'birra'];
-const DEFAULT_UNLOCKED_DECKS = ['classic'];
+const { DECK_UNLOCK_LEVELS } = require('./public/deck-levels.js');
+const DEFAULT_UNLOCKED_DECKS = CARD_DECKS.filter((d) => DECK_UNLOCK_LEVELS[d] === 0);
 
 function isCardDeck(value) {
   return CARD_DECKS.includes(value);
@@ -338,9 +339,13 @@ function cardDeckOf(value) {
   return isCardDeck(value) ? value : 'classic';
 }
 
+// A deck is unlocked when its level in DECK_UNLOCK_LEVELS is at or below the
+// player's level (a guest, or anyone without a level, is level 0). An explicit
+// unlockedDecks grant on the seat still adds to that.
 function unlockedDecksFor(player) {
   const granted = Array.isArray(player && player.unlockedDecks) ? player.unlockedDecks : DEFAULT_UNLOCKED_DECKS;
-  const allowed = new Set(DEFAULT_UNLOCKED_DECKS);
+  const level = Math.max(0, Math.floor(Number(player && player.level) || 0));
+  const allowed = new Set(CARD_DECKS.filter((d) => (DECK_UNLOCK_LEVELS[d] ?? Infinity) <= level));
   for (const d of granted) {
     if (isCardDeck(d)) allowed.add(d);
   }
@@ -2332,6 +2337,7 @@ function createServer() {
         let html = data.toString();
         html = html.replace('/app.js"', `/app.js?v=${ver}"`);
         html = html.replace('/sound.js"', `/sound.js?v=${ver}"`);
+        html = html.replace('/deck-levels.js"', `/deck-levels.js?v=${ver}"`);
         html = html.replace('/style.css"', `/style.css?v=${ver}"`);
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
         return res.end(html);
@@ -2378,4 +2384,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { createServer, rooms, _internals: { continueRound, finishLayoff, beginLayoffForRoom, seatHandCount, roomChatEnabled, createRoom, runBotTurns, maybeRedeal, serialize, sweepRooms, sweepLobby, sweepLobbyChat, runCleanup, CLEANUP, humanSeats, verifySeatClaim, applySeatClaim, evaluateStandIn, evaluateWaiting, DROPPED_MS, STANDIN_WAIT_MS, lobbyRef: lobby, saveRooms, loadRooms, snapshot, activitySummary, visitors, cardDeckOf, isCardDeck, unlockedDecksFor, requestedDeckForNewHost, CARD_DECKS, DEFAULT_UNLOCKED_DECKS } };
+module.exports = { createServer, rooms, _internals: { continueRound, finishLayoff, beginLayoffForRoom, seatHandCount, roomChatEnabled, createRoom, runBotTurns, maybeRedeal, serialize, sweepRooms, sweepLobby, sweepLobbyChat, runCleanup, CLEANUP, humanSeats, verifySeatClaim, applySeatClaim, evaluateStandIn, evaluateWaiting, DROPPED_MS, STANDIN_WAIT_MS, lobbyRef: lobby, saveRooms, loadRooms, snapshot, activitySummary, visitors, cardDeckOf, isCardDeck, unlockedDecksFor, requestedDeckForNewHost, CARD_DECKS, DEFAULT_UNLOCKED_DECKS, DECK_UNLOCK_LEVELS } };

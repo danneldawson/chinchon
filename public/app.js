@@ -110,7 +110,7 @@ const I18N = {
     deckClassic: 'Classic',
     deckStained: 'Stained Glass',
     deckBirra: 'Birra',
-    deckLocked: 'Locked',
+    deckUnlocksAt: 'Unlocks at level {n}',
     // Additional UI strings missing from EN
     rulesTitle: 'How to play',
     backToCreate: '← Back to create',
@@ -229,7 +229,7 @@ const I18N = {
     deckClassic: 'Clasica',
     deckStained: 'Vitral',
     deckBirra: 'Birra',
-    deckLocked: 'Bloqueada',
+    deckUnlocksAt: 'Se desbloquea en nivel {n}',
     rules: 'Reglas',
     leave: 'Salir',
     // Additional UI strings missing from ES
@@ -549,6 +549,18 @@ function showJoinPane() {
   $('solo-pane').classList.add('hidden');
 }
 
+// "Unlocks at level N" on a locked deck. N comes from the shared
+// DECK_UNLOCK_LEVELS (public/deck-levels.js), the same table the server uses.
+function deckUnlockLevel(deck) {
+  const levels = (typeof window !== 'undefined' && window.DECK_UNLOCK_LEVELS) || {};
+  return Number(levels[deck]) || 0;
+}
+function renderUnlockLabels() {
+  document.querySelectorAll('[data-unlock-deck]').forEach((el) => {
+    el.textContent = t('deckUnlocksAt').replace('{n}', String(deckUnlockLevel(el.dataset.unlockDeck)));
+  });
+}
+
 function applyLang() {
   document.documentElement.lang = lang;
   $('title').textContent = t('title');
@@ -557,6 +569,7 @@ function applyLang() {
     const key = el.dataset.i18n;
     if (key) el.textContent = t(key);
   });
+  renderUnlockLabels();
   document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
     const key = el.dataset.i18nPlaceholder;
     if (key) el.placeholder = t(key);

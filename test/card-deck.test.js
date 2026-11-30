@@ -107,15 +107,17 @@ test('the host picks the deck in the waiting room; classic is the default and th
   assert.match(room, /name="card-deck-room"[^>]*value="birra"[^>]*disabled/);
   assert.match(room, /data-i18n="deckClassic"/);
   assert.match(room, /data-i18n="deckStained"/);
-  assert.match(room, /data-i18n="deckLocked"/);
+  assert.match(room, /data-unlock-deck="stained-glass">Unlocks at level 1</);
+  assert.match(room, /data-unlock-deck="birra">Unlocks at level 3</);
+  assert.doesNotMatch(HTML, />Locked</, 'a locked deck says when it unlocks, not "Locked"');
   assert.match(room, /id="room-deck-chosen"/);
   assert.match(room, /id="room-deck-name"/);
   // The preview image is decorative; the radio's name is the visible text.
   assert.match(room, /id="deck-stained-preview-room" alt=""/);
   assert.doesNotMatch(room, /id="deck-stained-preview-room"[^>]*src=/);
   for (const line of [
-    "deckLabel: 'Card deck'", "deckClassic: 'Classic'", "deckStained: 'Stained Glass'", "deckLocked: 'Locked'",
-    "deckLabel: 'Baraja'", "deckClassic: 'Clasica'", "deckStained: 'Vitral'", "deckLocked: 'Bloqueada'",
+    "deckLabel: 'Card deck'", "deckClassic: 'Classic'", "deckStained: 'Stained Glass'", "deckUnlocksAt: 'Unlocks at level {n}'",
+    "deckLabel: 'Baraja'", "deckClassic: 'Clasica'", "deckStained: 'Vitral'", "deckUnlocksAt: 'Se desbloquea en nivel {n}'",
   ]) {
     assert.ok(APP.includes(line), line);
   }
