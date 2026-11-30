@@ -232,7 +232,12 @@ Dannel, Nov 29, 2026. Status: **In code on branch `accounts-xp`** (commits `24b7
   folder, or `CHINCHON_ACCOUNTS_FILE`).
 - **Email:** `src/mailer.js` adapter. `CHINCHON_MAIL_PROVIDER=resend|postmark` plus its key and
   `CHINCHON_MAIL_FROM`; anything missing falls back to `console` (the code is printed in the
-  server log), so it works with no email service in development.
+  server log, and the log names the missing variable), so it works with no email service in
+  development. A provider error, network error or 10s timeout answers "mail-failed" (502); the
+  key is never logged. Go-live path (Dannel, Nov 29: buying a domain for Resend; the Gmail SMTP
+  idea is paused, not built): verify the domain in Resend, then set on Railway
+  `CHINCHON_MAIL_PROVIDER=resend`, `RESEND_API_KEY=re_...`,
+  `CHINCHON_MAIL_FROM=Chinchon <login@THE-DOMAIN>`. Tests: `test/mailer-resend-nov29.test.js`.
 
 ## 8. Rematch, Hold and sweeps [live]
 
