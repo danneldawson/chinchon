@@ -14,6 +14,15 @@ const bot2 = [c(10, 'Copas'), c(2, 'Espadas'), c(7, 'Oros'), c(10, 'Oros'), c(4,
 
 function setup() {
   const room = createRoom({ mode: 'solo', name: 'DAN' });
+  // Nov 29, 2026: the room's own random deal could put 11-Bastos-0 (a card
+  // the test gives a bot) in DAN's hand or the discard pile, which made the
+  // "a bot card never leaks" check fail about 1 run in 11. Deal the test's
+  // hands into the room and keep those cards out of the stock and discard.
+  const ids = new Set([...closer, ...bot, ...bot2].map((x) => x.id));
+  room.state.hands = [closer.slice(), bot.slice(), bot2.slice()];
+  room.state.stock = room.state.stock.filter((x) => !ids.has(x.id));
+  room.state.discard = room.state.discard.filter((x) => !ids.has(x.id));
+  if (!room.state.discard.length) room.state.discard.push(room.state.stock.pop());
   const lo = L.beginLayoff([closer, bot, bot2], 0, [0, 1, 2]);
   L.openPastCloser(lo);
   room.layoff = lo; room.state.phase = 'layoff';
