@@ -469,9 +469,15 @@ that **have not been made yet** (see "Pending code changes" in `../README.md`).
   everyone else gets 100). A new level every 1,000 XP. Level unlocks feed the host's deck choice,
   which the whole table uses.
 - **D: signed-in seat reclaim is by account**, not room code + name; guests keep the old path.
-- **Grok Bot's calls, to confirm with Dannel:** no XP in tutorials or for a game that ends with no
-  winner (away auto-end); solo games vs bots do earn XP; a guest cannot use a registered name.
+- **Confirmed by Dannel (Nov 29):** solo games vs bots earn XP; a guest cannot use a registered
+  name. Kept as built: no XP in tutorials or for a game that ends with no winner (away auto-end).
+- **D: bot names are reserved.** "No one can choose those names. Only the bots can be named like
+  that" (Dannel). No guest or account may use any bot's name, with or without "Bot"/".Bot", any case
+  or accents: Sunilde, Grisel, Flor, Clavillazo, Yoya, Ernesto, Barrabah, Tibursio, Chon, Matea.
+- **D: names are plain letters and digits only** (A-Z, a-z, 0-9): no accents, dots, symbols, and
+  **no spaces** (Grok Bot chose "no spaces" from the options allowed). Bots are exempt. One check
+  (`src/player-names.js`) for guest names and account names; the name fields filter as you type.
 - **Status:** In code on branch `accounts-xp` (`24b77ba`, `4bce4d4`, `1e7fab1`, `fc7e400`), **not
-  deployed**. Tests: `test/deck-unlock-levels-nov29.test.js`, `test/accounts-engine-nov29.test.js`,
+  deployed**. Tests: `test/deck-unlock-levels-nov29.test.js`, `test/player-names-nov29.test.js`, `test/accounts-engine-nov29.test.js`,
   `test/accounts-server-nov29.test.js`, `test/accounts-ui-nov29.test.js`. Before go-live: an email
   provider (see `rules/lobby-and-session.md` §7b).

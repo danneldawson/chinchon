@@ -78,7 +78,7 @@ test('opening the link: saved name joins straight away; no name waits for the na
   assert.match(boot, /history\.replaceState\(null, '', location\.pathname\)/);
   const linkBranch = boot.slice(boot.indexOf('if (linkRoom) {'));
   assert.match(linkBranch, /const saved = loadLobby\(\);/);
-  assert.match(linkBranch, /saved\.name\)\.trim\(\)\.length >= 3\) \{[\s\S]*?joinByCode\(linkRoom\);[\s\S]*?return;/);
+  assert.match(linkBranch, /savedNameOk\(saved\.name\)\) \{[\s\S]*?joinByCode\(linkRoom\);[\s\S]*?return;/);
   // Without a saved name it only remembers the room; it never joins from boot.
   const noName = linkBranch.slice(linkBranch.indexOf('// No name yet'));
   assert.match(noName.slice(0, 200), /state\.linkRoom = linkRoom;/);
@@ -96,7 +96,7 @@ test('after the name entry succeeds, the remembered room is joined (the name is 
 
 test('a bad, expired or full code shows the server error on the join pane', () => {
   const join = fnBody('async function joinByCode(');
-  assert.match(join, /if \(res\.error\) \{[\s\S]*?showJoinPane\(\);[\s\S]*?\$\('join-code'\)\.value = code;[\s\S]*?\$\('join-msg'\)\.textContent = res\.error;[\s\S]*?return;/);
+  assert.match(join, /if \(res\.error\) \{[\s\S]*?showJoinPane\(\);[\s\S]*?\$\('join-code'\)\.value = code;[\s\S]*?\$\('join-msg'\)\.textContent = serverMsg\(res\);[\s\S]*?return;/);
   // The Join room button goes through the same path.
   assert.match(APP, /\$\('btn-join'\)\.onclick = \(\) => \{[\s\S]{0,200}joinByCode\(code\);/);
 });

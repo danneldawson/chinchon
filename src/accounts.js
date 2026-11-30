@@ -16,6 +16,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const xpMod = require('./xp');
+const { checkPlayerName, NAME_MIN, NAME_MAX } = require('./player-names');
 
 const CODE_TTL_MS = 10 * 60 * 1000;
 const CODE_MAX_TRIES = 5;
@@ -30,8 +31,6 @@ const LIMITS = {
   verifyPerIpPerHour: 30,         // wrong-code guesses from one IP
 };
 const HOUR = 60 * 60 * 1000;
-const NAME_MIN = 3;
-const NAME_MAX = 14;
 const FILE_VERSION = 1;
 
 function sha256(s) {
@@ -45,19 +44,16 @@ function normEmail(email) {
   return e;
 }
 
-// Display names: letters (any language), digits, space, dot, dash, underscore.
-// The key that must be unique folds case and accents, so "Jose" and "José"
-// are the same name.
+// Display names follow src/player-names.js (A-Z a-z 0-9 only, 3-14, never a
+// bot's name). The unique key folds case (and accents, for older data).
 function nameKey(name) {
   return String(name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase().replace(/\s+/g, ' ');
 }
 function checkName(raw, reserved = () => false) {
-  const name = String(raw || '').trim().replace(/\s+/g, ' ');
-  if (name.length < NAME_MIN) return { error: 'name-short' };
-  if (name.length > NAME_MAX) return { error: 'name-long' };
-  if (!/^[\p{L}\p{N}][\p{L}\p{N} ._-]*$/u.test(name)) return { error: 'name-chars' };
-  if (/\.bot$/i.test(name) || nameKey(name) === 'chinchon' || reserved(name)) return { error: 'name-reserved' };
-  return { name };
+  const c = checkPlayerName(raw);
+  if (c.error) return c;
+  if (reserved(c.name)) return { error: 'name-reserved' };
+  return c;
 }
 
 function maskEmail(email) {
