@@ -1,0 +1,283 @@
+'use strict';
+
+// Accounts: email sign-in by one-time code, a permanent display name, and XP.
+// (Dannel, Nov 29, 2026.)
+//   - No passwords. You type your email, we send a 6-digit code, you type it.
+//   - Codes expire after 10 minutes and allow 5 wrong tries. Only a hash of the
+//     code is kept.
+//   - First sign-in: pick a display name. It is unique (any case, accents
+//     ignored) and can never be changed; the client shows a warning and a
+//     confirm step, and the server needs confirm: true.
+//   - One email = one name = one XP total. No transfers, no merges, no rename.
+// Everything lives in one JSON file (next to rooms.json on the Railway
+// volume) so it survives redeploys. Session tokens are stored hashed.
+
+const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
+const xpMod = require('./xp');
+
+const CODE_TTL_MS = 10 * 60 * 1000;
+const CODE_MAX_TRIES = 5;
+const SESSION_TTL_MS = 180 * 24 * 60 * 60 * 1000; // ~6 months, renewed on use
+const SESSION_RENEW_AFTER_MS = 24 * 60 * 60 * 1000;
+const PENDING_TTL_MS = 30 * 60 * 1000; // verified email waiting for a name
+// Rate limits (in memory; a restart resets them, which is fine).
+const LIMITS = {
+  perEmailGapMs: 30 * 1000,       // one code per email every 30s
+  perEmailPerHour: 5,             // and at most 5 an hour
+  perIpPerHour: 20,               // at most 20 code requests an hour from one IP
+  verifyPerIpPerHour: 30,         // wrong-code guesses from one IP
+};
+const HOUR = 60 * 60 * 1000;
+const NAME_MIN = 3;
+const NAME_MAX = 14;
+const FILE_VERSION = 1;
+
+function sha256(s) {
+  return crypto.createHash('sha256').update(String(s)).digest('hex');
+}
+
+function normEmail(email) {
+  const e = String(email || '').trim().toLowerCase();
+  if (e.length < 3 || e.length > 254) return null;
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) return null;
+  return e;
+}
+
+// Display names: letters (any language), digits, space, dot, dash, underscore.
+// The key that must be unique folds case and accents, so "Jose" and "José"
+// are the same name.
+function nameKey(name) {
+  return String(name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase().replace(/\s+/g, ' ');
+}
+function checkName(raw, reserved = () => false) {
+  const name = String(raw || '').trim().replace(/\s+/g, ' ');
+  if (name.length < NAME_MIN) return { error: 'name-short' };
+  if (name.length > NAME_MAX) return { error: 'name-long' };
+  if (!/^[\p{L}\p{N}][\p{L}\p{N} ._-]*$/u.test(name)) return { error: 'name-chars' };
+  if (/\.bot$/i.test(name) || nameKey(name) === 'chinchon' || reserved(name)) return { error: 'name-reserved' };
+  return { name };
+}
+
+function maskEmail(email) {
+  const [user, domain] = String(email).split('@');
+  if (!domain) return '';
+  return `${user.slice(0, 1)}${'*'.repeat(Math.max(1, Math.min(6, user.length - 1)))}@${domain}`;
+}
+
+function createStore(opts = {}) {
+  const file = opts.file || null;
+  const now = opts.now || (() => Date.now());
+  const randomCode = opts.randomCode || (() => String(crypto.randomInt(0, 1000000)).padStart(6, '0'));
+  const randomToken = opts.randomToken || (() => crypto.randomBytes(32).toString('base64url'));
+  const reserved = opts.reservedName || (() => false);
+
+  let data = { version: FILE_VERSION, accounts: {}, sessions: {} };
+  const codes = new Map();     // email -> { hash, expiresAt, tries, sentAt }
+  const sent = new Map();      // email -> [timestamps]
+  const ipHits = new Map();    // 'req:'+ip / 'ver:'+ip -> [timestamps]
+
+  function index() {
+    const byEmail = new Map();
+    const byName = new Map();
+    for (const a of Object.values(data.accounts)) {
+      byEmail.set(a.email, a);
+      byName.set(nameKey(a.name), a);
+    }
+    return { byEmail, byName };
+  }
+  let idx = index();
+
+  function load() {
+    if (!file) return false;
+    try {
+      const raw = JSON.parse(fs.readFileSync(file, 'utf8'));
+      if (raw && typeof raw.accounts === 'object' && typeof raw.sessions === 'object') {
+        data = { version: FILE_VERSION, accounts: raw.accounts || {}, sessions: raw.sessions || {} };
+        idx = index();
+        return true;
+      }
+    } catch { /* missing or corrupt: start empty */ }
+    return false;
+  }
+  function save() {
+    if (!file) return false;
+    try {
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      const tmp = `${file}.${process.pid}.tmp`;
+      fs.writeFileSync(tmp, JSON.stringify(data));
+      fs.renameSync(tmp, file);
+      return true;
+    } catch (e) {
+      console.error('accounts save failed:', e.message);
+      return false;
+    }
+  }
+
+  function hit(map, key, windowMs) {
+    const t = now();
+    const list = (map.get(key) || []).filter((x) => t - x < windowMs);
+    map.set(key, list);
+    return list;
+  }
+
+  // Step 1: ask for a code. Returns { ok, email, code } (the caller mails the
+  // code; it is never sent back to the browser) or { error, retryAfterMs? }.
+  function requestCode(rawEmail, ip = '') {
+    const email = normEmail(rawEmail);
+    if (!email) return { error: 'bad-email' };
+    const t = now();
+    const ipList = hit(ipHits, `req:${ip}`, HOUR);
+    if (ipList.length >= LIMITS.perIpPerHour) return { error: 'rate-limited', retryAfterMs: HOUR - (t - ipList[0]) };
+    const list = hit(sent, email, HOUR);
+    const last = list[list.length - 1];
+    if (last && t - last < LIMITS.perEmailGapMs) return { error: 'rate-limited', retryAfterMs: LIMITS.perEmailGapMs - (t - last) };
+    if (list.length >= LIMITS.perEmailPerHour) return { error: 'rate-limited', retryAfterMs: HOUR - (t - list[0]) };
+    const code = randomCode();
+    codes.set(email, { hash: sha256(`${email}:${code}`), expiresAt: t + CODE_TTL_MS, tries: 0 });
+    list.push(t); ipList.push(t);
+    return { ok: true, email, code, expiresInMs: CODE_TTL_MS };
+  }
+
+  function newSession(fields) {
+    const token = randomToken();
+    const t = now();
+    data.sessions[sha256(token)] = { ...fields, createdAt: t, seenAt: t, expiresAt: t + (fields.accountId ? SESSION_TTL_MS : PENDING_TTL_MS) };
+    return token;
+  }
+
+  // Step 2: check the code. On success returns a session token, and either the
+  // account (returning player) or needsName: true (first time).
+  function verifyCode(rawEmail, rawCode, ip = '') {
+    const email = normEmail(rawEmail);
+    const code = String(rawCode || '').replace(/\D/g, '');
+    if (!email) return { error: 'bad-email' };
+    const ipList = hit(ipHits, `ver:${ip}`, HOUR);
+    if (ipList.length >= LIMITS.verifyPerIpPerHour) return { error: 'rate-limited' };
+    const entry = codes.get(email);
+    if (!entry) return { error: 'no-code' };
+    if (now() > entry.expiresAt) { codes.delete(email); return { error: 'expired' }; }
+    if (entry.tries >= CODE_MAX_TRIES) { codes.delete(email); return { error: 'too-many-tries' }; }
+    const a = Buffer.from(sha256(`${email}:${code}`));
+    const b = Buffer.from(entry.hash);
+    if (code.length !== 6 || !crypto.timingSafeEqual(a, b)) {
+      entry.tries += 1;
+      ipList.push(now());
+      if (entry.tries >= CODE_MAX_TRIES) codes.delete(email);
+      return { error: 'wrong-code', triesLeft: Math.max(0, CODE_MAX_TRIES - entry.tries) };
+    }
+    codes.delete(email); // one use only
+    const account = idx.byEmail.get(email) || null;
+    const token = newSession(account ? { accountId: account.id } : { email });
+    save();
+    return account ? { ok: true, token, account: publicAccount(account) } : { ok: true, token, needsName: true };
+  }
+
+  function sessionOf(token) {
+    if (!token) return null;
+    const key = sha256(token);
+    const s = data.sessions[key];
+    if (!s) return null;
+    const t = now();
+    if (t > s.expiresAt) { delete data.sessions[key]; save(); return null; }
+    if (s.accountId && !data.accounts[s.accountId]) { delete data.sessions[key]; save(); return null; }
+    if (s.accountId && t - s.seenAt > SESSION_RENEW_AFTER_MS) { s.seenAt = t; s.expiresAt = t + SESSION_TTL_MS; save(); }
+    return s;
+  }
+  function accountForToken(token) {
+    const s = sessionOf(token);
+    return s && s.accountId ? data.accounts[s.accountId] : null;
+  }
+
+  function nameAvailable(raw) {
+    const c = checkName(raw, reserved);
+    if (c.error) return { ok: false, error: c.error };
+    if (idx.byName.has(nameKey(c.name))) return { ok: false, error: 'name-taken' };
+    return { ok: true, name: c.name };
+  }
+  function isRegisteredName(raw) {
+    return idx.byName.has(nameKey(raw));
+  }
+
+  // Step 3 (first time only): pick the permanent name. confirm must be true
+  // (the client's "this can never be changed" step).
+  function claimName(token, raw, confirm) {
+    const s = sessionOf(token);
+    if (!s) return { error: 'not-signed-in' };
+    if (s.accountId) return { error: 'name-already-set' };
+    if (confirm !== true) return { error: 'confirm-required' };
+    const avail = nameAvailable(raw);
+    if (!avail.ok) return { error: avail.error };
+    if (idx.byEmail.has(s.email)) return { error: 'name-already-set' }; // a second tab raced us
+    const id = `acc_${crypto.randomBytes(9).toString('base64url')}`;
+    const account = { id, email: s.email, name: avail.name, xp: 0, createdAt: now(), awarded: [] };
+    data.accounts[id] = account;
+    idx = index();
+    // The pending session becomes a full one.
+    const key = sha256(token);
+    data.sessions[key] = { accountId: id, createdAt: now(), seenAt: now(), expiresAt: now() + SESSION_TTL_MS };
+    save();
+    return { ok: true, account: publicAccount(account) };
+  }
+
+  function signOut(token) {
+    if (!token) return false;
+    const had = delete data.sessions[sha256(token)];
+    save();
+    return had;
+  }
+
+  // Add XP once per (account, award key). The key stops a double award if the
+  // same game end is processed twice (e.g. a restart mid-save).
+  function addXp(accountId, amount, awardKey) {
+    const a = data.accounts[accountId];
+    if (!a) return null;
+    if (!Array.isArray(a.awarded)) a.awarded = [];
+    if (awardKey && a.awarded.includes(awardKey)) return { duplicate: true, ...publicAccount(a) };
+    const before = xpMod.levelFor(a.xp);
+    a.xp = Math.max(0, (a.xp || 0) + Math.max(0, Math.floor(Number(amount) || 0)));
+    if (awardKey) { a.awarded.push(awardKey); if (a.awarded.length > 50) a.awarded.splice(0, a.awarded.length - 50); }
+    save();
+    const after = xpMod.levelFor(a.xp);
+    return { ...publicAccount(a), gained: amount, levelUp: after > before };
+  }
+
+  function levelOf(accountId) {
+    const a = data.accounts[accountId];
+    return a ? xpMod.levelFor(a.xp) : 0;
+  }
+  function get(accountId) {
+    return data.accounts[accountId] || null;
+  }
+  function publicAccount(a) {
+    if (!a) return null;
+    return { id: a.id, name: a.name, email: maskEmail(a.email), ...xpMod.levelProgress(a.xp) };
+  }
+  function sweep() {
+    const t = now();
+    let n = 0;
+    for (const [k, s] of Object.entries(data.sessions)) if (t > s.expiresAt) { delete data.sessions[k]; n++; }
+    for (const [e, c] of codes) if (t > c.expiresAt) codes.delete(e);
+    if (n) save();
+    return n;
+  }
+
+  return {
+    file, load, save, requestCode, verifyCode, sessionOf, accountForToken, claimName, signOut,
+    nameAvailable, isRegisteredName, addXp, levelOf, get, publicAccount, sweep,
+    _data: () => data,
+  };
+}
+
+// accounts.json beside rooms.json on the Railway volume (or CHINCHON_ACCOUNTS_FILE).
+function accountsFileFromEnv(env = process.env) {
+  if (env.CHINCHON_ACCOUNTS_FILE) return env.CHINCHON_ACCOUNTS_FILE;
+  if (env.CHINCHON_STATE_FILE) return path.join(path.dirname(env.CHINCHON_STATE_FILE), 'accounts.json');
+  return null;
+}
+
+module.exports = {
+  createStore, accountsFileFromEnv, normEmail, nameKey, checkName, maskEmail,
+  CODE_TTL_MS, CODE_MAX_TRIES, SESSION_TTL_MS, LIMITS, NAME_MIN, NAME_MAX,
+};
