@@ -287,7 +287,7 @@ const I18N = {
     signInBtn: 'Entrar',
     sendNewCode: 'Enviar otro codigo',
     pickNameTitle: 'Elige tu nombre de jugador',
-    pickNameHelp: 'Es el nombre que todos ven en la mesa. De 3 a 14 letras o numeros, sin espacios.',
+    pickNameHelp: 'Es el nombre que todos ven en la mesa. 3 a 14 letras o numeros, sin espacios.',
     continueBtn: 'Seguir',
     confirmNameTitle: 'Es este tu nombre?',
     nameForever: 'Nunca podras cambiar este nombre. Queda unido a este correo y a tu XP para siempre.',
