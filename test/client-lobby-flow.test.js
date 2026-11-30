@@ -42,8 +42,10 @@ test('showWaitingView() puts both panes down and is used by every reveal path', 
   assert.match(body, /\$\('join-pane'\)\.classList\.add\('hidden'\)/, 'must hide the join pane');
 
   const calls = count(APP, 'showWaitingView();');
-  assert.ok(calls >= 3,
-    `expected the create, join and rejoin paths to call showWaitingView(); found ${calls}`);
+  // Nov 29, 2026: the third caller (joining from the Active matches card)
+  // went with that panel; create and join-by-code remain.
+  assert.ok(calls >= 2,
+    `expected the create and join paths to call showWaitingView(); found ${calls}`);
 });
 
 test('the dead "Join a room instead" button is gone, and the join flow is still reachable', () => {

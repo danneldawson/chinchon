@@ -44,9 +44,12 @@ noted alongside.
   - The Spanish deadwood label is "sobrante".
 - **Lobby layout:** three stacked boxes under a **LOBBY** title.
   1. Players here: a count and the names currently in the lobby.
-  2. Create + Join buttons, then **Active matches**.
+  2. Create + Join buttons.
   3. General chat.
-- **Active matches** shows every started match, whatever its mix of humans, bots,
+  - **Nov 29, 2026 (Dannel): the Active matches box was removed entirely.** The
+    lobby state no longer carries a `matches` feed; `/api/activity` (deploy safety)
+    stays. Public rooms are now joined by code or room link only.
+- *(Removed Nov 29, 2026.)* **Active matches** showed every started match, whatever its mix of humans, bots,
   private or public.
   - Each entry shows the code, mode, live scoreboard, a Playtime timer, and any pending
     rematch countdown.
@@ -62,7 +65,7 @@ noted alongside.
 | Type | Behaviour |
 |---|---|
 | **Solo** (vs bots) | Picks **2 random family bots** from the roster and **starts immediately** (Sep 7). There is no bot-picker dialog. |
-| **Public** (multi) | Code is posted in Active matches during the pre-start countdown so others can join; auto-starts at 0. |
+| **Public** (multi) | Auto-starts at 0. (Until Nov 29, 2026 the code was posted in Active matches during the countdown; that box is gone, so joiners use the code or room link.) |
 | **Private** (multi) | Goes straight to the room view with a **host Start button**. Code is hidden in the lobby (2 characters only) and there's no bots dialog (Sep 7). |
 | **Tutorial / Learning session** (launched from the Rules overlay; the separate lobby button was removed) | A solo game capped at 3 players, with the fixed tutorial pair **Pro.Bot** and **Dee.Bot**. The tutorial pauses with a 409 while waiting for the learner. Never mixed with the family roster. |
 

@@ -47,9 +47,10 @@ test('solo, private (countdown and started) and public rooms all count, without 
   await api('POST', '/api/room/start', { code: privLive.json.code, seat: privLive.json.seatId });
   const pub = await api('POST', '/api/room/new', { mode: 'multi', name: 'PubHost', visibility: 'public', bots: 0 });
 
-  // /api/lobby/state `matches` hides private rooms in countdown: that gap is why this endpoint exists.
+  // Nov 29, 2026: the lobby's Active matches feed is gone, so /api/activity is
+  // the only room list; /api/lobby/state no longer carries one.
   const lob = await api('GET', '/api/lobby/state');
-  assert.ok(!lob.json.matches.some((m) => m.code === privPend.json.code));
+  assert.strictEqual(lob.json.matches, undefined);
 
   const a = await api('GET', '/api/activity');
   assert.strictEqual(a.json.activeRooms, 4);

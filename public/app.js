@@ -101,12 +101,8 @@ const I18N = {
     rules: 'Rules',
     lobbyTitle: 'LOBBY',
     playersHere: 'Players here',
-    activeMatches: 'Active matches',
     generalChat: 'General chat',
     saySomething: 'Say something…',
-    noMatches: 'No matches running yet.',
-    pendingMatch: 'Starting soon',
-    joinThis: 'Join this game',
     backToLobby: '← Back to lobby',
     createPublic: 'Create public room',
     createPrivate: 'Create private room',
@@ -125,7 +121,6 @@ const I18N = {
     matchStarting: 'Match starting…',
     startFailed: 'Could not start the match. Try again.',
     joinRoomShort: 'Join room',
-    nextMatch: 'Next ▶',
     send: 'Send',
     matchStartsIn: 'Match starts in {s}s…',
     waitingForMatch: 'Waiting for the match to start…',
@@ -202,12 +197,8 @@ const I18N = {
     resume: 'Reanudar',
     lobbyTitle: 'LOBBY',
     playersHere: 'Jugadores aquí',
-    activeMatches: 'Partidas activas',
     generalChat: 'Chat general',
     saySomething: 'Escribe algo…',
-    noMatches: 'Aún no hay partidas.',
-    pendingMatch: 'Empieza pronto',
-    joinThis: 'Unirse a esta partida',
     backToLobby: '← Volver al lobby',
     createPublic: 'Crear sala pública',
     createPrivate: 'Crear sala privada',
@@ -246,7 +237,6 @@ const I18N = {
     matchStarting: 'Partida comenzando…',
     startFailed: 'No se pudo empezar la partida. Inténtalo de nuevo.',
     joinRoomShort: 'Unirse a sala',
-    nextMatch: 'Siguiente ▶',
     send: 'Enviar',
     matchStartsIn: 'La partida empieza en {s}s…',
     waitingForMatch: 'Esperando a que empiece la partida…',
@@ -2788,8 +2778,8 @@ window.__isWild = (c) => c.suit === 'Oros' && c.rank === 1;
 window.__cardVal = (c) => (c.suit === 'Oros' && c.rank === 1 ? 0 : c.rank <= 7 ? c.rank : 10);
 
 // ----------------------------------------------------------- global lobby
-// The new landing screen. Anyone enters with a name, sees who's present, the
-// active matches, and a general chat. From here they create or join a room.
+// The new landing screen. Anyone enters with a name, sees who's present and a
+// general chat (the Active matches panel was removed on Nov 29, 2026). From here they create or join a room.
 
 function persistLobby(token, name) {
   try { localStorage.setItem('chinchonLobby', JSON.stringify({ token, name })); } catch { /* ignore */ }
@@ -2801,7 +2791,6 @@ function clearLobby() { try { localStorage.removeItem('chinchonLobby'); } catch 
 
 let lobbyTimer = null;
 let lobbyChatSeen = 0;
-let matchIdx = 0;
 
 let enteringLobby = false;
 
@@ -2874,8 +2863,6 @@ async function lobbyPoll() {
     li.textContent = (m.name === state.lobbyName ? '★ ' : '') + m.name;
     ul.appendChild(li);
   }
-  // Active matches.
-  renderLobbyMatches(res.matches);
   // General chat (append only unseen).
   const log = $('lobby-chat-log');
   const msgs = res.chat || [];
@@ -2889,79 +2876,6 @@ async function lobbyPoll() {
   }
   lobbyChatSeen = msgs.length;
   log.scrollTop = log.scrollHeight;
-}
-
-function renderLobbyMatches(matches) {
-  const board = $('matches-board');
-  const none = $('no-matches');
-  if (!matches || matches.length === 0) {
-    board.classList.add('hidden');
-    none.classList.remove('hidden');
-    return;
-  }
-  none.classList.add('hidden');
-  board.classList.remove('hidden');
-  $('matches-count').textContent = `(${matches.length})`;
-  if (matchIdx >= matches.length) matchIdx = 0;
-  const m = matches[matchIdx];
-  const elapsed = Math.floor((m.elapsedMs || 0) / 1000);
-  const mm = String(Math.floor(elapsed / 60)).padStart(2, '0');
-  const ss = String(elapsed % 60).padStart(2, '0');
-  let html = `<div class="mc-code">Room ${m.visibility === 'private' ? m.code.slice(0, 2) + '••' : m.code} · ${m.mode === 'solo' ? 'vs bots' : (m.visibility === 'public' ? 'public' : 'private')}</div>`;
-  if (m.pending) {
-    if (m.pending.hold) {
-      html += `<div class="mc-pending">On hold by the host, ${escapeHtml(m.pending.hostName)}</div>`;
-    } else if (m.pending.type === 'fresh') {
-      html += `<div class="mc-pending">${t('pendingMatch')} · ${m.pending.secondsLeft}s</div>`;
-    } else {
-      html += `<div class="mc-pending">Next game in ${m.pending.secondsLeft}s</div>`;
-    }
-  } else {
-    html += `<div class="mc-timer">⏱ Playtime ${mm}:${ss}</div>`;
-  }
-  html += m.scoreboard.map((p) => `<div class="mc-row"><span>${escapeHtml(p.name)}${p.out ? ' · ' + t('out') : ''}</span>${scoreBadge(p.total)}</div>`).join('');
-  if (m.pending && m.visibility !== 'private') {
-    const label = m.pending.type === 'fresh' ? t('joinThis') : 'Join rematch';
-    html += `<button class="small" data-joinmatch="${m.code}">${label}</button>`;
-  }
-  $('match-card').innerHTML = html;
-  const jb = $('match-card').querySelector('[data-joinmatch]');
-  if (jb) jb.onclick = () => joinPublicOrRematch(m.code, m.pending && m.pending.type === 'fresh');
-  $('btn-match-next').classList.toggle('hidden', matches.length <= 1);
-}
-
-// Joining a pending public room (fresh) vs a rematch pending window.
-async function joinPublicOrRematch(code, isFresh) {
-  if (isFresh) {
-    const name = state.lobbyName || $('lobby-name').value.trim() || 'Player';
-    const res = await postJson('/api/room/join', { code, name, lobbyToken: state.lobbyToken }).then((r) => r.json());
-    if (res.error) { alert(res.error); return; }
-    state.code = code;
-    state.seatId = res.seatId;
-    state.sessionToken = null; // a new seat adopts its own token on the first poll
-    persistSeat(code, res.seatId);
-    clearInterval(lobbyTimer);
-    // Show the waiting view and watch until the countdown ends, then join game.
-    show($('lobby'));
-    showJoinPane();
-    $('room-code').textContent = code;
-    showWaitingView();
-    watchRoom().catch(() => null);
-    state.pollTimer = setInterval(watchRoom, 1500);
-    return;
-  }
-  joinRematch(code);
-}
-
-async function joinRematch(code) {
-  const res = await postJson('/api/room/join-rematch', { code, name: state.lobbyName || $('lobby-name').value.trim() || 'Player' }).then((r) => r.json());
-  if (res.error) { alert(res.error); return; }
-  state.code = res.code;
-  state.seatId = res.seatId;
-  state.sessionToken = null; // a new seat adopts its own token on the first poll
-  persistSeat(res.code, res.seatId);
-  clearInterval(lobbyTimer);
-  enterGame();
 }
 
 // Scores next to names (Nov 3, 2026, Dannel): the number is bold black on a
@@ -2994,7 +2908,6 @@ $('btn-lobby-chat-send').onclick = async () => {
   await lobbyPoll();
 };
 $('lobby-chat-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('btn-lobby-chat-send').click(); });
-$('btn-match-next').onclick = () => { matchIdx++; lobbyPoll(); };
 
 // Create / Join from the lobby route into the room-setup screen.
 $('btn-go-create').onclick = () => {

@@ -30,7 +30,7 @@ test('scoreBadge wraps the number (escaped) in a .score-badge span', () => {
 test('scoreboard, game over and lobby match cards all use the badge', () => {
   assert.match(APP, /\$\{escapeHtml\(p\.name\)\} \$\{scoreBadge\(score\)\}/, 'in-game scoreboard');
   assert.match(APP, /'go-score score-badge'/, 'game-over board');
-  assert.match(APP, /mc-row.*\$\{scoreBadge\(p\.total\)\}/, 'lobby match card');
+  // (lobby match card removed Nov 29, 2026 with the Active matches panel)
 });
 
 test('the badge is bold black on white, bigger than the name text', () => {

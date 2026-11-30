@@ -31,7 +31,7 @@ const dealRng = Math.random;
 // A single shared lobby for the whole app. Anyone can enter with a username,
 // see who's present, and use the general chat. No 7-cap here (it's a waiting
 // area; rooms created from it still cap at 7). Rooms list their live state
-// so lobby watchers can see active matches and join a rematch in progress.
+// (The Active matches feed was removed on Nov 29, 2026.)
 
 const LOBBY_CHAT_CAP = 25;
 const REMATCH_COUNTDOWN_MS = 90000;
@@ -108,35 +108,6 @@ function lobbySystem(text, room) {
   if (lobby.chat.length > LOBBY_CHAT_CAP) lobby.chat = lobby.chat.slice(-LOBBY_CHAT_CAP);
 }
 
-// Active matches feed for the lobby: each room's code, elapsed time, live
-// scoreboard (totals), and whether it's at a rematch-countdown or game-over.
-function lobbyMatches() {
-  const out = [];
-  for (const room of rooms.values()) {
-    // Private rooms waiting on their countdown are not published in the lobby.
-    if (room.pending && room.pending.visibility === 'private') continue;
-    const m = room.match;
-    // Hide finished matches from the lobby; they should not appear as active.
-    if (m && m.gameOver) continue;
-    out.push({
-      code: room.code,
-      mode: room.mode,
-      visibility: room.visibility || 'private',
-      started: !!room.started,
-      gameOver: m ? !!m.gameOver : false,
-      round: m ? m.round : 0,
-      elapsedMs: room.started && room.startedAt ? Date.now() - room.startedAt : 0,
-      pending: room.pending
-        ? { code: room.code, secondsLeft: room.pending.hold ? null : Math.max(0, Math.ceil((room.pending.until - Date.now()) / 1000)), hold: !!room.pending.hold, hostName: room.pending.hostName, type: room.pending.type }
-        : null,
-      scoreboard: m ? m.players.map((p) => ({ name: p.name, total: p.total, out: p.out })) : [],
-      playerCount: room.players.length,
-      hostName: room.players.find((p) => p.id === room.hostId)?.name || 'Host',
-    });
-  }
-  return out;
-}
-
 // Deploy-safety signal (GET /api/activity). A restart must never kick anyone
 // out of a match, so before every push we ask: is any room "active"? Active =
 // its game has started (including a results/rematch screen) or its countdown
@@ -178,7 +149,8 @@ function lobbyState() {
     members: [...lobby.members.values()].map((m) => ({ name: m.name })),
     total: lobby.members.size,
     chat: lobby.chat,
-    matches: lobbyMatches(),
+    // Nov 29, 2026 (Dannel): the Active matches section is gone from the
+    // lobby, so the lobby state no longer carries a matches feed.
   };
 }
 

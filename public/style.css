@@ -547,9 +547,6 @@ button, .card, .pile, input { touch-action: manipulation; }
   ul.members { list-style: none; margin: 0 0 12px; padding: 0; }
   ul.members li { padding: 5px 9px; border-radius: 8px; background: rgba(255,255,255,0.04); margin-bottom: 5px; }
   .lobby-actions { display: flex; gap: 10px; }
-  .matches-board { position: relative; }
-  .match-card { border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; background: rgba(26,29,36,0.5); margin-bottom: 8px; }
-  .match-card .mc-code { font-weight: 700; letter-spacing: 1px; }
 
 /* Blue "Gameplay" info button (lobby, beside the red Leave button). */
   .info {
@@ -595,13 +592,9 @@ button, .card, .pile, input { touch-action: manipulation; }
   }
   .tutorial-rule-title { font-weight: 700; color: var(--accent); font-size: 1.1em; margin-bottom: 6px; }
   .tutorial-rule-body { line-height: 1.6; margin-bottom: 12px; }
-  .match-card .mc-row { display: flex; justify-content: space-between; padding: 2px 0; }
-  .match-card .mc-timer { color: var(--dim); font-size: 0.85em; }
-  .match-card .mc-pending { color: var(--accent); font-weight: 600; }
   /* General chat panel */
   .chat-send-row { display: flex; gap: 8px; margin-top: 8px; }
   #lobby-chat-input { width: calc(100% - 70px); margin-right: 0; }
-  #btn-match-next { margin-top: 4px; }
   .lobby-panel .chat-log { max-height: 180px; height: 180px; overflow-y: auto; }
   /* Room-setup: create choices, private dialogue, room-info waiting view */
   #create-choices { display: flex; flex-direction: column; gap: 10px; max-width: 320px; }
@@ -852,7 +845,7 @@ button, .card, .pile, input { touch-action: manipulation; }
 
 }
 
-/* ---- Lobby: fills the viewport; the player list, matches and chat log
+/* ---- Lobby: fills the viewport; the player list and chat log
    scroll inside their own panels instead of growing the page. ---- */
 #app:has(> #globby:not(.hidden) > #lobby-main:not(.hidden)) {
   height: 100vh; height: 100dvh; display: flex; flex-direction: column;
@@ -865,14 +858,14 @@ button, .card, .pile, input { touch-action: manipulation; }
   /* Short screen: the three panels share the height (none taller than its
      content, none shorter than its own min-height); the list / chat log
      scroll inside. */
-  grid-template-rows: auto repeat(3, minmax(auto, max-content));
+  grid-template-rows: auto repeat(2, minmax(auto, max-content));
 }
 #lobby-main > section:nth-of-type(1) { min-height: 11.5em; display: flex; flex-direction: column; } /* title + 2 names + the room buttons */
 #lobby-main > section:nth-of-type(1) > * { flex-shrink: 0; }
 #lobby-main #lobby-members { flex: 0 1 auto; min-height: 2.6em; overflow-y: auto; }
-#lobby-main > section:nth-of-type(2) { min-height: 3.5em; overflow-y: auto; }
-#lobby-main > section:nth-of-type(3) { min-height: 10em; display: flex; flex-direction: column; } /* title + 2 lines + the input row */
-#lobby-main > section:nth-of-type(3) > * { flex-shrink: 0; }
+/* Nov 29, 2026: the Active matches panel is gone; the chat is the 2nd panel. */
+#lobby-main > section:nth-of-type(2) { min-height: 10em; display: flex; flex-direction: column; } /* title + 2 lines + the input row */
+#lobby-main > section:nth-of-type(2) > * { flex-shrink: 0; }
 #lobby-main #lobby-chat-log { flex: 0 1 auto; min-height: 2.6em; overflow-y: auto; }
 
 /* ---- Phones, landscape: every screen loses the big top gap; the lobby
@@ -883,18 +876,17 @@ button, .card, .pile, input { touch-action: manipulation; }
   #title { font-size: min(64px, 14vw, 11dvh); }
   .tagline { margin: 0 0 4px; }
   #globby:has(> #lobby-main:not(.hidden)) { flex: 1 1 auto; }
-  /* Lobby: players (with the room buttons) on the left; header, matches and
-     chat on the right. */
+  /* Lobby: players (with the room buttons) on the left; header and chat on
+     the right. */
   #globby > #lobby-main {
     flex: 1 1 auto; display: grid; column-gap: 14px;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
   }
   #lobby-main > .lobby-header { grid-column: 2; grid-row: 1; }
   #lobby-title { font-size: 1.6em; margin: 0; }
-  #lobby-main > section:nth-of-type(1) { grid-column: 1; grid-row: 1 / 4; }
-  #lobby-main > section:nth-of-type(2) { grid-column: 2; grid-row: 2; max-height: 32dvh; min-height: 0; }
-  #lobby-main > section:nth-of-type(3) { grid-column: 2; grid-row: 3; min-height: 0; overflow: hidden; }
+  #lobby-main > section:nth-of-type(1) { grid-column: 1; grid-row: 1 / 3; }
+  #lobby-main > section:nth-of-type(2) { grid-column: 2; grid-row: 2; min-height: 0; overflow: hidden; }
   #lobby-main .lobby-panel { margin: 4px 0; padding: 8px 12px; }
   #lobby-main .lobby-panel h3 { margin: 0 0 6px; }
   #lobby-main #lobby-members { flex: 1 1 auto; min-height: 2.6em; }
