@@ -24,6 +24,15 @@ const bot = require('./src/bot');
 const layoffInteractive = require('./src/layoff-interactive');
 const steps = require('./src/steps');
 const visitorsMod = require('./src/visitors');
+const xpMod = require('./src/xp');
+const accountsMod = require('./src/accounts');
+const mailerMod = require('./src/mailer');
+
+// Accounts (Nov 29, 2026): email code sign-in, one permanent name, XP. Stored
+// in accounts.json beside rooms.json (Railway volume). Guests play as before.
+const accounts = accountsMod.createStore({ file: accountsMod.accountsFileFromEnv() });
+const mailer = mailerMod.createMailer();
+const SESSION_COOKIE = 'chinchon_sid';
 
 const dealRng = Math.random;
 
@@ -371,7 +380,8 @@ function cardDeckOf(value) {
 // unlockedDecks grant on the seat still adds to that.
 function unlockedDecksFor(player) {
   const granted = Array.isArray(player && player.unlockedDecks) ? player.unlockedDecks : DEFAULT_UNLOCKED_DECKS;
-  const level = Math.max(0, Math.floor(Number(player && player.level) || 0));
+  const raw = player && player.accountId ? accounts.levelOf(player.accountId) : player && player.level;
+  const level = Math.max(0, Math.floor(Number(raw) || 0));
   const allowed = new Set(CARD_DECKS.filter((d) => (DECK_UNLOCK_LEVELS[d] ?? Infinity) <= level));
   for (const d of granted) {
     if (isCardDeck(d)) allowed.add(d);
@@ -637,11 +647,15 @@ const SEAT_PROOFS = [
   // A token that is presented must still be the seat's: a stale one means the
   // seat was taken over on another device, or the code now names a new room.
   { via: 'seatId', match: (seat, proof) => !!proof.seatId && seat.id === proof.seatId && (!proof.token || seat.sessionToken === proof.token), needsDropped: false },
+  // Signed in (Nov 29, 2026): the seat belongs to this account. The account
+  // is proven by the emailed code, so it works from any device, live or not.
+  { via: 'account', match: (seat, proof) => !!proof.accountId && seat.accountId === proof.accountId, needsDropped: false },
   // Another device: the same name, only for a seat that has dropped, so
-  // nobody can take over a player who is still at the table.
-  { via: 'name', match: (seat, proof) => !!proof.name && sameName(seat.name, proof.name), needsDropped: true },
+  // nobody can take over a player who is still at the table. A signed-in
+  // player's seat is never handed out by name alone (guests keep this path).
+  { via: 'name', match: (seat, proof) => !!proof.name && !seat.accountId && sameName(seat.name, proof.name), needsDropped: true },
 ];
-// proof: { seatId?, token?, lobbyToken?, name? }. Returns
+// proof: { seatId?, token?, lobbyToken?, accountId?, name? }. Returns
 //   { ok: true, seat, via }  or  { ok: false, error: 'banned' | 'seat-live' | 'no-seat' }.
 function verifySeatClaim(room, proof = {}, now = Date.now()) {
   if (!room) return { ok: false, error: 'no-seat' };
@@ -660,7 +674,7 @@ function verifySeatClaim(room, proof = {}, now = Date.now()) {
 // the seat token so a stale tab on the old device is displaced on its next poll.
 function applySeatClaim(room, seat, via, now = Date.now()) {
   const back = wasAwayFromGame(room, seat, now);
-  if (via === 'name') seat.sessionToken = newSessionToken();
+  if (via === 'name' || via === 'account') seat.sessionToken = newSessionToken();
   seat.lastSeen = now; seat.connected = true; seat.lastActive = now;
   endStandIn(seat);
   if (room.waiting && room.players[room.waiting.seat] === seat) room.waiting = null;
@@ -1123,6 +1137,7 @@ function finishLayoff(room) {
   }
   room.layoff = null;
   state.phase = 'over';
+  if (match.gameOver) awardMatchXp(room);
   if (match.gameOver) { maybeRedeal(room); return; }
   // Nov 8, 2026 (Dannel): "I want to see what the bots have". The round no
   // longer redeals the instant the lay-off ends: it pauses on 'roundEnd' with
@@ -1134,6 +1149,26 @@ function finishLayoff(room) {
     return;
   }
   maybeRedeal(room);
+}
+
+// XP at game over (Nov 29, 2026): 100 for finishing, 250 for the win, 500 for
+// a Chinchon close. Signed-in humans only; counted once per match.
+function awardMatchXp(room) {
+  const match = room.match;
+  if (!match || !match.gameOver || match.xp) return match && match.xp;
+  const awards = xpMod.matchAwards(match, room.players, { tutorial: !!room.tutorial });
+  const key = `${room.code}:${room.startedAt || 0}`;
+  match.xp = awards.map((a) => {
+    const r = accounts.addXp(a.accountId, a.xp, key) || {};
+    return { seat: a.seat, accountId: a.accountId, xp: a.xp, reason: a.reason, total: r.xp || 0, level: r.level || 0, levelUp: !!r.levelUp };
+  });
+  return match.xp;
+}
+
+function viewerXp(match, viewer) {
+  if (!match || !Array.isArray(match.xp) || !viewer || !viewer.accountId) return null;
+  const r = match.xp.find((x) => x.accountId === viewer.accountId);
+  return r ? { xp: r.xp, reason: r.reason, total: r.total, level: r.level, levelUp: r.levelUp } : null;
 }
 
 function roundReveal(room, lo, scores) {
@@ -1440,6 +1475,7 @@ function serialize(room, seatId, since) {
       : null,
     chinchonWin: !!match.chinchonWinner,
     winner: match.winner !== null ? players[match.winner].name : null,
+    xpGained: viewerXp(match, viewer),
     hostId: null, // never broadcast — isHost below is the only signal clients need
     isHost: !!viewer && viewer.id === room.hostId,
     spectator: !!viewer && !!viewer.spectator,
@@ -1535,9 +1571,9 @@ const MIME = {
   '.svg': 'image/svg+xml', '.webp': 'image/webp', '.ico': 'image/x-icon',
 };
 
-function sendJson(res, code, obj) {
+function sendJson(res, code, obj, extraHeaders) {
   const body = JSON.stringify(obj);
-  res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' });
+  res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*', ...(extraHeaders || {}) });
   res.end(body);
 }
 
@@ -1570,9 +1606,89 @@ function readBody(req) {
   });
 }
 
+function parseCookies(req) {
+  const out = {};
+  for (const part of String(req.headers.cookie || '').split(';')) {
+    const i = part.indexOf('=');
+    if (i > 0) out[part.slice(0, i).trim()] = decodeURIComponent(part.slice(i + 1).trim());
+  }
+  return out;
+}
+function sessionCookie(req, token, maxAgeSec) {
+  const https = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim() === 'https';
+  return `${SESSION_COOKIE}=${token ? encodeURIComponent(token) : ''}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAgeSec}${https ? '; Secure' : ''}`;
+}
+function sessionTokenOf(req) {
+  return parseCookies(req)[SESSION_COOKIE] || null;
+}
+// The signed-in account for this request, or null (a guest).
+function requestAccount(req) {
+  return accounts.accountForToken(sessionTokenOf(req));
+}
+// A guest may not use a name that belongs to an account (any case, accents
+// ignored), so a registered name always means that one person.
+function guestNameTaken(req, name) {
+  return !!name && !requestAccount(req) && accounts.isRegisteredName(name);
+}
+const NAME_REGISTERED_MSG = { en: 'That name belongs to a signed-in player. Pick another, or sign in.', es: 'Ese nombre es de un jugador con cuenta. Elige otro o inicia sesion.' };
+
+function handleAuth(req, res, p, method) {
+  const ip = visitorsMod.clientIp(req) || '';
+  if (method === 'GET' && p === '/api/auth/me') {
+    const s = accounts.sessionOf(sessionTokenOf(req));
+    if (s && s.accountId) {
+      const a = accounts.get(s.accountId);
+      return sendJson(res, 200, { signedIn: true, account: accounts.publicAccount(a), unlockedDecks: unlockedDecksFor({ accountId: a.id }) });
+    }
+    return sendJson(res, 200, { signedIn: false, needsName: !!(s && s.email) });
+  }
+  if (method === 'POST' && p === '/api/auth/request') {
+    return readBody(req).then(async (body) => {
+      const r = accounts.requestCode(body.email, ip);
+      if (r.error === 'bad-email') return sendJson(res, 400, { error: r.error });
+      if (r.error) return sendJson(res, 429, { error: r.error, retryAfterMs: r.retryAfterMs || 0 });
+      const sent = await mailer.send({ to: r.email, code: r.code, locale: body.locale === 'es' ? 'es' : 'en' }).catch((e) => ({ ok: false, error: e && e.message }));
+      if (!sent || !sent.ok) return sendJson(res, 502, { error: 'mail-failed' });
+      return sendJson(res, 200, { ok: true, expiresInMs: r.expiresInMs });
+    });
+  }
+  if (method === 'POST' && p === '/api/auth/verify') {
+    return readBody(req).then((body) => {
+      const r = accounts.verifyCode(body.email, body.code, ip);
+      if (r.error) return sendJson(res, r.error === 'rate-limited' ? 429 : 400, { error: r.error, triesLeft: r.triesLeft });
+      const maxAge = Math.floor(accountsMod.SESSION_TTL_MS / 1000);
+      return sendJson(res, 200, { ok: true, needsName: !!r.needsName, account: r.account || null }, { 'Set-Cookie': sessionCookie(req, r.token, maxAge) });
+    });
+  }
+  if (method === 'POST' && p === '/api/auth/name-check') {
+    return readBody(req).then((body) => {
+      const r = accounts.nameAvailable(body.name);
+      return sendJson(res, 200, r.ok ? { ok: true, name: r.name } : { ok: false, error: r.error });
+    });
+  }
+  if (method === 'POST' && p === '/api/auth/name') {
+    return readBody(req).then((body) => {
+      const r = accounts.claimName(sessionTokenOf(req), body.name, body.confirm === true);
+      if (r.error) return sendJson(res, r.error === 'not-signed-in' ? 401 : 400, { error: r.error });
+      return sendJson(res, 200, { ok: true, account: r.account, unlockedDecks: unlockedDecksFor({ accountId: r.account.id }) });
+    });
+  }
+  if (method === 'POST' && p === '/api/auth/signout') {
+    return readBody(req).then(() => {
+      accounts.signOut(sessionTokenOf(req));
+      return sendJson(res, 200, { ok: true }, { 'Set-Cookie': sessionCookie(req, '', 0) });
+    });
+  }
+  return null;
+}
+
 function handleApi(req, res, url) {
   const p = url.pathname;
   const method = req.method;
+  if (p.startsWith('/api/auth/')) {
+    const handled = handleAuth(req, res, p, method);
+    if (handled !== null) return handled;
+  }
 
   // Shared start of most POST routes: read the JSON body, look up body.code,
   // and answer 404 if the room is missing. The messages match what each route
@@ -1598,7 +1714,9 @@ function handleApi(req, res, url) {
       // after every restart, so a name lingers for days (Nov 27, Dannel).
       // Current pages send their build; one that doesn't is told to reload.
       if (body.token && !lobby.idleRemoved.has(body.token) && !body.build) return sendJson(res, 409, { reload: true, error: 'reload' });
-      const entered = lobbyEnter(body.name, body.token);
+      const me = requestAccount(req);
+      if (!me && guestNameTaken(req, body.name)) return sendJson(res, 400, { error: 'name-registered', message: NAME_REGISTERED_MSG });
+      const entered = lobbyEnter(me ? me.name : body.name, body.token);
       if (entered.removed === 'idle') return sendJson(res, 403, { removed: 'idle', error: 'idle' });
       if (entered.error) return sendJson(res, 400, { error: entered.error });
       return sendJson(res, 200, { token: entered.token, name: entered.name });
@@ -1688,13 +1806,17 @@ function handleApi(req, res, url) {
       const tutorial = !!body.tutorial;
       // Reserve ".Bot" usernames for our official bots only.
       if (isReservedName(body.name)) return sendJson(res, 400, { error: 'that name is reserved for bots' });
-      const deck = requestedDeckForNewHost(body.deck, null);
+      const me = requestAccount(req);
+      if (!me && guestNameTaken(req, body.name)) return sendJson(res, 400, { error: 'name-registered', message: NAME_REGISTERED_MSG });
+      if (me) body.name = me.name; // a signed-in player always plays as their account name
+      const deck = requestedDeckForNewHost(body.deck, me ? { accountId: me.id } : null);
+      const stampHost = (room) => { if (me) room.players[0].accountId = me.id; return room; };
       if (mode === 'solo') {
-        const room = createRoom({ mode, name: body.name, bots, lobbyToken: body.lobbyToken, learning, tutorial, deck });
+        const room = stampHost(createRoom({ mode, name: body.name, bots, lobbyToken: body.lobbyToken, learning, tutorial, deck }));
         runBotTurns(room);
         return sendJson(res, 200, { code: room.code, seatId: room.players[0].id, shareUrl: `${publicBase(req)}/?code=${room.code}` });
       }
-      const room = createRoom({ mode, name: body.name, bots, lobbyToken: body.lobbyToken, visibility, countdownMs: body.countdownMs, learning, tutorial, deck });
+      const room = stampHost(createRoom({ mode, name: body.name, bots, lobbyToken: body.lobbyToken, visibility, countdownMs: body.countdownMs, learning, tutorial, deck }));
       // Private + bots starts immediately (no pending); others wait for the countdown.
       if (!room.pending) runBotTurns(room);
       return sendJson(res, 200, { code: room.code, seatId: room.players[0].id, shareUrl: `${publicBase(req)}/?code=${room.code}`, pending: room.pending ? pendingView(room) : null, visibility: room.visibility });
@@ -1718,6 +1840,22 @@ function handleApi(req, res, url) {
     return withRoom((body, room) => {
       // Reserve ".Bot" usernames for our official bots only.
       if (isReservedName(body.name)) return sendJson(res, 400, { error: 'that name is reserved for bots' });
+      const me = requestAccount(req);
+      if (me) body.name = me.name;
+
+      // Signed in (Nov 29, 2026): your seat here is found by your account,
+      // from any device, instead of by room code + name.
+      if (me) {
+        const claim = verifySeatClaim(room, { accountId: me.id, lobbyToken: body.lobbyToken });
+        if (claim.error === 'banned') return sendJson(res, 403, { error: 'you have been removed from this room' });
+        if (claim.ok && claim.via === 'account') {
+          applySeatClaim(room, claim.seat, claim.via);
+          evaluateWaiting(room);
+          return sendJson(res, 200, { seatId: claim.seat.id, rejoined: true, token: claim.seat.sessionToken });
+        }
+      } else if (guestNameTaken(req, body.name) && !body.seatId) {
+        return sendJson(res, 400, { error: 'name-registered', message: NAME_REGISTERED_MSG });
+      }
 
       // Rejoin: a returning player supplies their existing seatId to resume the
       // SAME seat (spectator if eliminated/match moved on, active if just back).
@@ -1768,7 +1906,7 @@ function handleApi(req, res, url) {
       if (humans >= humanCap) return sendJson(res, 400, { error: `room full (${humanCap} humans)` });
       const seat = room.players.length;
       const id = newSeatId();
-      room.players.push({ id, name: body.name || `Player ${seat + 1}`, seat, isBot: false, connected: true, lastSeen: Date.now(), lastActive: Date.now(), lobbyToken: body.lobbyToken || null, sessionToken: newSessionToken() });
+      room.players.push({ id, name: body.name || `Player ${seat + 1}`, seat, isBot: false, connected: true, lastSeen: Date.now(), lastActive: Date.now(), lobbyToken: body.lobbyToken || null, sessionToken: newSessionToken(), accountId: me ? me.id : null });
       return sendJson(res, 200, { seatId: id });
     });
   }
@@ -1846,7 +1984,10 @@ function handleApi(req, res, url) {
       const seat = room.players.length;
       const id = newSeatId();
       const reclaim = newSessionToken();
-      room.players.push({ id, name: body.name || `Player ${seat + 1}`, seat, isBot: false, connected: true, lastSeen: Date.now(), lastActive: Date.now(), sessionToken: reclaim });
+      const me = requestAccount(req);
+      if (me) body.name = me.name;
+      else if (guestNameTaken(req, body.name)) return sendJson(res, 400, { error: 'name-registered', message: NAME_REGISTERED_MSG });
+      room.players.push({ id, name: body.name || `Player ${seat + 1}`, seat, isBot: false, connected: true, lastSeen: Date.now(), lastActive: Date.now(), sessionToken: reclaim, accountId: me ? me.id : null });
       lobbySystem(`${body.name || 'A player'} joined the rematch in room ${room.code}.`, room.code);
       return sendJson(res, 200, { seatId: id, code: room.code, sessionToken: reclaim });
     });
@@ -1910,6 +2051,7 @@ function handleApi(req, res, url) {
         seatId: body.seatId ? String(body.seatId).slice(0, 64) : null,
         token: body.token ? String(body.token).slice(0, 64) : null,
         lobbyToken: body.lobbyToken ? String(body.lobbyToken).slice(0, 64) : null,
+        accountId: (requestAccount(req) || {}).id || null,
         name: body.name ? String(body.name).slice(0, 40) : null,
       };
       const claim = verifySeatClaim(room, proof);
@@ -2351,7 +2493,7 @@ function createServer() {
       res.end(data);
     });
   });
-  const sweepTimer = setInterval(() => { runCleanup(); }, CLEANUP.SWEEP_INTERVAL_MS);
+  const sweepTimer = setInterval(() => { runCleanup(); accounts.sweep(); }, CLEANUP.SWEEP_INTERVAL_MS);
   srv.on('close', () => clearInterval(sweepTimer));
   return srv;
 }
@@ -2359,6 +2501,9 @@ function createServer() {
 if (require.main === module) {
   const PORT = process.env.PORT || 3000;
   const restored = loadRooms();
+  if (accounts.file) console.log(`Accounts ${accounts.file}: ${accounts.load() ? 'restored' : 'new'}`);
+  else console.warn('Accounts: no CHINCHON_STATE_FILE / CHINCHON_ACCOUNTS_FILE, so accounts live in memory only (lost on restart).');
+  console.log(`Sign-in mail: ${mailer.name}`);
   if (visitors.file) console.log(`Visitor counter ${visitors.file}: ${visitors.load() ? 'restored' : 'new'}`);
   if (STATE_FILE) console.log(`State file ${STATE_FILE}: restored ${restored} room(s), ${lobby.members.size} lobby member(s)`);
   const boot = runCleanup();
@@ -2380,4 +2525,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { createServer, rooms, _internals: { continueRound, finishLayoff, beginLayoffForRoom, seatHandCount, roomChatEnabled, createRoom, runBotTurns, maybeRedeal, serialize, sweepRooms, sweepLobby, sweepLobbyChat, runCleanup, CLEANUP, humanSeats, verifySeatClaim, applySeatClaim, evaluateStandIn, evaluateWaiting, DROPPED_MS, STANDIN_WAIT_MS, lobbyRef: lobby, saveRooms, loadRooms, snapshot, activitySummary, visitors, cardDeckOf, isCardDeck, unlockedDecksFor, requestedDeckForNewHost, CARD_DECKS, DEFAULT_UNLOCKED_DECKS, DECK_UNLOCK_LEVELS } };
+module.exports = { createServer, rooms, _internals: { continueRound, finishLayoff, beginLayoffForRoom, seatHandCount, roomChatEnabled, createRoom, runBotTurns, maybeRedeal, serialize, sweepRooms, sweepLobby, sweepLobbyChat, runCleanup, CLEANUP, humanSeats, verifySeatClaim, applySeatClaim, evaluateStandIn, evaluateWaiting, DROPPED_MS, STANDIN_WAIT_MS, lobbyRef: lobby, saveRooms, loadRooms, snapshot, activitySummary, visitors, cardDeckOf, isCardDeck, unlockedDecksFor, requestedDeckForNewHost, CARD_DECKS, DEFAULT_UNLOCKED_DECKS, DECK_UNLOCK_LEVELS, accounts, mailer, awardMatchXp, SESSION_COOKIE } };

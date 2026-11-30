@@ -164,14 +164,14 @@ test('sign-out ends the session', () => {
 test('mailer: console fallback unless a provider is fully configured', async () => {
   const m = createMailer({});
   assert.strictEqual(m.name, 'console');
-  await m.send({ to: 'a@b.co', code: '111111', lang: 'en' });
+  await m.send({ to: 'a@b.co', code: '111111', locale: 'en' });
   assert.strictEqual(m.outbox[0].code, '111111');
   assert.strictEqual(createMailer({ CHINCHON_MAIL_PROVIDER: 'resend', CHINCHON_QUIET_MAIL: '1' }).name, 'console', 'no key: fallback');
   let sentTo = null;
   const fake = async (url, opt) => { sentTo = { url, body: JSON.parse(opt.body), auth: opt.headers.Authorization }; return { ok: true }; };
   const r = createMailer({ CHINCHON_MAIL_PROVIDER: 'resend', RESEND_API_KEY: 'k', CHINCHON_MAIL_FROM: 'Chinchon <a@b.co>' }, fake);
   assert.strictEqual(r.name, 'resend');
-  await r.send({ to: 'p@q.co', code: '222222', lang: 'es' });
+  await r.send({ to: 'p@q.co', code: '222222', locale: 'es' });
   assert.strictEqual(sentTo.url, 'https://api.resend.com/emails');
   assert.deepStrictEqual(sentTo.body.to, ['p@q.co']);
   assert.match(sentTo.body.text, /222222/);
