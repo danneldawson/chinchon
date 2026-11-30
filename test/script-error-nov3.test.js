@@ -46,6 +46,7 @@ test('our own errors still show, with file:line', () => {
 
 test('the page loads no cross-origin script', () => {
   const srcs = [...HTML.matchAll(/<script[^>]*src="([^"]+)"/g)].map((m) => m[1]);
-  // Same-origin only: the synthesised card sounds (Nov 23, 2026) load first.
-  assert.deepStrictEqual(srcs, ['/sound.js', '/app.js']);
+  // Same-origin only: the shared deck unlock levels (Nov 29, 2026) and the
+  // synthesised card sounds (Nov 23, 2026) load first.
+  assert.deepStrictEqual(srcs, ['/deck-levels.js', '/sound.js', '/app.js']);
 });
