@@ -23,7 +23,52 @@
                   <button id="btn-go-lobby" class="primary" data-i18n="joinLobby">Join lobby</button>
                 </div>
                 <p id="lobby-msg" class="msg"></p>
+                <!-- Accounts (Nov 29, 2026): optional email sign-in for XP. Guests play as before. -->
+                <div id="account-bar" class="account-bar">
+                  <div id="account-guest">
+                    <button id="btn-signin" class="link-btn" type="button" data-i18n="signInForXp">Sign in with email to earn XP</button>
+                    <p class="dim" data-i18n="guestsNoXp">Guests can play without XP.</p>
+                  </div>
+                  <div id="account-in" class="hidden">
+                    <p class="account-line"><span data-i18n="signedInAs">Signed in as</span> <b id="account-name"></b> · <span data-i18n="levelWord">Level</span> <b id="account-level">0</b></p>
+                    <div class="xp-bar" aria-hidden="true"><div id="account-xp-fill" class="xp-fill"></div></div>
+                    <p class="dim"><span id="account-xp">0</span> XP · <span id="account-next"></span></p>
+                    <button id="btn-signout" class="link-btn" type="button" data-i18n="signOut">Sign out</button>
+                  </div>
+                </div>
               </div>
+
+      <!-- Email sign-in: email -> 6-digit code -> (first time) name -> confirm. -->
+      <div id="auth-box" class="auth-box hidden">
+        <div id="auth-email" class="auth-step">
+          <h2 data-i18n="signInTitle">Sign in</h2>
+          <p data-i18n="signInHelp">We email you a 6-digit code. No password.</p>
+          <input id="auth-email-input" type="email" inputmode="email" autocomplete="email" data-i18n-placeholder="emailPlaceholder" placeholder="you@example.com" maxlength="254" />
+          <button id="btn-auth-send" class="primary" type="button" data-i18n="sendCode">Send code</button>
+        </div>
+        <div id="auth-code" class="auth-step hidden">
+          <h2 data-i18n="enterCodeTitle">Enter your code</h2>
+          <p><span data-i18n="codeSentTo">We sent a code to</span> <b id="auth-code-email"></b>. <span data-i18n="codeExpires">It expires in 10 minutes.</span></p>
+          <input id="auth-code-input" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="6" placeholder="123456" />
+          <button id="btn-auth-verify" class="primary" type="button" data-i18n="signInBtn">Sign in</button>
+          <button id="btn-auth-resend" class="link-btn" type="button" data-i18n="sendNewCode">Send a new code</button>
+        </div>
+        <div id="auth-name" class="auth-step hidden">
+          <h2 data-i18n="pickNameTitle">Pick your player name</h2>
+          <p data-i18n="pickNameHelp">This is the name everyone sees at the table. 3 to 14 letters or numbers.</p>
+          <input id="auth-name-input" type="text" autocomplete="nickname" maxlength="14" data-i18n-placeholder="yourName" placeholder="Your name" />
+          <button id="btn-auth-name" class="primary" type="button" data-i18n="continueBtn">Continue</button>
+        </div>
+        <div id="auth-confirm" class="auth-step hidden">
+          <h2 data-i18n="confirmNameTitle">Is this your name?</h2>
+          <p id="auth-confirm-name" class="auth-big-name"></p>
+          <p class="auth-warning" data-i18n="nameForever">You can never change this name. It stays with this email and your XP for good.</p>
+          <button id="btn-auth-confirm" class="primary" type="button" data-i18n="confirmName">Yes, that's my name</button>
+          <button id="btn-auth-rename" class="small" type="button" data-i18n="changeIt">Change it</button>
+        </div>
+        <p id="auth-msg" class="msg"></p>
+        <button id="btn-auth-back" class="small" type="button" data-i18n="back">Back</button>
+      </div>
 
       <div id="lobby-main" class="hidden">
         <div class="lobby-header">
@@ -353,6 +398,7 @@
           <p id="go-winner" class="go-winner"></p>
           <div id="go-board" class="go-board"></div>
           <div id="go-reveal" class="re-board"></div>
+          <p id="go-xp" class="go-xp hidden"></p>
           <div id="go-pending" class="go-pending hidden"></div>
           <div id="go-eliminated" class="dim"></div>
           <div class="go-actions">
