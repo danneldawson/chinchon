@@ -2466,7 +2466,16 @@ function handleApi(req, res, url) {
 
 function createServer() {
   const srv = http.createServer((req, res) => {
-    const url = new URL(req.url, 'http://localhost');
+    // Dec 2, 2026: a path starting with '//' (e.g. from the playchinchon.com
+    // redirect) made new URL() throw and crashed the whole server. Collapse
+    // leading slashes, and answer 400 for anything still unparseable.
+    let url;
+    try {
+      url = new URL(String(req.url || '/').replace(/^\/{2,}/, '/'), 'http://localhost');
+    } catch {
+      res.writeHead(400, { 'Content-Type': 'text/plain' });
+      return res.end('bad request');
+    }
     try {
       visitors.record({ method: req.method, path: url.pathname, userAgent: req.headers['user-agent'], ip: visitorsMod.clientIp(req) });
     } catch { /* counting must never break a request */ }
