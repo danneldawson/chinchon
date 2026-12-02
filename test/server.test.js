@@ -210,7 +210,7 @@ test('rematch enters a 90s pending window; host can hold (toggle), no start-now'
   assert.equal(startResp.status, 404, 'no start-now endpoint exists');
   // Match is still not reset while pending.
   assert.ok(vPending.gameOver, 'match still over while held');
-  assert.equal(vPending.scoreboard.reduce((a, p) => a + p.total, 0) !== 0 || vPending.pending, true, 'not reset yet');
+  assert.equal(vPending.scoreboard.reduce((a, p) => a + p.total, 0) !== 0 || Boolean(vPending.pending), true, 'not reset yet');
 });
 
 test('rematch keeps the room code and chat (no new room, chat not cleared)', async () => {

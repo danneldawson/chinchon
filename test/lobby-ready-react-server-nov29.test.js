@@ -30,7 +30,7 @@ test.after(() => { if (server) server.close(); });
 
 async function twoHumans(visibility = 'private') {
   const a = await post('/api/room/new', { mode: 'multi', name: 'Dannel', visibility, bots: 0 });
-  const b = await post('/api/room/join', { code: a.json.code, name: 'Grisel' });
+  const b = await post('/api/room/join', { code: a.json.code, name: 'Marisol' });
   return { code: a.json.code, host: a.json.seatId, guest: b.json.seatId };
 }
 
@@ -38,8 +38,8 @@ test('state shows seat cards, the join toast and nobody ready yet', async () => 
   const { code, host } = await twoHumans();
   const v = await view(code, host);
   assert.strictEqual(v.started, false);
-  assert.deepStrictEqual(v.seatCards.map((c) => [c.name, c.isHost, c.ready]), [['Dannel', true, false], ['Grisel', false, false]]);
-  assert.deepStrictEqual(v.joinNotices.map((n) => n.name), ['Grisel']);
+  assert.deepStrictEqual(v.seatCards.map((c) => [c.name, c.isHost, c.ready]), [['Dannel', true, false], ['Marisol', false, false]]);
+  assert.deepStrictEqual(v.joinNotices.map((n) => n.name), ['Marisol']);
   assert.strictEqual(v.readyCount, 0);
   assert.strictEqual(v.humanCount, 2);
   assert.ok(!('level' in v.seatCards[0]), 'guests (no accounts yet) carry no level');
