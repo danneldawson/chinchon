@@ -24,8 +24,8 @@ function cardTotal(state) {
 }
 
 function playRound(playerCount, rng, match) {
-  // Like the server: only seats still in are dealt, and the close limit (R46)
-  // sees each player's total.
+  // Like the server: only seats still in are dealt, and totals are copied onto
+  // the round state (R47: they no longer limit the close).
   const active = match.players.map((p, i) => i).filter((i) => !match.players[i].out);
   const state = startRound(playerCount, rng, null, active);
   state.totals = match.players.map((p) => p.total);

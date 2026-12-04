@@ -66,8 +66,8 @@ async function playMatchToEnd(code, seatIds) {
         // eventually, eliminations -> a winner.
         // The server only says "a close exists" (canClose); like a real player,
         // the test works out its own melds and declares them.
-        // R46: the close must not take this seat over 100, so pass its total
-        // (Nov 29: without it, a seat on 100 retried an illegal close forever).
+        // Pass the seat's total (harmless under R47; the close is not limited
+        // by score).
         const me = (v.scoreboard || []).find((p) => p.id === seat);
         const decl = v.canClose ? declareClose(v.yourHand, me ? me.total : null) : null;
         if (v.canClose && !decl) throw new Error('server offered a close the test cannot find');
@@ -98,7 +98,7 @@ async function playMatchToEnd(code, seatIds) {
 // A test player's own close: find a legal declaration for an 8-card hand
 // (the closing discard + the melds, as card ids). Test-side only; the server
 // never sends decompositions to the client.
-// total: the closer's match total, so R46 (no close over 100) is respected.
+// total is accepted for compatibility; R47: it no longer limits the close.
 function declareClose(hand, total = null) {
   const { allCloseSplits } = require('../src/scoring');
   for (let i = 0; i < hand.length; i++) {

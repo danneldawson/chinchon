@@ -430,7 +430,7 @@ function runBotTurns(room) {
     }
     // Bot discard / close.
     if (state.phase === 'discard') {
-      syncTotals(room); // R46 is judged on the closer's current match total
+      syncTotals(room);
       const decision = bot.chooseTurn(state, seatSkill(p));
       const res = turn.discardCard(state, decision.card, decision.close);
       if (!res.ok) return;
@@ -546,9 +546,9 @@ function playStandIns(room) {
   else if (ph === 'layoff') runBotLayoffTurns(room);
 }
 // The owner dropped after "Discard & close" but before laying out the seven.
-// The close is already committed and legal (checked at the discard, R46
-// included), so the stand-in lays the engine's best split, exactly as the
-// close-confirm route would for that declaration.
+// The close is already committed and legal (checked at the discard), so the
+// stand-in lays the engine's best split, exactly as the close-confirm route
+// would for that declaration.
 function standInArrange(room) {
   const st = room.state;
   const seat = st.closerIndex;
@@ -1146,8 +1146,8 @@ function roundReveal(room, lo, scores) {
   });
 }
 
-// R46: the engine judges a close against the closer's match total, so keep
-// the round state's copy of the totals current (cheap; called before any close).
+// Keep the round state's copy of the totals current (cheap; called before any
+// close). Totals are no longer used to block a close (R47).
 function syncTotals(room) {
   if (room.state && room.match) room.state.totals = room.match.players.map((p) => p.total);
 }
@@ -1224,7 +1224,7 @@ function closeCardsFor(hand, total = null) {
     const kept = hand.filter((c) => c.id !== card.id);
     const check = scoring.canClose(kept, total);
     if (check.ok) return { id: card.id, ok: true };
-    return { id: card.id, ok: false, reason: check.overHundred ? 'over' : 'no' };
+    return { id: card.id, ok: false, reason: 'no' };
   });
 }
 
@@ -2286,7 +2286,7 @@ function handleApi(req, res, url) {
         const kept = hand.filter((x) => x.id !== card.id);
         const check = scoring.canClose(kept, room.match.players[viewer.seat].total);
         if (!check.ok) {
-          return sendJson(res, 400, { error: check.overHundred ? scoring.OVER_100_REASON : 'throwing this card does not close' });
+          return sendJson(res, 400, { error: 'throwing this card does not close' });
         }
         room.state.hands[viewer.seat] = kept;
         room.state.discard.push(card);
@@ -2318,9 +2318,6 @@ function handleApi(req, res, url) {
         }
         const kept = hand.filter((x) => x.id !== card.id);
         verdict = scoring.validateDeclaredClose(kept, groups, room.match.players[viewer.seat].total);
-        // R46: refused outright (not a false close): the close itself is fine,
-        // only this leftover is not allowed on this total.
-        if (verdict.overHundred) return sendJson(res, 400, { error: scoring.OVER_100_REASON });
       }
       syncTotals(room);
       const res2 = turn.discardCard(room.state, card, !!body.close, verdict);

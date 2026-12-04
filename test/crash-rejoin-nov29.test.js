@@ -204,7 +204,7 @@ test('stand-in keeps playing each turn until the owner returns; return restores 
   } finally { await teardown(); }
 });
 
-test('stand-in follows R46: on 100 it never closes with a leftover; a clean -10 is fine', async () => {
+test('cautious stand-in on 100 holds a leftover close (skill, not a score limit)', async () => {
   await setup();
   try {
     const { code, seats, room } = await newGame();
@@ -225,7 +225,9 @@ test('stand-in follows R46: on 100 it never closes with a leftover; a clean -10 
     room.players[1].lastSeen = Date.now() - 61000;
     await state(port, code, seats[0]);
     assert.equal(room.players[1].standIn, true);
-    assert.notEqual(room.state.phase, 'layoff', 'no leftover close on 100 (R46)');
+    // R47: a leftover close on 100 is legal, but the stand-in is cautious, so
+    // it only dumps a Chinchon or a clean -10 and holds this leftover of 1.
+    assert.notEqual(room.state.phase, 'layoff', 'cautious stand-in holds a leftover close');
     assert.ok(!room.state.falseClose, 'and no false close either');
     assert.equal(room.match.players[1].total, 100);
   } finally { await teardown(); }

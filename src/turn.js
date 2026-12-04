@@ -193,8 +193,8 @@ function discardCard(state, card, declareClose = false, verdict = null) {
   return { ok: true, nextPlayer: state.turn };
 }
 
-// R46: the mover's match total, if the caller recorded it (state.totals, set by
-// the server each deal and turn). Absent in engine-only use: no limit applied.
+// The mover's match total, if the caller recorded it (state.totals). Passed
+// through for compatibility; R47: it no longer limits whether a close is legal.
 function totalOf(state) {
   return state && Array.isArray(state.totals) && Number.isFinite(state.totals[state.turn]) ? state.totals[state.turn] : null;
 }

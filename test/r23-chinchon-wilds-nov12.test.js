@@ -92,7 +92,7 @@ test('R23: a seven-card set still cannot use two wilds', () => {
   assert.ok(!isChinchon(hand));
 });
 
-test('R23: Chinchon with natural 1 plus one wild stays legal on 100 (R46)', () => {
+test('R23: Chinchon with natural 1 plus one wild stays legal on 100', () => {
   const hand = orosNaturalPlusWildAsSeven();
   const close = canClose(hand, 100);
   assert.ok(close.ok);
@@ -100,10 +100,10 @@ test('R23: Chinchon with natural 1 plus one wild stays legal on 100 (R46)', () =
   assert.ok(allCloseSplits(hand, 100).some((s) => s.kind === 'chinchon'));
 });
 
-test('R38/R41/R46 still hold around a leftover wild or a low leftover', () => {
-  // 3+3 plus the wild left over: the wild scores 0 (R38), and leaving it is
-  // still legal on 100 (R46: 100 + 0 is not over 100). bestSplit prefers the
-  // clean -10 that uses the wild, so we check the leftover option itself.
+test('R38/R41 still hold around a leftover wild or a low leftover', () => {
+  // 3+3 plus the wild left over: the wild scores 0 (R38). Leaving it is legal
+  // on 100 (R47: score does not block a close). bestSplit prefers the clean
+  // -10 that uses the wild, so we check the leftover option itself.
   const { cardValue } = require('../src/cards');
   assert.strictEqual(cardValue(WILD()), 0);
   const wildLeft = [
@@ -117,16 +117,16 @@ test('R38/R41/R46 still hold around a leftover wild or a low leftover', () => {
   assert.strictEqual(leftover.score, 0);
   assert.strictEqual(leftover.kind, 'leftover');
 
-  // R41/R46: 6-card run + leftover 2 is legal on 98, not on 99.
+  // R41/R47: 6-card run + leftover 2 is legal even on 99 (it would land on 101).
   const sixPlusTwo = [
     c(2, 'Copas'), c(3, 'Copas'), c(4, 'Copas'),
     c(5, 'Copas'), c(6, 'Copas'), c(7, 'Copas'), c(2, 'Bastos'),
   ];
   assert.strictEqual(canClose(sixPlusTwo, 98).ok, true);
   assert.strictEqual(canClose(sixPlusTwo, 98).reason, 'closed with leftover');
-  const over = canClose(sixPlusTwo, 99);
-  assert.strictEqual(over.ok, false);
-  assert.match(over.reason, /over 100/);
+  const on99 = canClose(sixPlusTwo, 99);
+  assert.strictEqual(on99.ok, true);
+  assert.strictEqual(on99.score, 2);
 });
 
 test('R23: lay-off may attach a second 1 de Oros only as the natural 1, or as the lone wild', () => {

@@ -168,7 +168,7 @@ noted alongside.
     with its hand; the old device is displaced. A **live** seat is refused (409 `seat-live`, EN/ES).
   - **Away player:** on their turn the room waits about 60s ("Waiting for X… a bot plays for them
     in Ns"), then a stand-in bot (`cautious`: closes only on a Chinchon or a clean −10) plays their
-    turns through the same engine calls as every bot, so every ruling applies (R23, R41, R46...).
+    turns through the same engine calls as every bot, so every ruling applies (R23, R41, R47...).
     It also finishes a committed close (arrange) and their lay-off turns. Control returns on their
     next poll. The seat shows "Away · bot playing". Only plays while another human is present.
   - The host's **Wait longer** holds the stand-in another 60s; **Let a bot play now** starts it at

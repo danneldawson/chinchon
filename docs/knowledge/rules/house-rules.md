@@ -14,6 +14,7 @@ test that asserted the wrong behaviour.
 - Dannel's rulings of Oct 2, 2026 (R37–R40).
 - Dannel's ruling of Oct 29, 2026 (R41).
 - Dannel's rulings of Nov 3, 2026 (R42, R43).
+- Dannel's ruling of Dec 4, 2026 (R47; R46 withdrawn).
 
 **When sources disagree,** the newest statement from Dannel wins, and the disagreement
 is listed under [Open questions & resolved conflicts](#open-questions--resolved-conflicts).
@@ -47,7 +48,7 @@ file disagree, **ask Dannel** rather than "fixing" either one quietly.
 | Players | **2–7**; hands hidden until someone closes |
 | Turn | draw 1 (stock or face-up discard) → discard 1; a card just taken from the discard may be thrown straight back |
 | Close: clean | two melds using all 7 kept cards (4+3) → closer scores **−10**; nobody may lay off onto those two melds (R42) |
-| Close: leftover | 3+3 (or one 6-card meld) + one leftover card worth **≤5** → closer scores that card's value, **only if total + leftover ≤ 100** (R46) |
+| Close: leftover | 3+3 (or one 6-card meld) + one leftover card worth **≤5** → closer scores that card's value (R47: your score does not block the close) |
 | Can't close | leftover worth 6+, or more than one leftover |
 | Chinchon | all 7 cards in **one** meld → **wins the whole match on the spot**, no lay-off |
 | False close | nobody scores, round doesn't advance, closer's hand is exposed, play continues |
@@ -188,6 +189,8 @@ over** (a 4 and a 3), you score **−10** for the round.
   "6 card meld is a legal close but normally people don't close but wait for the needed
   card to Chinchon and win the game."
 - Don't "tidy" this into a two-melds-only rule. Re-confirmed Oct 29, 2026 as **R41**.
+- Your running total does **not** block a leftover close (R47). If the leftover takes
+  you to 101 or more, you are out by ordinary scoring (R33).
 
 **R20. When you can't close.** A leftover worth **6 or more**, or **more than one**
 leftover card, blocks the close completely.
@@ -411,24 +414,30 @@ table), and each seat's counted cards and points are shown face up. A player sti
 in the match taps **Next round** to deal on; a table with no such human deals on at
 once. Code: `finishLayoff`/`continueRound`, `/api/next-round` (`server.js`).
 
-**R46. No close that would take you over 100 (Nov 8, 2026).** Dannel: "Make it a
-rule that you couldn't close with anything that will leave you a card in your hand"
-(on 100). A close that keeps a leftover is legal only when the closer's total plus
-that leftover's value is 100 or less. Otherwise the only legal closes are the clean
-4+3 (−10) or a Chinchon (Dannel confirmed a Chinchon on 100 is legal). Judged at close
-time on the leftover kept, even if the R44 automatic lay-off might later shed it.
-Bots never try such a close; a human's attempt is refused (not a false close) with
-"You cannot close keeping that card: it would take you over 100" / "No puedes cerrar
-con esa carta: pasarias de 100". *Consequence:* the closer always survives the round,
-so everyone can no longer bust in the same round. The old "lowest total wins"
-all-bust fallback in `applyRound` was **withdrawn by Dannel on Nov 8, 2026 as
-impossible** and removed from the code. *Code status:* deployed Nov 8, 2026 (branch
-`no-bust-close-nov8`): `leftoverOverLimit` / `total` argument in `allCloseSplits`,
-`judgeSplit`, `canClose`, `validateDeclaredClose` (`src/scoring.js`); `state.totals`
-in `discardCard`/`closeOptions` (`src/turn.js`); `syncTotals`, `closeAvailable` and the
-discard route (`server.js`). Tests: `test/no-bust-close-nov8.test.js`, `test/soak.js`.
+**R46. No close that would take you over 100 (Nov 8, 2026). Withdrawn Dec 4, 2026.**
+Dannel: "Make it a rule that you couldn't close with anything that will leave you a
+card in your hand" (on 100). A leftover close was legal only when total plus leftover
+was 100 or less; a clean −10 or a Chinchon stayed legal on 100. *Withdrawn Dec 4,
+2026:* Dannel said there is no restriction on closing based on score. See **R47**.
+The Nov 8 all-bust fallback ("lowest total wins" if everyone goes out in the same
+round) had been removed as unreachable under this rule; it is restored under R47.
 
-**Total: 46 numbered house rules (R1–R46).** Presentation rules (suit emblems, colours,
+**R47. Closing is not limited by your score (Dec 4, 2026).** Dannel: a player at 100,
+or anywhere near it, may close with any legal leftover they like. If that leftover
+takes them over 100, they are eliminated by ordinary scoring (R33: 101 or more is
+out; exactly 100 survives). The in-game Closing rules no longer say that only a
+clean close is allowed near or at 100. *Code status:* in code on branch
+`withdraw-r46-close-limit` (`5d3f4bb`, not deployed until Dannel says push): the leftover
+over-100 check is removed from `allCloseSplits`, `judgeSplit` and
+`validateDeclaredClose` (`src/scoring.js`); the server no longer refuses those
+closes. Elimination is unchanged: `isEliminated` in `src/match.js` is still
+`total >= 101`. Because a closer can now go out on their own close, the
+previously withdrawn all-bust fallback is restored in `applyRound`: if nobody is
+left standing, the lowest total wins (earlier seat on a tie), so the match still
+has one winner (R35). Confirm this fallback with Dannel. Tests:
+`test/r47-close-not-limited-dec4.test.js`.
+
+**Total: 47 numbered house rules (R1–R47).** Presentation rules (suit emblems, colours,
 card faces) aren't game rules and live in `../preferences/ui-and-design.md`. Lobby,
 room and session behaviour is in `lobby-and-session.md`.
 

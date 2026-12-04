@@ -481,3 +481,19 @@ that **have not been made yet** (see "Pending code changes" in `../README.md`).
   deployed**. Tests: `test/deck-unlock-levels-nov29.test.js`, `test/player-names-nov29.test.js`, `test/accounts-engine-nov29.test.js`,
   `test/accounts-server-nov29.test.js`, `test/accounts-ui-nov29.test.js`. Before go-live: an email
   provider (see `rules/lobby-and-session.md` §7b).
+
+### Fri Dec 4, 2026: R46 withdrawn; closes are not limited by score (R47)
+- **Withdrawn: R46.** Dannel, on the in-game Closing rules saying you may "take your
+  total over one hundred" and that "near one hundred, only a close with nothing left
+  over is allowed": it is not "near" 100 that blocks a leftover close, and then, as
+  the final ruling, **there is no restriction on closing based on score**. A player at
+  100, or anywhere near it, may close with any legal leftover. If the leftover takes
+  them over 100, they lose by ordinary scoring (out at 101 or more).
+- **D: rules text.** Remove the "near/at one hundred, only a close with nothing left
+  over" line from the Closing process entirely, and do not replace it with a closing
+  note. The rules should simply state that a player who reaches 101 or more is out
+  (already in Out and match / Salida y partida).
+- **Code:** leftover-over-100 close checks removed from the engine and server. The
+  Nov 8 all-bust fallback (lowest total wins if everyone is eliminated in the same
+  round) is restored, because it is reachable again and R35 still requires one winner.
+  Confirm that fallback with Dannel.

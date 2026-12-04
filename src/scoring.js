@@ -9,15 +9,10 @@ const { isValidMeld, deadwoodValue } = require('./melds');
 
 const HAND_SIZE = 7;
 const MAX_LEFTOVER_TO_CLOSE = 5;
-// R46 (Nov 8, 2026, Dannel): you may not close keeping a leftover whose points
-// would take your total over 100. Judged at close time on the leftover kept,
-// even if the R44 automatic lay-off might later shed it. `total` is the
-// closer's match total; null/undefined means "unknown" and skips the check.
-const MAX_SAFE_TOTAL = 100;
-const OVER_100_REASON = 'that leftover would take you over 100';
-function leftoverOverLimit(value, total) {
-  return Number.isFinite(total) && total + value > MAX_SAFE_TOTAL;
-}
+// R47 (Dec 4, 2026, Dannel): closing is not limited by score. `total` is still
+// accepted by the close helpers for compatibility; it does not affect legality.
+// If a leftover takes the closer to 101 or more, ordinary scoring (R33) puts
+// them out. R46 (no close that would take you over 100) is withdrawn.
 const CLOSE_BONUS = -10;
 
 // Enumerate every way to split a hand into melds + leftovers.
@@ -135,6 +130,7 @@ function splitKey(melds) {
 //   { melds: [[card...],[card...]], leftovers: [card...], score, kind }
 // where kind ∈ 'chinchon' | 'clean' | 'leftover'. Empty if the hand cannot close.
 function allCloseSplits(hand, total = null) {
+  void total; // R47: accepted for compatibility; no longer limits the close
   if (hand.length !== HAND_SIZE) return [];
 
   if (isChinchon(hand)) {
@@ -151,7 +147,7 @@ function allCloseSplits(hand, total = null) {
       pushSplit(meldsList, leftovers, CLOSE_BONUS, 'clean');
     } else if (leftovers.length === 1) {
       const value = cardValue(leftovers[0]);
-      if (value <= MAX_LEFTOVER_TO_CLOSE && !leftoverOverLimit(value, total)) pushSplit(meldsList, leftovers, value, 'leftover');
+      if (value <= MAX_LEFTOVER_TO_CLOSE) pushSplit(meldsList, leftovers, value, 'leftover');
     }
   };
 
@@ -203,6 +199,7 @@ function allCloseSplits(hand, total = null) {
 const CLOSE_REASON = { chinchon: 'chinchon', clean: 'closed clean', leftover: 'closed with leftover' };
 
 function judgeSplit(split, total = null) {
+  void total; // R47: accepted for compatibility; no longer limits the close
   if (split.chinchon) {
     return { ok: true, reason: 'chinchon', score: 0, split };
   }
@@ -218,9 +215,6 @@ function judgeSplit(split, total = null) {
   if (split.leftovers.length === 1) {
     const leftover = split.leftovers[0];
     const value = cardValue(leftover);
-    if (value <= MAX_LEFTOVER_TO_CLOSE && leftoverOverLimit(value, total)) {
-      return { ok: false, reason: OVER_100_REASON, overHundred: true, split };
-    }
     if (value <= MAX_LEFTOVER_TO_CLOSE) {
       return { ok: true, reason: 'closed with leftover', score: value, split };
     }
@@ -264,6 +258,7 @@ function canClose(hand, total = null) {
 //      or { ok: false, reason, badGroup? } -- the caller treats that as a false
 //         close (R24).
 function validateDeclaredClose(kept, groups, total = null) {
+  void total; // R47: accepted for compatibility; no longer limits the close
   if (!Array.isArray(kept) || kept.length !== HAND_SIZE) {
     return { ok: false, reason: 'a close needs 7 kept cards' };
   }
@@ -295,9 +290,6 @@ function validateDeclaredClose(kept, groups, total = null) {
   }
   if (leftovers.length === 1) {
     const value = cardValue(leftovers[0]);
-    if (value <= MAX_LEFTOVER_TO_CLOSE && leftoverOverLimit(value, total)) {
-      return { ok: false, reason: OVER_100_REASON, overHundred: true };
-    }
     if (value <= MAX_LEFTOVER_TO_CLOSE) {
       return { ok: true, kind: 'leftover', score: value, melds, leftovers };
     }
@@ -336,8 +328,6 @@ function scoreHand(hand) {
 module.exports = {
   HAND_SIZE,
   MAX_LEFTOVER_TO_CLOSE,
-  MAX_SAFE_TOTAL,
-  OVER_100_REASON,
   CLOSE_BONUS,
   combinations,
   allMelds,
