@@ -427,7 +427,7 @@ or anywhere near it, may close with any legal leftover they like. If that leftov
 takes them over 100, they are eliminated by ordinary scoring (R33: 101 or more is
 out; exactly 100 survives). The in-game Closing rules no longer say that only a
 clean close is allowed near or at 100. *Code status:* in code on branch
-`withdraw-r46-close-limit` (`5d3f4bb`, not deployed until Dannel says push): the leftover
+`withdraw-r46-close-limit` (`045b923`, not deployed until Dannel says push): the leftover
 over-100 check is removed from `allCloseSplits`, `judgeSplit` and
 `validateDeclaredClose` (`src/scoring.js`); the server no longer refuses those
 closes. Elimination is unchanged: `isEliminated` in `src/match.js` is still
