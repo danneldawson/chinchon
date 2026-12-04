@@ -499,3 +499,8 @@ that **have not been made yet** (see "Pending code changes" in `../README.md`).
   Dannel approved the fallback and the deploy with "Test and push" on 4 Dec 2026
   at 12:37 AM PT. Deployed to `main` (`3d00838`) at 12:38:05 AM PT; Railway
   deployment `8280828545` succeeded at 12:38:38 AM PT. Tests: 545/545.
+### Fri Dec 4, 2026: one Create room (R48), then the Up for a game table (R49)
+- **D (R48): one Create room button.** Replaces Create public room and Create private room.
+  Play solo is the only bot path; Create room is humans only, no lone-host bot fill, private
+  visibility. *Code:* branch `lobby-table-dec4`, commit "R48: single Create room"; not deployed.
+  Tests: `test/create-room-single-dec4.test.js`. Details: `rules/lobby-and-session.md` section 3b.

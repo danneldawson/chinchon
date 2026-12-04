@@ -37,7 +37,7 @@ If the new server can't bind (EADDRINUSE), you're silently testing the **old** c
 |---|---|---|
 | `/api/lobby/enter` | POST `{name}` | enter the lobby → `{token, name}` (CHINCHON and `*.Bot` reserved) |
 | `/api/lobby/state?token=` | GET | lobby members/chat/matches; stamps `lastSeen` |
-| `/api/room/new` | POST `{mode:'multi'\|'solo', name, visibility, bots, tutorial?, lobbyToken}` | create a room → `{code, seatId}` |
+| `/api/room/new` | POST `{mode:'multi'\|'solo', name, visibility, bots, tutorial?, lobbyToken}` | create a room → `{code, seatId}`. `visibility` is ignored since R48: multi is always `private`, humans only |
 | `/api/room/join` | POST `{code, name, lobbyToken, seatId?}` | join (or resume with `seatId`) |
 | `/api/room/start` | POST `{code, seat}` | host starts; `seat` = the host's real seatId |
 | `/api/state?code=&seat=` | **GET** | per-seat view; stamps `lastSeen`. **No seat = seat 0's view** |
@@ -130,11 +130,13 @@ the browser shows no Close button, the problem is the client or the cache.
 - **Assert on real fields only.** Compare the scoreboard length with the room's player
   count, not the harness's seat count; solo rooms have 3 players.
 - **Wait for the start properly.**
-  - Private and public rooms auto-start after the pre-start countdown (about 90s in the
-    Sep code; the rule is 60s per R40, Oct 2, 2026, once the server change lands), so
-    poll `started` until it's true, up to about 100 × 1s.
-  - Or call `/api/room/start` with 2+ humans. The Sep 14 audit says multi rooms with
-    fewer than 2 humans are deleted.
+  - Multi rooms auto-start after the 60s pre-start countdown (R40), so poll `started`
+    until it's true, up to about 100 × 1s, or pass `countdownMs` to `/api/room/new` for
+    a short one in tests.
+  - Or call `/api/room/start` with 2+ humans. Since R48 (Dec 4, 2026) a lone host gets a
+    400 and **no bots** (only a `learning` room still bot-fills). For a quick bot game in
+    a test use `mode: 'solo'`. Multi rooms with fewer than 2 humans are deleted when the
+    countdown ends.
 - A full sweep in late Aug ran 3 solo and 2 two-human matches to game over with **no
   engine bugs**. It also exercised the away rule: hold, then auto-end at 8 minutes.
 

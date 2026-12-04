@@ -104,8 +104,6 @@ const I18N = {
     generalChat: 'General chat',
     saySomething: 'Say something…',
     backToLobby: '← Back to lobby',
-    createPublic: 'Create public room',
-    createPrivate: 'Create private room',
     deckLabel: 'Card deck',
     deckClassic: 'Classic',
     deckStained: 'Stained Glass',
@@ -264,8 +262,6 @@ const I18N = {
     generalChat: 'Chat general',
     saySomething: 'Escribe algo…',
     backToLobby: '← Volver al lobby',
-    createPublic: 'Crear sala pública',
-    createPrivate: 'Crear sala privada',
     deckLabel: 'Baraja',
     deckClassic: 'Clasica',
     deckStained: 'Vitral',
@@ -575,8 +571,6 @@ function showCreatePane() {
   $('solo-pane').classList.add('hidden');
   // Reset to the initial create choices (hide any in-progress private dialogue).
   $('create-choices').classList.remove('hidden');
-  $('private-dialogue').classList.add('hidden');
-  $('pd-bots-count').classList.add('hidden');
   $('room-info').classList.add('hidden');
   $('room-waiting').textContent = '';
   // Drop any pending learning-session intent when returning to a normal create.
@@ -676,21 +670,19 @@ document.querySelectorAll('.lang-btn').forEach((b) => {
 });
 
 let creatingRoom = false;
-function createRoomLocked(visibility, bots, learning = false, tutorial = false, mode = 'multi') {
+function createRoomLocked(bots, learning = false, tutorial = false, mode = 'multi') {
   if (creatingRoom) return;
   creatingRoom = true;
-  $('btn-create-public').disabled = true;
-  $('btn-create-private').disabled = true;
+  $('btn-create-room').disabled = true;
   const status = $('create-status');
   if (status) status.textContent = 'Creating room…';
-  createRoom(visibility, bots, learning, tutorial, mode).finally(() => {
+  createRoom('private', bots, learning, tutorial, mode).finally(() => {
     creatingRoom = false;
-    $('btn-create-public').disabled = false;
-    $('btn-create-private').disabled = false;
+    $('btn-create-room').disabled = false;
   });
 }
-$('btn-create-public').onclick = () => createRoomLocked('public', 0);
-$('btn-create-private').onclick = () => createRoomLocked('private', 0);
+// One Create room button (R48, Dec 4, 2026): humans only, join by code or link.
+$('btn-create-room').onclick = () => createRoomLocked(0);
 
 async function createRoom(visibility, bots, learning = false, tutorial = false, mode = 'multi', deck) {
   const status = $('create-status');
@@ -866,10 +858,9 @@ async function watchRoom() {
   const startBtn = $('btn-host-start');
   if (startBtn) {
     const humans = (res.lobby || []).filter((p) => !p.isBot).length;
-    // Private rooms: host can fire the start even before a second human joins
-    // (the server enforces the 2-player minimum on /api/room/start).
-    const isPrivate = res.visibility === 'private';
-    const show = res.isHost && (humans >= 2 || (isPrivate && humans >= 1));
+    // R48: Start needs two humans. Only the tutorial (learning) room, a bot
+    // game the learner asked for, lets a lone host start.
+    const show = res.isHost && (humans >= 2 || (!!res.learning && humans >= 1));
     startBtn.classList.toggle('hidden', !show);
   }
 }

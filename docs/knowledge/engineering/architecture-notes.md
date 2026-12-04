@@ -71,7 +71,8 @@ create ──► pending (countdown; code shown in lobby if public) ──► st
   ruling is **60s** (house rule R40), so the server still needs changing. (The 90s
   rematch window above is a separate timer and isn't affected.)
 
-**Lone human in a multi room.** This is disputed; see the lobby doc's open questions.
+**Lone human in a multi room.** Settled by R48 (Dec 4, 2026): no bots, a lone host cannot
+start (the history below is kept for context); see the lobby doc, section 3b.
 - The Sep 11 code gave a lone host 2 bots.
 - The Sep 14 audit made `startFreshMatch` delete multi rooms that have fewer than 2
   humans.
@@ -192,7 +193,8 @@ Put `return srv` *inside* `createServer()` when you add the interval.
 1. Railway sleep or restart wipes live rooms. Mitigations: the client self-heals, and
    the keep-awake ping (`deploy.md`) helps.
 2. A false close isn't visible to other players on the web.
-3. Public rooms shouldn't fill up with bots (now enforced by the Sep 14 change, if
-   that's kept).
+3. Public rooms shouldn't fill up with bots. **Done and extended by R48 (Dec 4, 2026):**
+   there are no public rooms any more; Create room is one humans-only kind, and bots come
+   only from Play solo (and the tutorial room).
 4. A stray `app.js.public` file should be deleted.
 5. Bots holding vs dumping: done in `1b5b41c`.

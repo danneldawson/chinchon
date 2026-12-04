@@ -616,7 +616,6 @@ button, .card, .pile, input { touch-action: manipulation; }
   /* Flash highlight when the Close/Continue "Close" button focuses the close options. */
   #close-options.flash { animation: coflash 0.7s ease; }
   @keyframes coflash { 0% { box-shadow: 0 0 0 0 rgba(124,77,255,0.9); } 100% { box-shadow: 0 0 0 14px rgba(124,77,255,0); } }
-  #pd-bots-count { margin-top: 8px; display: flex; flex-direction: column; gap: 10px; max-width: 200px; }
   #room-info { margin-top: 14px; }
   #room-info .code { font-weight: 800; letter-spacing: 2px; color: var(--accent); font-size: 1.2em; }
   #room-waiting { margin: 6px 0; color: var(--dim); }

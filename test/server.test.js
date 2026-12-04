@@ -168,10 +168,10 @@ test('private room does not start with bots; waits for humans', async () => {
   assert.equal(lobby.players.filter((p) => p.isBot).length, 0, 'no bots in private room');
 });
 
-test('public room does not start with bots; waits on a countdown', async () => {
+test('a client asking for a public room still gets the single private multi room (R48)', async () => {
   const { json: created } = await api('POST', '/api/room/new', { mode: 'multi', name: 'H', visibility: 'public' });
-  assert.equal(created.visibility, 'public');
-  assert.ok(created.pending, 'public room has a pending countdown');
+  assert.equal(created.visibility, 'private');
+  assert.ok(created.pending, 'the room has the 60s pending countdown');
   const { json: lobby } = await api('GET', `/api/room/players?code=${created.code}`);
   assert.equal(lobby.players.length, 1, 'only the host, no bots yet');
 });
@@ -487,17 +487,17 @@ test('host-start clears pending so the countdown does not restart the match', as
   assert.ok(!view.gone, 'room is not gone');
 });
 
-test('public countdown expiry starts the match with a real hand for the host', async () => {
+test('countdown expiry starts the match with a real hand for the host', async () => {
   // Host + 2nd human in a public room. Expire the countdown and poll once.
   // The first /api/state after expiry must be a started match with cards —
   // not started:true + empty yourHand (that blanks #game for the host).
   const { json: created } = await api('POST', '/api/room/new', {
-    mode: 'multi', name: 'Host', visibility: 'public', countdownMs: 50, lobbyToken: 'h-tok',
+    mode: 'multi', name: 'Host', countdownMs: 50, lobbyToken: 'h-tok',
   });
   const code = created.code;
   await api('POST', '/api/room/join', { code, name: 'P2', lobbyToken: 'p2-tok' });
   const room = rooms.get(code);
-  assert.ok(room.pending, 'public room is waiting on the countdown');
+  assert.ok(room.pending, 'the room is waiting on the countdown');
   assert.equal(room.started, false, 'not started yet');
 
   room.pending.until = Date.now() - 1;
