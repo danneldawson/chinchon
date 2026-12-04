@@ -503,10 +503,12 @@ that **have not been made yet** (see "Pending code changes" in `../README.md`).
 ### Fri Dec 4, 2026: one Create room (R48), then the Up for a game table (R49)
 - **D (R48): one Create room button.** Replaces Create public room and Create private room.
   Play solo is the only bot path; Create room is humans only, no lone-host bot fill, private
-  visibility. *Code:* branch `lobby-table-dec4`, commit "R48: single Create room"; not deployed.
+  visibility. *Code:* deployed 4 Dec 2026, 12:47 AM PT. Live on `main` as `cd019b8`
+  (R48 change `99dd2b7`). Railway deployment `8281007748` succeeded at 12:48:16 AM PT.
   Tests: `test/create-room-single-dec4.test.js`. Details: `rules/lobby-and-session.md` section 3b.
 - **D (R49): "Up for a game" / "Me apunto" table in the lobby.** Chosen over a hold-together
   button. One tap to join, one tap to leave, existing name only; first name hosts; cap 7; host
-  Start needs 2+; deals straight away; table clears at once; one table at a time. *Code:* branch
-  `lobby-table-dec4`, commit "R49: Up for a game table"; not deployed. Tests:
+  Start needs 2+; deals straight away; table clears at once; one table at a time. *Code:*
+  deployed 4 Dec 2026, 12:47 AM PT. Live on `main` as `cd019b8` (R49 change `5e7f373`).
+  Railway deployment `8281007748` succeeded at 12:48:16 AM PT. Tests:
   `test/lobby-table-*-dec4.test.js`. Details: `rules/lobby-and-session.md` section 3b.

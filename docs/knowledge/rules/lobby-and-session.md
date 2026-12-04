@@ -99,9 +99,11 @@ uses private visibility.
   bots (that was the Sep 11 exception; closes open question 1 in section 9).
 - **Kept:** the tutorial (learning) room still lets its lone host start with bots.
 - A room saved before R48 may still say `public`; `/api/activity` keeps showing its code.
-- *Status:* **In code on branch `lobby-table-dec4`, commit "R48: single Create room"; not
-  deployed.** Tests: `test/create-room-single-dec4.test.js`, updated `test/host-start.test.js`,
-  `test/activity.test.js`, `test/server.test.js`, `test/card-deck.test.js`.
+- *Status:* **Deployed** 4 Dec 2026, 12:47 AM PT (America/Los_Angeles). Live on `main`
+  as `cd019b8` (R48 change `99dd2b7`). Railway deployment `8281007748` succeeded at
+  12:48:16 AM PT. Tests: `test/create-room-single-dec4.test.js`, updated
+  `test/host-start.test.js`, `test/activity.test.js`, `test/server.test.js`,
+  `test/card-deck.test.js`.
 
 **R49. "Up for a game" / "Me apunto" sign-up table in the lobby (Dannel, Dec 4, 2026).**
 A live list of names on the main LOBBY (not on the name entry, not on Create room, not in a
@@ -128,10 +130,12 @@ no simultaneity (clients poll every 1.2-2s, there is no WebSocket) and is easy o
   swept as idle, or when they sit in a live room (joined by code, Create room). A player
   already in a live room cannot sit down (409 `in-room`).
 - **XP:** a signed-in player's account rides along to their seat, so XP counts as in any game.
-- *Status:* **In code on branch `lobby-table-dec4`, commit "R49: Up for a game table"; not
-  deployed.** Tests: `test/lobby-table-engine-dec4.test.js`, `test/lobby-table-server-dec4.test.js`,
-  `test/lobby-table-ui-dec4.test.js`. Code: `src/lobby-table.js`, `server.js`
-  (`/api/lobby/table/join|leave|start`, `table` and `placed` on `/api/lobby/state`), `public/app.js`.
+- *Status:* **Deployed** 4 Dec 2026, 12:47 AM PT (America/Los_Angeles). Live on `main`
+  as `cd019b8` (R49 change `5e7f373`). Railway deployment `8281007748` succeeded at
+  12:48:16 AM PT. Tests: `test/lobby-table-engine-dec4.test.js`,
+  `test/lobby-table-server-dec4.test.js`, `test/lobby-table-ui-dec4.test.js`. Code:
+  `src/lobby-table.js`, `server.js` (`/api/lobby/table/join|leave|start`, `table` and
+  `placed` on `/api/lobby/state`), `public/app.js`.
 - *Not built (offered, not asked):* hold-together button; a waiting room for table groups;
   more than one table; bots filling a table.
 
