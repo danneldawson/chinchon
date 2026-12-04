@@ -43,9 +43,10 @@ test('createRoom (host path) AND the join flow both wire the Start button', () =
   assert.match(body('async function joinByCode('), /wireHostStart\(\)/, 'join flow must wire Start game');
 });
 
-// The client shows Start game to a LONE host only in a private room, keyed on
-// res.visibility; the pre-start state never sent it, so the button stayed hidden.
-test('pre-start /api/state tells the host the room visibility (so a lone private host sees Start)', async () => {
+// R48 (Dec 4, 2026): Start needs two humans. The client shows Start to a lone
+// host only in a tutorial (learning) room, keyed on res.learning, and the server
+// agrees: a lone multi host gets a 400 and no bots.
+test('pre-start /api/state carries what the host Start rule needs (R48)', async () => {
   const http = require('http');
   const { createServer } = require('../server');
   const server = createServer();
@@ -54,28 +55,28 @@ test('pre-start /api/state tells the host the room visibility (so a lone private
   const call = (method, p, b) => new Promise((resolve, reject) => {
     const d = b ? JSON.stringify(b) : null; const u = new URL(base + p);
     const req = http.request({ method, hostname: u.hostname, port: u.port, path: u.pathname + u.search, headers: d ? { 'Content-Type': 'application/json' } : {} }, (res) => {
-      let buf = ''; res.on('data', (c) => (buf += c)); res.on('end', () => resolve(JSON.parse(buf)));
+      let buf = ''; res.on('data', (c) => (buf += c)); res.on('end', () => resolve({ status: res.statusCode, json: JSON.parse(buf) }));
     });
     req.on('error', reject); if (d) req.write(d); req.end();
   });
+  const showStart = (v) => v.isHost && (v.lobby.filter((p) => !p.isBot).length >= 2 || (!!v.learning && v.lobby.filter((p) => !p.isBot).length >= 1));
   try {
-    for (const vis of ['private', 'public']) {
-      const r = await call('POST', '/api/room/new', { mode: 'multi', name: 'Host', visibility: vis, bots: 0 });
-      const v = await call('GET', `/api/state?code=${r.code}&seat=${r.seatId}`);
-      assert.strictEqual(v.started, false);
-      assert.strictEqual(v.isHost, true);
-      assert.strictEqual(v.visibility, vis);
-      // Mirror the client's rule in watchRoom(): lone host => button only in private rooms.
-      const humans = v.lobby.filter((p) => !p.isBot).length;
-      const show = v.isHost && (humans >= 2 || (v.visibility === 'private' && humans >= 1));
-      assert.strictEqual(show, vis === 'private');
-      // And a lone private host's Start really starts (bots fill in).
-      if (vis === 'private') {
-        assert.ok((await call('POST', '/api/room/start', { code: r.code, seat: r.seatId })).ok);
-        const after = await call('GET', `/api/state?code=${r.code}&seat=${r.seatId}`);
-        assert.strictEqual(after.started, true);
-      }
-    }
+    const r = (await call('POST', '/api/room/new', { mode: 'multi', name: 'Host', visibility: 'public', bots: 0 })).json;
+    const v = (await call('GET', `/api/state?code=${r.code}&seat=${r.seatId}`)).json;
+    assert.strictEqual(v.started, false);
+    assert.strictEqual(v.isHost, true);
+    assert.strictEqual(v.visibility, 'private');
+    assert.strictEqual(v.learning, false);
+    assert.strictEqual(showStart(v), false, 'a lone host sees no Start button');
+    const lone = await call('POST', '/api/room/start', { code: r.code, seat: r.seatId });
+    assert.strictEqual(lone.status, 400, 'a lone host cannot start');
+    const still = (await call('GET', `/api/state?code=${r.code}&seat=${r.seatId}`)).json;
+    assert.strictEqual(still.started, false);
+    assert.ok(still.lobby.every((p) => !p.isBot), 'no bots were added');
+    await call('POST', '/api/room/join', { code: r.code, name: 'Guest' });
+    const v2 = (await call('GET', `/api/state?code=${r.code}&seat=${r.seatId}`)).json;
+    assert.strictEqual(showStart(v2), true, 'two humans: Start shows');
+    assert.strictEqual((await call('POST', '/api/room/start', { code: r.code, seat: r.seatId })).status, 200);
   } finally { await new Promise((r) => server.close(r)); }
 });
 

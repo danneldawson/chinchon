@@ -121,14 +121,13 @@ test('the host picks the deck in the waiting room; classic is the default and th
   ]) {
     assert.ok(APP.includes(line), line);
   }
-  assert.match(APP, /createRoom\(visibility, bots, learning, tutorial, mode\)\.finally/);
+  assert.match(APP, /createRoom\('private', bots, learning, tutorial, mode\)\.finally/);
   assert.match(APP, /function renderRoomDeck\(/);
   assert.match(APP, /postJson\('\/api\/room\/deck'/);
   assert.match(APP, /picker\.classList\.toggle\('hidden', !isHost\)/);
   assert.match(APP, /chosen\.classList\.toggle\('hidden', isHost\)/);
-  // Public and private rooms open on classic; the host then picks in the waiting room.
-  assert.match(APP, /\$\('btn-create-public'\)\.onclick = \(\) => createRoomLocked\('public', 0\)/);
-  assert.match(APP, /\$\('btn-create-private'\)\.onclick = \(\) => createRoomLocked\('private', 0\)/);
+  // The one Create room button (R48) opens on classic; the host then picks in the waiting room.
+  assert.match(APP, /\$\('btn-create-room'\)\.onclick = \(\) => createRoomLocked\(0\)/);
   const solo = HTML.slice(HTML.indexOf('id="solo-pane"'), HTML.indexOf('id="join-pane"'));
   assert.match(solo, /id="deck-picker-solo"/);
   assert.match(solo, /name="card-deck-solo"[^>]*value="classic"[^>]*checked/);

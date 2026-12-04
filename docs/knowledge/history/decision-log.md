@@ -481,3 +481,9 @@ that **have not been made yet** (see "Pending code changes" in `../README.md`).
   deployed**. Tests: `test/deck-unlock-levels-nov29.test.js`, `test/player-names-nov29.test.js`, `test/accounts-engine-nov29.test.js`,
   `test/accounts-server-nov29.test.js`, `test/accounts-ui-nov29.test.js`. Before go-live: an email
   provider (see `rules/lobby-and-session.md` §7b).
+
+### Fri Dec 4, 2026: one Create room (R48), then the Up for a game table (R49)
+- **D (R48): one Create room button.** Replaces Create public room and Create private room.
+  Play solo is the only bot path; Create room is humans only, no lone-host bot fill, private
+  visibility. *Code:* branch `lobby-table-dec4`, commit "R48: single Create room"; not deployed.
+  Tests: `test/create-room-single-dec4.test.js`. Details: `rules/lobby-and-session.md` section 3b.

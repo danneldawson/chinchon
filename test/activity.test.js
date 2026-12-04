@@ -38,14 +38,18 @@ test('idle server reports nothing active', async () => {
   assert.deepStrictEqual(a.json.rooms, []);
 });
 
-test('solo, private (countdown and started) and public rooms all count, without leaking secrets', async () => {
+test('solo, multi (countdown and started) and a legacy saved public room all count, without leaking secrets', async () => {
   rooms.clear();
   const solo = await api('POST', '/api/room/new', { mode: 'solo', name: 'Solo' });
   const privPend = await api('POST', '/api/room/new', { mode: 'multi', name: 'PrivHost', visibility: 'private', bots: 0 });
   const privLive = await api('POST', '/api/room/new', { mode: 'multi', name: 'PrivLive', visibility: 'private', bots: 0 });
   await api('POST', '/api/room/join', { code: privLive.json.code, name: 'Guest' });
   await api('POST', '/api/room/start', { code: privLive.json.code, seat: privLive.json.seatId });
+  // R48 (Dec 4, 2026): a client asking for 'public' still gets a private room.
   const pub = await api('POST', '/api/room/new', { mode: 'multi', name: 'PubHost', visibility: 'public', bots: 0 });
+  assert.strictEqual(pub.json.visibility, 'private');
+  // A room saved before R48 may still say 'public': its code stays listed.
+  rooms.get(pub.json.code).visibility = 'public';
 
   // Nov 29, 2026: the lobby's Active matches feed is gone, so /api/activity is
   // the only room list; /api/lobby/state no longer carries one.

@@ -21,7 +21,9 @@ noted alongside.
    rejoins it.
    - Exceptions Dannel asked for on Sep 11 ("only one human → 2 random bots" and
      "private host taps Start alone → 2 random bots") were later reversed by Hermes'
-     Sep 14 audit. See [open](#9-open-questions).
+     Sep 14 audit. **Settled by R48 (Dec 4, 2026): Create room is humans only, with
+     no lone-host bot fill; Play solo is the only bot path.** See
+     [section 3b](#3b-rulings-r48-r49-dec-4-2026).
 2. **"CHINCHON" / "CHINCHON" is a reserved name**, because the system posts its
    automatic chat messages under that name. `/api/lobby/enter` rejects it with a 400.
 3. In code and UI strings, **spell CHINCHON without the accent** (encoding safety). The
@@ -64,10 +66,9 @@ noted alongside.
 
 | Type | Behaviour |
 |---|---|
-| **Solo** (vs bots) | Picks **2 random family bots** from the roster and **starts immediately** (Sep 7). There is no bot-picker dialog. |
-| **Public** (multi) | Auto-starts at 0. (Until Nov 29, 2026 the code was posted in Active matches during the countdown; that box is gone, so joiners use the code or room link.) |
-| **Private** (multi) | Goes straight to the room view with a **host Start button**. Code is hidden in the lobby (2 characters only) and there's no bots dialog (Sep 7). |
-| **Tutorial / Learning session** (launched from the Rules overlay; the separate lobby button was removed) | A solo game capped at 3 players, with the fixed tutorial pair **Pro.Bot** and **Dee.Bot**. The tutorial pauses with a 409 while waiting for the learner. Never mixed with the family roster. |
+| **Solo** (vs bots, **Play solo**) | Picks **2 random family bots** from the roster and **starts immediately** (Sep 7). There is no bot-picker dialog. The **only** way to play against bots (R48). |
+| **Create room** (multi, humans only) | **One** button, **Create room** / **Crear sala** (R48, Dec 4, 2026). Opens the waiting room: code, seat cards, Ready, the R40 60s countdown, and a host **Start** that appears once two humans are seated. Joined by code or room link only. Visibility is always `private` (the code is never published by `/api/activity`). No bots, ever. Countdown expiry with fewer than two humans deletes the room. Before Dec 4 this was two buttons, Create public room and Create private room. |
+| **Tutorial / Learning session** (launched from the Rules overlay; the separate lobby button was removed) | The one multi room where a lone host may press Start and get bots (R48 keeps this exception: the learner asked for a bot game). A solo game capped at 3 players, with the fixed tutorial pair **Pro.Bot** and **Dee.Bot**. The tutorial pauses with a 409 while waiting for the learner. Never mixed with the family roster. |
 
 - **Every create goes straight to the room view.** The buttons disable immediately and
   show "Creating room…", with a lock against double-taps (Sep 9–11).
@@ -81,6 +82,24 @@ noted alongside.
     Oct 2, 2026.
   - The server runs 60s for both (`6ef221e`; checked Oct 8, 2026). The rematch window
     is a separate 90s.
+
+## 3b. Rulings R48-R49 (Dec 4, 2026)
+
+**R48. One Create room button; humans only (Dannel, Dec 4, 2026).** The Create public room
+and Create private room buttons are replaced by a single **Create room** / **Crear sala**.
+Dannel: Play solo is the only bot path; someone who picks Create room does not want to
+play solo. A Create room game is humans only, there is **no lone-host bot fill**, and the room
+uses private visibility.
+- Join by code or room link (as before; public rooms had been code-only since Nov 29).
+- R40 stays: 60s countdown. Ready and host Start work as before; Start needs **2+ humans**
+  (server answers 400 for a lone host).
+- **Lost:** the public/private choice, and a private host pressing Start alone to get two
+  bots (that was the Sep 11 exception; closes open question 1 in section 9).
+- **Kept:** the tutorial (learning) room still lets its lone host start with bots.
+- A room saved before R48 may still say `public`; `/api/activity` keeps showing its code.
+- *Status:* **In code on branch `lobby-table-dec4`, commit "R48: single Create room"; not
+  deployed.** Tests: `test/create-room-single-dec4.test.js`, updated `test/host-start.test.js`,
+  `test/activity.test.js`, `test/server.test.js`, `test/card-deck.test.js`.
 
 ## 4. Room codes, seats and identity [live, Sep 12]
 
@@ -265,7 +284,8 @@ Dannel, Nov 29, 2026. Status: **In code on branch `accounts-xp`** (commits `24b7
 
 ## 9. Open questions
 
-1. **A lone human in a multi room.**
+1. **A lone human in a multi room.** *(Resolved Dec 4, 2026 by R48: no bots in Create room,
+   a lone host cannot start; Play solo is the bot path. History kept below.)*
    - Dannel, Sep 11: "if there is only one human in the room let the game begin with 2
      random bots", and "on the private room … if he hits start and there is no human
      apart from him start the room with 2 random bots". Hermes shipped this and

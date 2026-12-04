@@ -45,10 +45,9 @@ const dealRng = Math.random;
 
 const LOBBY_CHAT_CAP = 25;
 const REMATCH_COUNTDOWN_MS = 90000;
-// Pre-start countdown for a new multi room: 60s, public or private (house
-// rule R40, Oct 2, 2026). The rematch window above is a separate timer.
-const PUBLIC_COUNTDOWN_MS = 60000;
-const PRIVATE_HUMAN_COUNTDOWN_MS = 60000;
+// Pre-start countdown for a new multi room: 60s (house rule R40, Oct 2, 2026).
+// The rematch window above is a separate timer.
+const MULTI_COUNTDOWN_MS = 60000;
 const DISCARD_HISTORY_N = 5; // discards exposed to clients for the table's discard tray
 const lobby = {
   members: new Map(), // token -> { token, name, at, lastSeen, lobbyCode }
@@ -390,9 +389,11 @@ function createRoom({ mode, name, bots, lobbyToken, visibility, countdownMs, lea
   let match = null;
   let state = null;
   let startedAt = null;
-  const vis = visibility === 'public' ? 'public' : 'private';
+  // R48 (Dec 4, 2026): one kind of multi room. Always private (join by code or
+  // link, code never published); the `visibility` argument is ignored.
+  const vis = 'private';
 
-  const until = Date.now() + (countdownMs || (vis === 'public' ? PUBLIC_COUNTDOWN_MS : PRIVATE_HUMAN_COUNTDOWN_MS));
+  const until = Date.now() + (countdownMs || MULTI_COUNTDOWN_MS);
   pending = { until, hold: false, hostName: host.name, startedBy: host.id, type: 'fresh', visibility: vis };
 
   const room = { code, mode, players, match, state, started, startedAt, hostId: host.id, chat: [], pending, banned: [], visibility: vis, cardDeck, learning: !!learning, tutorial: !!tutorial, tutorialRuleIndex: 0, tutorialPaused: false };
@@ -1320,7 +1321,7 @@ function serialize(room, seatId, since) {
         tutorial: !!room.tutorial,
         tutorialRuleIndex: room.tutorialRuleIndex,
         tutorialPaused: false,
-        visibility: room.visibility || 'private', // drives the host Start button for a lone host in a private room
+        visibility: room.visibility || 'private', // always 'private' for new rooms (R48); older saved rooms may say 'public'
         started: room.started,
         gameOver: false,
         pending: room.pending ? pendingView(room) : null,
@@ -1778,7 +1779,7 @@ function handleApi(req, res, url) {
   if (method === 'POST' && p === '/api/room/new') {
     return readBody(req).then((body) => {
       const mode = body.mode === 'solo' ? 'solo' : 'multi';
-      const visibility = body.visibility === 'public' ? 'public' : 'private';
+      const visibility = 'private'; // R48: single Create room; any client-sent visibility is ignored
       const bots = Math.max(0, Math.min(6, parseInt(body.bots, 10) || 0));
       const learning = !!body.learning;
       const tutorial = !!body.tutorial;
@@ -1906,10 +1907,12 @@ function handleApi(req, res, url) {
       if (room.started) return sendJson(res, 400, { error: 'already started' });
       if (body.seat !== room.hostId) return sendJson(res, 403, { error: 'only the host can start' });
       const humans = room.players.filter((pl) => !pl.isBot);
-      // Private rooms: host can start solo with just themselves — auto-fill
-      // 2 random family bots so the match can begin. Public rooms already
-      // fill bots on countdown expiry (startFreshMatch); here the host
-      // explicitly opts in by pressing "Start game".
+      // R48 (Dec 4, 2026): Create room is humans only. A lone host cannot
+      // start (Play solo is the bot path). The one exception is the tutorial
+      // (learning) room, which is a bot game the learner asked for.
+      if (humans.length < 2 && !room.learning) {
+        return sendJson(res, 400, { error: 'need 2 or more players to start (use Play solo to play bots)' });
+      }
       if (humans.length < 2) {
         const fam = pickFamilyBots(2);
         fam.forEach((fb, i) => {
