@@ -2547,7 +2547,10 @@ const COMPACT_MQ = '(max-width: 640px), (orientation: landscape) and (max-height
 // so 1-6 opponents (2-7 players) never crowd each other.
 function seatAngle(i, n, maxSpan = 160) {
   if (n <= 1) return 270;
-  const span = Math.min(maxSpan, 50 * (n - 1));
+  // 2-3 opponents were bunched at the top (50°/100°). Give them more of the
+  // rim; a full table still caps at maxSpan so end seats stay clear of you.
+  const raw = n <= 2 ? 110 : n <= 3 ? 130 : 52 * (n - 1);
+  const span = Math.min(maxSpan, raw);
   return 270 - span / 2 + (span * i) / (n - 1);
 }
 
@@ -2583,8 +2586,11 @@ function renderTableSeats(v) {
   // Mid-move: the active player has drawn and still has to discard.
   const midMove = !lo && v.phase === 'discard';
   const narrow = window.matchMedia && window.matchMedia(COMPACT_MQ).matches;
-  const rx = narrow ? 44 : 42;
-  const ry = 39;
+  // On a larger table, sit a little closer to the wooden rim so the seats
+  // are further apart. Phones keep the tighter radius so 7-player end seats
+  // stay on screen.
+  const rx = narrow ? 44 : 44;
+  const ry = narrow ? 39 : 42;
   wrap.innerHTML = '';
   others.forEach((o, i) => {
     // Phones: a slightly narrower arc keeps the end seats above the piles.
