@@ -512,3 +512,7 @@ that **have not been made yet** (see "Pending code changes" in `../README.md`).
   deployed 4 Dec 2026, 12:47 AM PT. Live on `main` as `cd019b8` (R49 change `5e7f373`).
   Railway deployment `8281007748` succeeded at 12:48:16 AM PT. Tests:
   `test/lobby-table-*-dec4.test.js`. Details: `rules/lobby-and-session.md` section 3b.
+- **D (R49 look, later 4 Dec): the table must look like a table, not a second list of
+  names beside Players here.** Lobby UI only: a small round felt with the in-game blue
+  cloth and wooden rim, seats around the rim, host crown and Anfitrion/Host tag.
+  Behaviour and server logic unchanged. *Code:* branch `lobby-table-look-dec4`.

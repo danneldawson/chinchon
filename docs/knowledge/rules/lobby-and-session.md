@@ -47,7 +47,8 @@ noted alongside.
 - **Lobby layout:** four stacked boxes under a **LOBBY** title (the table is new, R49).
   1. Players here: a count and the names currently in the lobby, with the Multiplayer
      room / Join room / Play solo buttons.
-  2. **The table** ("Up for a game" / "Me apunto", R49, Dec 4, 2026; see section 3b).
+  2. **The table** ("Up for a game" / "Me apunto", R49, Dec 4, 2026; see section 3b): a
+     small round felt with seats around the rim, visually distinct from Players here.
   3. General chat.
   - **Nov 29, 2026 (Dannel): the Active matches box was removed entirely.** The
     lobby state no longer carries a `matches` feed; `/api/activity` (deploy safety)
@@ -106,12 +107,14 @@ uses private visibility.
   `test/card-deck.test.js`.
 
 **R49. "Up for a game" / "Me apunto" sign-up table in the lobby (Dannel, Dec 4, 2026).**
-A live list of names on the main LOBBY (not on the name entry, not on Create room, not in a
-waiting room). Chosen over a press-and-hold "everyone holds at once" button because a tap needs
+A live sign-up table of names on the main LOBBY (not on the name entry, not on Create room, not in a
+waiting room). The lobby shows it as a small round felt board (same blue cloth and wooden rim
+as the in-game table), not as a second plain list next to Players here. Chosen over a press-and-hold "everyone holds at once" button because a tap needs
 no simultaneity (clients poll every 1.2-2s, there is no WebSocket) and is easy on a phone.
 - **One tap to join, one tap to leave.** Players never type a name: the name that appears is
   the one they already have (account name if signed in, otherwise the guest name they entered
-  to join the lobby). The toggle button and the list itself both work as the tap. A guest who
+  to join the lobby). The toggle button and the board itself (an empty seat to sit, your own
+  seat to stand) both work as the tap. A guest who
   has not entered a name yet is still on the name screen and cannot reach the table (the
   server also answers 403 for a token with no lobby name).
 - **The first name is the host.** If the host leaves, goes stale or is removed, the next name

@@ -451,8 +451,9 @@ lone host start with bots. *Code status:* deployed 4 Dec 2026, 12:47 AM PT
 deployment `8281007748` (divine-fascination / production) succeeded at 12:48:16 AM PT.
 Tests: `test/create-room-single-dec4.test.js`. Detail: `lobby-and-session.md` section 3b.
 
-**R49. "Up for a game" / "Me apunto" lobby table (Dec 4, 2026).** A live sign-up list
-on the main lobby. One tap puts your existing name on the table (account name, or the
+**R49. "Up for a game" / "Me apunto" lobby table (Dec 4, 2026).** A live sign-up
+table on the main lobby, shown as a small round felt with seats around the rim (not
+a second plain list of names next to Players here). One tap puts your existing name on the table (account name, or the
 guest name already entered); one tap takes it off. Players never type a name here. The
 first name is the host; if they leave, the next name becomes host. Up to 7 names (R9).
 The host's Start needs at least two names, seats everyone in one humans-only multi
