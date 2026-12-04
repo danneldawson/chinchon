@@ -58,8 +58,8 @@ test('game screen is a viewport-capped column; only the table flexes', () => {
   assert.match(table, /container:\s*table \/ size/, 'piles and seats scale with the table');
 });
 
-test('piles and seats scale with the table, capped at their old sizes', () => {
-  assert.match(rule(fit, '#center'), /--pc-h:\s*clamp\(50px, min\(30cqh, 28cqw\), 110px\)/);
+test('piles and seats scale with the table, capped so they stay inside the felt', () => {
+  assert.match(rule(fit, '#center'), /--pc-h:\s*clamp\(50px, min\(30cqh, 28cqw\), 124px\)/);
   assert.match(fit, /@container table \(max-width: 560px\) or \(max-height: 330px\)/);
 });
 
