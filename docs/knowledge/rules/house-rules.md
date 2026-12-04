@@ -426,16 +426,17 @@ round) had been removed as unreachable under this rule; it is restored under R47
 or anywhere near it, may close with any legal leftover they like. If that leftover
 takes them over 100, they are eliminated by ordinary scoring (R33: 101 or more is
 out; exactly 100 survives). The in-game Closing rules no longer say that only a
-clean close is allowed near or at 100. *Code status:* in code on branch
-`withdraw-r46-close-limit` (`045b923`, not deployed until Dannel says push): the leftover
+clean close is allowed near or at 100. *Code status:* deployed 4 Dec 2026, 12:38 AM PT (America/Los_Angeles). Live on
+`main` as `3d00838` (rules change `045b923`). Railway deployment `8280828545`
+(divine-fascination / production) succeeded at 12:38:38 AM PT. The leftover
 over-100 check is removed from `allCloseSplits`, `judgeSplit` and
 `validateDeclaredClose` (`src/scoring.js`); the server no longer refuses those
 closes. Elimination is unchanged: `isEliminated` in `src/match.js` is still
 `total >= 101`. Because a closer can now go out on their own close, the
 previously withdrawn all-bust fallback is restored in `applyRound`: if nobody is
 left standing, the lowest total wins (earlier seat on a tie), so the match still
-has one winner (R35). Confirm this fallback with Dannel. Tests:
-`test/r47-close-not-limited-dec4.test.js`.
+has one winner (R35). Dannel approved that fallback with "Test and push" on
+4 Dec 2026. Tests: `test/r47-close-not-limited-dec4.test.js`.
 
 **Total: 47 numbered house rules (R1–R47).** Presentation rules (suit emblems, colours,
 card faces) aren't game rules and live in `../preferences/ui-and-design.md`. Lobby,

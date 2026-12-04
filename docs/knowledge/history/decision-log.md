@@ -496,4 +496,6 @@ that **have not been made yet** (see "Pending code changes" in `../README.md`).
 - **Code:** leftover-over-100 close checks removed from the engine and server. The
   Nov 8 all-bust fallback (lowest total wins if everyone is eliminated in the same
   round) is restored, because it is reachable again and R35 still requires one winner.
-  Confirm that fallback with Dannel.
+  Dannel approved the fallback and the deploy with "Test and push" on 4 Dec 2026
+  at 12:37 AM PT. Deployed to `main` (`3d00838`) at 12:38:05 AM PT; Railway
+  deployment `8280828545` succeeded at 12:38:38 AM PT. Tests: 545/545.
