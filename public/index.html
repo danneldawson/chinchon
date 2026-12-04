@@ -89,6 +89,19 @@
           </div>
         </section>
 
+        <!-- "Up for a game" table (R49, Dec 4, 2026): one tap to put your existing
+             name on the table, one tap to take it off. First name is the host. -->
+        <section id="lobby-table" class="lobby-panel table-panel">
+          <h3><span id="table-title" data-i18n="upTableTitle">The table</span> (<span id="table-count">0</span>/<span id="table-max">7</span>)</h3>
+          <ul id="table-list" class="members table-list" role="button" tabindex="0" aria-live="polite"></ul>
+          <p id="table-hint" class="dim"></p>
+          <div class="lobby-actions">
+            <button id="btn-table-toggle" class="primary" type="button">Up for a game</button>
+            <button id="btn-table-start" class="primary hidden" type="button" data-i18n="startGameShort">Start game</button>
+          </div>
+          <p id="table-msg" class="msg"></p>
+        </section>
+
         <section class="lobby-panel">
           <div class="chat-head"><span id="lobby-chat-label" data-i18n="generalChat">General chat</span></div>
           <div id="lobby-chat-log" class="chat-log"></div>

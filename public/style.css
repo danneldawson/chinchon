@@ -547,6 +547,12 @@ button, .card, .pile, input { touch-action: manipulation; }
   ul.members { list-style: none; margin: 0 0 12px; padding: 0; }
   ul.members li { padding: 5px 9px; border-radius: 8px; background: rgba(255,255,255,0.04); margin-bottom: 5px; }
   .lobby-actions { display: flex; gap: 10px; }
+  /* "Up for a game" table (R49): the list itself is a big tap target. */
+  ul.table-list { cursor: pointer; min-height: 44px; }
+  ul.table-list li.table-seat.you { outline: 1px solid var(--accent); }
+  ul.table-list li.table-empty { color: var(--dim); text-align: center; }
+  #lobby-table .lobby-actions button { flex: 1; }
+  #lobby-table .dim { margin: 0 0 8px; min-height: 1.2em; }
 
 /* Blue "Gameplay" info button (lobby, beside the red Leave button). */
   .info {

@@ -25,6 +25,7 @@ const layoffInteractive = require('./src/layoff-interactive');
 const steps = require('./src/steps');
 const visitorsMod = require('./src/visitors');
 const lobbyRoom = require('./src/lobby-room'); // waiting-room seat cards, ready-up, reactions (Nov 29, 2026)
+const lobbyTable = require('./src/lobby-table'); // "Up for a game" sign-up table (R49, Dec 4, 2026)
 const xpMod = require('./src/xp');
 const accountsMod = require('./src/accounts');
 const mailerMod = require('./src/mailer');
@@ -57,7 +58,14 @@ const lobby = {
   // silently re-entering (Nov 3, 2026). Capped. Persisted with the lobby
   // snapshot when CHINCHON_STATE_FILE is set, and restored on boot.
   idleRemoved: new Map(),
+  // The "Up for a game" table (R49, Dec 4, 2026). In memory only: a restart
+  // clears it and players simply tap again.
+  table: lobbyTable.createTable(),
+  // token -> { code, seatId, at }: where a table Start seated each player. The
+  // player's next lobby poll collects it (once) and walks into the room.
+  placed: new Map(),
 };
+const PLACED_TTL_MS = 2 * 60 * 1000;
 
 // Cleanup timings (see sweepRooms). "Idle" = no /api poll from that human.
 const CLEANUP = {
@@ -152,12 +160,28 @@ function activitySummary(now = Date.now()) {
   return { activeRooms: list.length, activeHumans, rooms: list, checkedAt: new Date(now).toISOString() };
 }
 
-function lobbyState() {
+// Is this lobby token seated in a room that is still live (waiting room or a
+// game that has not finished)? Such a player cannot be on the table.
+function inLiveRoom(token) {
+  if (!token) return false;
+  for (const room of rooms.values()) {
+    if (room.gone || (room.match && room.match.gameOver)) continue;
+    if (room.players.some((pl) => !pl.isBot && pl.lobbyToken === token)) return true;
+  }
+  return false;
+}
+function pruneTable(now = Date.now()) {
+  for (const [tok, pl] of lobby.placed) if (now - pl.at > PLACED_TTL_MS) lobby.placed.delete(tok);
+  return lobbyTable.prune(lobby.table, lobby.members, now, inLiveRoom);
+}
+function lobbyState(token) {
+  pruneTable();
   return {
     build: assetVersion(),
     members: [...lobby.members.values()].map((m) => ({ name: m.name })),
     total: lobby.members.size,
     chat: lobby.chat,
+    table: lobbyTable.view(lobby.table, lobby.members, token),
     // Nov 29, 2026 (Dannel): the Active matches section is gone from the
     // lobby, so the lobby state no longer carries a matches feed.
   };
@@ -1715,6 +1739,7 @@ function handleApi(req, res, url) {
   if (method === 'POST' && p === '/api/lobby/leave') {
     return readBody(req).then((body) => {
       lobby.members.delete(body.token);
+      lobbyTable.leave(lobby.table, body.token);
       return sendJson(res, 200, { ok: true });
     });
   }
@@ -1734,6 +1759,60 @@ function handleApi(req, res, url) {
       return sendJson(res, 200, { code: rejoin.code, seatId: rejoin.seatId, name: rejoin.name, rejoined: true });
     });
   }
+  // ---- "Up for a game" table (R49, Dec 4, 2026) -------------------------
+  // One tap to put your existing lobby name on the table, one tap to take it
+  // off. First name = host. Host Start (2+ names) seats everyone in one room
+  // and deals at once; the table clears.
+  if (method === 'POST' && p === '/api/lobby/table/join') {
+    return readBody(req).then((body) => {
+      const member = lobby.members.get(body.token);
+      // No lobby name yet (or removed): nothing to put on the table.
+      if (!member) return sendJson(res, 403, { error: 'not in lobby' });
+      member.lastSeen = Date.now();
+      member.lastActive = member.lastSeen;
+      pruneTable();
+      if (inLiveRoom(member.token)) return sendJson(res, 409, { error: 'already in a room', code: 'in-room' });
+      const me = requestAccount(req);
+      const accountId = me && me.name.toLowerCase() === member.name.toLowerCase() ? me.id : null;
+      const r = lobbyTable.join(lobby.table, member.token, accountId);
+      if (r.error === 'full') return sendJson(res, 409, { error: `the table is full (${lobbyTable.MAX_SEATS})`, code: 'full' });
+      if (r.error) return sendJson(res, r.status, { error: r.error });
+      return sendJson(res, 200, { ok: true, table: lobbyTable.view(lobby.table, lobby.members, member.token) });
+    });
+  }
+  if (method === 'POST' && p === '/api/lobby/table/leave') {
+    return readBody(req).then((body) => {
+      const member = lobby.members.get(body.token);
+      if (member) { member.lastSeen = Date.now(); member.lastActive = member.lastSeen; }
+      lobbyTable.leave(lobby.table, body.token);
+      return sendJson(res, 200, { ok: true, table: lobbyTable.view(lobby.table, lobby.members, body.token) });
+    });
+  }
+  if (method === 'POST' && p === '/api/lobby/table/start') {
+    return readBody(req).then((body) => {
+      const member = lobby.members.get(body.token);
+      if (!member) return sendJson(res, 403, { error: 'not in lobby' });
+      member.lastSeen = Date.now();
+      member.lastActive = member.lastSeen;
+      pruneTable();
+      const ok = lobbyTable.canStart(lobby.table, member.token);
+      if (ok.error) return sendJson(res, ok.status, { error: ok.error, code: ok.status === 403 ? 'not-host' : 'too-few' });
+      const entries = lobbyTable.takeAll(lobby.table); // the table clears straight away
+      const hostEntry = entries[0];
+      const deck = requestedDeckForNewHost(body.deck, hostEntry.accountId ? { accountId: hostEntry.accountId } : null);
+      const room = createRoom({ mode: 'multi', name: member.name, lobbyToken: member.token, visibility: 'private', deck });
+      if (hostEntry.accountId) room.players[0].accountId = hostEntry.accountId;
+      entries.slice(1).forEach((e) => {
+        const m = lobby.members.get(e.token);
+        room.players.push({ id: newSeatId(), name: m.name, seat: room.players.length, isBot: false, connected: true, lastSeen: Date.now(), lastActive: Date.now(), lobbyToken: e.token, sessionToken: newSessionToken(), accountId: e.accountId || null });
+      });
+      // Deal at once: no waiting room, no countdown (R49).
+      startFreshMatch(room);
+      const now = Date.now();
+      room.players.forEach((pl) => { if (pl.lobbyToken !== member.token) lobby.placed.set(pl.lobbyToken, { code: room.code, seatId: pl.id, at: now }); });
+      return sendJson(res, 200, { ok: true, code: room.code, seatId: room.players[0].id, players: room.players.length });
+    });
+  }
   if (method === 'GET' && p === '/api/activity') {
     return sendJson(res, 200, activitySummary());
   }
@@ -1751,10 +1830,17 @@ function handleApi(req, res, url) {
         member.lastSeen = Date.now();
         if (url.searchParams.get('act') === '1') member.lastActive = member.lastSeen;
       } else if (lobby.idleRemoved.has(token)) {
-        return sendJson(res, 200, { ...lobbyState(), removed: 'idle' });
+        return sendJson(res, 200, { ...lobbyState(token), removed: 'idle' });
       }
     }
-    return sendJson(res, 200, lobbyState());
+    const out = lobbyState(token);
+    // A table Start seated this player: hand over the room once, then forget it.
+    if (token && lobby.placed.has(token)) {
+      const placed = lobby.placed.get(token);
+      lobby.placed.delete(token);
+      if (Date.now() - placed.at <= PLACED_TTL_MS && rooms.has(placed.code)) out.placed = { code: placed.code, seatId: placed.seatId };
+    }
+    return sendJson(res, 200, out);
   }
 
   if (method === 'GET' && p === '/api/state') {
@@ -2559,4 +2645,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { createServer, rooms, _internals: { continueRound, finishLayoff, beginLayoffForRoom, seatHandCount, roomChatEnabled, createRoom, runBotTurns, maybeRedeal, serialize, sweepRooms, sweepLobby, sweepLobbyChat, runCleanup, CLEANUP, humanSeats, verifySeatClaim, applySeatClaim, evaluateStandIn, evaluateWaiting, DROPPED_MS, STANDIN_WAIT_MS, lobbyRef: lobby, saveRooms, loadRooms, snapshot, activitySummary, visitors, cardDeckOf, isCardDeck, unlockedDecksFor, requestedDeckForNewHost, CARD_DECKS, DEFAULT_UNLOCKED_DECKS, DECK_UNLOCK_LEVELS, accounts, mailer, awardMatchXp, SESSION_COOKIE, isReservedName, FAMILY_BOTS } };
+module.exports = { createServer, rooms, _internals: { continueRound, finishLayoff, beginLayoffForRoom, seatHandCount, roomChatEnabled, createRoom, runBotTurns, maybeRedeal, serialize, sweepRooms, sweepLobby, sweepLobbyChat, runCleanup, CLEANUP, humanSeats, verifySeatClaim, applySeatClaim, evaluateStandIn, evaluateWaiting, DROPPED_MS, STANDIN_WAIT_MS, lobbyRef: lobby, lobbyTable, pruneTable, saveRooms, loadRooms, snapshot, activitySummary, visitors, cardDeckOf, isCardDeck, unlockedDecksFor, requestedDeckForNewHost, CARD_DECKS, DEFAULT_UNLOCKED_DECKS, DECK_UNLOCK_LEVELS, accounts, mailer, awardMatchXp, SESSION_COOKIE, isReservedName, FAMILY_BOTS } };

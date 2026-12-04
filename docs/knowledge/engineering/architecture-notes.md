@@ -198,3 +198,15 @@ Put `return srv` *inside* `createServer()` when you add the interval.
    only from Play solo (and the tutorial room).
 4. A stray `app.js.public` file should be deleted.
 5. Bots holding vs dumping: done in `1b5b41c`.
+
+## 10. The lobby sign-up table (R49, Dec 4, 2026)
+
+- Pure engine `src/lobby-table.js` (join, leave, prune, canStart, view, takeAll); the server
+  keeps one table in `lobby.table` (in memory only, not in the state file) plus
+  `lobby.placed` (token -> room/seat, collected once by that player's next lobby poll, 2 min TTL).
+- The table stores lobby tokens and reads names from the lobby members at view time, so a
+  name cannot go stale. `pruneTable()` runs on every lobby state read and on join/start.
+- Start reuses `createRoom` + `startFreshMatch` (the same path as a countdown that ends with
+  2+ humans), so XP, stand-in, rejoin and cleanup all behave as for any multi room.
+- Client: one `renderTable()` called from `lobbyPoll()` and `applyLang()` (so `tableView` is a
+  `var`, safe before its line runs).

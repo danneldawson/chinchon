@@ -487,3 +487,8 @@ that **have not been made yet** (see "Pending code changes" in `../README.md`).
   Play solo is the only bot path; Create room is humans only, no lone-host bot fill, private
   visibility. *Code:* branch `lobby-table-dec4`, commit "R48: single Create room"; not deployed.
   Tests: `test/create-room-single-dec4.test.js`. Details: `rules/lobby-and-session.md` section 3b.
+- **D (R49): "Up for a game" / "Me apunto" table in the lobby.** Chosen over a hold-together
+  button. One tap to join, one tap to leave, existing name only; first name hosts; cap 7; host
+  Start needs 2+; deals straight away; table clears at once; one table at a time. *Code:* branch
+  `lobby-table-dec4`, commit "R49: Up for a game table"; not deployed. Tests:
+  `test/lobby-table-*-dec4.test.js`. Details: `rules/lobby-and-session.md` section 3b.
