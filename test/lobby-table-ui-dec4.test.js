@@ -45,6 +45,8 @@ test('the lobby block is a felt board with seats, not a second name list', () =>
   assert.match(CSS, /#lobby-table \.lt-felt \{[\s\S]*?inset 0 0 0 7px #6e4524, inset 0 0 0 10px #3f2713/);
   // Players list is a proper panel on desktop too, not a raw bullet list.
   assert.match(CSS, /#lobby-main ul\.members \{ list-style: none/);
+  // The lobby grid column must shrink on a 390px phone, or overflow:hidden clips Salir and Enviar.
+  assert.match(CSS, /#globby > #lobby-main \{[\s\S]*?grid-template-columns: minmax\(0, 1fr\)/);
   assert.match(APP, /\$\('btn-table-toggle'\)\.onclick = tableTap/);
   assert.match(APP, /\$\('lt-felt'\)\.addEventListener\('click'/);
   assert.match(APP, /dataset\.lt === 'join'|act === 'join'/);

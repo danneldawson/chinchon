@@ -897,11 +897,18 @@ button, .card, .pile, input { touch-action: manipulation; }
 #globby:has(> #lobby-main:not(.hidden)) { margin-top: 0; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
 #globby:has(> #lobby-main:not(.hidden)) > :not(#lobby-main) { flex-shrink: 0; }
 #globby > #lobby-main {
-  flex: 1 1 auto; min-height: 0; overflow: hidden; display: grid;
+  flex: 1 1 auto; min-width: 0; width: 100%; min-height: 0; overflow: hidden; display: grid;
+  /* Keep the single column inside the panel; a min-content column was 20px
+     wider than the phone and overflow:hidden clipped Salir and Enviar. */
+  grid-template-columns: minmax(0, 1fr);
   /* Header, players, the sign-up felt, then chat. The felt keeps a stable
      size; the player list and chat log scroll inside their panels. */
   grid-template-rows: auto auto auto minmax(0, 1fr);
 }
+#lobby-main > * { min-width: 0; max-width: 100%; }
+#lobby-main .header-actions .top-pill { margin: 0; }
+#lobby-main .lobby-actions { min-width: 0; }
+#lobby-main .lobby-actions button { min-width: 0; margin: 0; }
 /* Players list and chat use the same panel look on every width, so the
    felt board sits next to a proper list, not a raw bullet list. */
 #lobby-main .lobby-panel {
