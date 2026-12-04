@@ -2999,25 +2999,77 @@ async function enterLobby() {
 // name is the host; the host's Start (2+ names) seats everyone and deals at once.
 var tableView = null; // var: applyLang() may call renderTable() before this line runs
 let tableBusy = false;
+const LT_AVATAR = ['#8b3a2a', '#1f4e79', '#2d5a3a', '#5a2d5a', '#8b6a1f', '#1f3d4a', '#5a3220'];
+function ltColour(name) {
+  const s = String(name || '');
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = (h * 33 + s.charCodeAt(i)) >>> 0;
+  return LT_AVATAR[h % LT_AVATAR.length];
+}
 function renderTable(tv) {
   if (tv) tableView = tv;
   const v = tableView || { names: [], count: 0, max: 7, min: 2, full: false, youOn: false, youHost: false };
+  const max = v.max || 7;
   $('table-count').textContent = v.count;
-  $('table-max').textContent = v.max;
-  const list = $('table-list');
-  list.innerHTML = '';
-  if (!v.names.length) {
-    const li = document.createElement('li');
-    li.className = 'table-empty';
-    li.textContent = t('upTableEmpty');
-    list.appendChild(li);
+  $('table-max').textContent = max;
+  const felt = $('lt-felt');
+  const center = $('lt-center');
+  if (felt) {
+    // Drop previous seats; keep the centre label.
+    [...felt.querySelectorAll('.lt-seat')].forEach((el) => el.remove());
+    for (let i = 0; i < max; i++) {
+      const n = v.names[i];
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      const angle = (-90 + i * (360 / max)) * Math.PI / 180;
+      btn.className = 'lt-seat' + (n ? '' : ' empty') + (n && n.isYou ? ' you' : '') + (n && n.isHost ? ' host' : '');
+      btn.style.left = `calc(50% + ${Math.cos(angle) * 50}%)`;
+      btn.style.top = `calc(50% + ${Math.sin(angle) * 50}%)`;
+      if (n) {
+        btn.dataset.lt = n.isYou ? 'leave' : 'none';
+        btn.setAttribute('aria-label', n.isHost ? `${n.name}, ${t('hostTag')}` : n.name);
+        const av = document.createElement('span');
+        av.className = 'lt-avatar';
+        av.style.background = ltColour(n.name);
+        av.textContent = String(n.name || '?').charAt(0).toUpperCase();
+        if (n.isHost) {
+          const crown = document.createElement('span');
+          crown.className = 'lt-crown';
+          crown.setAttribute('aria-hidden', 'true');
+          crown.textContent = '\u{1F451}';
+          av.appendChild(crown);
+        }
+        const nm = document.createElement('span');
+        nm.className = 'lt-name';
+        nm.textContent = n.name;
+        btn.appendChild(av);
+        btn.appendChild(nm);
+        if (n.isHost) {
+          const tag = document.createElement('span');
+          tag.className = 'lt-tag';
+          tag.textContent = t('hostTag');
+          btn.appendChild(tag);
+        }
+      } else {
+        const canSit = !v.youOn && !v.full;
+        btn.dataset.lt = canSit ? 'join' : 'none';
+        btn.disabled = !canSit;
+        btn.setAttribute('aria-label', t('upTableEmpty'));
+        const av = document.createElement('span');
+        av.className = 'lt-avatar';
+        av.textContent = '+';
+        btn.appendChild(av);
+      }
+      felt.appendChild(btn);
+    }
   }
-  for (const n of v.names) {
-    const li = document.createElement('li');
-    li.className = 'table-seat' + (n.isYou ? ' you' : '');
-    li.textContent = (n.isHost ? '\u{1F451} ' : '') + n.name;
-    list.appendChild(li);
+  if (center) {
+    center.textContent = v.youOn ? `${v.count} / ${max}`
+      : v.full ? t('upTableFull')
+      : t('upTableEmpty');
   }
+  const panel = $('lobby-table');
+  if (panel) panel.classList.toggle('hosting', !!v.youHost);
   const toggle = $('btn-table-toggle');
   toggle.textContent = v.youOn ? t('upTableLeave') : t('upTableJoin');
   toggle.disabled = !!(v.full && !v.youOn);
@@ -3025,10 +3077,12 @@ function renderTable(tv) {
   start.classList.toggle('hidden', !v.youHost);
   start.disabled = v.count < v.min;
   let hint = '';
-  if (v.youHost) hint = v.count < v.min ? t('upTableNeedTwo') : t('upTableYouHost');
+  if (v.youHost) hint = v.count < v.min ? t('upTableNeedTwo') : '';
   else if (v.youOn) hint = t('upTableWaitHost');
   else if (v.full) hint = t('upTableFull');
-  $('table-hint').textContent = hint;
+  const hintEl = $('table-hint');
+  hintEl.textContent = hint;
+  hintEl.hidden = !hint;
 }
 function tableMessage(res) {
   if (res && res.code === 'full') return t('upTableFull');
@@ -3049,8 +3103,15 @@ async function tableTap() {
   } finally { tableBusy = false; }
 }
 $('btn-table-toggle').onclick = tableTap;
-$('table-list').onclick = tableTap;
-$('table-list').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tableTap(); } });
+// Empty seats (and the felt's join slots) sit you down; your own seat stands you up.
+// Occupied seats that are not yours do nothing, so a tap cannot bump someone else.
+$('lt-felt').addEventListener('click', (e) => {
+  const seat = e.target.closest && e.target.closest('.lt-seat');
+  if (!seat) return;
+  const act = seat.dataset.lt;
+  if (act === 'join' && !(tableView && tableView.youOn)) tableTap();
+  else if (act === 'leave' && tableView && tableView.youOn) tableTap();
+});
 // Walk into the room a table Start created: straight to the dealt game.
 function enterTableRoom(code, seatId) {
   clearInterval(lobbyTimer);
