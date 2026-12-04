@@ -104,6 +104,16 @@ const I18N = {
     generalChat: 'General chat',
     saySomething: 'Say something…',
     backToLobby: '← Back to lobby',
+    upTableTitle: 'The table',
+    upTableJoin: 'Up for a game',
+    upTableLeave: 'Leave the table',
+    upTableEmpty: 'Tap to add your name',
+    upTableNeedTwo: 'Waiting for at least one more player',
+    upTableWaitHost: 'Waiting for the host to start',
+    upTableFull: 'The table is full (7)',
+    upTableInRoom: 'You are already in a room',
+    upTableFail: 'Could not do that. Try again.',
+    upTableYouHost: 'You are the host',
     deckLabel: 'Card deck',
     deckClassic: 'Classic',
     deckStained: 'Stained Glass',
@@ -262,6 +272,16 @@ const I18N = {
     generalChat: 'Chat general',
     saySomething: 'Escribe algo…',
     backToLobby: '← Volver al lobby',
+    upTableTitle: 'La mesa',
+    upTableJoin: 'Me apunto',
+    upTableLeave: 'Salir de la mesa',
+    upTableEmpty: 'Toca para apuntarte',
+    upTableNeedTwo: 'Esperando al menos a un jugador mas',
+    upTableWaitHost: 'Esperando a que el anfitrion empiece',
+    upTableFull: 'La mesa esta llena (7)',
+    upTableInRoom: 'Ya estas en una sala',
+    upTableFail: 'No se pudo. Intenta de nuevo.',
+    upTableYouHost: 'Eres el anfitrion',
     deckLabel: 'Baraja',
     deckClassic: 'Clasica',
     deckStained: 'Vitral',
@@ -650,6 +670,7 @@ function applyLang() {
     const key = el.dataset.i18nPlaceholder;
     if (key) el.placeholder = t(key);
   });
+  renderTable(); // the lobby table's own labels follow the language too
   // Re-render game if we're already in it (so labels update live).
   if (state.view) render();
 }
@@ -2966,6 +2987,89 @@ async function enterLobby() {
   lobbyTimer = setInterval(lobbyPoll, 2000);
 }
 
+// ----------------------------------------------------------- "Up for a game" table (R49)
+// One tap to put your existing lobby name on the table (account name, or the
+// guest name you entered to join the lobby), one tap to take it off. The first
+// name is the host; the host's Start (2+ names) seats everyone and deals at once.
+var tableView = null; // var: applyLang() may call renderTable() before this line runs
+let tableBusy = false;
+function renderTable(tv) {
+  if (tv) tableView = tv;
+  const v = tableView || { names: [], count: 0, max: 7, min: 2, full: false, youOn: false, youHost: false };
+  $('table-count').textContent = v.count;
+  $('table-max').textContent = v.max;
+  const list = $('table-list');
+  list.innerHTML = '';
+  if (!v.names.length) {
+    const li = document.createElement('li');
+    li.className = 'table-empty';
+    li.textContent = t('upTableEmpty');
+    list.appendChild(li);
+  }
+  for (const n of v.names) {
+    const li = document.createElement('li');
+    li.className = 'table-seat' + (n.isYou ? ' you' : '');
+    li.textContent = (n.isHost ? '\u{1F451} ' : '') + n.name;
+    list.appendChild(li);
+  }
+  const toggle = $('btn-table-toggle');
+  toggle.textContent = v.youOn ? t('upTableLeave') : t('upTableJoin');
+  toggle.disabled = !!(v.full && !v.youOn);
+  const start = $('btn-table-start');
+  start.classList.toggle('hidden', !v.youHost);
+  start.disabled = v.count < v.min;
+  let hint = '';
+  if (v.youHost) hint = v.count < v.min ? t('upTableNeedTwo') : t('upTableYouHost');
+  else if (v.youOn) hint = t('upTableWaitHost');
+  else if (v.full) hint = t('upTableFull');
+  $('table-hint').textContent = hint;
+}
+function tableMessage(res) {
+  if (res && res.code === 'full') return t('upTableFull');
+  if (res && res.code === 'in-room') return t('upTableInRoom');
+  return t('upTableFail');
+}
+// One tap joins, the next tap leaves (the button and the list both do it).
+async function tableTap() {
+  if (tableBusy) return;
+  if (!state.lobbyToken) { $('lobby-name').focus(); return; } // no name yet: nothing to put on the table
+  tableBusy = true;
+  $('table-msg').textContent = '';
+  try {
+    const on = !!(tableView && tableView.youOn);
+    const res = await postJson(on ? '/api/lobby/table/leave' : '/api/lobby/table/join', { token: state.lobbyToken }).then((r) => r.json()).catch(() => null);
+    if (res && res.table) renderTable(res.table);
+    else $('table-msg').textContent = tableMessage(res);
+  } finally { tableBusy = false; }
+}
+$('btn-table-toggle').onclick = tableTap;
+$('table-list').onclick = tableTap;
+$('table-list').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tableTap(); } });
+// Walk into the room a table Start created: straight to the dealt game.
+function enterTableRoom(code, seatId) {
+  clearInterval(lobbyTimer);
+  state.code = code;
+  state.seatId = seatId;
+  state.sessionToken = null; // the first poll adopts this seat's token
+  persistSeat(code, seatId);
+  show($('lobby'));
+  clearInterval(state.pollTimer);
+  enterGame();
+}
+$('btn-table-start').onclick = async () => {
+  const btn = $('btn-table-start');
+  if (btn.disabled || !state.lobbyToken) return;
+  btn.disabled = true;
+  $('table-msg').textContent = '';
+  const body = { token: state.lobbyToken };
+  const deck = rememberedCardDeck();
+  if (deck !== 'classic' && deckIsUnlocked(deck)) body.deck = deck;
+  const res = await postJson('/api/lobby/table/start', body).then((r) => r.json()).catch(() => null);
+  if (res && res.ok && res.code && res.seatId) { enterTableRoom(res.code, res.seatId); return; }
+  $('table-msg').textContent = res && res.code === 'too-few' ? t('upTableNeedTwo') : tableMessage(res);
+  btn.disabled = false;
+};
+
 async function lobbyPoll() {
   if (!state.lobbyToken) return;
   const res = await fetch(`/api/lobby/state?token=${state.lobbyToken}${actQ('lobby')}`).then((r) => r.json()).catch(() => null);
@@ -2992,6 +3096,9 @@ async function lobbyPoll() {
     lobbyPoll._healing = false;
     return lobbyPoll();
   }
+  // A table Start seated us in a room (R49): walk in, once.
+  if (res.placed && res.placed.code && !state.code) { enterTableRoom(res.placed.code, res.placed.seatId); return; }
+  renderTable(res.table);
   // Members + total.
   $('lobby-total').textContent = res.total;
   const ul = $('lobby-members');

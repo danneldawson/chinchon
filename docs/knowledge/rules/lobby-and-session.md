@@ -44,9 +44,10 @@ noted alongside.
   - Translation uses `data-i18n` attributes that are auto-scanned.
   - Put `data-i18n` on the inner span so a button's icon isn't wiped.
   - The Spanish deadwood label is "sobrante".
-- **Lobby layout:** three stacked boxes under a **LOBBY** title.
-  1. Players here: a count and the names currently in the lobby.
-  2. Create + Join buttons.
+- **Lobby layout:** four stacked boxes under a **LOBBY** title (the table is new, R49).
+  1. Players here: a count and the names currently in the lobby, with the Multiplayer
+     room / Join room / Play solo buttons.
+  2. **The table** ("Up for a game" / "Me apunto", R49, Dec 4, 2026; see section 3b).
   3. General chat.
   - **Nov 29, 2026 (Dannel): the Active matches box was removed entirely.** The
     lobby state no longer carries a `matches` feed; `/api/activity` (deploy safety)
@@ -61,6 +62,7 @@ noted alongside.
   per-room chat.
 - **Leaving the lobby** needs a red confirm.
 - **Presence:** members are deduplicated by `lobbyToken`. The lobby is polled every 2s.
+  The table rides on that same poll (no extra polling).
 
 ## 3. Room types
 
@@ -100,6 +102,38 @@ uses private visibility.
 - *Status:* **In code on branch `lobby-table-dec4`, commit "R48: single Create room"; not
   deployed.** Tests: `test/create-room-single-dec4.test.js`, updated `test/host-start.test.js`,
   `test/activity.test.js`, `test/server.test.js`, `test/card-deck.test.js`.
+
+**R49. "Up for a game" / "Me apunto" sign-up table in the lobby (Dannel, Dec 4, 2026).**
+A live list of names on the main LOBBY (not on the name entry, not on Create room, not in a
+waiting room). Chosen over a press-and-hold "everyone holds at once" button because a tap needs
+no simultaneity (clients poll every 1.2-2s, there is no WebSocket) and is easy on a phone.
+- **One tap to join, one tap to leave.** Players never type a name: the name that appears is
+  the one they already have (account name if signed in, otherwise the guest name they entered
+  to join the lobby). The toggle button and the list itself both work as the tap. A guest who
+  has not entered a name yet is still on the name screen and cannot reach the table (the
+  server also answers 403 for a token with no lobby name).
+- **The first name is the host.** If the host leaves, goes stale or is removed, the next name
+  becomes host. Up to **7** names (R9); an eighth tap is told "The table is full (7)".
+- **Start: the host only, with at least 2 names.** A lone host cannot start (400). Start seats
+  everyone, in table order, in **one** `multi`, private, humans-only room (no bots) and
+  **deals straight away**: no waiting room, no Ready, no countdown. The host's deck is the one
+  they last picked on this device, if unlocked, else classic.
+- **The table clears the instant Start is pressed**, so a new group can sign up for another
+  game. **One table at a time** for the whole lobby.
+- **How the others get in:** the Start response takes the host in; every other player's next
+  lobby poll (within 2s) carries `placed: { code, seatId }` once, and their client walks
+  into the dealt game.
+- **Stale and busy names:** a name drops off when its lobby poll is silent for **30s**
+  (closed tab, phone asleep, left the lobby screen), when the player leaves the lobby or is
+  swept as idle, or when they sit in a live room (joined by code, Create room). A player
+  already in a live room cannot sit down (409 `in-room`).
+- **XP:** a signed-in player's account rides along to their seat, so XP counts as in any game.
+- *Status:* **In code on branch `lobby-table-dec4`, commit "R49: Up for a game table"; not
+  deployed.** Tests: `test/lobby-table-engine-dec4.test.js`, `test/lobby-table-server-dec4.test.js`,
+  `test/lobby-table-ui-dec4.test.js`. Code: `src/lobby-table.js`, `server.js`
+  (`/api/lobby/table/join|leave|start`, `table` and `placed` on `/api/lobby/state`), `public/app.js`.
+- *Not built (offered, not asked):* hold-together button; a waiting room for table groups;
+  more than one table; bots filling a table.
 
 ## 4. Room codes, seats and identity [live, Sep 12]
 

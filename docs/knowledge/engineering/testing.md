@@ -36,7 +36,8 @@ If the new server can't bind (EADDRINUSE), you're silently testing the **old** c
 | Endpoint | Method | Purpose |
 |---|---|---|
 | `/api/lobby/enter` | POST `{name}` | enter the lobby → `{token, name}` (CHINCHON and `*.Bot` reserved) |
-| `/api/lobby/state?token=` | GET | lobby members/chat/matches; stamps `lastSeen` |
+| `/api/lobby/state?token=` | GET | lobby members/chat, plus the sign-up `table` view and a one-shot `placed {code, seatId}` after a table Start (R49); stamps `lastSeen` |
+| `/api/lobby/table/join` · `/leave` · `/start` | POST `{token}` (`start` also `deck?`) | "Up for a game" table (R49): join/leave are idempotent; `start` is host-only with 2+ names (400 `too-few`, 403 `not-host`), makes one multi room, deals at once, clears the table → `{code, seatId}`. 403 if the token has no lobby name; 409 `full` / `in-room` |
 | `/api/room/new` | POST `{mode:'multi'\|'solo', name, visibility, bots, tutorial?, lobbyToken}` | create a room → `{code, seatId}`. `visibility` is ignored since R48: multi is always `private`, humans only |
 | `/api/room/join` | POST `{code, name, lobbyToken, seatId?}` | join (or resume with `seatId`) |
 | `/api/room/start` | POST `{code, seat}` | host starts; `seat` = the host's real seatId |
