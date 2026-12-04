@@ -15,6 +15,7 @@ test that asserted the wrong behaviour.
 - Dannel's ruling of Oct 29, 2026 (R41).
 - Dannel's rulings of Nov 3, 2026 (R42, R43).
 - Dannel's ruling of Dec 4, 2026 (R47; R46 withdrawn).
+- Dannel's rulings of Dec 4, 2026 (R48, R49).
 
 **When sources disagree,** the newest statement from Dannel wins, and the disagreement
 is listed under [Open questions & resolved conflicts](#open-questions--resolved-conflicts).
@@ -438,7 +439,29 @@ left standing, the lowest total wins (earlier seat on a tie), so the match still
 has one winner (R35). Dannel approved that fallback with "Test and push" on
 4 Dec 2026. Tests: `test/r47-close-not-limited-dec4.test.js`.
 
-**Total: 47 numbered house rules (R1–R47).** Presentation rules (suit emblems, colours,
+
+**R48. One Create room button; humans only (Dec 4, 2026).** Dannel: Play solo is the
+only bot path. The Create public room and Create private room buttons are replaced by
+a single **Create room** / **Crear sala**. A Create room game is humans only, there is
+no lone-host bot fill, and the room uses private visibility (joined by code or room
+link; the code is never published). The R40 60s countdown, Ready, and host Start
+remain; Start needs two or more humans. The tutorial (learning) room still lets its
+lone host start with bots. *Code status:* in code on branch `lobby-table-dec4`
+(commit "R48: single Create room"); not yet deployed. Tests:
+`test/create-room-single-dec4.test.js`. Detail: `lobby-and-session.md` section 3b.
+
+**R49. "Up for a game" / "Me apunto" lobby table (Dec 4, 2026).** A live sign-up list
+on the main lobby. One tap puts your existing name on the table (account name, or the
+guest name already entered); one tap takes it off. Players never type a name here. The
+first name is the host; if they leave, the next name becomes host. Up to 7 names (R9).
+The host's Start needs at least two names, seats everyone in one humans-only multi
+room, and deals straight away. The table clears the instant Start is pressed, so a
+new group can sign up. One table at a time. *Code status:* in code on branch
+`lobby-table-dec4` (commit "R49: Up for a game table"); not yet deployed. Tests:
+`test/lobby-table-engine-dec4.test.js`, `test/lobby-table-server-dec4.test.js`,
+`test/lobby-table-ui-dec4.test.js`. Detail: `lobby-and-session.md` section 3b.
+
+**Total: 49 numbered house rules (R1–R49).** Presentation rules (suit emblems, colours,
 card faces) aren't game rules and live in `../preferences/ui-and-design.md`. Lobby,
 room and session behaviour is in `lobby-and-session.md`.
 
