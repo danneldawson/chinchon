@@ -4,11 +4,11 @@
   --ink: #e8e8ea;
   --dim: #8a8f98;
   --accent: #ffcf4d;
-  /* Suit inks on the cream face (#f7f3e9): oros >= 4.5:1, all >= 3:1 (Dec 6, 2026 art audit). */
+  /* Suit inks on the cream face (#f7f3e9): all >= 4.5:1 (Dec 6, 2026 art audit; deeper copas/espadas/bastos chosen by Dannel). */
   --oros: #86630c;
-  --copas: #d23b3b;
-  --espadas: #2f6fd0;
-  --bastos: #2f9e54;
+  --copas: #c0342f;
+  --espadas: #2b66c2;
+  --bastos: #1f7a3e;
   --card: #23262f;
   --border: #333845;
 }

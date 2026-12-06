@@ -14,11 +14,11 @@ function lum(hex) {
 function ratio(a, b) { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); }
 const token = (n) => (css.match(new RegExp('--' + n + ':\\s*(#[0-9a-fA-F]{6})')) || [])[1];
 
-test('oros ink clears 4.5:1 on the cream face; every suit clears 3:1 (large glyphs)', () => {
+test('every suit ink clears 4.5:1 on the cream face (deeper suit colours, Dannel)', () => {
   assert.ok(ratio(token('oros'), '#f7f3e9') >= 4.5, 'oros ' + ratio(token('oros'), '#f7f3e9').toFixed(2));
   for (const s of ['oros', 'copas', 'espadas', 'bastos']) {
     assert.ok(token(s), s + ' token');
-    assert.ok(ratio(token(s), '#f7f3e9') >= 3, s + ' ' + ratio(token(s), '#f7f3e9').toFixed(2));
+    assert.ok(ratio(token(s), '#f7f3e9') >= 4.5, s + ' ' + ratio(token(s), '#f7f3e9').toFixed(2));
   }
 });
 
