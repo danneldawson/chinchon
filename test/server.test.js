@@ -555,14 +555,18 @@ test('stock and discard piles are the same size', async () => {
   assert.equal(size(stock), size(discard), 'both piles are the same size');
 });
 
-test('card back is the photo asset, served as image/jpeg (not text/plain)', async () => {
+test('card backs are WebP assets, served as image/webp (not text/plain)', async () => {
   const css = (await rawGet('/style.css')).buf.toString();
-  assert.ok(/url\("card-back\.jpg"\)/.test(css), 'card-back.jpg is the card back');
-  const { status, type, buf } = await rawGet('/card-back.jpg');
-  assert.equal(status, 200, 'card back asset is served');
-  assert.equal(type, 'image/jpeg', `card back served as ${type}`);
-  assert.equal(buf[0], 0xff, 'payload is a real JPEG');
-  assert.equal(buf[1], 0xd8, 'payload is a real JPEG');
+  assert.ok(/--card-back:\s*url\("\/card-back\.webp"\)/.test(css), 'card-back.webp is the card back');
+  for (const p of ['/card-back.webp', '/card-back-horizonte.webp']) {
+    const { status, type, buf } = await rawGet(p);
+    assert.equal(status, 200, `${p} is served`);
+    assert.equal(type, 'image/webp', `${p} served as ${type}`);
+    assert.equal(buf.toString('ascii', 8, 12), 'WEBP', `${p} is a real WebP`);
+  }
+  const fav = await rawGet('/favicon.svg');
+  assert.equal(fav.status, 200, 'favicon is served (no more 404)');
+  assert.equal(fav.type, 'image/svg+xml');
 });
 
 test('text assets declare UTF-8 (header + meta) and the UI has no accented o', async () => {
