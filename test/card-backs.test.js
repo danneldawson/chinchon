@@ -18,9 +18,9 @@ function webpSize(file) {
   return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
 }
 
-test('both backs ship as 200x330 WebP and stay small', () => {
+test('both backs ship as 228x330 WebP (3x the 76x110 slot) and stay small', () => {
   for (const f of ['card-back.webp', 'card-back-horizonte.webp']) {
-    assert.deepStrictEqual(webpSize(pub(f)), [200, 330], f);
+    assert.deepStrictEqual(webpSize(pub(f)), [228, 330], f);
     assert.ok(fs.statSync(pub(f)).size < 20000, f + ' size');
   }
   assert.ok(!fs.existsSync(pub('card-back.jpg')), 'old jpg removed');

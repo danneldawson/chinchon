@@ -9,7 +9,7 @@
   --espadas: #4dd0e1;
   --bastos: #2ecc71;
   --card: #23262f;
-  /* Card back (Dec 6, 2026): 200x330 WebP, cover-fitted (no stretch), corners
+  /* Card back (Dec 6, 2026): 228x330 WebP, same aspect as the 76x110 slot, so cover never crops; corners
      clipped by each element's border-radius. body.back-alt swaps it. */
   --card-back: url("/card-back.webp");
   --border: #333845;
