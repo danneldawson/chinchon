@@ -4,11 +4,15 @@
   --ink: #e8e8ea;
   --dim: #8a8f98;
   --accent: #ffcf4d;
-  --oros: #f1c40f;
-  --copas: #e74c3c;
-  --espadas: #4dd0e1;
-  --bastos: #2ecc71;
+  /* Suit inks on the cream face (#f7f3e9): all >= 4.5:1 (Dec 6, 2026 art audit; deeper copas/espadas/bastos chosen by Dannel). */
+  --oros: #86630c;
+  --copas: #c0342f;
+  --espadas: #2b66c2;
+  --bastos: #1f7a3e;
   --card: #23262f;
+  /* Card back (Dec 6, 2026): 228x330 WebP, same aspect as the 76x110 slot, so cover never crops; corners
+     clipped by each element's border-radius. body.back-alt swaps it. */
+  --card-back: url("/card-back.webp");
   --border: #333845;
 }
 
@@ -99,7 +103,7 @@ ul#lobby-players { padding-left: 18px; color: var(--ink); }
 .seat-fan { position: relative; width: 70px; height: 34px; }
 .mini-back {
   position: absolute; bottom: 0; width: 20px; height: 30px; border-radius: 3px;
-  background: #f7f3e9 url("card-back.jpg") center/cover no-repeat;
+  background: #f7f3e9 var(--card-back) center/cover no-repeat;
   border: 1px solid #d8cfb8; box-shadow: 0 1px 2px rgba(0,0,0,.45);
   transform-origin: 50% 130%;
 }
@@ -154,13 +158,12 @@ ul#lobby-players { padding-left: 18px; color: var(--ink); }
   display: flex; flex-direction: column; align-items: flex-start; padding: 3px 4px;
 }
 .tray-card:first-child { margin-left: 0; }
-.tray-card .tc-rank { font-weight: 800; font-size: 1em; line-height: 1; }
-.tray-card .tc-emblem .emblem { width: 14px; height: 14px; }
-.tray-card.oros { color: #c9971b; }
-.tray-card.copas { color: #d23b3b; }
-.tray-card.espadas { color: #2f6fd0; }
-.tray-card.bastos { color: #2f9e54; }
-.tray-card.has-wild { border-color: #c9971b; }
+.tray-card { --face-w: 55px; }
+.tray-card .tc-rank { font-weight: 800; line-height: 1; }
+.tray-card.oros { color: var(--oros); }
+.tray-card.copas { color: var(--copas); }
+.tray-card.espadas { color: var(--espadas); }
+.tray-card.bastos { color: var(--bastos); }
 .discard-zone #discard { position: relative; z-index: 1; }
 
 /* Big whose-turn marker. It sits ABOVE the piles in normal flow — deliberately
@@ -201,7 +204,7 @@ ul#lobby-players { padding-left: 18px; color: var(--ink); }
 .pile-stock .stock-stack { position: relative; width: 76px; height: 110px; }
 .pile-stock .card-back {
   position: absolute; left: 0; width: 76px; height: 110px; border-radius: 10px;
-  background: #f7f3e9 url("card-back.jpg") center/cover no-repeat;
+  background: #f7f3e9 var(--card-back) center/cover no-repeat;
   border: 1px solid #d8cfb8; box-shadow: 0 1px 2px rgba(0,0,0,.4);
 }
 .pile-stock .card-back:nth-child(1) { top: 10px; left: 0; }
@@ -209,7 +212,7 @@ ul#lobby-players { padding-left: 18px; color: var(--ink); }
 .pile-stock .card-back:nth-child(3) { top: 3px; left: 8px; }
 .pile-stock .card-back.top { top: 0; left: 12px; border-color: var(--accent); }
 .stock-count {
-  font-size: 1.9em; font-weight: 800; color: var(--card); line-height: 1;
+  font-size: 1.9em; font-weight: 800; color: var(--ink); line-height: 1;
   background: #11161d; border: 1px solid var(--border); border-radius: 8px;
   padding: 2px 10px; min-width: 44px;
 }
@@ -228,17 +231,12 @@ ul#lobby-players { padding-left: 18px; color: var(--ink); }
   font-size: 2.1em; font-weight: 800; line-height: 1; letter-spacing: -1px;
 }
 .card .emblem-wrap { display: flex; align-items: center; justify-content: center; }
-.card .emblem { width: 34px; height: 34px; }
+.card { --face-w: 76px; }
 /* Per-suit colour: Oros gold, Copas red, Espadas blue, Bastos green. */
-.card.oros { color: #c9971b; }
-.card.copas { color: #d23b3b; }
-.card.espadas { color: #2f6fd0; }
-.card.bastos { color: #2f9e54; }
-.card .wild {
-  position: absolute; top: 3px; right: 6px; color: #c9971b;
-  font-size: 0.95em; text-shadow: 0 0 3px rgba(0,0,0,0.4);
-}
-.card.has-wild { border-color: #c9971b; }
+.card.oros { color: var(--oros); }
+.card.copas { color: var(--copas); }
+.card.espadas { color: var(--espadas); }
+.card.bastos { color: var(--bastos); }
 .card.disabled { opacity: 0.5; cursor: default; filter: grayscale(0.2); }
 .card.disabled:hover { border-color: #d8cfb8; transform: none; }
 
@@ -255,15 +253,13 @@ ul#lobby-players { padding-left: 18px; color: var(--ink); }
 }
 .discard-top:hover { border-color: var(--accent); transform: translateY(-6px); box-shadow: 0 6px 14px rgba(0,0,0,0.28); }
 .discard-top:active { transform: translateY(-2px); }
-.discard-top .rank { font-size: 2.1em; font-weight: 800; line-height: 1; letter-spacing: -1px; }
+.discard-top { --face-w: 76px; }
+.discard-top .rank { font-weight: 800; line-height: 1; letter-spacing: -1px; }
 .discard-top .emblem-wrap { display: flex; align-items: center; justify-content: center; }
-.discard-top .emblem { width: 34px; height: 34px; }
-.discard-top.oros { color: #c9971b; }
-.discard-top.copas { color: #d23b3b; }
-.discard-top.espadas { color: #2f6fd0; }
-.discard-top.bastos { color: #2f9e54; }
-.discard-top.has-wild { border-color: #c9971b; }
-.discard-top .wild { position: absolute; top: 3px; right: 6px; color: #c9971b; font-size: 0.95em; text-shadow: 0 0 3px rgba(0,0,0,0.4); }
+.discard-top.oros { color: var(--oros); }
+.discard-top.copas { color: var(--copas); }
+.discard-top.espadas { color: var(--espadas); }
+.discard-top.bastos { color: var(--bastos); }
 
 /* When it's not your draw turn the discard top is not tappable, but it
    always stays in full colour (Nov 28, 2026). Hover lift is off so it
@@ -511,7 +507,7 @@ button, .card, .pile, input { touch-action: manipulation; }
   .mini-back { width: 15px; height: 23px; }
   .seat-name { font-size: 0.72em; max-width: 66px; }
   .seat-count { font-size: 0.62em; }
-  .tray-card { width: 40px; height: 60px; margin-left: -22px; }
+  .tray-card { --face-w: 40px; width: 40px; height: 60px; margin-left: -22px; }
   .discard-tray .tray-card:nth-last-child(4) { display: none; }
   .discard-tray .tray-card:nth-last-child(3) { margin-left: 0; }
   .pile { width: 84px; min-height: 118px; }
@@ -521,8 +517,6 @@ button, .card, .pile, input { touch-action: manipulation; }
   #hand { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 8px; -webkit-overflow-scrolling: touch; gap: 8px; }
   #hand .card { flex: 0 0 auto; }
   .card { width: 76px; height: 110px; }
-  .card .rank { font-size: 2em; }
-  .card .emblem { width: 32px; height: 32px; }
   .hand-sep { font-size: 1.4em; padding: 0 1px; }
 
   /* Opponents + scoreboard stack and shrink. */
@@ -720,12 +714,10 @@ button, .card, .pile, input { touch-action: manipulation; }
 #center .discard-stack,
 #center .pile-stock .card-back,
 #center .discard-top { width: var(--pc-w); height: var(--pc-h); }
-#center .discard-top { gap: calc(var(--pc-h) * 0.04); }
-#center .discard-top .rank { font-size: calc(var(--pc-w) * 0.5); }
-#center .discard-top .emblem { width: calc(var(--pc-w) * 0.5); height: calc(var(--pc-w) * 0.5); }
+#center .discard-top { --face-w: var(--pc-w); }
 #center .stock-count { font-size: calc(var(--pc-h) * 0.3); padding: 1px 8px; min-width: calc(var(--pc-h) * 0.46); }
 #center .discard-tray { padding-top: calc(var(--pc-h) * 0.146); }
-#center .tray-card { width: calc(var(--pc-w) * 0.727); height: calc(var(--pc-h) * 0.73); margin-left: calc(var(--pc-w) * -0.36); }
+#center .tray-card { --face-w: calc(var(--pc-w) * 0.727); width: calc(var(--pc-w) * 0.727); height: calc(var(--pc-h) * 0.73); margin-left: calc(var(--pc-w) * -0.36); }
 #center .tray-card:first-child { margin-left: 0; }
 /* Small table (phones, short screens): the compact seat size phones already use. */
 @container table (max-width: 560px) or (max-height: 330px) {
@@ -778,7 +770,6 @@ button, .card, .pile, input { touch-action: manipulation; }
 #controls:empty { display: none; margin: 0; }
 #hand .card {
   flex: 0 0 auto; width: var(--hc-w); height: calc(var(--hc-w) * 1.4545);
-  gap: calc(var(--hc-w) * 0.06);
 }
 /* Nov 8, 2026 (Dannel): the hand sits centred in the tray as one group (the
    drawn-card arrow and card included). Auto margins on the ends, not
@@ -786,8 +777,7 @@ button, .card, .pile, input { touch-action: manipulation; }
    card instead of clipping the left edge. */
 #hand > :first-child { margin-left: auto; }
 #hand > :last-child { margin-right: auto; }
-#hand .card .rank { font-size: calc(var(--hc-w) * 0.485); }
-#hand .card .emblem { width: calc(var(--hc-w) * 0.5); height: calc(var(--hc-w) * 0.5); }
+#hand .card { --face-w: var(--hc-w); }
 #hand .hand-sep { flex: 0 0 auto; width: calc(var(--hc-w) * 0.4); padding: 0; text-align: center; font-size: calc(var(--hc-w) * 0.36); }
 #controls { margin-top: 4px; }
 #game #status { margin: 0; min-height: 0; }
@@ -836,9 +826,7 @@ button, .card, .pile, input { touch-action: manipulation; }
   #action-slot { min-height: 52px; }
   #arrange-row { flex-wrap: nowrap; gap: 6px 8px; }
   #closing-aside { margin: 0 0 2px; }
-  #closing-aside .card { width: 36px; height: 52px; }
-  #closing-aside .card .rank { font-size: 1.15em; }
-  #closing-aside .card .emblem { width: 16px; height: 16px; }
+  #closing-aside .card { --face-w: 36px; width: 36px; height: 52px; }
   #close-actions { margin: 2px 0; }
   #table-voice { left: 6%; bottom: 2%; max-width: min(160px, 38%); }
 
@@ -1020,13 +1008,12 @@ button, .card, .pile, input { touch-action: manipulation; }
 }
 .fm-card:first-child { margin-left: 0; }
 .fm-card.tappable { cursor: pointer; touch-action: manipulation; }
-.fm-card .tc-rank { font-weight: 800; font-size: calc(var(--fm-w) * 0.42); line-height: 1; }
-.fm-card .emblem { width: calc(var(--fm-w) * 0.36); height: calc(var(--fm-w) * 0.36); }
-.fm-card.oros { color: #c9971b; }
-.fm-card.copas { color: #d23b3b; }
-.fm-card.espadas { color: #2f6fd0; }
-.fm-card.bastos { color: #2f9e54; }
-.fm-card.has-wild { border-color: #c9971b; }
+.fm-card { --face-w: var(--fm-w); }
+.fm-card .tc-rank { font-weight: 800; line-height: 1; }
+.fm-card.oros { color: var(--oros); }
+.fm-card.copas { color: var(--copas); }
+.fm-card.espadas { color: var(--espadas); }
+.fm-card.bastos { color: var(--bastos); }
 .felt-empty {
   padding: 8px 14px; border: 1px dashed rgba(243, 239, 226, 0.5); border-radius: 10px;
   color: rgba(243, 239, 226, 0.8); font-size: 0.85em;
@@ -1053,10 +1040,8 @@ button, .card, .pile, input { touch-action: manipulation; }
 }
 #layoff-hand .card {
   flex: 0 0 auto; width: var(--hc-w); height: calc(var(--hc-w) * 1.4545);
-  gap: calc(var(--hc-w) * 0.06);
 }
-#layoff-hand .card .rank { font-size: calc(var(--hc-w) * 0.485); }
-#layoff-hand .card .emblem { width: calc(var(--hc-w) * 0.5); height: calc(var(--hc-w) * 0.5); }
+#layoff-hand .card { --face-w: var(--hc-w); }
 #layoff-controls { margin-top: 4px; gap: 6px 10px; }
 #close-options .close-prompt { font-size: 0.85em; font-weight: 600; margin: 2px 0; }
 /* Phones in landscape: the right column is short, so the close-mode help and
@@ -1081,19 +1066,19 @@ button, .card, .pile, input { touch-action: manipulation; }
   width: 46px; height: 66px; border-radius: 6px; background: #f7f3e8; color: #222;
   box-shadow: 0 8px 18px rgba(0,0,0,.4); font-weight: 800;
 }
-.fly-card.face-down { background: #163828; }
+.fly-card.face-down { background: #f7f3e9 var(--card-back) center/cover no-repeat; }
 .fly-card .fly-back {
   width: 70%; height: 74%; border-radius: 3px;
   background: repeating-linear-gradient(45deg, #1d4e3a, #1d4e3a 4px, #245c44 4px, #245c44 8px);
   border: 1px solid #d4af37;
 }
-.fly-card .rank { font-size: 18px; line-height: 1; }
-.fly-card .emblem-wrap { width: 18px; height: 18px; }
-.fly-card .emblem-wrap svg { width: 100%; height: 100%; }
-.fly-card.oros { color: #c9971b; }
-.fly-card.copas { color: #d23b3b; }
-.fly-card.espadas { color: #2f6fd0; }
-.fly-card.bastos { color: #2f9e54; }
+.fly-card { --face-w: 46px; }
+.fly-card .rank { line-height: 1; letter-spacing: -1px; }
+.fly-card .emblem-wrap { display: flex; }
+.fly-card.oros { color: var(--oros); }
+.fly-card.copas { color: var(--copas); }
+.fly-card.espadas { color: var(--espadas); }
+.fly-card.bastos { color: var(--bastos); }
 #your-area, #controls, #layoff-area { position: relative; z-index: 36; }
 @media (prefers-reduced-motion: reduce) {
   .fly-card { transition: none !important; }
@@ -1165,12 +1150,9 @@ button, .card, .pile, input { touch-action: manipulation; }
   #action-slot { min-height: 52px; }
   #arrange-row { flex-wrap: nowrap; gap: 6px 8px; }
   #closing-aside { margin: 0; }
-  #closing-aside .card { width: 36px; height: 52px; }
-  #closing-aside .card .rank { font-size: 1.15em; }
-  #closing-aside .card .emblem { width: 16px; height: 16px; }
+  #closing-aside .card { --face-w: 36px; width: 36px; height: 52px; }
 }
-#closing-aside .card .rank { font-size: 1.45em; }
-#closing-aside .card .emblem { width: 22px; height: 22px; }
+#closing-aside .card { --face-w: 50px; }
 #close-actions {
   display: flex; flex-wrap: wrap; align-items: stretch; justify-content: space-between;
   gap: 10px 20px; margin: 0;
@@ -1233,8 +1215,7 @@ button, .card, .pile, input { touch-action: manipulation; }
 .re-row .re-name { font-weight: 600; min-width: 5em; text-align: right; }
 .re-cards { display: flex; gap: 3px; }
 .re-cards .card { width: 34px; height: 49px; flex: 0 0 auto; }
-.re-cards .card .rank { font-size: 16px; }
-.re-cards .card .emblem { width: 17px; height: 17px; }
+.re-cards .card { --face-w: 34px; }
 
 /* Deck picker (waiting-room host + solo). Keyboard operable, same dark panel. */
 .deck-picker {
@@ -1303,7 +1284,7 @@ button, .card, .pile, input { touch-action: manipulation; }
   align-items: center;
   justify-content: center;
   gap: 3px;
-  color: #c9971b;
+  color: var(--oros);
 }
 .dt-rank { font-weight: 800; font-size: 16px; line-height: 1; }
 .dt-coin {
@@ -1351,28 +1332,35 @@ button, .card, .pile, input { touch-action: manipulation; }
   background: #1a1d24;
   color: #ffcf4d;
   border-radius: 50%;
-  width: 16px;
-  height: 16px;
+  /* ~28% of the card width, so it never swamps a small phone hand card. */
+  --wild-d: calc(var(--hc-w, 76px) * 0.28);
+  width: var(--wild-d);
+  height: var(--wild-d);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 11px;
+  font-size: calc(var(--wild-d) * 0.68);
   line-height: 1;
+  position: absolute;
   top: 2px;
   right: 2px;
   text-shadow: none;
 }
+.discard-top.sg .wild { --wild-d: calc(var(--pc-w, 76px) * 0.28); }
 
 /* Sounds + between-round shuffle (Nov 23, 2026). The mute toggle sits under
    the scoreboard; the shuffle is a decorative overlay on the felt that never takes a
    tap (transform/opacity only, Web Animations, ~1.5 s, skipped on reduced
    motion where only the sound plays). */
 /* Under the points board (Nov 24, Dannel): its own short line, left-aligned. */
+body.back-alt { --card-back: url("/card-back-horizonte.webp"); }
+.back-toggle { order: 4; align-self: flex-start; margin: 2px 0 0; padding: 3px 8px; min-height: 26px; }
+.back-toggle .back-swatch { display: block; width: 12px; height: 19px; border-radius: 2px; background: var(--card-back) center/cover; }
 .board-top-row > .sound-toggle { order: 4; align-self: flex-start; margin: 2px 0 0; padding: 2px 10px; min-width: 36px; min-height: 26px; line-height: 1.3; font-size: .85em; }
 .shuffle-fx { position: absolute; inset: 0; z-index: 25; pointer-events: none; }
 .shuffle-card {
   position: absolute; width: 46px; height: 66px; border-radius: 6px;
-  background: #f7f3e9 url("card-back.jpg") center/cover no-repeat;
+  background: #f7f3e9 var(--card-back) center/cover no-repeat;
   border: 1px solid #d8cfb8; box-shadow: 0 2px 5px rgba(0,0,0,.35);
   opacity: 0; will-change: transform, opacity;
 }
@@ -1474,10 +1462,9 @@ ul.seat-cards { list-style: none; padding: 0; margin: 8px 0 4px; display: grid; 
 .deck-preview.flip .dp-inner { animation: dp-flip .6s ease-out both; animation-delay: calc(var(--i) * 120ms); }
 @keyframes dp-flip { from { transform: rotateY(180deg); } to { transform: rotateY(0deg); } }
 .deck-preview .dp-back, .deck-preview .dp-front { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 6px; }
-.deck-preview .dp-back { background: url('/card-back.jpg') center / cover; transform: rotateY(180deg); }
+.deck-preview .dp-back { background: var(--card-back) center / cover; transform: rotateY(180deg); }
 .deck-preview .dp-front.card { width: 100%; height: 100%; min-width: 0; margin: 0; padding: 0; font-size: 12px; overflow: hidden; }
-.deck-preview .dp-front.card .rank { font-size: 1.4em; }
-.deck-preview .dp-front.card .emblem { width: 22px; height: 22px; }
+.deck-preview .dp-front.card { --face-w: 46px; }
 .deck-preview .dp-front .sg-face { width: 100%; height: 100%; object-fit: cover; }
 @media (prefers-reduced-motion: reduce) { .deck-preview.flip .dp-inner, .seat-card.enter, .tip-card.turn { animation: none; } }
 
@@ -1693,3 +1680,78 @@ ul#lobby-players.seat-cards { padding: 0; }
 .auth-warning { color: #ffcf6b; font-weight: 600; }
 .go-xp { font-weight: 700; color: var(--accent); margin: 6px 0; }
 #auth-msg:empty { display: none; }
+
+/* ---- Card faces v2 (Dec 8, 2026, Dannel via Game Art Director) ---- */
+/* Registered so --face-w resolves to a fixed length on the card itself; the
+   hand's width uses cqw, which would otherwise re-resolve inside the wild's
+   own container. */
+@property --face-w { syntax: '<length>'; inherits: true; initial-value: 76px; }
+/*
+   Classic faces only; photo decks (.sg) keep their own look.
+   Every face sizes from --face-w (its card width): rank 44.5 / emblem 54 / gap 2
+   at 76px, 23 / 23 / 1 at 39px. The emblem cap (w - 16px) leaves room for the
+   wild's 6px double frame at phone size. */
+:where(.card, .discard-top, .fly-card):not(.sg) .rank {
+  font-size: calc(var(--face-w) * 0.5855); font-weight: 800; letter-spacing: -1px;
+}
+:where(.card, .discard-top, .fly-card):not(.sg) .emblem {
+  width: min(calc(var(--face-w) * 0.7105), calc(var(--face-w) - 16px));
+  height: min(calc(var(--face-w) * 0.7105), calc(var(--face-w) - 16px));
+}
+:where(.card, .discard-top, .fly-card):not(.sg) { gap: calc(var(--face-w) * 0.0263); }
+/* Compact tray and meld faces: rank and emblem at 44.5/76 and 54/76 of the slot. */
+:where(.tray-card, .fm-card):not(.sg) .tc-rank { font-size: calc(var(--face-w) * 0.5855); }
+:where(.tray-card, .fm-card):not(.sg) .emblem { width: calc(var(--face-w) * 0.7105); height: calc(var(--face-w) * 0.7105); }
+
+/* A 2px suit-coloured outline on every face-up classic card (backs have none).
+   :where() keeps this at low specificity so hover, selected and picked
+   states still win. */
+:where(.card, .discard-top, .tray-card, .fm-card, .fly-card:not(.face-down)):not(.sg) {
+  border: 2px solid currentColor;
+}
+.card.disabled:not(.sg):hover,
+.card.drawn-locked:not(.clickable):not(.sg):hover,
+.pile.disabled-pile .discard-top:not(.sg):hover { border-color: currentColor; }
+
+/* The wild 1 de Oros: the brand mark (no rank, no coin, no star), a gold
+   horizon across the inner face, and a double frame (3px gold, 1px cream,
+   2px gold inner line drawn by ::before). */
+:where(.card, .discard-top, .tray-card, .fm-card, .fly-card).has-wild:not(.sg) {
+  color: var(--oros); border: 3px solid var(--oros);
+  align-items: center; justify-content: center; padding: 0;
+  container: face / inline-size; isolation: isolate;
+}
+:where(.card, .discard-top, .tray-card, .fm-card, .fly-card).has-wild:not(.sg)::before {
+  content: ''; position: absolute; inset: 1px; border: 2px solid var(--oros);
+  border-radius: 6px; pointer-events: none;
+}
+.tray-card.has-wild:not(.sg)::before { border-radius: 3px; }
+.fm-card.has-wild:not(.sg)::before { border-radius: max(1px, calc(var(--fm-w) * 0.14 - 4px)); }
+.fly-card.has-wild:not(.sg)::before { border-radius: 2px; }
+.has-wild:not(.sg) .marca { display: flex; }
+.has-wild:not(.sg) .marca-mark {
+  width: min(calc(var(--face-w) * 0.7105), calc(var(--face-w) - 16px));
+  height: min(calc(var(--face-w) * 0.7105), calc(var(--face-w) - 16px));
+}
+.tray-card.has-wild:not(.sg) .marca-mark { width: calc(var(--face-w) - 20px); height: calc(var(--face-w) - 20px); }
+@media (max-width: 640px) { .tray-card.has-wild:not(.sg) .marca-mark { width: 22px; height: 22px; } }
+.fm-card.has-wild:not(.sg) .marca-mark { width: calc(var(--face-w) * 0.84 - 12px); height: calc(var(--face-w) * 0.84 - 12px); }
+.has-wild:not(.sg) .marca-small { display: none; }
+.has-wild:not(.sg) .horizon {
+  position: absolute; left: 3px; right: 3px; top: 50%; z-index: 1;
+  height: max(2px, calc(var(--face-w) * 0.03086)); transform: translateY(-50%);
+  background: var(--oros); pointer-events: none;
+}
+/* Below ~50px card width (44px inside the 3px frame) the small cut, with its
+   heavier ring, replaces the large one. Compact tray and meld faces always use it. */
+@container face (max-width: 43.99px) {
+  .has-wild:not(.sg) .marca-large { display: none; }
+  .has-wild:not(.sg) .marca-small { display: block; }
+}
+:where(.tray-card, .fm-card).has-wild:not(.sg) .marca-large { display: none; }
+:where(.tray-card, .fm-card).has-wild:not(.sg) .marca-small { display: block; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+.back-toggle.locked { opacity: .45; cursor: default; }

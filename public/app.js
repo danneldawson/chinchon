@@ -193,6 +193,9 @@ const I18N = {
     nextRound: 'Next round',
     soundOn: 'Sound on (tap to mute)',
     soundOff: 'Sound off (tap to turn on)',
+    backMain: 'Card back: Dos esquinas (tap to switch)',
+    backAlt: 'Card back: Horizonte Glow (tap to switch)',
+    backLocked: 'Horizonte Glow back unlocks at level {n}',
     waitingNextRound: 'Waiting for the next round...',
     errNotYourTurn: 'It is not your turn.',
     errNotDrawPhase: 'You have already drawn. Discard a card.',
@@ -378,6 +381,9 @@ const I18N = {
     nextRound: 'Siguiente ronda',
     soundOn: 'Sonido activado (toca para silenciar)',
     soundOff: 'Sonido desactivado (toca para activarlo)',
+    backMain: 'Reverso: Dos esquinas (toca para cambiar)',
+    backAlt: 'Reverso: Horizonte Glow (toca para cambiar)',
+    backLocked: 'El reverso Horizonte Glow se desbloquea en nivel {n}',
     waitingNextRound: 'Esperando la siguiente ronda...',
     errNotYourTurn: 'No es tu turno.',
     errNotDrawPhase: 'Ya has robado. Descarta una carta.',
@@ -1390,8 +1396,44 @@ function playShuffle() {
   Promise.all(anims.map((a) => a.finished)).then(done, done);
   setTimeout(done, SHUFFLE_MS * 4);
 }
+// Card backs (Dannel, Dec 8, 2026): Dos esquinas is everyone's back. Horizonte
+// Glow is a reward that unlocks at the level in CARD_BACK_UNLOCK_LEVELS
+// (public/deck-levels.js); before that the toggle is locked. The choice is
+// saved per device and only swaps a CSS variable.
+const BACK_KEY = 'chinchon-card-back';
+function savedBackAlt() { try { return localStorage.getItem(BACK_KEY) === 'alt'; } catch (_) { return false; } }
+function backUnlockLevel() {
+  const levels = (typeof window !== 'undefined' && window.CARD_BACK_UNLOCK_LEVELS) || {};
+  return Number(levels.horizonte) || 4;
+}
+function backAltUnlocked() {
+  const level = Number(state.account && state.account.level) || 0;
+  return level >= backUnlockLevel();
+}
+function applyCardBack(alt) {
+  const open = backAltUnlocked();
+  const on = !!alt && open;
+  document.body.classList.toggle('back-alt', on);
+  const b = $('btn-back');
+  if (!b) return;
+  b.disabled = !open;
+  b.classList.toggle('locked', !open);
+  b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  const label = open ? t(on ? 'backAlt' : 'backMain') : t('backLocked').replace('{n}', String(backUnlockLevel()));
+  b.setAttribute('aria-label', label);
+  b.title = label;
+}
+applyCardBack(savedBackAlt());
+if ($('btn-back')) $('btn-back').addEventListener('click', () => {
+  if (!backAltUnlocked()) return;
+  const alt = !document.body.classList.contains('back-alt');
+  try { localStorage.setItem(BACK_KEY, alt ? 'alt' : 'main'); } catch (_) { /* private mode */ }
+  applyCardBack(alt);
+  playSound('tap');
+});
 // Mute toggle in the game header (remembered in localStorage by sound.js).
 function renderSoundToggle() {
+  applyCardBack(savedBackAlt());
   const b = $('btn-sound');
   if (!b || !window.ChinchonSound) return;
   const muted = window.ChinchonSound.isMuted();
@@ -1549,7 +1591,8 @@ function faceClass(card) {
   return suit + (wild ? ' has-wild' : '') + sg;
 }
 // compact: the small felt / tray markup (tc-rank), which the classic CSS sizes
-// differently from a full hand card. mark: the ★ on the wild, full-size faces only.
+// differently from a full hand card. mark: the ★ badge on the wild, photo decks
+// only (classic faces show the wild with the brand mark instead, Dec 8, 2026).
 function cardFaceHtml(card, { mark = false, compact = false } = {}) {
   const wild = !!(window.__isWild && window.__isWild(card));
   const src = usingStainedGlass() ? stainedGlassSrc(card) : '';
@@ -1558,37 +1601,44 @@ function cardFaceHtml(card, { mark = false, compact = false } = {}) {
     return `<img class="sg-face" alt="${alt}" src="${src}" draggable="false" decoding="async">` +
       (wild && mark ? '<span class="wild" title="wild (1 de Oros)">★</span>' : '');
   }
+  if (wild) return marcaFaceHtml();
   if (compact) {
     return `<span class="tc-rank">${card.rank}</span><span class="tc-emblem">${suitEmblem(card.suit)}</span>`;
   }
   return `<span class="rank">${card.rank}</span>` +
-    `<span class="emblem-wrap">${suitEmblem(card.suit)}</span>` +
-    (wild && mark ? '<span class="wild" title="wild (1 de Oros)">★</span>' : '');
+    `<span class="emblem-wrap">${suitEmblem(card.suit)}</span>`;
 }
 
-// Original Spanish-deck suit emblems (Fournier-STYLE, not the copyrighted art):
-//   Oros    = a gold coin
-//   Copas   = a goblet / cup
+// Suit emblems (Dec 8, 2026, suits-v2 final, chosen by Dannel): flat shapes
+// in fill=currentColor so each takes its suit ink from the card.
+//   Oros    = a four-point star in a round band
+//   Copas   = a faceted chalice
 //   Espadas = a sword
-//   Bastos  = a club / baton
-// Drawn as inline SVG so they scale crisply and carry their own colour.
+//   Bastos  = a club with pointed stick ends
+const SUIT_SVG = {
+  Oros: '<path fill-rule="evenodd" d="M4 50a46 46 0 1 0 92 0a46 46 0 1 0-92 0ZM16 50a34 34 0 1 0 68 0a34 34 0 1 0-68 0Z"/><path d="M50 22 57.78 42.22 78 50 57.78 57.78 50 78 42.22 57.78 22 50 42.22 42.22Z"/>',
+  Copas: '<path d="M14 6H86V28L70 44H30L14 28Z"/><path d="M50 38 64.32 57 50 76 35.68 57Z"/><path d="M45 72H55L86 94H14Z"/>',
+  Espadas: '<path d="M50 4 64 22V64H36V22Z"/><path d="M18 64h64v11H18Z"/><path d="M45 73h10v14H45Z"/><path d="M43 91a7 7 0 1 0 14 0a7 7 0 1 0-14 0Z"/>',
+  Bastos: '<g transform="translate(50 50) rotate(38) scale(1.06) translate(-50 -50)"><path d="M32.38 9 50-4 67.62 9 69 21 61 85 59.76 91 50 104 40.24 91 39 85 31 21Z"/><path d="M17 40a11 11 0 1 0 22 0a11 11 0 1 0-22 0Z"/><path d="M61 64a11 11 0 1 0 22 0a11 11 0 1 0-22 0Z"/></g>',
+};
 function suitEmblem(suit) {
-  switch (suit) {
-    case 'Oros':
-      return '<svg viewBox="0 0 24 24" class="emblem"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="currentColor"/><line x1="12" y1="2" x2="12" y2="5" stroke="currentColor" stroke-width="1.5"/><line x1="12" y1="19" x2="12" y2="22" stroke="currentColor" stroke-width="1.5"/></svg>';
-    case 'Copas':
-      return '<svg viewBox="0 0 24 24" class="emblem"><path d="M6 4 h12 v5 a6 6 0 0 1 -12 0 z" fill="currentColor"/><line x1="12" y1="15" x2="12" y2="20" stroke="currentColor" stroke-width="2"/><line x1="8" y1="20" x2="16" y2="20" stroke="currentColor" stroke-width="2"/></svg>';
-    case 'Espadas':
-      return '<svg viewBox="0 0 24 24" class="emblem"><path d="M12 2 L13.6 13 L12 15 L10.4 13 Z" fill="currentColor"/><line x1="8.5" y1="15" x2="15.5" y2="15" stroke="currentColor" stroke-width="2"/><line x1="12" y1="15" x2="12" y2="21" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="21.5" r="1.4" fill="currentColor"/></svg>';
-    case 'Bastos':
-      return '<svg viewBox="0 0 24 24" class="emblem"><rect x="10.5" y="3" width="3" height="18" rx="1.5" fill="currentColor"/><path d="M12 6 q6 -2 8 2 q-5 1 -8 -2 z" fill="currentColor"/><path d="M12 9 q-6 -2 -8 2 q5 1 8 -2 z" fill="currentColor"/></svg>';
-    default:
-      // Every suit the engine knows gets its own case above. An unknown suit
-      // used to fall through to `default:` and silently draw a bastos club;
-      // now it warns and draws nothing, so a bad suit is noticed, not trusted.
-      console.warn(`[suitEmblem] unknown suit: ${suit}`);
-      return '';
+  const body = SUIT_SVG[suit];
+  if (!body) {
+    // An unknown suit warns and draws nothing, so a bad suit is noticed, not trusted.
+    console.warn(`[suitEmblem] unknown suit: ${suit}`);
+    return '';
   }
+  return `<svg viewBox="0 0 100 100" class="emblem" fill="currentColor" aria-hidden="true">${body}</svg>`;
+}
+// The wild 1 de Oros wears the brand mark instead of a rank and coin (Dec 8,
+// 2026, marca v3). Two cuts: large at table size, small (heavier ring) below
+// ~50px card width; CSS shows one. The horizon line is its own span.
+const MARCA_RING = '<path fill-rule="evenodd" d="M106.8 274.2a269.4 269.4 0 1 0 538.8 0a269.4 269.4 0 1 0-538.8 0ZM193.6 251.6a216 216 0 1 0 432 0a216 216 0 1 0-432 0Z"/>';
+const MARCA_LARGE = `<svg class="marca-mark marca-large" viewBox="106.8 4.8 538.8 538.8" fill="currentColor" aria-hidden="true">${MARCA_RING}<circle cx="409.6" cy="251.4" r="164" fill="none" stroke="currentColor" stroke-width="19.8"/><rect x="443.1" y="163.7" width="46.6" height="46.6"/></svg>`;
+const MARCA_SMALL = `<svg class="marca-mark marca-small" viewBox="106.8 4.8 538.8 538.8" fill="currentColor" aria-hidden="true">${MARCA_RING}<circle cx="409.6" cy="251.4" r="164" fill="none" stroke="currentColor" stroke-width="46.852"/><rect x="420.974" y="163.574" width="46.852" height="46.852"/></svg>`;
+function marcaFaceHtml() {
+  return `<span class="marca">${MARCA_LARGE}${MARCA_SMALL}</span><span class="horizon" aria-hidden="true"></span>` +
+    '<span class="sr-only">1 de Oros (wild)</span>';
 }
 
 // Full card as a styled element with a BIG number and the suit emblem.
@@ -3427,6 +3477,7 @@ function closeAuth() {
 function renderAccount(me) {
   state.account = me && me.signedIn ? me.account : null;
   const a = state.account;
+  applyCardBack(savedBackAlt()); // the Horizonte Glow back follows the account level
   $('account-guest').classList.toggle('hidden', !!a);
   $('account-in').classList.toggle('hidden', !a);
   const nameInput = $('lobby-name');

@@ -58,16 +58,17 @@ test("R38: the client values the wild at 0", () => {
   assert.strictEqual(clientFn('__cardVal')({ rank: 1, suit: 'Oros' }), 0);
 });
 
-test('every suit has its own emblem case (no silent default fallback)', () => {
-  const src = APP.slice(APP.indexOf('function suitEmblem'), APP.indexOf('function renderCardEl'));
+test('every suit has its own emblem shape (no silent default fallback)', () => {
+  const src = APP.slice(APP.indexOf('const SUIT_SVG'), APP.indexOf('function suitEmblem'));
   for (const suit of SUITS) {
-    assert.match(src, new RegExp(`case '${suit}':`), `${suit} has no explicit case in suitEmblem()`);
+    assert.match(src, new RegExp(`\\n  ${suit}: '`), `${suit} has no shape in SUIT_SVG`);
   }
 });
 
 test('an unknown suit warns and draws nothing rather than a bastos club', () => {
   const src = APP.slice(APP.indexOf('function suitEmblem'), APP.indexOf('function renderCardEl'));
-  const fallback = src.slice(src.lastIndexOf('default:'));
-  assert.match(fallback, /console\.warn/, 'the default branch must warn');
-  assert.doesNotMatch(fallback, /<svg/, 'the default branch must not draw a suit');
+  const fallback = src.slice(src.indexOf('if (!body)'), src.indexOf('return `<svg'));
+  assert.match(fallback, /console\.warn/, 'the unknown branch must warn');
+  assert.match(fallback, /return '';/, 'the unknown branch draws nothing');
+  assert.doesNotMatch(fallback, /<svg/, 'the unknown branch must not draw a suit');
 });
