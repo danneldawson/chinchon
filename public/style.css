@@ -10,6 +10,9 @@
   --espadas: #2b66c2;
   --bastos: #1f7a3e;
   --card: #23262f;
+  /* Card back (Dec 6, 2026): 228x330 WebP, same aspect as the 76x110 slot, so cover never crops; corners
+     clipped by each element's border-radius. body.back-alt swaps it. */
+  --card-back: url("/card-back.webp");
   --border: #333845;
 }
 
@@ -100,7 +103,7 @@ ul#lobby-players { padding-left: 18px; color: var(--ink); }
 .seat-fan { position: relative; width: 70px; height: 34px; }
 .mini-back {
   position: absolute; bottom: 0; width: 20px; height: 30px; border-radius: 3px;
-  background: #f7f3e9 url("card-back.jpg") center/cover no-repeat;
+  background: #f7f3e9 var(--card-back) center/cover no-repeat;
   border: 1px solid #d8cfb8; box-shadow: 0 1px 2px rgba(0,0,0,.45);
   transform-origin: 50% 130%;
 }
@@ -202,7 +205,7 @@ ul#lobby-players { padding-left: 18px; color: var(--ink); }
 .pile-stock .stock-stack { position: relative; width: 76px; height: 110px; }
 .pile-stock .card-back {
   position: absolute; left: 0; width: 76px; height: 110px; border-radius: 10px;
-  background: #f7f3e9 url("card-back.jpg") center/cover no-repeat;
+  background: #f7f3e9 var(--card-back) center/cover no-repeat;
   border: 1px solid #d8cfb8; box-shadow: 0 1px 2px rgba(0,0,0,.4);
 }
 .pile-stock .card-back:nth-child(1) { top: 10px; left: 0; }
@@ -1372,11 +1375,14 @@ button, .card, .pile, input { touch-action: manipulation; }
    tap (transform/opacity only, Web Animations, ~1.5 s, skipped on reduced
    motion where only the sound plays). */
 /* Under the points board (Nov 24, Dannel): its own short line, left-aligned. */
+body.back-alt { --card-back: url("/card-back-horizonte.webp"); }
+.back-toggle { order: 4; align-self: flex-start; margin: 2px 0 0; padding: 3px 8px; min-height: 26px; }
+.back-toggle .back-swatch { display: block; width: 12px; height: 19px; border-radius: 2px; background: var(--card-back) center/cover; }
 .board-top-row > .sound-toggle { order: 4; align-self: flex-start; margin: 2px 0 0; padding: 2px 10px; min-width: 36px; min-height: 26px; line-height: 1.3; font-size: .85em; }
 .shuffle-fx { position: absolute; inset: 0; z-index: 25; pointer-events: none; }
 .shuffle-card {
   position: absolute; width: 46px; height: 66px; border-radius: 6px;
-  background: #f7f3e9 url("card-back.jpg") center/cover no-repeat;
+  background: #f7f3e9 var(--card-back) center/cover no-repeat;
   border: 1px solid #d8cfb8; box-shadow: 0 2px 5px rgba(0,0,0,.35);
   opacity: 0; will-change: transform, opacity;
 }
@@ -1478,7 +1484,7 @@ ul.seat-cards { list-style: none; padding: 0; margin: 8px 0 4px; display: grid; 
 .deck-preview.flip .dp-inner { animation: dp-flip .6s ease-out both; animation-delay: calc(var(--i) * 120ms); }
 @keyframes dp-flip { from { transform: rotateY(180deg); } to { transform: rotateY(0deg); } }
 .deck-preview .dp-back, .deck-preview .dp-front { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 6px; }
-.deck-preview .dp-back { background: url('/card-back.jpg') center / cover; transform: rotateY(180deg); }
+.deck-preview .dp-back { background: var(--card-back) center / cover; transform: rotateY(180deg); }
 .deck-preview .dp-front.card { width: 100%; height: 100%; min-width: 0; margin: 0; padding: 0; font-size: 12px; overflow: hidden; }
 .deck-preview .dp-front.card .rank { font-size: 1.4em; }
 .deck-preview .dp-front.card .emblem { width: 22px; height: 22px; }

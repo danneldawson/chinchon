@@ -193,6 +193,8 @@ const I18N = {
     nextRound: 'Next round',
     soundOn: 'Sound on (tap to mute)',
     soundOff: 'Sound off (tap to turn on)',
+    backMain: 'Card back: corners (tap to switch)',
+    backAlt: 'Card back: horizon (tap to switch)',
     waitingNextRound: 'Waiting for the next round...',
     errNotYourTurn: 'It is not your turn.',
     errNotDrawPhase: 'You have already drawn. Discard a card.',
@@ -378,6 +380,8 @@ const I18N = {
     nextRound: 'Siguiente ronda',
     soundOn: 'Sonido activado (toca para silenciar)',
     soundOff: 'Sonido desactivado (toca para activarlo)',
+    backMain: 'Reverso: esquinas (toca para cambiar)',
+    backAlt: 'Reverso: horizonte (toca para cambiar)',
     waitingNextRound: 'Esperando la siguiente ronda...',
     errNotYourTurn: 'No es tu turno.',
     errNotDrawPhase: 'Ya has robado. Descarta una carta.',
@@ -1390,8 +1394,29 @@ function playShuffle() {
   Promise.all(anims.map((a) => a.finished)).then(done, done);
   setTimeout(done, SHUFFLE_MS * 4);
 }
+// Card back choice (Dec 6, 2026): 'corners' (default) or the alternate
+// 'horizon' back, per device in localStorage. Only swaps a CSS variable.
+const BACK_KEY = 'chinchon-card-back';
+function savedBackAlt() { try { return localStorage.getItem(BACK_KEY) === 'alt'; } catch (_) { return false; } }
+function applyCardBack(alt) {
+  document.body.classList.toggle('back-alt', !!alt);
+  const b = $('btn-back');
+  if (!b) return;
+  b.setAttribute('aria-pressed', alt ? 'true' : 'false');
+  const label = t(alt ? 'backAlt' : 'backMain');
+  b.setAttribute('aria-label', label);
+  b.title = label;
+}
+applyCardBack(savedBackAlt());
+if ($('btn-back')) $('btn-back').addEventListener('click', () => {
+  const alt = !document.body.classList.contains('back-alt');
+  try { localStorage.setItem(BACK_KEY, alt ? 'alt' : 'main'); } catch (_) { /* private mode */ }
+  applyCardBack(alt);
+  playSound('tap');
+});
 // Mute toggle in the game header (remembered in localStorage by sound.js).
 function renderSoundToggle() {
+  applyCardBack(document.body.classList.contains('back-alt'));
   const b = $('btn-sound');
   if (!b || !window.ChinchonSound) return;
   const muted = window.ChinchonSound.isMuted();
