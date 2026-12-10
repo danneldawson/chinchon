@@ -1907,3 +1907,28 @@ h1, h2 { letter-spacing: 2px; }
 @media (max-width: 640px) and (orientation: portrait) {
   #lobby-chat { min-height: 118px; overflow: visible; }
 }
+
+/* UI font (Dec 9, 2026, Dannel): Jost Bold, self-hosted (SIL OFL, licence in
+   /fonts/OFL-Jost.txt), so every device shows the same type. Latin subset with
+   the Spanish accents, 10.5 KB. Only one weight ships, so all UI text is 700.
+   Kept as before: card faces, the CHINCHON wordmark and the h1 headings (LOBBY,
+   How to play), which stay in Chinchon Display. */
+@font-face {
+  font-family: "Jost";
+  src: url("/fonts/jost-700-latin.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+html, body, button, input, select, textarea, h2, h3 {
+  font-family: "Jost", sans-serif;
+  font-weight: 700;
+}
+/* Jost's own line height is taller than the old system font's, so controls
+   keep their old heights (buttons, chat Send, inputs). */
+button, input, select, textarea { line-height: 1.2; }
+/* Card faces keep the type they had before Jost (they inherited it from body). */
+.card, .discard-top, .fly-card, .tray-card, .fm-card {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-weight: 400;
+}
