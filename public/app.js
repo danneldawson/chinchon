@@ -68,7 +68,8 @@ const I18N = {
     quickNote: 'Quick note to the table…',
     reshuffle: 'Stock reshuffled',
     close: 'Close',
-    makeMeld: 'Make meld',
+    makeMeld: 'Lay',
+    notMeld: 'Those cards don\'t make a group',
     discardClose: 'Discard & close',
     discardPlain: 'Discard',
     closeThrowNo: 'Throwing this doesn\'t close',
@@ -242,7 +243,8 @@ const I18N = {
     quickNote: 'Nota rápida para la mesa…',
     reshuffle: 'Mazo rebarajado',
     close: 'Cerrar',
-    makeMeld: 'Formar jugada',
+    makeMeld: 'Bajar',
+    notMeld: 'Esas cartas no forman jugada',
     discardClose: 'Descartar y cerrar',
     discardPlain: 'Descartar',
     closeThrowNo: 'Tirar esta no cierra',
@@ -2054,7 +2056,10 @@ function render() {
       help.textContent = cm.msg;
       co.appendChild(help);
     }
-    btn('btn-close-confirm', 'close-btn', t('confirmMelds'), confirmArrange);
+    if (cm.sel.size >= 3) btn('btn-lay', 'close-btn lay-btn', t('makeMeld'), makeMeld);
+    // Confirm only shows when the cards are already all placed without a Lay
+    // (a card lifted back and nothing raised again, or a restored screen).
+    if (!cm.sel.size && arrangeComplete(cm, v.yourHand)) btn('btn-close-confirm', 'close-btn', t('confirmMelds'), confirmArrange);
     if (cm.pendingDiscard && !cm.committing) btn('btn-close-cancel', 'close-cancel', t('cancel'), cancelPendingClose);
   } else {
     _animState.close = false;
@@ -2187,44 +2192,58 @@ function arrangeTap(id) {
     render();
     return;
   }
-  // A loose card that extends a laid group joins it: three 11s group on their
-  // own, so the fourth 11 (or the next card of a run) must be able to join, or
-  // a 4+3 clean close (-10) can never be laid. Only with nothing selected, so
-  // a fresh selection is never hijacked.
-  if (!cm.sel.size) {
-    const card = byId.get(id);
-    const gj = cm.groups.findIndex((g) => legalMeld([...g.map((x) => byId.get(x)).filter(Boolean), card]));
-    if (card && gj >= 0) {
-      cm.groups[gj] = [...cm.groups[gj], id];
-      cm.msg = '';
-      clearArrangeError();
-      render();
-      return;
-    }
-  }
+  // Dec 9, 2026 (Dannel): nothing groups by itself. Tap as many cards as the
+  // group needs (3, 4, or all 7 for a chinchon), then press Lay once.
   if (cm.sel.has(id)) cm.sel.delete(id);
   else cm.sel.add(id);
-  const chosen = [...cm.sel].map((x) => byId.get(x)).filter(Boolean);
-  if (legalMeld(chosen)) {
-    cm.groups.push(chosen.map((c) => c.id));
-    cm.sel.clear();
-  }
   cm.msg = '';
   clearArrangeError();
   render();
 }
 
-// Put the selected cards on the felt as one meld. Only the count is checked
-// here (a meld is 3+ cards); whether it is a real meld is the server's call.
+// Lay the raised cards as one group, then lay whatever is left for the player
+// when it makes a group too (the three after a set of four, or the rest of a
+// 3+3+1 with the one loose card left out).
 function makeMeld() {
   const cm = state.closeMode;
-  if (!cm) return;
+  const hand = state.view && state.view.yourHand;
+  if (!cm || !hand) return;
   if (cm.sel.size < 3) { cm.msg = t('selectLay'); render(); return; }
-  cm.groups.push([...cm.sel]);
+  const byId = new Map(hand.map((c) => [c.id, c]));
+  const chosen = [...cm.sel].map((x) => byId.get(x)).filter(Boolean);
+  if (!legalMeld(chosen)) { cm.msg = t('notMeld'); render(); return; }
+  cm.groups.push(chosen.map((c) => c.id));
   cm.sel.clear();
+  autoLayRest(cm, hand);
   cm.msg = '';
   clearArrangeError();
   render();
+  // Dec 9, 2026 (Dannel): no Confirm step. Once every card is placed (or one
+  // loose card small enough to close with is left), Lay closes the round.
+  if (arrangeComplete(cm, hand)) confirmArrange();
+}
+
+function arrangeComplete(cm, hand) {
+  if (!cm || !cm.groups.length || cm.committing) return false;
+  const used = new Set(cm.groups.flat());
+  if (cm.pendingDiscard) used.add(cm.pendingDiscard);
+  const loose = hand.filter((c) => !used.has(c.id));
+  return loose.length === 0 || (loose.length === 1 && closeCardValue(loose[0]) <= 5);
+}
+
+function autoLayRest(cm, hand) {
+  const used = new Set(cm.groups.flat());
+  if (cm.pendingDiscard) used.add(cm.pendingDiscard);
+  const rest = hand.filter((c) => !used.has(c.id));
+  if (rest.length < 3) return;
+  if (legalMeld(rest)) { cm.groups.push(rest.map((c) => c.id)); return; }
+  // One card may stay loose: keep the cheapest one out.
+  let best = null;
+  for (const loose of rest) {
+    const others = rest.filter((c) => c !== loose);
+    if (others.length >= 3 && legalMeld(others) && (!best || closeCardValue(loose) < closeCardValue(best.loose))) best = { loose, others };
+  }
+  if (best) cm.groups.push(best.others.map((c) => c.id));
 }
 
 async function confirmArrange() {

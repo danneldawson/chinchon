@@ -25,28 +25,26 @@ test('clearArrangeError empties the status line', () => {
 
 test('every arrange edit clears an old refusal', () => {
   const tap = body('arrangeTap');
-  assert.strictEqual((tap.match(/clearArrangeError\(\)/g) || []).length, 3, 'lifting a card, joining a group, and selecting');
+  assert.strictEqual((tap.match(/clearArrangeError\(\)/g) || []).length, 2, 'lifting a card and selecting');
   assert.match(body('makeMeld'), /clearArrangeError\(\)/);
 });
 
-// Nov 27, 2026 (Dannel, same game): four 11s could not be laid as one set,
-// because three group on their own and the fourth had nowhere to go.
-test('a loose card that extends a laid group joins it (fourth 11 for -10)', () => {
+// Nov 27, 2026 (Dannel, same game): four 11s could not be laid as one set.
+// Dec 9, 2026: nothing groups by itself any more; the four are raised and laid
+// with one press of Lay (see test/arrange-lay.test.js).
+test('four 11s are laid as one set with Lay', () => {
   const vm = require('node:vm');
-  const tap = body('arrangeTap');
-  const legal = body('legalMeld');
   const hand = [
     { id: 'a', rank: 11, suit: 'Oros' }, { id: 'b', rank: 11, suit: 'Copas' },
     { id: 'c', rank: 11, suit: 'Espadas' }, { id: 'd', rank: 11, suit: 'Bastos' },
     { id: 'e', rank: 4, suit: 'Copas' },
   ];
-  const ctx = { state: { closeMode: { groups: [], sel: new Set(), msg: '' }, view: { yourHand: hand } }, render() {}, clearArrangeError() {}, window: {} };
+  const ctx = { state: { closeMode: { groups: [], sel: new Set(), msg: '' }, view: { yourHand: hand } }, render() {}, clearArrangeError() {}, confirmArrange() { ctx.confirmed = (ctx.confirmed || 0) + 1; }, t: (k) => k, window: {} };
   vm.createContext(ctx);
-  vm.runInContext(legal + '\n' + tap, ctx);
-  ['a', 'b', 'c'].forEach((id) => ctx.arrangeTap(id));
-  assert.deepStrictEqual(JSON.parse(JSON.stringify(ctx.state.closeMode.groups)), [['a', 'b', 'c']]);
-  ctx.arrangeTap('d');
-  assert.deepStrictEqual(JSON.parse(JSON.stringify(ctx.state.closeMode.groups)), [['a', 'b', 'c', 'd']], 'fourth 11 joins the set');
-  ctx.arrangeTap('e');
-  assert.deepStrictEqual(JSON.parse(JSON.stringify([...ctx.state.closeMode.sel])), ['e'], 'a card that fits no group is just selected');
+  vm.runInContext(['legalMeld', 'arrangeTap', 'makeMeld', 'arrangeComplete', 'autoLayRest', 'closeCardValue'].map(body).join('\n'), ctx);
+  ctx.confirmArrange = () => { ctx.confirmed = (ctx.confirmed || 0) + 1; };
+  ['a', 'b', 'c', 'd'].forEach((id) => ctx.arrangeTap(id));
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(ctx.state.closeMode.groups)), [], 'nothing groups by itself');
+  ctx.makeMeld();
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(ctx.state.closeMode.groups)), [['a', 'b', 'c', 'd']]);
 });

@@ -6,7 +6,7 @@
 //     commits the close; the other seven are arranged next
 //   - a bad confirm stays in that arrange step and does not reopen discard
 //   - a normal discard (close omitted) still just throws the card
-//   - the arrange screen offers Make meld and Confirm only
+//   - the arrange screen offers Lay (once 3+ cards are raised), Confirm and Cancel
 
 const test = require('node:test');
 const assert = require('node:assert');
@@ -132,14 +132,15 @@ test('solo uses the same Discard & close commit', async () => {
   assert.notStrictEqual(done.json.phase, 'discard');
 });
 
-test('the arrange step offers only Confirm, and a legal selection groups itself', () => {
+test('the arrange step offers Lay (once 3 are raised), Confirm and Cancel', () => {
   const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
   const arrange = js.slice(js.indexOf('if (arranging && cm && cm.arrange)'), js.indexOf('} else {', js.indexOf('if (arranging && cm && cm.arrange)')));
   assert.match(arrange, /btn-close-confirm/);
   assert.match(arrange, /btn-close-cancel/, 'Cancel is offered only while the closing discard is still just set aside');
   assert.match(arrange, /cm\.pendingDiscard && !cm\.committing/, 'Cancel is not offered after the server has the throw');
   assert.ok(!/btn-make-meld|btn-discard-close|btn-discard-plain|btn-close-mode|undo/.test(arrange), arrange);
-  assert.match(js, /if \(legalMeld\(chosen\)\)/);
+  assert.match(arrange, /cm\.sel\.size >= 3\) btn\('btn-lay'/);
+  assert.match(js, /if \(!legalMeld\(chosen\)\)/);
   assert.match(js, /function arrangeTap/);
   const { isValidMeld } = require('../src/melds');
   const start = js.indexOf('function legalMeld(');
