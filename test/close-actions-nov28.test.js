@@ -22,7 +22,7 @@ test('Discard and Close live in a bar above the hand, not on the card', () => {
   assert.ok(HTML.indexOf('id="close-actions"') < HTML.indexOf('id="hand"'), 'the bar is above the hand');
   assert.match(CSS, /#close-actions \.close-plain,\s*#close-actions \.close-btn/);
   assert.match(CSS, /min-height: 44px/);
-  assert.match(CSS, /#close-actions \.close-btn \{\s*background: #2e7d32/);
+  assert.match(CSS, /#close-actions \.close-btn \{\s*background: var\(--bastos\)/);
   assert.ok(!/#hand \.close-act \{[^}]*position:\s*absolute/.test(CSS), 'no longer floated over the card');
   const ctrl = APP.slice(APP.indexOf('function closeThrowControl('), APP.indexOf('function startPendingClose('));
   assert.match(ctrl, /plain\.textContent = t\('discardPlain'\)/);

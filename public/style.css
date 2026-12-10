@@ -204,14 +204,15 @@ ul#lobby-players { padding-left: 18px; color: var(--ink); }
   letter-spacing: .04em; text-transform: uppercase;
   box-shadow: 0 6px 18px rgba(0,0,0,.4);
 }
-/* It is YOUR turn: gold, high contrast, gently pulsing. */
-#turn-marker.mine {
-  color: #1a1d24; background: var(--accent); border-color: #fff3c4;
-  animation: turnPulse 1.6s ease-in-out infinite;
+/* It is YOUR turn (Dec 9, art review R4): a quiet gold outlined pill, said
+   once, no pulse. The seat's orbiting gold ring carries the motion. */
+#turn-marker {
+  font-size: 1em; text-transform: none; letter-spacing: .02em; font-weight: 700;
+  padding: 4px 14px; border-radius: 999px; border-width: 1px;
+  background: transparent; box-shadow: none;
 }
-@keyframes turnPulse {
-  0%, 100% { transform: scale(1); }
-  50%      { transform: scale(1.04); }
+#turn-marker.mine {
+  color: var(--accent); background: rgba(255, 207, 77, 0.08); border-color: var(--accent);
 }
 .pile {
   width: 96px; min-height: 140px; border: 1px dashed var(--border); border-radius: 12px;
@@ -223,9 +224,9 @@ ul#lobby-players { padding-left: 18px; color: var(--ink); }
 .pile.tappable { cursor: pointer; border-color: var(--accent); border-style: solid; }
 .pile.tappable:hover { transform: translateY(-3px); box-shadow: 0 6px 14px rgba(0,0,0,.28); }
 .pile.disabled-pile { cursor: default; }
-/* The stock may still dim when it is not tappable. The discard top stays
-   full colour at all times (Nov 28, 2026). */
-.pile-stock.disabled-pile { opacity: .5; }
+/* Dec 9, 2026 (art review R1): the stock no longer fades when it is not
+   tappable; losing the gold border says that, and the count stays readable.
+   The discard top stays full colour at all times (Nov 28, 2026). */
 #discard.disabled-pile { opacity: 1; }
 .pile-stock .stock-stack { position: relative; width: 76px; height: 110px; }
 .pile-stock .card-back {
@@ -236,7 +237,8 @@ ul#lobby-players { padding-left: 18px; color: var(--ink); }
 .pile-stock .card-back:nth-child(1) { top: 10px; left: 0; }
 .pile-stock .card-back:nth-child(2) { top: 7px; left: 4px; }
 .pile-stock .card-back:nth-child(3) { top: 3px; left: 8px; }
-.pile-stock .card-back.top { top: 0; left: 12px; border-color: var(--accent); }
+.pile-stock .card-back.top { top: 0; left: 12px; }
+.pile-stock.tappable .card-back.top { border-color: var(--accent); }
 .stock-count {
   font-size: 1.9em; font-weight: 800; color: var(--ink); line-height: 1;
   background: #11161d; border: 1px solid var(--border); border-radius: 8px;
@@ -296,7 +298,7 @@ ul#lobby-players { padding-left: 18px; color: var(--ink); }
 .meld { color: var(--dim); font-size: 0.9em; margin: 2px 0; }
 
 #controls { margin-top: 16px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-#close-options .close-btn { background: #2e7d32; color: #fff; }
+#close-options .close-btn { background: var(--bastos); color: #fff; }
 #close-options .close-btn.lay-btn { background: var(--accent); color: #1a1a1a; }
 .close-prompt { width: 100%; color: var(--accent); font-weight: 700; margin: 6px 0 2px; }
 .close-cancel { background: #3a3f4a; color: var(--ink); border: 1px dashed var(--accent); }
@@ -369,11 +371,11 @@ ul#lobby-players { padding-left: 18px; color: var(--ink); }
 /* Connection status dots on the scoreboard */
 .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
 .dot-green { background: #2ecc71; box-shadow: 0 0 6px rgba(46,204,113,.6); }
-.dot-red { background: #e74c3c; box-shadow: 0 0 6px rgba(231,76,60,.6); }
+.dot-red { background: #ff5a5a; box-shadow: 0 0 6px rgba(255,90,90,.6); }
 
 .banner { margin: 10px 0; padding: 10px 14px; border-radius: 10px; font-size: 0.95em; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .banner.waiting { background: rgba(241,196,15,.12); border: 1px solid rgba(241,196,15,.5); color: var(--ink); }
-.banner.spectator { background: rgba(231,76,60,.12); border: 1px solid rgba(231,76,60,.5); color: var(--ink); }
+.banner.spectator { background: rgba(255,90,90,.12); border: 1px solid rgba(255,90,90,.5); color: var(--ink); }
 .banner.info { background: rgba(52,152,219,.12); border: 1px solid rgba(52,152,219,.5); color: var(--ink); justify-content: center; }
 .banner button { margin: 0; }
 
@@ -401,7 +403,7 @@ ul#lobby-players { padding-left: 18px; color: var(--ink); }
 .chat-bubble.active { box-shadow: 0 0 0 3px rgba(255,207,77,.45), 0 4px 14px rgba(0,0,0,.45); }
 .chat-badge {
   position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px;
-  border-radius: 10px; background: #e74c3c; color: #fff; border: 2px solid #1a1d24;
+  border-radius: 10px; background: #ff5a5a; color: #fff; border: 2px solid #1a1d24;
   font-size: 11px; font-weight: 700; line-height: 16px; text-align: center; box-sizing: border-box;
 }
 #chat { position: fixed; z-index: 60; display: none;
@@ -470,7 +472,7 @@ button:hover:not(:disabled) { transform: translateY(-1px); }
 @keyframes panelIn { from { opacity: 0; transform: translateY(8px) scale(.99); } to { opacity: 1; transform: none; } }
 .close-options.appear, #layoff-area.appear, #gameover.appear { animation: panelIn .25s ease both; }
 
-@keyframes glow { 0% { box-shadow: 0 0 0 rgba(124,77,255,0); } 50% { box-shadow: 0 0 14px rgba(124,77,255,.6); } 100% { box-shadow: 0 0 0 rgba(124,77,255,0); } }
+@keyframes glow { 0% { box-shadow: 0 0 0 rgba(255,207,77,0); } 50% { box-shadow: 0 0 14px rgba(255,207,77,.6); } 100% { box-shadow: 0 0 0 rgba(255,207,77,0); } }
 .meld.glow { animation: glow 1s ease both; }
 
 /* Narrow close hint: a run that forms on the spot. Visible ~10s, then fades. */
@@ -479,7 +481,7 @@ button:hover:not(:disabled) { transform: translateY(-1px); }
   padding: 8px 12px;
   border: 1px solid var(--accent);
   border-radius: 8px;
-  background: rgba(124, 77, 255, 0.08);
+  background: rgba(255, 207, 77, 0.08);
   color: var(--accent);
   font-weight: 600;
   font-size: 0.95em;
@@ -499,7 +501,7 @@ button:hover:not(:disabled) { transform: translateY(-1px); }
   font-size: 1.25em;
   padding: 14px 18px;
   border-width: 2px;
-  background: rgba(124, 77, 255, 0.16);
+  background: rgba(255, 207, 77, 0.16);
   animation: none; /* persist while the close is available */
 }
 @media (prefers-reduced-motion: reduce) {
@@ -578,7 +580,7 @@ button, .card, .pile, input { touch-action: manipulation; }
   .info:hover { filter: brightness(1.1); }
 
   /* Black full-screen rules reference (opens from the lobby). */
-  #gameplay { background: #000; }
+  #gameplay { background: var(--panel); line-height: 1.5; }
   .gameplay-screen {
     max-width: 720px;
     margin: 0 auto;
@@ -604,7 +606,7 @@ button, .card, .pile, input { touch-action: manipulation; }
 
   /* Tutorial rule prompt (shown each novice turn before they may act). */
   .tutorial-rule {
-    background: rgba(124, 77, 255, 0.12);
+    background: rgba(255, 207, 77, 0.12);
     border: 2px solid var(--accent);
     border-radius: 12px;
     padding: 16px 18px;
@@ -625,8 +627,8 @@ button, .card, .pile, input { touch-action: manipulation; }
   .close-offer {
     margin: 14px auto;
     max-width: 560px;
-    background: rgba(124, 77, 255, 0.14);
-    border: 2px solid rgba(124, 77, 255, 0.6);
+    background: rgba(255, 207, 77, 0.14);
+    border: 2px solid rgba(255, 207, 77, 0.6);
     border-radius: 14px;
     padding: 16px 18px;
     text-align: center;
@@ -636,7 +638,7 @@ button, .card, .pile, input { touch-action: manipulation; }
 
   /* Flash highlight when the Close/Continue "Close" button focuses the close options. */
   #close-options.flash { animation: coflash 0.7s ease; }
-  @keyframes coflash { 0% { box-shadow: 0 0 0 0 rgba(124,77,255,0.9); } 100% { box-shadow: 0 0 0 14px rgba(124,77,255,0); } }
+  @keyframes coflash { 0% { box-shadow: 0 0 0 0 rgba(255,207,77,0.9); } 100% { box-shadow: 0 0 0 14px rgba(255,207,77,0); } }
   #room-info { margin-top: 14px; }
   #room-info .code { font-weight: 800; letter-spacing: 2px; color: var(--accent); font-size: 1.2em; }
   #room-waiting { margin: 6px 0; color: var(--dim); }
@@ -656,7 +658,7 @@ button, .card, .pile, input { touch-action: manipulation; }
   padding: 6px 14px; border-radius: 999px; border: 1px solid var(--accent);
   background: transparent; color: var(--accent); font-weight: 700; cursor: pointer; white-space: nowrap;
 }
-.top-pill:hover { background: rgba(124,77,255,0.12); }
+.top-pill:hover { background: rgba(255,207,77,0.12); }
 .danger-pill { border-color: #ff5a5a; color: #ff7a7a; }
 .danger-pill:hover { background: rgba(255,90,90,0.14); }
 
@@ -716,8 +718,8 @@ button, .card, .pile, input { touch-action: manipulation; }
 #scoreboard .row { margin: 1px 0; }
 #turn-marker {
   margin: 2px auto 6px;
-  padding: clamp(3px, 0.9dvh, 8px) 18px;
-  font-size: clamp(1.05em, 3.3dvh, 1.55em);
+  padding: clamp(2px, 0.5dvh, 5px) 14px;
+  font-size: clamp(0.95em, 2.2dvh, 1.05em);
   line-height: 1.2;
   white-space: nowrap;
   overflow: hidden;
@@ -781,15 +783,26 @@ button, .card, .pile, input { touch-action: manipulation; }
 #south:has(> #round-end:not(.hidden)) > #status {
   visibility: hidden; pointer-events: none;
 }
+/* Dec 9 (art review R5): a bottom sheet that may rise over the felt, so the
+   whole board fits; if it still does not, it scrolls with soft edge shadows
+   as the cue. */
 #south:has(> #round-end:not(.hidden)) > #round-end {
-  position: absolute; inset: 0; margin: 0; max-width: none; width: 100%;
+  position: absolute; inset: auto 0 0 0; margin: 0; max-width: none; width: 100%;
+  min-height: 100%; max-height: 62dvh; z-index: 5;
   overflow: hidden; overscroll-behavior: none;
   display: flex; flex-direction: column; justify-content: flex-start;
-  box-sizing: border-box; padding: 2px 8px 4px;
+  box-sizing: border-box; padding: 8px 8px 6px;
+  background: var(--panel, #1a1d24); border-radius: 14px 14px 0 0;
+  box-shadow: 0 -6px 18px rgba(0,0,0,.35);
 }
 #south:has(> #round-end:not(.hidden)) > #round-end .re-board {
   flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto;
-  overscroll-behavior: none; margin-bottom: 4px;
+  overscroll-behavior: none; margin-bottom: 6px;
+  background:
+    linear-gradient(var(--panel, #1a1d24) 30%, rgba(26,29,36,0)) top / 100% 18px no-repeat local,
+    linear-gradient(rgba(26,29,36,0), var(--panel, #1a1d24) 70%) bottom / 100% 18px no-repeat local,
+    radial-gradient(farthest-side at 50% 0, rgba(0,0,0,.45), transparent) top / 100% 8px no-repeat scroll,
+    radial-gradient(farthest-side at 50% 100%, rgba(0,0,0,.45), transparent) bottom / 100% 8px no-repeat scroll;
 }
 #south:has(> #round-end:not(.hidden)) > #round-end #btn-next-round {
   flex-shrink: 0; margin: 0 auto 2px;
@@ -900,6 +913,9 @@ button, .card, .pile, input { touch-action: manipulation; }
   #turn-marker { margin: 2px auto 6px; }
   #your-area h2 { margin: 4px 0 2px; }
   #scoreboard { gap: 0 14px; }
+  /* Dec 9 (art review R8): the hand sits at the bottom of the right column,
+     level with your seat, instead of floating under the header. */
+  #game > #south { grid-row: 13; align-self: end; }
 }
 
 /* ---- Lobby: fills the viewport; the player list and chat log
@@ -1016,7 +1032,7 @@ button, .card, .pile, input { touch-action: manipulation; }
    know that those are the melds no one could feed"). Only the -10-locked melds;
    full opacity and a bright red edge plus glow so it reads on the blue felt. */
 .felt-meld.locked {
-  border: 2px solid #ff3b30;
+  border: 2px solid #ff5a5a;
   box-shadow: 0 0 0 1px rgba(255, 59, 48, 0.55), 0 0 12px 2px rgba(255, 59, 48, 0.55);
 }
 .felt-meld.locked .fm-owner { color: #ffd6d3; }
@@ -1028,7 +1044,7 @@ button, .card, .pile, input { touch-action: manipulation; }
 .fm-cards { display: flex; }
 .fm-card {
   position: relative; width: var(--fm-w); height: calc(var(--fm-w) * 1.45);
-  margin-left: calc(var(--fm-w) * -0.4); border-radius: calc(var(--fm-w) * 0.14);
+  margin-left: calc(var(--fm-w) * -0.28); border-radius: calc(var(--fm-w) * 0.14);
   background: #f7f3e9; border: 1px solid #d8cfb8; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
   color: #1a1d24; display: flex; flex-direction: column; align-items: flex-start;
   padding: calc(var(--fm-w) * 0.06) calc(var(--fm-w) * 0.08);
@@ -1097,7 +1113,7 @@ button, .card, .pile, input { touch-action: manipulation; }
 .fly-card .fly-back {
   width: 70%; height: 74%; border-radius: 3px;
   background: repeating-linear-gradient(45deg, #1d4e3a, #1d4e3a 4px, #245c44 4px, #245c44 8px);
-  border: 1px solid #d4af37;
+  border: 1px solid #ffcf4d;
 }
 .fly-card { --face-w: 46px; }
 .fly-card .rank { line-height: 1; letter-spacing: -1px; }
@@ -1138,21 +1154,21 @@ button, .card, .pile, input { touch-action: manipulation; }
   #table-voice .voice-call { font-size: 0.66em; padding: 2px 6px; }
 }
 /* Closing discard marker (Nov 3, 2026): the card Discard & close will throw. */
-.card.close-discard { position: relative; outline: 3px solid #e74c3c; transform: translateY(-8px); }
+.card.close-discard { position: relative; outline: 3px solid #ff5a5a; transform: translateY(-8px); }
 .card.close-discard::after {
   content: attr(data-tag); position: absolute; left: 50%; bottom: 3px; transform: translateX(-50%);
-  background: #e74c3c; color: #fff; font-size: 10px; font-weight: 800; padding: 1px 6px;
+  background: #ff5a5a; color: #fff; font-size: 10px; font-weight: 800; padding: 1px 6px;
   border-radius: 8px; white-space: nowrap; pointer-events: none; letter-spacing: .02em;
 }
 
 /* Closing marker (Nov 3, 2026, Dannel: "place a distinctive marker when someone
    is in the process of closing"). Pulsing gold badge over the closing seat. */
-.seat.closing .seat-name { box-shadow: 0 0 0 2px #f5c542, 0 0 14px rgba(245, 197, 66, 0.8); border-radius: 999px; }
+.seat.closing .seat-name { box-shadow: 0 0 0 2px #ffcf4d, 0 0 14px rgba(255, 207, 77, 0.8); border-radius: 999px; }
 .closing-badge {
   position: absolute; left: 50%; top: -22px; transform: translateX(-50%);
   white-space: nowrap; padding: 2px 9px; border-radius: 999px;
-  background: #f5c542; color: #1c1300; font-weight: 800; font-size: 0.78rem;
-  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.35), 0 0 12px rgba(245, 197, 66, 0.9);
+  background: #ffcf4d; color: #1c1300; font-weight: 800; font-size: 0.78rem;
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.35), 0 0 12px rgba(255, 207, 77, 0.9);
   animation: closing-pulse 1.1s ease-in-out infinite; z-index: 3; pointer-events: none;
 }
 @keyframes closing-pulse {
@@ -1202,7 +1218,7 @@ button, .card, .pile, input { touch-action: manipulation; }
   background: #2a3342; color: #f3efe2; border: 1px solid var(--border);
 }
 #close-actions .close-btn {
-  background: #2e7d32; color: #fff; border: 1px solid #4caf50;
+  background: var(--bastos); color: #fff; border: 1px solid rgba(255,255,255,.22);
   box-shadow: 0 0 0 1px rgba(76, 175, 80, 0.35);
 }
 #close-actions .close-btn:disabled { opacity: 0.45; }
@@ -1243,6 +1259,12 @@ button, .card, .pile, input { touch-action: manipulation; }
 .re-cards { display: flex; gap: 3px; }
 .re-cards .card { width: 34px; height: 49px; flex: 0 0 auto; }
 .re-cards .card { --face-w: 34px; }
+@media (max-width: 640px) {
+  .re-row { flex-wrap: nowrap; gap: 6px; }
+  .re-row .re-name { min-width: 0; max-width: 5.5em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .9em; }
+  .re-cards { gap: 2px; }
+  .re-cards .card { width: 28px; height: 41px; --face-w: 28px; }
+}
 
 /* Deck picker (waiting-room host + solo). Keyboard operable, same dark panel. */
 .deck-picker {
@@ -1319,13 +1341,13 @@ button, .card, .pile, input { touch-action: manipulation; }
   border: 2px solid currentColor; box-sizing: border-box;
   background: radial-gradient(circle, currentColor 0 3px, transparent 3.5px);
 }
-.deck-option.locked {
-  cursor: not-allowed;
-  opacity: 0.55;
-}
+.deck-option.locked { cursor: not-allowed; }
+/* Dec 9 (art review): only the thumb and name dim; the unlock caption stays
+   readable (#8a8f98 at 12px, 5.19:1 on the panel). */
+.deck-option.locked .deck-thumb, .deck-option.locked .deck-name { opacity: 0.55; }
 .deck-option.locked:focus-within { outline: none; }
 .deck-lock {
-  font-size: 0.75em;
+  font-size: 12px;
   font-weight: 600;
   color: var(--dim);
 }
@@ -1396,7 +1418,7 @@ body.back-alt { --card-back: url("/card-back-horizonte.webp"); }
 /* Crash rejoin (Nov 29, 2026): a dropped player's seat shows a small "Away"
    tag; "Away · bot playing" while the stand-in plays their turns. */
 .away-tag { display: inline-block; font-size: 0.68em; line-height: 1.3; padding: 0 6px; border-radius: 999px; background: #f2a93b; color: #1b1b1b; font-weight: 700; white-space: nowrap; vertical-align: middle; }
-.away-tag.standin { background: #7c4dff; color: #fff; }
+.away-tag.standin { background: #2f6aa8; color: #fff; }
 .seat .away-tag { display: block; width: max-content; margin: 2px auto 0; }
 
 /* Nov 29, 2026: the waiting / spectator banner floats over the reserved
@@ -1456,9 +1478,9 @@ ul.seat-cards { list-style: none; padding: 0; margin: 8px 0 4px; display: grid; 
 .seat-card .sc-name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 .seat-card .sc-tag { font-size: .72em; color: var(--dim); }
 .seat-card .sc-tag.host { color: var(--accent); }
-.seat-card .sc-level { font-size: .72em; font-weight: 700; padding: 0 6px; border-radius: 8px; background: rgba(124,77,255,.25); }
+.seat-card .sc-level { font-size: .72em; font-weight: 700; padding: 0 6px; border-radius: 8px; background: rgba(255,207,77,.25); }
 .seat-card .sc-xp { grid-column: 2; height: 4px; margin-top: 4px; border-radius: 2px; background: rgba(255,255,255,.12); overflow: hidden; }
-.seat-card .sc-xp-fill { display: block; height: 100%; background: linear-gradient(90deg, #7c4dff, #b388ff); }
+.seat-card .sc-xp-fill { display: block; height: 100%; background: linear-gradient(90deg, #23558c, #2f6aa8); }
 .seat-card.ready { border-color: #3ecf8e; background: rgba(62,207,142,.14); box-shadow: 0 0 0 2px rgba(62,207,142,.25), 0 0 14px rgba(62,207,142,.25); }
 .seat-card.ready .sc-dot { background: #3ecf8e; box-shadow: 0 0 8px #3ecf8e; }
 .seat-card.is-you .sc-name { color: var(--accent); }
@@ -1496,8 +1518,8 @@ ul.seat-cards { list-style: none; padding: 0; margin: 8px 0 4px; display: grid; 
 @media (prefers-reduced-motion: reduce) { .deck-preview.flip .dp-inner, .seat-card.enter, .tip-card.turn { animation: none; } }
 
 .tip-card { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; width: 100%;
-  margin: 8px 0 0; padding: 10px 12px; border-radius: 12px; border: 1px dashed rgba(124,77,255,.6);
-  background: rgba(124,77,255,.1); color: var(--ink); font-weight: 400; }
+  margin: 8px 0 0; padding: 10px 12px; border-radius: 12px; border: 1px dashed rgba(255,207,77,.6);
+  background: rgba(255,207,77,.1); color: var(--ink); font-weight: 400; }
 .tip-card.life { border-color: rgba(62,207,142,.6); background: rgba(62,207,142,.08); }
 .tip-card .tip-head { font-size: .75em; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--accent); }
 .tip-card .tip-text { font-size: .95em; }
@@ -1704,7 +1726,7 @@ ul#lobby-players.seat-cards { padding: 0; }
 .auth-step input { font-size: 18px; padding: 10px 12px; }
 #auth-code-input { letter-spacing: 0.35em; font-variant-numeric: tabular-nums; }
 .auth-big-name { font-size: 1.8em; font-weight: 800; text-align: center; padding: 10px; border: 2px dashed var(--accent); border-radius: 10px; }
-.auth-warning { color: #ffcf6b; font-weight: 600; }
+.auth-warning { color: #ffcf4d; font-weight: 600; }
 .go-xp { font-weight: 700; color: var(--accent); margin: 6px 0; }
 #auth-msg:empty { display: none; }
 
@@ -1788,3 +1810,77 @@ ul#lobby-players.seat-cards { padding: 0; }
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
 }
 .back-toggle.locked { opacity: .45; cursor: default; }
+
+/* ---- Art review, Dec 9, 2026 (Game Art Director, approved by Dannel) ---- */
+
+/* R2: headings in the card world. A Latin subset of Playfair Display 800
+   (18 KB, OFL), renamed "Chinchon Display" for the Reserved Font Name. Buttons
+   and body text stay in the system sans. */
+@font-face {
+  font-family: "Chinchon Display";
+  src: url("/fonts/chinchon-display-800.woff2") format("woff2");
+  font-weight: 800; font-style: normal; font-display: swap;
+  unicode-range: U+0020-007E, U+00A0-00FF, U+2013-2014, U+2019, U+201C-201D, U+2026;
+}
+h1, h2 { font-family: "Chinchon Display", Georgia, "Times New Roman", serif; font-weight: 800; letter-spacing: .06em; }
+
+/* Felt header band with the wooden rim lines beneath, and the brand mark. */
+.brand-band, #lobby-main > .lobby-header {
+  background: radial-gradient(ellipse at 50% 35%, #2f6aa8 0%, #23558c 55%, #183d66 100%);
+  border-bottom: 3px solid #6e4524; box-shadow: 0 3px 0 #3f2713;
+}
+.brand-band {
+  display: flex; align-items: center; justify-content: center; gap: 14px;
+  margin: -20px -20px 16px; padding: 18px 20px 14px; border-radius: 13px 13px 0 0;
+}
+.brand-band h1, #lobby-main > .lobby-header h1 { color: #f7f3e9; text-shadow: 0 1px 2px rgba(0,0,0,.35); }
+.brand-band .tagline { margin: 2px 0 0; color: var(--accent); }
+.brand-mark { display: block; flex-shrink: 0; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,.4); }
+#lobby-main > .lobby-header { border-radius: 12px; padding: 8px 12px; margin-bottom: 10px; }
+.lobby-header .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.lobby-header .brand-mark { border-radius: 7px; }
+.lobby-header .top-pill { background: rgba(15,17,21,.35); }
+
+/* R3: one primary (Play solo); the rest are outlined or plain. */
+button.outline { background: transparent; color: var(--accent); border: 1px solid var(--accent); font-weight: 700; }
+button.outline:hover { background: rgba(255,207,77,.10); }
+@media (max-width: 640px) {
+  #lobby-name { max-width: none; }
+  #btn-go-lobby { width: 100%; margin-right: 0; }
+}
+
+/* Leave match: an outlined red pill like the lobby Leave, so the only red
+   slab next to the copas is gone. */
+#btn-leave-match { background: transparent; color: #ff7a7a; border: 1px solid #ff5a5a; border-radius: 999px; }
+
+/* R7: 44px tap targets on touch screens, with no visual change: an invisible
+   hit area centred on each small control. */
+@media (pointer: coarse) {
+  #btn-sound, #btn-back, #btn-leave-match, #btn-lobby-chat-send, #btn-chat-send,
+  #btn-back-lobby, #btn-gameplay-close, .top-pill { position: relative; }
+  #btn-sound::after, #btn-back::after, #btn-leave-match::after, #btn-lobby-chat-send::after,
+  #btn-chat-send::after, #btn-back-lobby::after, #btn-gameplay-close::after, .top-pill::after {
+    content: ""; position: absolute; left: 50%; top: 50%;
+    width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%);
+  }
+}
+
+/* Player level under the seat name (Dec 9, 2026); signed-in players only. */
+.seat-level {
+  display: inline-block; margin-top: 1px; padding: 0 6px; border-radius: 999px;
+  font-size: 0.68em; font-weight: 700; line-height: 1.35; letter-spacing: .02em;
+  color: var(--accent); background: rgba(15,17,21,.55); border: 1px solid rgba(255,207,77,.45);
+}
+.me-seat .seat-level { margin: 0 0 0 6px; vertical-align: 1px; }
+
+/* Brand mark placements (Dec 9, 2026, Game Art Director, Dannel approved).
+   Felt: a tone-on-tone print in the felt mid (#23558c) over the centre
+   (#2f6aa8), painted on the felt layer itself so it sits behind every card
+   and takes no taps. Round end and game over: the mark small above the scores. */
+#game > #table::before {
+  background:
+    url(/felt-mark.svg) 50% 50% / 46% auto no-repeat,
+    radial-gradient(circle at 50% 42%, #2f6aa8 0%, #23558c 55%, #183d66 100%);
+}
+.brand-mark-line { display: block; margin: 0 auto 4px; color: #f7f3e9; opacity: .82; }
+#gameover .brand-mark-line { width: 56px; height: 42px; margin-bottom: 6px; }

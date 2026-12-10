@@ -14,10 +14,10 @@ const CSS = fs.readFileSync(path.join(__dirname, '..', 'public', 'style.css'), '
 test('R42 styling: only -10-locked melds get the red border and glow', () => {
   const rule = CSS.match(/\.felt-meld\.locked \{([^}]*)\}/);
   assert.ok(rule, 'locked rule exists');
-  assert.match(rule[1], /border: 2px solid #ff3b30/);
+  assert.match(rule[1], /border: 2px solid #ff5a5a/);
   assert.match(rule[1], /box-shadow:[^;]*rgba\(255, 59, 48/);
   assert.doesNotMatch(rule[1], /opacity/, 'not dimmed on the blue felt');
-  assert.doesNotMatch(CSS, /\.felt-meld(\.mine)? \{[^}]*#ff3b30/, 'ordinary melds stay unbordered');
+  assert.doesNotMatch(CSS, /\.felt-meld(\.mine)? \{[^}]*#ff5a5a/, 'ordinary melds stay unbordered');
   assert.match(APP, /\(g\.locked \? ' locked' : ''\)/);
   assert.match(APP, /\$\{g\.locked \? '🔒 ' : ''\}/);
 });

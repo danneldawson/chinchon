@@ -68,5 +68,5 @@ test('client: badge text in both languages, pulsing gold CSS, sent on close-mode
   assert.match(APP, /syncCloseIntent\(\);/);
   assert.match(APP, /state\.shadow\.closingSeat = step\.seat;/, 'a bot close replays with the badge first');
   assert.match(CSS, /\.closing-badge \{[^}]*animation: closing-pulse/);
-  assert.match(CSS, /\.closing-badge \{[^}]*background: #f5c542/);
+  assert.match(CSS, /\.closing-badge \{[^}]*background: #ffcf4d/);
 });
