@@ -2818,7 +2818,10 @@ function renderLayoff(lo) {
   layBtn.textContent = t('laySelected');
   readyBtn.textContent = t('ready');
   passBtn.textContent = t('pass');
-  layBtn.classList.toggle('hidden', !myTurn);
+  // Dec 9, 2026 (Dannel): with fewer than three cards nothing can be laid as a
+  // meld, so Lay selected goes; a single card is still shed by tapping a meld.
+  const canLayMeld = (lo.yourRemaining || []).length >= 3;
+  layBtn.classList.toggle('hidden', !myTurn || !canLayMeld);
   readyBtn.classList.toggle('hidden', !myTurn);
   passBtn.classList.toggle('hidden', !myTurn);
 

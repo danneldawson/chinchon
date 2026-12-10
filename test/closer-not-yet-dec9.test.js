@@ -52,3 +52,8 @@ test('a clean close is still counted at once, even for a human', () => {
   assert.strictEqual(lo.ready[0], true);
   assert.strictEqual(lo.scores[0], -10);
 });
+
+test('Lay selected hides with fewer than three cards in hand (Dec 9, Dannel)', () => {
+  const APP = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'public', 'app.js'), 'utf8');
+  assert.match(APP, /const canLayMeld = \(lo\.yourRemaining \|\| \[\]\)\.length >= 3;\s*(\/\/.*\s*)*layBtn\.classList\.toggle\('hidden', !myTurn \|\| !canLayMeld\);/);
+});
