@@ -1313,6 +1313,7 @@ function serialize(room, seatId, since) {
               isBot: p.isBot,
               botEmoji: p.bot ? p.bot.emoji : (/\\.Bot$/i.test(p.name || '') ? '🤖' : ''),
               botColor: p.bot ? p.bot.color : (/\\.Bot$/i.test(p.name || '') ? '#7c4dff' : ''),
+              level: (p.accountId && !p.isBot) ? accounts.levelOf(p.accountId) : null,
               out: false,
               spectator: !!p.spectator,
               away: false,
@@ -1397,6 +1398,8 @@ function serialize(room, seatId, since) {
     isBot: p.isBot,
     botEmoji: p.bot ? p.bot.emoji : (/\.Bot$/i.test(p.name || '') ? '🤖' : ''),
     botColor: p.bot ? p.bot.color : (/\.Bot$/i.test(p.name || '') ? '#7c4dff' : ''),
+    // Dec 9 (Dannel): a signed-in player's level shows under their name.
+    level: (p.accountId && !p.isBot) ? accounts.levelOf(p.accountId) : null,
     out: match.players[i].out,
     spectator: !!p.spectator,
     away: isAway(p),

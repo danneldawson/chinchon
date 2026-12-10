@@ -14,8 +14,13 @@
   <div id="app">
     <!-- GLOBAL LOBBY (new landing screen) -->
     <section id="globby" class="panel hidden">
-      <h1 id="title">CHINCHON</h1>
-      <p id="tagline" class="tagline">El juego de mi abuela Grisel</p>
+      <div class="brand-band">
+        <img class="brand-mark" src="/favicon.svg" alt="" width="44" height="44" />
+        <div>
+          <h1 id="title">CHINCHON</h1>
+          <p id="tagline" class="tagline">El juego de mi abuela Grisel</p>
+        </div>
+      </div>
 
       <div id="lobby-enter" class="lobby-enter">
                 <div class="lang-row">
@@ -76,7 +81,7 @@
 
       <div id="lobby-main" class="hidden">
         <div class="lobby-header">
-          <h1 id="lobby-title" data-i18n="lobbyTitle">LOBBY</h1>
+          <div class="brand"><img class="brand-mark" src="/favicon.svg" alt="" width="32" height="32" /><h1 id="lobby-title" data-i18n="lobbyTitle">LOBBY</h1></div>
           <div class="header-actions">
             <button id="btn-rules-top" class="top-pill" title="How to play">ⓘ <span data-i18n="rules">Rules</span></button>
             <button id="btn-leave-lobby" class="top-pill danger-pill" title="Leave the lobby"><span data-i18n="leave">Leave</span></button>
@@ -87,8 +92,8 @@
           <h3><span id="lobby-players-label" data-i18n="playersHere">Players here</span> (<span id="lobby-total">0</span>)</h3>
           <ul id="lobby-members" class="members"></ul>
           <div class="lobby-actions">
-            <button id="btn-go-create" class="primary" data-i18n="createRoomBtn">Multiplayer room</button>
-            <button id="btn-go-join" class="primary" data-i18n="joinRoom">Join room</button>
+            <button id="btn-go-create" class="outline" data-i18n="createRoomBtn">Multiplayer room</button>
+            <button id="btn-go-join" data-i18n="joinRoom">Join room</button>
             <button id="btn-gameplay" class="primary" data-i18n="soloVsBots">Play solo</button>
           </div>
         </section>
@@ -106,7 +111,7 @@
           </div>
           <p id="table-hint" class="dim"></p>
           <div class="lobby-actions lt-actions">
-            <button id="btn-table-toggle" class="primary" type="button">Up for a game</button>
+            <button id="btn-table-toggle" class="outline" type="button">Up for a game</button>
             <button id="btn-table-start" class="primary hidden" type="button" data-i18n="startGameShort">Start game</button>
           </div>
           <p id="table-msg" class="msg"></p>
@@ -133,7 +138,7 @@
           <button id="btn-lang-es" class="lang-btn" data-lang="es">Español</button>
         </div>
         <div id="gameplay-rules" class="gameplay-rules"></div>
-        <button id="btn-gameplay-tutorial" class="primary gameplay-tutorial-btn" data-i18n="startGameShort">Start tutorial match</button>
+        <button id="btn-gameplay-tutorial" class="primary gameplay-tutorial-btn" data-i18n="startTutorialMatch">Start tutorial match</button>
       </div>
     </section>
 
@@ -344,7 +349,7 @@
           </div>
         </div>
       </div>
-      <div id="me-seat" class="seat me-seat"><span id="me-seat-name" class="seat-name"></span></div>
+      <div id="me-seat" class="seat me-seat"><span id="me-seat-name" class="seat-name"></span><span id="me-seat-level" class="seat-level hidden"></span></div>
       </div>
 
       <div id="reshuffle-note" class="banner info hidden" data-i18n="reshuffle">Stock reshuffled</div>

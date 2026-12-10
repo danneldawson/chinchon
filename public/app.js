@@ -173,6 +173,7 @@ const I18N = {
     selectLay: 'Select at least 3 cards to lay down',
     tutorialContinue: 'Continue',
     startGameShort: 'Start game',
+    startTutorialMatch: 'Start tutorial match',
     matchStarting: 'Match starting…',
     startFailed: 'Could not start the match. Try again.',
     joinRoomShort: 'Join room',
@@ -370,6 +371,7 @@ const I18N = {
     selectLay: 'Selecciona ≥3 cartas para poner',
     tutorialContinue: 'Continuar',
     startGameShort: 'Empezar partida',
+    startTutorialMatch: 'Empezar partida de pr\u00e1ctica',
     matchStarting: 'Partida comenzando…',
     startFailed: 'No se pudo empezar la partida. Inténtalo de nuevo.',
     joinRoomShort: 'Unirse a sala',
@@ -2682,6 +2684,12 @@ function syncCloseIntent() {
   } catch (_) { /* best effort: the marker is cosmetic */ }
 }
 
+// Dec 9 (Dannel): a signed-in player's level, under their name. Guests and
+// bots have no level (null), so nothing shows for them.
+function seatLevelHtml(o, tag) {
+  if (!o || o.level == null) return '';
+  return `<${tag} class="seat-level">${escapeHtml(t('levelTag').replace('{n}', String(o.level)))}</${tag}>`;
+}
 function renderTableSeats(v) {
   const wrap = $('opponents');
   if (!wrap || !Array.isArray(v.opponents)) return;
@@ -2728,6 +2736,7 @@ function renderTableSeats(v) {
       (closing ? `<div class="closing-badge">${t('closingBadge')}</div>` : '') +
       `<div class="seat-fan">${fan}</div>` +
       `<div class="seat-name">${avatar}${escapeHtml(o.name)}</div>` +
+      seatLevelHtml(o, 'div') +
       (o.out ? `<div class="seat-count">${t('out')}</div>` : '') +
       awayTagHtml(o);
     wrap.appendChild(el);
@@ -2740,6 +2749,8 @@ function renderTableSeats(v) {
     meEl.classList.toggle('mid-move', myTurn && midMove);
     const nm = $('me-seat-name');
     if (nm) nm.textContent = me ? `★ ${me.name}` : '';
+    const lv = $('me-seat-level');
+    if (lv) { lv.textContent = me && me.level != null ? t('levelTag').replace('{n}', String(me.level)) : ''; lv.classList.toggle('hidden', !(me && me.level != null)); }
     const area = $('your-area');
     if (area && area.classList) area.classList.toggle('my-turn', myTurn);
   }
@@ -2776,14 +2787,25 @@ function renderTurnMarker(v, mineShown, replaying) {
   const lo = v.layoff && v.layoff.phase === 'layoff' ? v.layoff : null;
   const inMatch = !v.gameOver && !!(lo || v.started);
   el.classList.toggle('hidden', !inMatch);
-  if (!inMatch) return;
+  if (!inMatch) { const b = $('turn-banner'); if (b) b.classList.remove('hidden'); return; }
 
   // While a replay runs, `v` is the shadow table and its lay-off is never
   // yours; outside the lay-off, mineShown already waits for the replay.
   const mine = lo ? !!lo.isYourTurn && !replaying : !!mineShown;
   el.classList.toggle('mine', mine);
+  // Dec 9 (art review R4/R5): the marker says it once, with the phase, and the
+  // header line under the scores hides while the marker is up.
+  const banner = $('turn-banner');
+  if (banner) banner.classList.add('hidden');
+  if (v.roundEnd && !lo) {
+    el.textContent = t('roundOverTitle');
+    return;
+  }
   if (mine) {
-    el.textContent = t('yourTurn');
+    const ph = lo ? '' : v.phase === 'draw'
+      ? (lang === 'es' ? ' — Roba' : ' — Draw')
+      : v.phase === 'discard' ? (lang === 'es' ? ' — Descarta' : ' — Discard') : '';
+    el.textContent = t('yourTurn') + ph;
     return;
   }
   const name = (lo ? seatName(lo.currentSeat)
