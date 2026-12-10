@@ -1941,6 +1941,9 @@ html, body { line-height: 1.15; }
 /* Dec 9, 2026 (Dannel): the CHINCHON title in the UI font (Baloo 2),
    and the stock count box at half its old size. */
 #title { font-family: "Baloo 2", sans-serif; font-weight: 800; }
+/* Dec 9 (Dannel): the LOBBY heading in the UI font too; size, colour and
+   letter-spacing unchanged. "How to play" stays in Chinchon Display. */
+#lobby-title { font-family: "Baloo 2", sans-serif; font-weight: 800; }
 /* The yellow mark spans the title's capitals: Baloo 2's caps are shorter and,
    at line-height 1.15, sit higher than Chinchon Display's did. */
 .brand-mark-yellow { height: 0.65em; margin-top: 0.2em; }

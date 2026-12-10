@@ -44,3 +44,9 @@ test('Baloo 2 layout fixes: text line height and the yellow mark spanning the ca
   assert.match(tail, /button, input, select, textarea \{ line-height: 1\.2; \}/);
   assert.match(tail, /\.brand-mark-yellow \{ height: 0\.65em; margin-top: 0\.2em; \}/);
 });
+
+test('LOBBY heading uses Baloo 2 800; How to play keeps Chinchon Display', () => {
+  const tail = css.slice(css.indexOf('/* UI font (Dec 9, 2026'));
+  assert.match(tail, /#lobby-title \{ font-family: "Baloo 2", sans-serif; font-weight: 800; \}/);
+  assert.doesNotMatch(css, /#gameplay-title[^{]*\{[^}]*font-family/);
+});
