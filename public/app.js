@@ -2057,7 +2057,9 @@ function render() {
       co.appendChild(help);
     }
     if (cm.sel.size >= 3) btn('btn-lay', 'close-btn lay-btn', t('makeMeld'), makeMeld);
-    btn('btn-close-confirm', 'close-btn', t('confirmMelds'), confirmArrange);
+    // Confirm only shows when the cards are already all placed without a Lay
+    // (a card lifted back and nothing raised again, or a restored screen).
+    if (!cm.sel.size && arrangeComplete(cm, v.yourHand)) btn('btn-close-confirm', 'close-btn', t('confirmMelds'), confirmArrange);
     if (cm.pendingDiscard && !cm.committing) btn('btn-close-cancel', 'close-cancel', t('cancel'), cancelPendingClose);
   } else {
     _animState.close = false;
@@ -2216,6 +2218,17 @@ function makeMeld() {
   cm.msg = '';
   clearArrangeError();
   render();
+  // Dec 9, 2026 (Dannel): no Confirm step. Once every card is placed (or one
+  // loose card small enough to close with is left), Lay closes the round.
+  if (arrangeComplete(cm, hand)) confirmArrange();
+}
+
+function arrangeComplete(cm, hand) {
+  if (!cm || !cm.groups.length || cm.committing) return false;
+  const used = new Set(cm.groups.flat());
+  if (cm.pendingDiscard) used.add(cm.pendingDiscard);
+  const loose = hand.filter((c) => !used.has(c.id));
+  return loose.length === 0 || (loose.length === 1 && closeCardValue(loose[0]) <= 5);
 }
 
 function autoLayRest(cm, hand) {

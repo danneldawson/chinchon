@@ -18,9 +18,10 @@ function body(name) {
 }
 const c = (rank, suit, d = 0) => ({ rank, suit, deckId: d, id: `${rank}-${suit}-${d}` });
 function setup(hand, pendingDiscard = null) {
-  const ctx = { state: { closeMode: { groups: [], sel: new Set(), msg: '', arrange: true, pendingDiscard }, view: { yourHand: hand } }, render() {}, clearArrangeError() {}, t: (k) => k, window: {} };
+  const ctx = { state: { closeMode: { groups: [], sel: new Set(), msg: '', arrange: true, pendingDiscard }, view: { yourHand: hand } }, render() {}, clearArrangeError() {}, confirmArrange() { ctx.confirmed = (ctx.confirmed || 0) + 1; }, t: (k) => k, window: {} };
   vm.createContext(ctx);
-  vm.runInContext(['legalMeld', 'arrangeTap', 'makeMeld', 'autoLayRest', 'closeCardValue'].map(body).join('\n'), ctx);
+  vm.runInContext(['legalMeld', 'arrangeTap', 'makeMeld', 'arrangeComplete', 'autoLayRest', 'closeCardValue'].map(body).join('\n'), ctx);
+  ctx.confirmArrange = () => { ctx.confirmed = (ctx.confirmed || 0) + 1; };
   return ctx;
 }
 const groups = (ctx) => JSON.parse(JSON.stringify(ctx.state.closeMode.groups));
@@ -33,6 +34,7 @@ test('four 4s (two decks) then Lay: the 6-7-10 run lays itself (-10)', () => {
   ctx.arrangeTap(hand[3].id);
   ctx.makeMeld();
   assert.deepStrictEqual(groups(ctx), [hand.slice(0, 4).map((x) => x.id), hand.slice(4, 7).map((x) => x.id)]);
+  assert.strictEqual(ctx.confirmed, 1, 'every card placed: Lay closes the round, no Confirm');
 });
 
 test('a chinchon is seven raised cards and one Lay', () => {
@@ -41,6 +43,7 @@ test('a chinchon is seven raised cards and one Lay', () => {
   hand.slice(0, 7).forEach((x) => ctx.arrangeTap(x.id));
   ctx.makeMeld();
   assert.deepStrictEqual(groups(ctx), [hand.slice(0, 7).map((x) => x.id)]);
+  assert.strictEqual(ctx.confirmed, 1);
 });
 
 test('3+3+1: the rest lays itself and the loose card stays out', () => {
@@ -49,6 +52,20 @@ test('3+3+1: the rest lays itself and the loose card stays out', () => {
   hand.slice(0, 3).forEach((x) => ctx.arrangeTap(x.id));
   ctx.makeMeld();
   assert.deepStrictEqual(groups(ctx), [hand.slice(0, 3).map((x) => x.id), hand.slice(3, 6).map((x) => x.id)]);
+  assert.strictEqual(ctx.confirmed, 1, 'a loose 2 can close');
+});
+
+test('Lay does not close while too much is still loose', () => {
+  const hand = [c(5, 'Copas'), c(5, 'Oros'), c(5, 'Bastos'), c(10, 'Espadas'), c(2, 'Copas'), c(12, 'Bastos'), c(6, 'Oros'), c(12, 'Copas')];
+  const ctx = setup(hand, '12-Copas-0');
+  hand.slice(0, 3).forEach((x) => ctx.arrangeTap(x.id));
+  ctx.makeMeld();
+  assert.deepStrictEqual(groups(ctx), [hand.slice(0, 3).map((x) => x.id)]);
+  assert.strictEqual(ctx.confirmed, undefined);
+});
+
+test('the arrange screen shows Confirm only as a fallback when all is placed', () => {
+  assert.match(APP, /if \(!cm\.sel\.size && arrangeComplete\(cm, v\.yourHand\)\) btn\('btn-close-confirm'/);
 });
 
 test('Lay refuses cards that are not a group and keeps them raised', () => {
