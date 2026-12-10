@@ -3143,7 +3143,9 @@ async function enterLobby() {
   const name = $('lobby-name').value.trim();
   if (!name) { $('lobby-name').focus(); enteringLobby = false; return; }
   $('btn-lobby-enter').disabled = true;
-  const res = await postJson('/api/lobby/enter', { name, build: PAGE_BUILD }).then((r) => r.json()).catch(() => null);
+  // This device's earlier entry, if any, so the server replaces it (no "Dannel2").
+  const prev = state.lobbyToken || (loadLobby() || {}).token || undefined;
+  const res = await postJson('/api/lobby/enter', { name, build: PAGE_BUILD, prev }).then((r) => r.json()).catch(() => null);
   $('btn-lobby-enter').disabled = false;
   enteringLobby = false;
   if (!res || res.error) {
