@@ -1830,23 +1830,6 @@ ul#lobby-players.seat-cards { padding: 0; }
 }
 h1, h2 { font-family: "Chinchon Display", Georgia, "Times New Roman", serif; font-weight: 800; letter-spacing: .06em; }
 
-/* Felt header band with the wooden rim lines beneath, and the brand mark. */
-.brand-band, #lobby-main > .lobby-header {
-  background: radial-gradient(ellipse at 50% 35%, #2f6aa8 0%, #23558c 55%, #183d66 100%);
-  border-bottom: 3px solid #6e4524; box-shadow: 0 3px 0 #3f2713;
-}
-.brand-band {
-  display: flex; align-items: center; justify-content: center; gap: 14px;
-  margin: -20px -20px 16px; padding: 18px 20px 14px; border-radius: 13px 13px 0 0;
-}
-.brand-band h1, #lobby-main > .lobby-header h1 { color: #f7f3e9; text-shadow: 0 1px 2px rgba(0,0,0,.35); }
-.brand-band .tagline { margin: 2px 0 0; color: var(--accent); }
-.brand-mark { display: block; flex-shrink: 0; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,.4); }
-#lobby-main > .lobby-header { border-radius: 12px; padding: 8px 12px; margin-bottom: 10px; }
-.lobby-header .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.lobby-header .brand-mark { border-radius: 7px; }
-.lobby-header .top-pill { background: rgba(15,17,21,.35); }
-
 /* R3: one primary (Play solo); the rest are outlined or plain. */
 button.outline { background: transparent; color: var(--accent); border: 1px solid var(--accent); font-weight: 700; }
 button.outline:hover { background: rgba(255,207,77,.10); }
@@ -1890,3 +1873,31 @@ button.outline:hover { background: rgba(255,207,77,.10); }
 }
 .brand-mark-line { display: block; margin: 0 auto 4px; color: #f7f3e9; opacity: .82; }
 #gameover .brand-mark-line { width: 56px; height: 42px; margin-bottom: 6px; }
+
+/* ---- Header and lobby, Dec 9, 2026 (yellow mark, approved by Dannel) ----
+   Pre-#19 layout: yellow serif wordmark on the dark panel, a transparent
+   yellow mark at cap height beside CHINCHON only, plain LOBBY heading. */
+h1, h2 { letter-spacing: 2px; }
+.brand-lockup { display: flex; align-items: flex-start; gap: 10px; }
+.brand-lockup > div { min-width: 0; }
+.brand-lockup .tagline { text-align: center; }
+#title { font-size: min(64px, 12vw); }
+.brand-mark-yellow { display: block; flex-shrink: 0; font-size: min(64px, 12vw); height: 0.74em; width: auto; margin-top: 0.358em; }
+@media (orientation: landscape) and (max-height: 500px) {
+  #title, .brand-mark-yellow { font-size: min(64px, 12vw, 11dvh); }
+}
+
+/* One secondary pill for Rules, Leave and Up for a game. Leave stays red. */
+#lobby-main .lobby-header .top-pill,
+#lobby-table #btn-table-toggle {
+  box-sizing: border-box; height: 35px; padding: 0 14px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 999px; border: 1px solid var(--accent);
+  background: transparent; color: var(--accent);
+  font-weight: 700; font-size: 1em; white-space: nowrap;
+}
+#lobby-main .lobby-header .top-pill:hover,
+#lobby-table #btn-table-toggle:hover { background: rgba(255,207,77,0.12); }
+#lobby-main .lobby-header .top-pill.danger-pill { border-color: #ff5a5a; color: #ff7a7a; }
+#lobby-main .lobby-header .top-pill.danger-pill:hover { background: rgba(255,90,90,0.14); }
+#lobby-table .lt-actions #btn-table-toggle { flex-grow: 0; flex-basis: auto; margin: 0 auto; }
