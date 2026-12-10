@@ -200,9 +200,12 @@ const I18N = {
     nextRound: 'Next round',
     soundOn: 'Sound on (tap to mute)',
     soundOff: 'Sound off (tap to turn on)',
-    backMain: 'Card back: Dos esquinas (tap to switch)',
-    backAlt: 'Card back: Horizonte Glow (tap to switch)',
-    backLocked: 'Horizonte Glow back unlocks at level {n}',
+    backLabel: 'Card back: {name} (tap to switch)',
+    'backName_dos-esquinas': 'Dos esquinas',
+    backName_horizonte: 'Horizonte Glow',
+    backName_negro: 'Negro',
+    backName_rosa: 'Rosa',
+    backLocked: 'A new card back unlocks at level {n}',
     waitingNextRound: 'Waiting for the next round...',
     errNotYourTurn: 'It is not your turn.',
     errNotDrawPhase: 'You have already drawn. Discard a card.',
@@ -395,9 +398,12 @@ const I18N = {
     nextRound: 'Siguiente ronda',
     soundOn: 'Sonido activado (toca para silenciar)',
     soundOff: 'Sonido desactivado (toca para activarlo)',
-    backMain: 'Reverso: Dos esquinas (toca para cambiar)',
-    backAlt: 'Reverso: Horizonte Glow (toca para cambiar)',
-    backLocked: 'El reverso Horizonte Glow se desbloquea en nivel {n}',
+    backLabel: 'Reverso: {name} (toca para cambiar)',
+    'backName_dos-esquinas': 'Dos esquinas',
+    backName_horizonte: 'Horizonte Glow',
+    backName_negro: 'Negro',
+    backName_rosa: 'Rosa',
+    backLocked: 'Un reverso nuevo se desbloquea en nivel {n}',
     waitingNextRound: 'Esperando la siguiente ronda...',
     errNotYourTurn: 'No es tu turno.',
     errNotDrawPhase: 'Ya has robado. Descarta una carta.',
@@ -1411,44 +1417,44 @@ function playShuffle() {
   Promise.all(anims.map((a) => a.finished)).then(done, done);
   setTimeout(done, SHUFFLE_MS * 4);
 }
-// Card backs (Dannel, Dec 8, 2026): Dos esquinas is everyone's back. Horizonte
-// Glow is a reward that unlocks at the level in CARD_BACK_UNLOCK_LEVELS
-// (public/deck-levels.js); before that the toggle is locked. The choice is
-// saved per device and only swaps a CSS variable.
+// Card backs (Dannel, Dec 8, 2026): Dos esquinas is everyone's back. The
+// others are rewards that unlock at the levels in CARD_BACK_UNLOCK_LEVELS
+// (public/deck-levels.js): Horizonte Glow at 4, Negro at 5, Rosa at 7 (Dec 10).
+// The toggle steps through the unlocked backs; before level 4 it is locked.
+// The choice is saved per device and only swaps a CSS variable via a body class.
 const BACK_KEY = 'chinchon-card-back';
-function savedBackAlt() { try { return localStorage.getItem(BACK_KEY) === 'alt'; } catch (_) { return false; } }
-function backUnlockLevel() {
-  const levels = (typeof window !== 'undefined' && window.CARD_BACK_UNLOCK_LEVELS) || {};
-  return Number(levels.horizonte) || 4;
-}
-function backAltUnlocked() {
-  const level = Number(state.account && state.account.level) || 0;
-  return level >= backUnlockLevel();
-}
-function applyCardBack(alt) {
-  const open = backAltUnlocked();
-  const on = !!alt && open;
-  document.body.classList.toggle('back-alt', on);
+const BACK_CLASS = { horizonte: 'back-alt', negro: 'back-negro', rosa: 'back-rosa' };
+function accountLevel() { return Number(state.account && state.account.level) || 0; }
+function savedBack() { try { return localStorage.getItem(BACK_KEY) || 'dos-esquinas'; } catch (_) { return 'dos-esquinas'; } }
+function backAltUnlocked() { return window.unlockedCardBacks(accountLevel()).length > 1; }
+function applyCardBack(saved) {
+  const level = accountLevel();
+  const id = window.resolveCardBack(saved, level);
+  document.body.classList.toggle('back-alt', id === 'horizonte');
+  document.body.classList.toggle('back-negro', id === 'negro');
+  document.body.classList.toggle('back-rosa', id === 'rosa');
   const b = $('btn-back');
   if (!b) return;
+  const open = backAltUnlocked();
   b.disabled = !open;
   b.classList.toggle('locked', !open);
-  b.setAttribute('aria-pressed', on ? 'true' : 'false');
-  const label = open ? t(on ? 'backAlt' : 'backMain') : t('backLocked').replace('{n}', String(backUnlockLevel()));
+  b.setAttribute('aria-pressed', id !== 'dos-esquinas' ? 'true' : 'false');
+  const label = open ? t('backLabel').replace('{name}', t('backName_' + id))
+    : t('backLocked').replace('{n}', String(window.nextCardBackLevel(level)));
   b.setAttribute('aria-label', label);
   b.title = label;
 }
-applyCardBack(savedBackAlt());
+applyCardBack(savedBack());
 if ($('btn-back')) $('btn-back').addEventListener('click', () => {
   if (!backAltUnlocked()) return;
-  const alt = !document.body.classList.contains('back-alt');
-  try { localStorage.setItem(BACK_KEY, alt ? 'alt' : 'main'); } catch (_) { /* private mode */ }
-  applyCardBack(alt);
+  const next = window.nextCardBack(savedBack(), accountLevel());
+  try { localStorage.setItem(BACK_KEY, next); } catch (_) { /* private mode */ }
+  applyCardBack(next);
   playSound('tap');
 });
 // Mute toggle in the game header (remembered in localStorage by sound.js).
 function renderSoundToggle() {
-  applyCardBack(savedBackAlt());
+  applyCardBack(savedBack());
   const b = $('btn-sound');
   if (!b || !window.ChinchonSound) return;
   const muted = window.ChinchonSound.isMuted();
@@ -3609,7 +3615,7 @@ function closeAuth() {
 function renderAccount(me) {
   state.account = me && me.signedIn ? me.account : null;
   const a = state.account;
-  applyCardBack(savedBackAlt()); // the Horizonte Glow back follows the account level
+  applyCardBack(savedBack()); // the reward backs follow the account level
   $('account-guest').classList.toggle('hidden', !!a);
   $('account-in').classList.toggle('hidden', !a);
   const nameInput = $('lobby-name');
