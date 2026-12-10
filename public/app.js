@@ -1873,7 +1873,10 @@ function render() {
   const handWrap = $('hand');
   handWrap.innerHTML = '';
   const handLen = v.yourHand.length;
-  if (handLen === 7 && _animState.handLen !== 7) onceAnimate(handWrap, 'deal-anim');
+  // Deal-in only when a fresh 7 appears (new round, rejoin). Going from 8 to 7
+  // is just your own discard, and replaying it there looked like a reshuffle
+  // (Dec 9, 2026). The order itself never changed; only the animation did.
+  if (handLen === 7 && _animState.handLen !== 7 && _animState.handLen !== 8) onceAnimate(handWrap, 'deal-anim');
   _animState.handLen = handLen;
 
   const drawn = v.lastDrawnId ? v.yourHand.find((c) => c.id === v.lastDrawnId) : null;

@@ -18,11 +18,11 @@
   --ink: #e8e8ea;
   --dim: #8a8f98;
   --accent: #ffcf4d;
-  /* Suit inks on the cream face (#f7f3e9). Dec 9, 2026: copas/espadas/bastos darkened (OKLCH L -0.20, hue kept), about 11.4:1 on cream; oros unchanged at 4.5:1+. */
+  /* Suit inks on the cream face (#f7f3e9). Dec 9, 2026: copas/espadas darkened (OKLCH L -0.20, hue kept, about 11.4:1 on cream); bastos one step lighter (L -0.10, 7.49:1) so it stays apart from the navy; oros unchanged at 4.5:1+. */
   --oros: #86630c;
   --copas: #6e0006;
   --espadas: #002e72;
-  --bastos: #003c18;
+  --bastos: #025b28;
   --card: #23262f;
   /* Card back (Dec 6, 2026): 228x330 WebP, same aspect as the 76x110 slot, so cover never crops; corners
      clipped by each element's border-radius. body.back-alt swaps it. */
