@@ -91,6 +91,11 @@ const I18N = {
     ready: 'Ready — score my hand',
     waitingLayoff: 'Waiting for others to lay off…',
     pass: 'Not yet',
+    roundsHint: 'Tap for points per round',
+    roundsCol: 'Round',
+    roundsTotal: 'Total',
+    roundsEmpty: 'No rounds played yet',
+    roundsClosed: 'closed',
     goTitle: 'Match over',
     playAgain: 'Play again',
     eliminated: 'Eliminated',
@@ -266,6 +271,11 @@ const I18N = {
     ready: 'Listo — contadme',
     waitingLayoff: 'Esperando a los demás…',
     pass: 'Todavía no',
+    roundsHint: 'Toca para ver los puntos de cada ronda',
+    roundsCol: 'Ronda',
+    roundsTotal: 'Total',
+    roundsEmpty: 'Todavía no se ha jugado ninguna ronda',
+    roundsClosed: 'cerr\u00f3',
     goTitle: 'Partida terminada',
     playAgain: 'Jugar otra vez',
     eliminated: 'Eliminados',
@@ -1695,7 +1705,18 @@ function render() {
   // Scoreboard: order = join order (host first). Dot = live connection status.
   // Playing/eliminated show their score; a dropped (spectator) player shows "–".
   // The host sees a Kick button on every other player (sends them back to lobby).
-  $('scoreboard').innerHTML = v.scoreboard
+  // Dec 9, 2026 (Dannel): tapping the scores swaps them for a points-per-round
+  // table; it goes back to the usual totals on the next tap or by itself.
+  const sbEl = $('scoreboard');
+  sbEl.title = t('roundsHint');
+  sbEl.setAttribute('role', 'button');
+  sbEl.setAttribute('aria-expanded', state.showRounds ? 'true' : 'false');
+  sbEl.classList.toggle('showing-rounds', !!state.showRounds);
+  if (state.showRounds) {
+    sbEl.innerHTML = roundsTableHtml(v);
+    const wrap = sbEl.querySelector('.rounds-wrap');
+    if (wrap) wrap.scrollTop = wrap.scrollHeight; // latest round in view
+  } else sbEl.innerHTML = v.scoreboard
     .map((p) => {
       const dot = p.spectator ? 'red' : !p.connected ? 'red' : (p.away || p.dropped) ? 'amber' : 'green';
       const title = p.spectator ? 'disconnected' : !p.connected ? 'disconnected' : (p.away || p.dropped) ? 'idle' : 'connected';
@@ -2963,11 +2984,41 @@ $('btn-hold').onclick = async () => {
   await postJson('/api/room/rematch/hold', { code: state.code, seat: state.seatId });
   await poll();
 };
+// Points per round, oldest first, then the totals. A round's points are
+// signed (+12, -10); the closer's cell carries a star.
+const ROUNDS_SHOW_MS = 12000;
+function signedPoints(n) {
+  if (n == null) return '–';
+  return n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : '0';
+}
+function roundsTableHtml(v) {
+  const players = v.scoreboard || [];
+  const hist = Array.isArray(v.roundHistory) ? v.roundHistory : [];
+  if (!hist.length) return `<div class="rounds-empty">${escapeHtml(t('roundsEmpty'))}</div>`;
+  const head = `<tr><th>${escapeHtml(t('roundsCol'))}</th>${players.map((p) => `<th>${escapeHtml(p.name)}</th>`).join('')}</tr>`;
+  const rows = hist.map((h) => `<tr><td>${h.round}</td>${players.map((p, i) => {
+    const pts = h.scores ? h.scores[i] : null;
+    const closer = h.closer === i;
+    const cls = [closer ? 'closer' : '', pts != null && pts < 0 ? 'neg' : ''].filter(Boolean).join(' ');
+    const label = closer ? ` title="${escapeHtml(t('roundsClosed'))}"` : '';
+    return `<td${cls ? ` class="${cls}"` : ''}${label}>${closer ? '★ ' : ''}${escapeHtml(signedPoints(pts))}</td>`;
+  }).join('')}</tr>`).join('');
+  const foot = `<tr class="rounds-total"><td>${escapeHtml(t('roundsTotal'))}</td>${players.map((p) => `<td>${escapeHtml(String(p.spectator ? '–' : p.total))}</td>`).join('')}</tr>`;
+  return `<div class="rounds-wrap"><table class="rounds-table"><thead>${head}</thead><tbody>${rows}</tbody><tfoot>${foot}</tfoot></table></div>`;
+}
+let _roundsTimer = null;
+function toggleRounds(force) {
+  state.showRounds = typeof force === 'boolean' ? force : !state.showRounds;
+  clearTimeout(_roundsTimer);
+  if (state.showRounds) _roundsTimer = setTimeout(() => { state.showRounds = false; render(); }, ROUNDS_SHOW_MS);
+  render();
+}
+
 // Host kick: send a player back to the lobby (all-human games only; the
 // kick button is only rendered in that case). Confirm before acting.
 $('scoreboard').addEventListener('click', (e) => {
   const btn = e.target.closest('.kick');
-  if (!btn) return;
+  if (!btn) { toggleRounds(); return; }
   if (!window.confirm('Kick this player out of the match?')) return;
   const target = btn.getAttribute('data-kick');
   postJson('/api/room/kick', { code: state.code, seat: state.seatId, target }).then(() => poll()).catch(() => null);
