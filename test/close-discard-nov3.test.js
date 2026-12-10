@@ -145,9 +145,11 @@ test('R44: a clean -10 close is counted at once and never comes back to the clos
 test("closer's screen: lay-off buttons only on your own lay-off turn, else a passive status", () => {
   const src = fnSource('renderLayoff');
   assert.match(src, /const myTurn = lo\.isYourTurn && !lo\.done;/);
-  for (const b of ['layBtn', 'readyBtn', 'passBtn']) {
+  for (const b of ['readyBtn', 'passBtn']) {
     assert.match(src, new RegExp(`${b}\\.classList\\.toggle\\('hidden', !myTurn\\)`));
   }
+  // Dec 9, 2026: Lay selected also hides with fewer than three cards.
+  assert.match(src, /layBtn\.classList\.toggle\('hidden', !myTurn \|\| !canLayMeld\)/);
   assert.match(src, /else if \(!myTurn\) \{\s*\$\('layoff-status'\)\.textContent = t\('waitingLayoff'\);/);
   assert.match(APP, /waitingLayoff: 'Esperando a los demás…'/);
 });

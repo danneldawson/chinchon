@@ -241,10 +241,16 @@ test('HTTP: declared melds go on the table exactly as declared; tap-to-attach, N
   const bad = await api('POST', '/api/layoff/attach', { code, seat: other, cardId: '12-Bastos-0', meldIndex: 0 });
   assert.strictEqual(bad.status, 400, 'a card that does not fit is rejected');
   assert.strictEqual((await api('POST', '/api/layoff/attach', { code, seat: other, cardId: '4-Copas-0', meldIndex: 0 })).status, 200);
-  const done = await api('POST', '/api/layoff/ready', { code, seat: other });
-  assert.strictEqual(done.status, 200, 'Ready works (used to crash the server)');
-  // On the wrap the closer's last word (R29) is played for them: the 2 de
-  // Bastos fits the 2-2-2 just laid, so the closer scores 0 and the round ends.
+  const otherReady = await api('POST', '/api/layoff/ready', { code, seat: other });
+  assert.strictEqual(otherReady.status, 200, 'Ready works (used to crash the server)');
+  // Dec 9, 2026 (Dannel, refines R44): on the wrap a human closer with a
+  // leftover takes their own last word (R29). The 2 de Bastos fits the 2-2-2
+  // just laid, so the closer sheds it, presses Ready and scores 0.
+  assert.strictEqual(otherReady.json.layoff.isYourTurn, false);
+  assert.strictEqual((await state(code, me)).layoff.isYourTurn, true, 'the closer is up on the wrap');
+  assert.strictEqual((await api('POST', '/api/layoff/attach', { code, seat: me, cardId: '2-Bastos-0', meldIndex: 2 })).status, 200);
+  const done = await api('POST', '/api/layoff/ready', { code, seat: me });
+  assert.strictEqual(done.status, 200);
   const totals = Object.fromEntries(done.json.scoreboard.map((p) => [p.id === me ? 'closer' : 'other', p.total]));
   assert.deepStrictEqual(totals, { closer: 0, other: 30 });
 });

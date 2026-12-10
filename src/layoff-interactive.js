@@ -136,10 +136,15 @@ function beginLayoff(hands, closerIndex, active = null, declared = null) {
 // Open the lay-off past the closer. A clean close (-10) is counted at
 // once; otherwise the closer stays in the rotation for their last word (R29),
 // which advance() plays for them when the rotation wraps back.
-function openPastCloser(lo) {
+// Dec 9, 2026 (Dannel, refines R44): a human closer with a leftover is no
+// longer played for. When the rotation wraps back to them they get Lay, Ready
+// and Not yet like everyone else, so they can wait for others' melds and shed
+// the leftover later ("that's what the not yet button is for"). Pass
+// { manualCloser: true } for that; bots keep the automatic last word.
+function openPastCloser(lo, opts = {}) {
   if (!lo || !lo.valid || lo.phase !== 'layoff') return lo;
   const c = lo.closerIndex;
-  lo.autoCloser = true;
+  lo.autoCloser = !(opts.manualCloser && lo.closerLeftovers.length > 0);
   if (lo.closerLeftovers.length === 0) {
     lo.ready[c] = true;
     lo.scores[c] = CLOSE_BONUS;

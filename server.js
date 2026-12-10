@@ -1043,7 +1043,10 @@ function beginLayoffForRoom(room) {
   const lo = layoffInteractive.beginLayoff(state.hands, state.closerIndex, active, chosen);
   if (!lo.valid) { state.phase = 'discard'; return; }
   // R44: the closer's melds were their turn; play moves straight on.
-  layoffInteractive.openPastCloser(lo);
+  // Dec 9, 2026 (Dannel): a human closer with a leftover gets a real lay-off
+  // turn on the wrap (Lay, Ready, Not yet); bots keep the automatic last word.
+  const closerP = players[state.closerIndex];
+  layoffInteractive.openPastCloser(lo, { manualCloser: !!(closerP && !closerP.isBot && !closerP.standIn) });
   room.layoff = lo;
   room.state.phase = 'layoff';
   runBotLayoffTurns(room);

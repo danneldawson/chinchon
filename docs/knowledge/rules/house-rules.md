@@ -53,7 +53,7 @@ file disagree, **ask Dannel** rather than "fixing" either one quietly.
 | Can't close | leftover worth 6+, or more than one leftover |
 | Chinchon | all 7 cards in **one** meld → **wins the whole match on the spot**, no lay-off |
 | False close | nobody scores, round doesn't advance, closer's hand is exposed, play continues |
-| Lay-off | rotation that starts with the closer's melds and wraps; the next player acts first and the closer presses nothing (R44); others use explicit **Ready**, optional **Not yet**; **no timer**, nudge or timeout (R39) |
+| Lay-off | rotation that starts with the closer's melds and wraps; the next player acts first; a clean closer presses nothing, a human closer with a leftover gets Lay, Ready and Not yet on the wrap (R44, Dec 9); others use explicit **Ready**, optional **Not yet**; **no timer**, nudge or timeout (R39) |
 | Elimination | **≥101 is out for good** (100 survives); no buy-back |
 | Score floor | totals never go below **−50** |
 | Winner | last player standing (or a chinchon); exactly one winner |
@@ -407,6 +407,19 @@ close mode (`closeDiscardFor` in `public/app.js`). Tests:
 `test/close-discard-nov3.test.js`, and the HTTP lay-off test in
 `test/card-close.test.js`. *Open for Dannel:* whether the automatic last word should
 always shed a fitting leftover (it can only lower the closer's score).
+
+**Dec 9, 2026 change to R44 (Dannel).** "the game handling my leftover keeps me from
+possibly putting it in another player's meld and get zero points, that's what the
+not yet button is for to pass and wait for other melds to possibly lose my leftover".
+A **human** closer with a leftover is no longer played for. The lay-off still opens
+with the next player, and the closer presses nothing then. When the rotation wraps
+back to them, they get **Lay**, **Ready** and **Not yet** like everyone else (R28,
+R29), so they can wait for melds laid later and shed the leftover for 0. A clean −10
+close is still counted at once, and bot closers (and stand-ins) keep the automatic
+last word. *Code:* `openPastCloser(lo, { manualCloser })` in
+`src/layoff-interactive.js`, set from `beginLayoffForRoom` in `server.js`. Tests:
+`test/closer-not-yet-dec9.test.js`, plus the updated HTTP tests in
+`test/card-close.test.js` and `test/gameover-table-nov3.test.js`.
 
 **R45. The round pauses before the next deal (Nov 8, 2026).** Dannel: "I want to see
 what the bots have". After the lay-off every meld (bots' too) stays on the felt, the

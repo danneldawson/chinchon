@@ -2085,8 +2085,16 @@ function render() {
     if (cm.sel.size >= 3) btn('btn-lay', 'close-btn lay-btn', t('makeMeld'), makeMeld);
     // Confirm shows once the close is complete with nothing raised: a loose
     // card left (Lay never closes those), a card lifted back, or a restored screen.
+    if (state.closeCommitting) {
+      const wait = document.createElement('div');
+      wait.id = 'close-wait';
+      wait.className = 'close-prompt';
+      wait.setAttribute('role', 'status');
+      wait.textContent = t('closingBadge');
+      co.appendChild(wait);
+    }
     if (!cm.sel.size && arrangeComplete(cm, v.yourHand)) btn('btn-close-confirm', 'close-btn', t('confirmMelds'), confirmArrange);
-    if (cm.pendingDiscard && !cm.committing) btn('btn-close-cancel', 'close-cancel', t('cancel'), cancelPendingClose);
+    if (cm.pendingDiscard && !cm.committing && !state.closeCommitting) btn('btn-close-cancel', 'close-cancel', t('cancel'), cancelPendingClose);
   } else {
     _animState.close = false;
   }
@@ -2257,7 +2265,7 @@ function looseCards(cm, hand) {
 }
 
 function arrangeComplete(cm, hand) {
-  if (!cm || !cm.groups.length || cm.committing) return false;
+  if (!cm || !cm.groups.length || cm.committing || state.closeCommitting) return false;
   const loose = looseCards(cm, hand);
   return loose.length === 0 || (loose.length === 1 && closeCardValue(loose[0]) <= 5);
 }
@@ -2277,7 +2285,16 @@ function autoLayRest(cm, hand) {
   if (best) cm.groups.push(best.others.map((c) => c.id));
 }
 
+// Dec 9, 2026 (Dannel): on a slow connection Confirm came back while the
+// close was still going through, and a second press did nothing. The close
+// now counts as committing until the server answers, whatever render rebuilds.
 async function confirmArrange() {
+  if (state.closeCommitting) return;
+  state.closeCommitting = true;
+  try { await confirmArrangeInner(); } finally { state.closeCommitting = false; if (state.view) render(); }
+}
+
+async function confirmArrangeInner() {
   const cm = state.closeMode;
   if (!cm || !cm.arrange || !state.view) return;
   if (!cm.groups.length) { cm.msg = t('needMeld'); render(); return; }
@@ -2295,7 +2312,6 @@ async function confirmArrange() {
         state.closeMode.groups = leftover.map((g) => [...g]);
         state.closeMode.sel = new Set();
         state.closeMode.pendingDiscard = null;
-        state.closeMode.committing = false;
       }
       await apiPost('/api/close-confirm', { melds: leftover });
     } else if (state.closeMode) {
@@ -2304,7 +2320,7 @@ async function confirmArrange() {
     }
     return;
   }
-  apiPost('/api/close-confirm', { melds });
+  await apiPost('/api/close-confirm', { melds });
 }
 
 // The selected card, while 8 cards can close. Close is enabled only when
@@ -2845,7 +2861,10 @@ function renderLayoff(lo) {
   layBtn.textContent = t('laySelected');
   readyBtn.textContent = t('ready');
   passBtn.textContent = t('pass');
-  layBtn.classList.toggle('hidden', !myTurn);
+  // Dec 9, 2026 (Dannel): with fewer than three cards nothing can be laid as a
+  // meld, so Lay selected goes; a single card is still shed by tapping a meld.
+  const canLayMeld = (lo.yourRemaining || []).length >= 3;
+  layBtn.classList.toggle('hidden', !myTurn || !canLayMeld);
   readyBtn.classList.toggle('hidden', !myTurn);
   passBtn.classList.toggle('hidden', !myTurn);
 
