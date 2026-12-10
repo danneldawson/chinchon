@@ -2822,8 +2822,10 @@ function renderTurnMarker(v, mineShown, replaying) {
   // header line under the scores hides while the marker is up.
   const banner = $('turn-banner');
   if (banner) banner.classList.add('hidden');
+  // Dec 9 (Dannel): "Round over" shows once, as the scores sheet title, so
+  // the marker hides during the round-over pause.
   if (v.roundEnd && !lo) {
-    el.textContent = t('roundOverTitle');
+    el.classList.add('hidden');
     return;
   }
   if (mine) {
