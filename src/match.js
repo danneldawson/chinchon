@@ -5,6 +5,7 @@ const { resolveRound } = require('./layoff');
 const ELIMINATION_SCORE = 101;
 const MIN_SCORE = -50; // totals can dip negative via clean closes, but never below this
 const MIN_PLAYERS = 2;
+const HISTORY_MAX = 200; // rounds kept in match.history
 const MAX_PLAYERS = 7;
 
 // A player is out at 101 or more. Exactly 100 survives. No buyback.
@@ -21,6 +22,7 @@ function createMatch(playerNames) {
     round: 0,
     winner: null,
     chinchonWinner: false,
+    history: [], // one entry per applied round (see applyRound)
     eliminatedOrder: [], // seat indices in the order they were knocked out (first = earliest)
     gameOver: false,
   };
@@ -34,8 +36,24 @@ function activePlayers(match) {
 function applyRound(match, roundResult) {
   match.round += 1;
 
+  // Dec 9, 2026 (Dannel: "make sure it accounts for my -10"): a short log of
+  // every round, so the scoreboard can show what each round added.
+  if (!Array.isArray(match.history)) match.history = [];
+  const logRound = () => {
+    match.history.push({
+      round: match.round,
+      closer: Number.isInteger(roundResult.closerIndex) ? roundResult.closerIndex : null,
+      chinchon: !!roundResult.chinchon,
+      scores: match.players.map((p, i) => (wasOut[i] ? null : (roundResult.scores[i] == null ? 0 : roundResult.scores[i]))),
+      totals: match.players.map((p) => p.total),
+    });
+    if (match.history.length > HISTORY_MAX) match.history.splice(0, match.history.length - HISTORY_MAX);
+  };
+  const wasOut = match.players.map((p) => p.out);
+
   // Chinchon ends the match outright, whatever the scores are.
   if (roundResult.chinchon) {
+    logRound();
     match.winner = roundResult.winner;
     match.chinchonWinner = true;
     match.gameOver = true;
@@ -51,6 +69,7 @@ function applyRound(match, roundResult) {
       match.eliminatedOrder.push(i); // earliest elimination first
     }
   });
+  logRound();
 
   const remaining = activePlayers(match);
   if (remaining.length === 1) {

@@ -94,6 +94,18 @@ ul#lobby-players { padding-left: 18px; color: var(--ink); }
 #scoreboard { font-size: 0.9em; }
 #scoreboard .row { margin: 2px 0; }
 #scoreboard .out { color: var(--dim); text-decoration: line-through; }
+#scoreboard { cursor: pointer; }
+/* Points per round (Dec 9, 2026): shown in place of the totals on a tap. */
+#scoreboard.showing-rounds { display: block; }
+#scoreboard .rounds-wrap { max-height: 40vh; overflow: auto; }
+#scoreboard .rounds-table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+#scoreboard .rounds-table th, #scoreboard .rounds-table td { padding: 2px 8px; text-align: right; white-space: nowrap; }
+#scoreboard .rounds-table th { color: var(--dim); font-weight: 600; position: sticky; top: 0; background: var(--bg); }
+#scoreboard .rounds-table th:first-child, #scoreboard .rounds-table td:first-child { text-align: left; color: var(--dim); }
+#scoreboard .rounds-table td.neg { color: #7ed69a; }
+#scoreboard .rounds-table td.closer { color: var(--accent); }
+#scoreboard .rounds-total td { border-top: 1px solid var(--border); font-weight: 700; color: var(--ink); }
+#scoreboard .rounds-empty { color: var(--dim); }
 #scoreboard .kick { margin: 0 0 0 4px; padding: 0 6px; font-size: 0.8em; line-height: 1.5; vertical-align: middle; }
 #turn-banner { color: var(--accent); font-weight: 700; }
 

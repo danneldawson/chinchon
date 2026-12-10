@@ -1113,6 +1113,7 @@ function finishLayoff(room) {
     valid: true,
     chinchon: lo.chinchon,
     winner: lo.chinchon ? lo.winner : null,
+    closerIndex: lo.closerIndex,
     scores,
   });
   // R44/R29: the closer's automatic last word may have shed the leftover onto
@@ -1303,7 +1304,9 @@ function serialize(room, seatId, since) {
   noteGameOver(room);
   if (!state) {
       const viewer = players.find((p) => p.id === seatId);
-      const viewerSeat = viewer ? viewer.seat : 0;
+      // No seat (or an unknown one) sees no private cards: -1 matches nobody.
+      // It used to fall back to seat 0, which handed out that player's hand.
+      const viewerSeat = viewer ? viewer.seat : -1;
       const opponents = players.map((p, i) => ({
               seat: p.seat,
               name: p.name,
@@ -1382,8 +1385,11 @@ function serialize(room, seatId, since) {
       };
     }
   const viewer = players.find((p) => p.id === seatId);
-  const viewerSeat = viewer ? viewer.seat : 0;
-  const hand = state.hands[viewerSeat] || [];
+  // Dec 9, 2026: no seat, or a seat id not in this room, sees no private cards
+  // (hand, lay-off cards, own stock draws). The old fallback was seat 0, so
+  // anyone with the room code could read the first player's hand.
+  const viewerSeat = viewer ? viewer.seat : -1;
+  const hand = viewerSeat >= 0 ? (state.hands[viewerSeat] || []) : [];
 
   const opponents = players.map((p, i) => ({
     seat: i,
@@ -1499,6 +1505,8 @@ function serialize(room, seatId, since) {
       ? { seat: state.falseClose.seat, name: players[state.falseClose.seat] ? players[state.falseClose.seat].name : '', hand: state.falseClose.hand }
       : null,
     opponents,
+    // Dec 9, 2026: what each round added, oldest first (public: totals are).
+    roundHistory: (match.history || []).map((h) => ({ round: h.round, closer: h.closer, chinchon: h.chinchon, scores: h.scores, totals: h.totals })),
     scoreboard: match.players.map((p, i) => {
       const pc = players[i];
       const connected = pc.isBot ? true : (Date.now() - (pc.lastSeen || 0) < CONNECTED_MS);
