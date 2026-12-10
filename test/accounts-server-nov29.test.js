@@ -82,7 +82,7 @@ test('HTTP sign-in: code by email (never in the response), HttpOnly cookie, name
   assert.strictEqual((await api(base, 'GET', '/api/auth/me', null, cookie)).json.signedIn, false);
 }));
 
-test('signed-in host plays as the account name; deck unlocks follow level (stained glass 1, birra 3)', () => withServer(async (base) => {
+test('signed-in host plays as the account name; levels no longer unlock decks (Dec 10)', () => withServer(async (base) => {
   rooms.clear();
   const cookie = await signUp(base, 'host@x.co', 'Hostess');
   const made = await api(base, 'POST', '/api/room/new', { mode: 'multi', name: 'typed', visibility: 'private' }, cookie);
@@ -93,13 +93,12 @@ test('signed-in host plays as the account name; deck unlocks follow level (stain
   rooms.get(code).pending && (rooms.get(code).pending.hold = true);
   const deck = (d) => api(base, 'POST', '/api/room/deck', { code, seat: host.id, deck: d });
   assert.strictEqual((await deck('stained-glass')).json.error, 'deck not unlocked');
-  accounts.addXp(host.accountId, 1000, 't1');
-  assert.strictEqual((await deck('stained-glass')).status, 200, 'level 1 opens stained glass');
+  accounts.addXp(host.accountId, 9000, 't1');
+  assert.strictEqual((await deck('stained-glass')).json.error, 'deck not unlocked', 'level 9 opens nothing');
   assert.strictEqual((await deck('birra')).json.error, 'deck not unlocked');
-  accounts.addXp(host.accountId, 1000, 't2');
-  assert.strictEqual((await deck('birra')).json.error, 'deck not unlocked', 'still locked at level 2');
-  accounts.addXp(host.accountId, 1000, 't3');
-  assert.strictEqual((await deck('birra')).status, 200, 'level 3 opens birra');
+  // Only a full-access account (the owner) can pick a locked deck.
+  rooms.get(code).players[0].unlockedDecks = ['classic', 'birra'];
+  assert.strictEqual((await deck('birra')).status, 200, 'an explicit seat grant still works');
   // A guest at the table sees the host's deck without unlocking it.
   const g = await api(base, 'POST', '/api/room/join', { code, name: 'Guesty' });
   const view = (await api(base, 'GET', `/api/state?code=${code}&seat=${g.json.seatId}`)).json;

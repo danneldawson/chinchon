@@ -11,7 +11,7 @@ const HTML = fs.readFileSync(path.join(PUB, 'index.html'), 'utf8');
 const KEYS = ['signInForXp', 'guestsNoXp', 'signedInAs', 'levelWord', 'xpToNext', 'signOut', 'signInTitle', 'signInHelp',
   'sendCode', 'enterCodeTitle', 'codeSentTo', 'codeExpires', 'signInBtn', 'sendNewCode', 'pickNameTitle', 'pickNameHelp',
   'continueBtn', 'confirmNameTitle', 'nameForever', 'confirmName', 'changeIt', 'back', 'nameRegistered',
-  'xpWin', 'xpChinchon', 'xpFinish', 'xpLevelUp', 'deckUnlocksAt'];
+  'xpWin', 'xpChinchon', 'xpFinish', 'xpLevelUp', 'deckComingSoon'];
 
 function table(langKey) {
   const start = APP.indexOf(`  ${langKey}: {`);

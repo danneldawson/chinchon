@@ -124,7 +124,7 @@ const I18N = {
     deckClassic: 'Classic',
     deckStained: 'Stained Glass',
     deckBirra: 'Birra',
-    deckUnlocksAt: 'Unlocks at level {n}',
+    deckComingSoon: 'Coming soon',
     signInForXp: 'Sign in with email to earn XP',
     guestsNoXp: 'Guests can play without XP.',
     signedInAs: 'Signed in as',
@@ -205,7 +205,7 @@ const I18N = {
     backName_horizonte: 'Horizonte Glow',
     backName_negro: 'Negro',
     backName_rosa: 'Rosa',
-    backLocked: 'A new card back unlocks at level {n}',
+    backLocked: 'More card backs coming soon',
     waitingNextRound: 'Waiting for the next round...',
     errNotYourTurn: 'It is not your turn.',
     errNotDrawPhase: 'You have already drawn. Discard a card.',
@@ -305,7 +305,7 @@ const I18N = {
     deckClassic: 'Clasica',
     deckStained: 'Vitral',
     deckBirra: 'Birra',
-    deckUnlocksAt: 'Se desbloquea en nivel {n}',
+    deckComingSoon: 'Proximamente',
     signInForXp: 'Entra con tu correo para ganar XP',
     guestsNoXp: 'Los invitados pueden jugar sin XP.',
     signedInAs: 'Conectado como',
@@ -403,7 +403,7 @@ const I18N = {
     backName_horizonte: 'Horizonte Glow',
     backName_negro: 'Negro',
     backName_rosa: 'Rosa',
-    backLocked: 'Un reverso nuevo se desbloquea en nivel {n}',
+    backLocked: 'Mas reversos muy pronto',
     waitingNextRound: 'Esperando la siguiente ronda...',
     errNotYourTurn: 'No es tu turno.',
     errNotDrawPhase: 'Ya has robado. Descarta una carta.',
@@ -672,16 +672,10 @@ function showJoinPane() {
   $('solo-pane').classList.add('hidden');
 }
 
-// "Unlocks at level N" on a locked deck. N comes from the shared
-// DECK_UNLOCK_LEVELS (public/deck-levels.js), the same table the server uses.
-function deckUnlockLevel(deck) {
-  const levels = (typeof window !== 'undefined' && window.DECK_UNLOCK_LEVELS) || {};
-  return Number(levels[deck]) || 0;
-}
+// "Coming soon" on a locked deck (Dec 10, 2026): decks will be bought with
+// coins in the shop, not unlocked by level.
 function renderUnlockLabels() {
-  document.querySelectorAll('[data-unlock-deck]').forEach((el) => {
-    el.textContent = t('deckUnlocksAt').replace('{n}', String(deckUnlockLevel(el.dataset.unlockDeck)));
-  });
+  document.querySelectorAll('[data-unlock-deck]').forEach((el) => { el.textContent = t('deckComingSoon'); });
 }
 
 function applyLang() {
@@ -1426,10 +1420,11 @@ const BACK_KEY = 'chinchon-card-back';
 const BACK_CLASS = { horizonte: 'back-alt', negro: 'back-negro', rosa: 'back-rosa' };
 function accountLevel() { return Number(state.account && state.account.level) || 0; }
 function savedBack() { try { return localStorage.getItem(BACK_KEY) || 'dos-esquinas'; } catch (_) { return 'dos-esquinas'; } }
-function backAltUnlocked() { return window.unlockedCardBacks(accountLevel()).length > 1; }
+function fullAccess() { return !!(state.account && state.account.fullAccess); }
+function backAltUnlocked() { return window.unlockedCardBacks(accountLevel(), fullAccess()).length > 1; }
 function applyCardBack(saved) {
   const level = accountLevel();
-  const id = window.resolveCardBack(saved, level);
+  const id = window.resolveCardBack(saved, level, fullAccess());
   document.body.classList.toggle('back-alt', id === 'horizonte');
   document.body.classList.toggle('back-negro', id === 'negro');
   document.body.classList.toggle('back-rosa', id === 'rosa');
@@ -1440,14 +1435,14 @@ function applyCardBack(saved) {
   b.classList.toggle('locked', !open);
   b.setAttribute('aria-pressed', id !== 'dos-esquinas' ? 'true' : 'false');
   const label = open ? t('backLabel').replace('{name}', t('backName_' + id))
-    : t('backLocked').replace('{n}', String(window.nextCardBackLevel(level)));
+    : t('backLocked');
   b.setAttribute('aria-label', label);
   b.title = label;
 }
 applyCardBack(savedBack());
 if ($('btn-back')) $('btn-back').addEventListener('click', () => {
   if (!backAltUnlocked()) return;
-  const next = window.nextCardBack(savedBack(), accountLevel());
+  const next = window.nextCardBack(savedBack(), accountLevel(), fullAccess());
   try { localStorage.setItem(BACK_KEY, next); } catch (_) { /* private mode */ }
   applyCardBack(next);
   playSound('tap');
