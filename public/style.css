@@ -1932,3 +1932,11 @@ button, input, select, textarea { line-height: 1.2; }
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   font-weight: 400;
 }
+
+/* Dec 9, 2026 (Dannel): the CHINCHON title in Jost like the rest of the UI,
+   and the stock count box at half its old size. */
+#title { font-family: "Jost", sans-serif; font-weight: 700; }
+#center .stock-count {
+  font-size: calc(var(--pc-h) * 0.15); padding: 0 4px; min-width: calc(var(--pc-h) * 0.23);
+  border-radius: 4px;
+}
