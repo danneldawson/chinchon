@@ -33,3 +33,16 @@ test('the table draws the level tag under names', () => {
   assert.match(app, /seatLevelHtml\(o, 'div'\)/);
   assert.match(html, /id="me-seat-level" class="seat-level hidden"/);
 });
+
+test('brand mark placements: felt print, round end, game over and link preview', () => {
+  const css = fs.readFileSync(path.join(__dirname, '../public/style.css'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+  const felt = fs.readFileSync(path.join(__dirname, '../public/felt-mark.svg'), 'utf8');
+  assert.match(css, /url\(\/felt-mark\.svg\)/);
+  assert.match(felt, /#23558c/);
+  assert.ok(!/#(?!23558c)[0-9a-f]{6}/i.test(felt), 'felt print uses only the felt mid');
+  assert.match(html, /class="brand-mark-line"[^]*?<h3 id="re-title">/);
+  assert.match(html, /class="brand-mark-line"[^]*?<h2 id="go-title">/);
+  assert.match(html, /property="og:image" content="https:\/\/playchinchon\.com\/og-image\.jpg"/);
+  assert.ok(fs.statSync(path.join(__dirname, '../public/og-image.jpg')).size < 100000);
+});

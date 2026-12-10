@@ -1872,3 +1872,15 @@ button.outline:hover { background: rgba(255,207,77,.10); }
   color: var(--accent); background: rgba(15,17,21,.55); border: 1px solid rgba(255,207,77,.45);
 }
 .me-seat .seat-level { margin: 0 0 0 6px; vertical-align: 1px; }
+
+/* Brand mark placements (Dec 9, 2026, Game Art Director, Dannel approved).
+   Felt: a tone-on-tone print in the felt mid (#23558c) over the centre
+   (#2f6aa8), painted on the felt layer itself so it sits behind every card
+   and takes no taps. Round end and game over: the mark small above the scores. */
+#game > #table::before {
+  background:
+    url(/felt-mark.svg) 50% 50% / 46% auto no-repeat,
+    radial-gradient(circle at 50% 42%, #2f6aa8 0%, #23558c 55%, #183d66 100%);
+}
+.brand-mark-line { display: block; margin: 0 auto 4px; color: #f7f3e9; opacity: .82; }
+#gameover .brand-mark-line { width: 56px; height: 42px; margin-bottom: 6px; }
