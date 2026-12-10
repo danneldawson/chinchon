@@ -1,13 +1,13 @@
-// Dec 9, 2026 (Dannel): CHINCHON title in Jost; stock count box at half size.
+// Dec 9, 2026 (Dannel): CHINCHON title in the UI font; stock count box at half size.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
 const css = fs.readFileSync(path.join(__dirname, '..', 'public', 'style.css'), 'utf8');
-const tail = css.slice(css.indexOf('/* Dec 9, 2026 (Dannel): the CHINCHON title in Jost'));
+const tail = css.slice(css.indexOf('/* Dec 9, 2026 (Dannel): the CHINCHON title in the UI font'));
 
-test('the CHINCHON title uses Jost 700', () => {
-  assert.match(tail, /#title \{ font-family: "Jost", sans-serif; font-weight: 700; \}/);
+test('the CHINCHON title uses Baloo 2 800', () => {
+  assert.match(tail, /#title \{ font-family: "Baloo 2", sans-serif; font-weight: 800; \}/);
 });
 
 test('the table stock count is half its old size', () => {
