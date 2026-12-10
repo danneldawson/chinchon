@@ -67,7 +67,7 @@ test('hand is one row; cards size to the row (36-76px) so 8 cards + the arrow fi
   const hand = rule(fit, '#hand');
   assert.match(hand, /flex-wrap:\s*nowrap/);
   assert.match(hand, /overflow-x:\s*auto/, 'last resort: swipe inside the hand, never the page');
-  assert.match(hand, /--hc-w:\s*clamp\(36px, calc\(\(100cqw - 8 \* var\(--hgap\) - 4px\) \/ 8\.2\), 76px\)/);
+  assert.match(hand, /--hc-w:\s*clamp\(36px, calc\(\(100cqw - 8 \* var\(--hgap\) - 10px\) \/ 8\.4\), 76px\)/, "8 cards + arrow = 8.4 widths, less padding and the drawn outline (Dec 9)");
   const card = rule(fit, '#hand .card');
   assert.match(card, /width:\s*var\(--hc-w\)/);
   assert.match(card, /height:\s*calc\(var\(--hc-w\) \* 1\.4545\)/, 'same 76x110 proportions');

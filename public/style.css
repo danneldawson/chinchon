@@ -773,7 +773,10 @@ button, .card, .pile, input { touch-action: manipulation; }
 #your-area h2 { margin: 4px 0 2px; font-size: clamp(1.05em, 2.6dvh, 1.5em); }
 #hand {
   --hgap: clamp(3px, 1cqw, 10px);
-  --hc-w: clamp(36px, calc((100cqw - 8 * var(--hgap) - 4px) / 8.2), 76px);
+  /* Dec 9 (Dannel): eight cards plus the drawn-card arrow (0.4 of a card) is
+     8.4 card widths and 8 gaps, less the tray padding and the drawn card's
+     2px dashed outline, so the drawn card never pokes past the tray edge. */
+  --hc-w: clamp(36px, calc((100cqw - 8 * var(--hgap) - 10px) / 8.4), 76px);
   flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; gap: var(--hgap);
   padding: 10px 2px 6px; -webkit-overflow-scrolling: touch;
   min-height: calc(var(--hc-w) * 1.4545 + 16px);
@@ -1077,7 +1080,10 @@ button, .card, .pile, input { touch-action: manipulation; }
 #layoff-cards-label { margin: 2px 0; }
 #layoff-hand {
   --hgap: clamp(3px, 1cqw, 10px);
-  --hc-w: clamp(36px, calc((100cqw - 8 * var(--hgap) - 4px) / 8.2), 76px);
+  /* Dec 9 (Dannel): eight cards plus the drawn-card arrow (0.4 of a card) is
+     8.4 card widths and 8 gaps, less the tray padding and the drawn card's
+     2px dashed outline, so the drawn card never pokes past the tray edge. */
+  --hc-w: clamp(36px, calc((100cqw - 8 * var(--hgap) - 10px) / 8.4), 76px);
   flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; gap: var(--hgap);
   min-height: 0; margin: 0; padding: 10px 2px 6px;
 }
@@ -1327,19 +1333,19 @@ button, .card, .pile, input { touch-action: manipulation; }
   border: 1px solid #d8cfb8;
 }
 .deck-thumb img { width: 100%; height: 100%; object-fit: contain; display: block; }
+/* Dec 9 (Dannel): the Classic tile shows the updated deck's own 1 de Oros,
+   the brand-mark wild (small cut, oros ink, horizon line), filled by app.js. */
 .deck-thumb-classic {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
+  position: relative;
+  display: grid;
+  place-items: center;
   color: var(--oros);
+  box-shadow: inset 0 0 0 2px var(--oros);
 }
-.dt-rank { font-weight: 800; font-size: 16px; line-height: 1; }
-.dt-coin {
-  width: 16px; height: 16px; border-radius: 50%;
-  border: 2px solid currentColor; box-sizing: border-box;
-  background: radial-gradient(circle, currentColor 0 3px, transparent 3.5px);
+.deck-thumb-classic .marca-mark { width: 28px; height: 28px; display: block; }
+.deck-thumb-classic .dt-horizon {
+  position: absolute; left: 3px; right: 3px; top: 50%; height: 2px;
+  transform: translateY(-50%); background: var(--oros);
 }
 .deck-option.locked { cursor: not-allowed; }
 /* Dec 9 (art review): only the thumb and name dim; the unlock caption stays
