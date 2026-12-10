@@ -2057,8 +2057,8 @@ function render() {
       co.appendChild(help);
     }
     if (cm.sel.size >= 3) btn('btn-lay', 'close-btn lay-btn', t('makeMeld'), makeMeld);
-    // Confirm only shows when the cards are already all placed without a Lay
-    // (a card lifted back and nothing raised again, or a restored screen).
+    // Confirm shows once the close is complete with nothing raised: a loose
+    // card left (Lay never closes those), a card lifted back, or a restored screen.
     if (!cm.sel.size && arrangeComplete(cm, v.yourHand)) btn('btn-close-confirm', 'close-btn', t('confirmMelds'), confirmArrange);
     if (cm.pendingDiscard && !cm.committing) btn('btn-close-cancel', 'close-cancel', t('cancel'), cancelPendingClose);
   } else {
@@ -2218,16 +2218,21 @@ function makeMeld() {
   cm.msg = '';
   clearArrangeError();
   render();
-  // Dec 9, 2026 (Dannel): no Confirm step. Once every card is placed (or one
-  // loose card small enough to close with is left), Lay closes the round.
-  if (arrangeComplete(cm, hand)) confirmArrange();
+  // Dec 9, 2026 (Dannel): Lay closes the round by itself only for a chinchon
+  // or a -10 (every card placed). With a loose card left, Confirm shows, so
+  // the closer can still shed it onto a meld in the lay-off (R29, R44).
+  if (arrangeComplete(cm, hand) && looseCards(cm, hand).length === 0) confirmArrange();
+}
+
+function looseCards(cm, hand) {
+  const used = new Set(cm.groups.flat());
+  if (cm.pendingDiscard) used.add(cm.pendingDiscard);
+  return hand.filter((c) => !used.has(c.id));
 }
 
 function arrangeComplete(cm, hand) {
   if (!cm || !cm.groups.length || cm.committing) return false;
-  const used = new Set(cm.groups.flat());
-  if (cm.pendingDiscard) used.add(cm.pendingDiscard);
-  const loose = hand.filter((c) => !used.has(c.id));
+  const loose = looseCards(cm, hand);
   return loose.length === 0 || (loose.length === 1 && closeCardValue(loose[0]) <= 5);
 }
 
