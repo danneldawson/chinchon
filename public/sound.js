@@ -3,7 +3,7 @@
 // Every sound is synthesised with the Web Audio API from one shared noise
 // buffer: filtered noise bursts with short envelopes, plus a soft sine thump
 // for the heavier ones. No audio files. The AudioContext is created on the
-// first tap (iOS Safari needs a gesture) and suspended when idle (battery).
+// first tap (Safari needs a gesture) and suspended while the tab is hidden.
 // Pure helpers (soundForStep, shouldShuffle) are exported for the tests.
 (function (root) {
   // ---- which sound for which watched-turn step (src/steps.js) ----
@@ -181,12 +181,21 @@
   const MUTE_KEY = 'chinchon-sound-muted';
   let ctx = null;
   let master = null;
-  let idleTimer = null;
   let muted = false;
   try { muted = root.localStorage && root.localStorage.getItem(MUTE_KEY) === '1'; } catch (_) { /* private mode */ }
 
+  // Safari (Mac and iPhone) only lets a context start or resume inside a tap
+  // or key press. The old idle suspend left the context asleep, and an
+  // opponent's move (no tap) could not wake it, so Safari went quiet after a
+  // few seconds. Now the context stays awake while the tab is visible and
+  // sleeps only when the tab is hidden; every tap wakes it if needed
+  // ('suspended' or Safari's 'interrupted').
+  function wake() {
+    if (ctx && ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume().catch(() => {});
+  }
   function unlock() {
-    if (ctx || muted) { if (ctx && ctx.state === 'suspended' && !muted) ctx.resume().catch(() => {}); return; }
+    if (muted) return;
+    if (ctx) { wake(); return; }
     const AC = root.AudioContext || root.webkitAudioContext;
     if (!AC) return;
     try {
@@ -198,21 +207,20 @@
       const b = ctx.createBufferSource();
       b.buffer = ctx.createBuffer(1, 1, 22050);
       b.connect(master); b.start(0);
-      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-      armIdle(1);
+      wake();
     } catch (_) { ctx = null; }
   }
-  function armIdle(len) {
-    clearTimeout(idleTimer);
-    idleTimer = setTimeout(() => { if (ctx && ctx.state === 'running') ctx.suspend().catch(() => {}); }, 4000 + len * 1000);
+  function onVisibility() {
+    if (!ctx || muted) return;
+    if (root.document.hidden) { if (ctx.state === 'running') ctx.suspend().catch(() => {}); }
+    else wake();
   }
   function play(name) {
     if (muted || !ctx || !RECIPES[name]) return false;
     if (root.document && root.document.hidden) return false;
     try {
-      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-      const len = schedule(ctx, master, name, ctx.currentTime + 0.01);
-      armIdle(len);
+      wake();
+      schedule(ctx, master, name, ctx.currentTime + 0.01);
       return true;
     } catch (_) { return false; }
   }
@@ -229,6 +237,7 @@
       root.addEventListener(ev, unlock, { passive: true, capture: true });
     }
   }
+  if (root.document && root.document.addEventListener) root.document.addEventListener('visibilitychange', onVisibility);
 
   const api = { soundForStep, shouldShuffle, schedule, play, isMuted, setMuted, unlock, NAMES, MUTE_KEY };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
