@@ -64,3 +64,24 @@ test('a signed-in player keeps their own name in the lobby; older entries of the
   const g1 = await api(base, 'POST', '/api/lobby/enter', { name: 'Pepe', build: 'x' });
   assert.strictEqual(g1.json.name, 'Pepe2');
 }));
+
+test('a guest typing their name again on the same device replaces that device\'s old entry', () => withServer(async (base) => {
+  lobbyRef.members.clear();
+  const first = await api(base, 'POST', '/api/lobby/enter', { name: 'Lucho', build: 'x' });
+  const elsewhere = await api(base, 'POST', '/api/lobby/enter', { name: 'Lucho', build: 'x' });
+  assert.strictEqual(elsewhere.json.name, 'Lucho2', 'another device without an account is still numbered');
+  const again = await api(base, 'POST', '/api/lobby/enter', { name: 'Lucho', build: 'x', prev: elsewhere.json.token });
+  assert.strictEqual(again.json.name, 'Lucho2', 'the old Lucho entry belongs to another device, so this one stays Lucho2');
+  assert.ok(!lobbyRef.members.has(elsewhere.json.token), 'the same device\'s old entry is gone');
+  assert.ok(lobbyRef.members.has(first.json.token));
+  assert.strictEqual(lobbyRef.members.size, 2);
+  const back = await api(base, 'POST', '/api/lobby/enter', { name: 'Lucho', build: 'x', prev: first.json.token });
+  assert.strictEqual(lobbyRef.members.size, 2);
+  assert.ok(!lobbyRef.members.has(first.json.token));
+  assert.ok(back.json.token);
+}));
+
+test('the lobby page sends its earlier token when a name is typed again', () => {
+  const app = require('fs').readFileSync(require('path').join(__dirname, '..', 'public', 'app.js'), 'utf8');
+  assert.match(app, /postJson\('\/api\/lobby\/enter', \{ name, build: PAGE_BUILD, prev \}\)/);
+});

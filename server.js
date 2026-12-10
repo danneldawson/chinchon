@@ -1740,6 +1740,12 @@ function handleApi(req, res, url) {
       if (body.token && !lobby.idleRemoved.has(body.token) && !body.build) return sendJson(res, 409, { reload: true, error: 'reload' });
       const me = requestAccount(req);
       if (!me && guestNameTaken(req, body.name)) return sendJson(res, 400, { error: 'name-registered', message: NAME_REGISTERED_MSG });
+      // Dec 9, 2026 (Dannel): typing a name again on the same device replaces
+      // that device's earlier lobby entry instead of listing "Dannel2".
+      if (typeof body.prev === 'string' && body.prev !== body.token && lobby.members.has(body.prev)) {
+        lobby.members.delete(body.prev);
+        lobbyTable.leave(lobby.table, body.prev);
+      }
       const entered = lobbyEnter(me ? me.name : body.name, body.token, me ? me.id : null);
       if (entered.removed === 'idle') return sendJson(res, 403, { removed: 'idle', error: 'idle' });
       if (entered.nameError) {
