@@ -41,7 +41,7 @@ test('four 11s are laid as one set with Lay', () => {
   ];
   const ctx = { state: { closeMode: { groups: [], sel: new Set(), msg: '' }, view: { yourHand: hand } }, render() {}, clearArrangeError() {}, confirmArrange() { ctx.confirmed = (ctx.confirmed || 0) + 1; }, t: (k) => k, window: {} };
   vm.createContext(ctx);
-  vm.runInContext(['legalMeld', 'arrangeTap', 'makeMeld', 'arrangeComplete', 'autoLayRest', 'closeCardValue'].map(body).join('\n'), ctx);
+  vm.runInContext(['legalMeld', 'arrangeTap', 'makeMeld', 'looseCards', 'arrangeComplete', 'autoLayRest', 'closeCardValue'].map(body).join('\n'), ctx);
   ctx.confirmArrange = () => { ctx.confirmed = (ctx.confirmed || 0) + 1; };
   ['a', 'b', 'c', 'd'].forEach((id) => ctx.arrangeTap(id));
   assert.deepStrictEqual(JSON.parse(JSON.stringify(ctx.state.closeMode.groups)), [], 'nothing groups by itself');

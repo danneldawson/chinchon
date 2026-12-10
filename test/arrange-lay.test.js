@@ -20,7 +20,7 @@ const c = (rank, suit, d = 0) => ({ rank, suit, deckId: d, id: `${rank}-${suit}-
 function setup(hand, pendingDiscard = null) {
   const ctx = { state: { closeMode: { groups: [], sel: new Set(), msg: '', arrange: true, pendingDiscard }, view: { yourHand: hand } }, render() {}, clearArrangeError() {}, confirmArrange() { ctx.confirmed = (ctx.confirmed || 0) + 1; }, t: (k) => k, window: {} };
   vm.createContext(ctx);
-  vm.runInContext(['legalMeld', 'arrangeTap', 'makeMeld', 'arrangeComplete', 'autoLayRest', 'closeCardValue'].map(body).join('\n'), ctx);
+  vm.runInContext(['legalMeld', 'arrangeTap', 'makeMeld', 'looseCards', 'arrangeComplete', 'autoLayRest', 'closeCardValue'].map(body).join('\n'), ctx);
   ctx.confirmArrange = () => { ctx.confirmed = (ctx.confirmed || 0) + 1; };
   return ctx;
 }
@@ -52,7 +52,8 @@ test('3+3+1: the rest lays itself and the loose card stays out', () => {
   hand.slice(0, 3).forEach((x) => ctx.arrangeTap(x.id));
   ctx.makeMeld();
   assert.deepStrictEqual(groups(ctx), [hand.slice(0, 3).map((x) => x.id), hand.slice(3, 6).map((x) => x.id)]);
-  assert.strictEqual(ctx.confirmed, 1, 'a loose 2 can close');
+  assert.strictEqual(ctx.confirmed, undefined, 'a loose card: Lay does not close, Confirm shows instead');
+  assert.strictEqual(ctx.arrangeComplete(ctx.state.closeMode, hand), true, 'the close is ready for Confirm');
 });
 
 test('Lay does not close while too much is still loose', () => {
