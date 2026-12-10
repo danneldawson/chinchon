@@ -32,7 +32,7 @@ const mailerMod = require('./src/mailer');
 
 // Accounts (Nov 29, 2026): email code sign-in, one permanent name, XP. Stored
 // in accounts.json beside rooms.json (Railway volume). Guests play as before.
-const accounts = accountsMod.createStore({ file: accountsMod.accountsFileFromEnv() });
+const accounts = accountsMod.createStore({ file: accountsMod.accountsFileFromEnv(), testLevels: accountsMod.testLevelsFromEnv() });
 const mailer = mailerMod.createMailer();
 const SESSION_COOKIE = 'chinchon_sid';
 

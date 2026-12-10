@@ -622,6 +622,7 @@ function showSoloPane() {
   $('join-pane').classList.add('hidden');
   $('room-info').classList.add('hidden');
   applyDeckChoice(rememberedCardDeck(), false);
+  fillClassicThumbs();
   loadDeckPreview('deck-stained-preview-solo');
   loadDeckPreview('deck-birra-preview-solo', 'birra');
 }
@@ -1570,6 +1571,7 @@ function renderRoomDeck(res) {
   const nameEl = document.getElementById('room-deck-name');
   if (nameEl) nameEl.textContent = deckNameOf(deck);
   if (!isHost) return;
+  fillClassicThumbs();
   loadDeckPreview('deck-stained-preview-room');
   loadDeckPreview('deck-birra-preview-room', 'birra');
   document.querySelectorAll('input[data-room-deck-choice]').forEach((el) => {
@@ -1650,6 +1652,13 @@ function suitEmblem(suit) {
 const MARCA_RING = '<path fill-rule="evenodd" d="M106.8 274.2a269.4 269.4 0 1 0 538.8 0a269.4 269.4 0 1 0-538.8 0ZM193.6 251.6a216 216 0 1 0 432 0a216 216 0 1 0-432 0Z"/>';
 const MARCA_LARGE = `<svg class="marca-mark marca-large" viewBox="106.8 4.8 538.8 538.8" fill="currentColor" aria-hidden="true">${MARCA_RING}<circle cx="409.6" cy="251.4" r="164" fill="none" stroke="currentColor" stroke-width="19.8"/><rect x="443.1" y="163.7" width="46.6" height="46.6"/></svg>`;
 const MARCA_SMALL = `<svg class="marca-mark marca-small" viewBox="106.8 4.8 538.8 538.8" fill="currentColor" aria-hidden="true">${MARCA_RING}<circle cx="409.6" cy="251.4" r="164" fill="none" stroke="currentColor" stroke-width="46.852"/><rect x="420.974" y="163.574" width="46.852" height="46.852"/></svg>`;
+// The Classic deck tile (solo and room pickers) wears the same brand-mark wild
+// as the updated classic deck, so the picker matches the cards in play.
+function fillClassicThumbs() {
+  document.querySelectorAll('.deck-thumb-classic').forEach((el) => {
+    if (!el.firstChild) el.innerHTML = MARCA_SMALL + '<span class="dt-horizon"></span>';
+  });
+}
 function marcaFaceHtml() {
   return `<span class="marca">${MARCA_LARGE}${MARCA_SMALL}</span><span class="horizon" aria-hidden="true"></span>` +
     '<span class="sr-only">1 de Oros (wild)</span>';
@@ -3984,4 +3993,4 @@ $('btn-go-lobby').onclick = enterLobby;
 // Light the saved language's buttons, then translate the page.
 document.querySelectorAll('.lang-btn').forEach((x) => x.classList.toggle('active', x.dataset.lang === lang));
 applyLang();
-
+fillClassicThumbs();

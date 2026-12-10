@@ -68,6 +68,14 @@ function createStore(opts = {}) {
   const randomCode = opts.randomCode || (() => String(crypto.randomInt(0, 1000000)).padStart(6, '0'));
   const randomToken = opts.randomToken || (() => crypto.randomBytes(32).toString('base64url'));
   const reserved = opts.reservedName || (() => false);
+  // Test levels (Dec 9, 2026, Dannel): a floor on chosen accounts' level, by
+  // display name, from CHINCHON_TEST_LEVELS ("Dannel:20"). Real XP is never
+  // changed, so removing the variable puts the account back where it was.
+  const testLevels = opts.testLevels || {};
+  function effXp(a) {
+    const floor = Math.max(0, Math.floor(Number(testLevels[nameKey(a && a.name)]) || 0));
+    return Math.max(a.xp || 0, floor * xpMod.XP_PER_LEVEL);
+  }
 
   let data = { version: FILE_VERSION, accounts: {}, sessions: {} };
   const codes = new Map();     // email -> { hash, expiresAt, tries, sentAt }
@@ -231,24 +239,24 @@ function createStore(opts = {}) {
     if (!a) return null;
     if (!Array.isArray(a.awarded)) a.awarded = [];
     if (awardKey && a.awarded.includes(awardKey)) return { duplicate: true, ...publicAccount(a) };
-    const before = xpMod.levelFor(a.xp);
+    const before = xpMod.levelFor(effXp(a));
     a.xp = Math.max(0, (a.xp || 0) + Math.max(0, Math.floor(Number(amount) || 0)));
     if (awardKey) { a.awarded.push(awardKey); if (a.awarded.length > 50) a.awarded.splice(0, a.awarded.length - 50); }
     save();
-    const after = xpMod.levelFor(a.xp);
+    const after = xpMod.levelFor(effXp(a));
     return { ...publicAccount(a), gained: amount, levelUp: after > before };
   }
 
   function levelOf(accountId) {
     const a = data.accounts[accountId];
-    return a ? xpMod.levelFor(a.xp) : 0;
+    return a ? xpMod.levelFor(effXp(a)) : 0;
   }
   function get(accountId) {
     return data.accounts[accountId] || null;
   }
   function publicAccount(a) {
     if (!a) return null;
-    return { id: a.id, name: a.name, email: maskEmail(a.email), ...xpMod.levelProgress(a.xp) };
+    return { id: a.id, name: a.name, email: maskEmail(a.email), ...xpMod.levelProgress(effXp(a)) };
   }
   function sweep() {
     const t = now();
@@ -273,7 +281,18 @@ function accountsFileFromEnv(env = process.env) {
   return null;
 }
 
+// "Dannel:20, Ana:3" -> { dannel: 20, ana: 3 } (keys folded like nameKey).
+function testLevelsFromEnv(env = process.env) {
+  const out = {};
+  String(env.CHINCHON_TEST_LEVELS || '').split(',').forEach((part) => {
+    const m = part.split(':');
+    const lvl = Math.floor(Number(m[1]));
+    if (m.length === 2 && nameKey(m[0]) && lvl > 0 && lvl <= 100) out[nameKey(m[0])] = lvl;
+  });
+  return out;
+}
+
 module.exports = {
-  createStore, accountsFileFromEnv, normEmail, nameKey, checkName, maskEmail,
+  createStore, accountsFileFromEnv, testLevelsFromEnv, normEmail, nameKey, checkName, maskEmail,
   CODE_TTL_MS, CODE_MAX_TRIES, SESSION_TTL_MS, LIMITS, NAME_MIN, NAME_MAX,
 };
