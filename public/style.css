@@ -1,14 +1,28 @@
+/* Card rank numerals: a digits-only subset (2.7 KB) of Playfair Display
+   ExtraBold 800, self-hosted, OFL (public/fonts/OFL-PlayfairDisplay.txt).
+   Renamed "Chinchon Numerals" because the OFL reserves the original name for
+   unmodified copies. The overrides give it Roboto's line box (ascent 0.9277,
+   descent 0.2441) so the baseline sits where the old system numerals did;
+   Playfair's own metrics put it about 0.074em lower. Any other character
+   falls back to the system stack. */
+@font-face {
+  font-family: "Chinchon Numerals";
+  src: url("/fonts/chinchon-numerals-800.woff2") format("woff2");
+  font-weight: 800; font-style: normal; font-display: swap;
+  unicode-range: U+0030-0039;
+  ascent-override: 92.77%; descent-override: 24.41%; line-gap-override: 0%;
+}
 :root {
   --bg: #0f1115;
   --panel: #1a1d24;
   --ink: #e8e8ea;
   --dim: #8a8f98;
   --accent: #ffcf4d;
-  /* Suit inks on the cream face (#f7f3e9): all >= 4.5:1 (Dec 6, 2026 art audit; deeper copas/espadas/bastos chosen by Dannel). */
+  /* Suit inks on the cream face (#f7f3e9). Dec 9, 2026: copas/espadas/bastos darkened (OKLCH L -0.20, hue kept), about 11.4:1 on cream; oros unchanged at 4.5:1+. */
   --oros: #86630c;
-  --copas: #c0342f;
-  --espadas: #2b66c2;
-  --bastos: #1f7a3e;
+  --copas: #6e0006;
+  --espadas: #002e72;
+  --bastos: #003c18;
   --card: #23262f;
   /* Card back (Dec 6, 2026): 228x330 WebP, same aspect as the 76x110 slot, so cover never crops; corners
      clipped by each element's border-radius. body.back-alt swaps it. */
@@ -1694,6 +1708,12 @@ ul#lobby-players.seat-cards { padding: 0; }
    wild's 6px double frame at phone size. */
 :where(.card, .discard-top, .fly-card):not(.sg) .rank {
   font-size: calc(var(--face-w) * 0.5855); font-weight: 800; letter-spacing: -1px;
+}
+/* Same serif numerals on every classic face: hand, discard, flying card, table melds, close review. */
+:where(.card, .discard-top, .fly-card):not(.sg) .rank,
+:where(.tray-card, .fm-card):not(.sg) .tc-rank {
+  font-family: "Chinchon Numerals", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-feature-settings: "lnum"; font-variant-numeric: lining-nums;
 }
 :where(.card, .discard-top, .fly-card):not(.sg) .emblem {
   width: min(calc(var(--face-w) * 0.7105), calc(var(--face-w) - 16px));
