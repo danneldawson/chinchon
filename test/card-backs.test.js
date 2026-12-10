@@ -29,7 +29,7 @@ test('both backs ship as 228x330 WebP (3x the 76x110 slot) and stay small', () =
 test('every back is drawn from one variable, cover-fitted (no stretch)', () => {
   assert.ok(!/card-back\.jpg/.test(css));
   assert.match(css, /--card-back:\s*url\("\/card-back\.webp"\)/);
-  assert.match(css, /body\.back-alt\s*\{\s*--card-back:\s*url\("\/card-back-horizonte\.webp"\)/);
+  assert.match(css, /body\.back-alt\s*\{\s*--card-back:\s*url\("\/card-back-horizonte\.webp\?v=20261209"\)/);
   const uses = css.match(/var\(--card-back\)[^;]*/g) || [];
   assert.ok(uses.length >= 5);
   for (const u of uses) assert.match(u, /cover/, u);
