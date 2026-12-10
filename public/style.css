@@ -271,6 +271,7 @@ ul#lobby-players { padding-left: 18px; color: var(--ink); }
 
 #controls { margin-top: 16px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 #close-options .close-btn { background: #2e7d32; color: #fff; }
+#close-options .close-btn.lay-btn { background: var(--accent); color: #1a1a1a; }
 .close-prompt { width: 100%; color: var(--accent); font-weight: 700; margin: 6px 0 2px; }
 .close-cancel { background: #3a3f4a; color: var(--ink); border: 1px dashed var(--accent); }
 
