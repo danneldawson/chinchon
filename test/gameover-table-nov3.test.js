@@ -64,7 +64,9 @@ test('HTTP: at game over the last round\'s melds come back as finalTable', async
   await api('POST', '/api/test/rig', { code, seat: other, cardIds: ['10-Oros-0', '12-Bastos-0', '10-Copas-0', '3-Espadas-0', '7-Bastos-0', '2-Oros-0', '5-Espadas-0'] });
   const melds = [['5-Copas-0', '6-Copas-0', '7-Copas-0'], ['11-Oros-0', '11-Espadas-0', '11-Bastos-0']];
   assert.strictEqual((await api('POST', '/api/discard', { code, seat: me, cardId: '12-Espadas-0', close: true, melds })).status, 200);
-  const done = await api('POST', '/api/layoff/ready', { code, seat: other });
+  assert.strictEqual((await api('POST', '/api/layoff/ready', { code, seat: other })).status, 200);
+  // Dec 9, 2026: a human closer with a leftover presses Ready on the wrap.
+  const done = await api('POST', '/api/layoff/ready', { code, seat: me });
   assert.strictEqual(done.status, 200);
   const v = await state(code, other);
   assert.strictEqual(v.gameOver, true);
