@@ -86,20 +86,31 @@ const CLEANUP = {
   LOBBY_CHAT_TTL_MS: 24 * 60 * 60 * 1000,  // any lobby chat line older than this goes
 };
 
-function lobbyEnter(name, priorToken) {
+function lobbyEnter(name, priorToken, accountId) {
   // An idle-removed tab must not mint a fresh member. A person who types
   // their name again sends no prior token, so they can come back.
   if (priorToken && lobby.idleRemoved.has(priorToken)) return { removed: 'idle', error: 'idle' };
   const checked = checkPlayerName(name);
   if (checked.error) return { error: checked.error, nameError: true };
   const clean = checked.name;
+  // Dec 9, 2026 (Dannel): a signed-in player always shows their own name, never
+  // "Dannel3". Their older lobby entries (another tab, an old session, or a
+  // guest entry with their name from before they registered) are replaced.
+  if (accountId) {
+    for (const [t, m] of [...lobby.members]) {
+      if (m.accountId === accountId || (!m.accountId && m.name.toLowerCase() === clean.toLowerCase())) {
+        lobby.members.delete(t);
+        lobbyTable.leave(lobby.table, t);
+      }
+    }
+  }
   const taken = new Set([...lobby.members.values()].map((m) => m.name.toLowerCase()));
   let finalName = clean;
   let n = 2;
   while (taken.has(finalName.toLowerCase())) finalName = `${clean}${n++}`;
   const token = newSessionToken();
   const lobbyCode = String(Math.floor(100 + Math.random() * 900)); // 3-digit unique-ish code
-  lobby.members.set(token, { token, name: finalName, at: Date.now(), lastSeen: Date.now(), lastActive: Date.now(), lobbyCode });
+  lobby.members.set(token, { token, name: finalName, at: Date.now(), lastSeen: Date.now(), lastActive: Date.now(), lobbyCode, ...(accountId ? { accountId } : {}) });
   lobby.idleRemoved.delete(token);
   return { token, name: finalName, lobbyCode };
 }
@@ -1729,7 +1740,7 @@ function handleApi(req, res, url) {
       if (body.token && !lobby.idleRemoved.has(body.token) && !body.build) return sendJson(res, 409, { reload: true, error: 'reload' });
       const me = requestAccount(req);
       if (!me && guestNameTaken(req, body.name)) return sendJson(res, 400, { error: 'name-registered', message: NAME_REGISTERED_MSG });
-      const entered = lobbyEnter(me ? me.name : body.name, body.token);
+      const entered = lobbyEnter(me ? me.name : body.name, body.token, me ? me.id : null);
       if (entered.removed === 'idle') return sendJson(res, 403, { removed: 'idle', error: 'idle' });
       if (entered.nameError) {
         // The two older error strings stay as they were (clients and tests read them).
