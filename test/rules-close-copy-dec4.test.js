@@ -1,6 +1,8 @@
 'use strict';
 // Dec 4, 2026: Closing rules must not say leftover closes are blocked near or
 // at 100. Out and match must still say 101 or more is out.
+// Dec 10, 2026: Dannel added a colon after each Spanish heading in the
+// How to play Doc, so the title lookup allows an optional trailing colon.
 const fs = require('fs');
 const path = require('path');
 const assert = require('node:assert');
@@ -9,7 +11,7 @@ const { test } = require('node:test');
 const APP = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
 
 function ruleBody(block, title) {
-  const re = new RegExp("\\{ title: '" + title + "', body: '((?:\\\\'|[^'])*)'");
+  const re = new RegExp("\\{ title: '" + title + ":?', body: '((?:\\\\'|[^'])*)'");
   const m = block.match(re);
   assert.ok(m, `missing rules body for ${title}`);
   return m[1].replace(/\\'/g, "'");

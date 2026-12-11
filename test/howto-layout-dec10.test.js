@@ -59,3 +59,12 @@ test('Spanish How to play text has no accents (n-tilde kept)', () => {
   assert.match(es, /espanolas|españolas/);
   assert.match(es, /mel[e]s/);
 });
+
+test('Dannel\'s Doc edits (Dec 10, 2026): Spanish headings end with a colon; 8 sections in each language', () => {
+  const en = app.slice(app.indexOf('const RULES_EN'), app.indexOf('const RULES_ES'));
+  const es = app.slice(app.indexOf('const RULES_ES'), app.indexOf('function rulesForLang'));
+  const titles = (blk) => [...blk.matchAll(/\{ title: '((?:\\'|[^'])*)'/g)].map((m) => m[1]);
+  assert.equal(titles(en).length, 8);
+  assert.equal(titles(es).length, 8);
+  for (const t of titles(es)) assert.ok(t.endsWith(':'), `Spanish heading "${t}" ends with a colon`);
+});
