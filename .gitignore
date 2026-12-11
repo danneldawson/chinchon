@@ -2,3 +2,12 @@
 node_modules/
 *.log
 .DS_Store
+
+# Coins (Dec 11, 2026): local databases, backups, secrets
+*.db
+*.db-wal
+*.db-shm
+backups/
+*.corrupt-*
+.env
+.env.*

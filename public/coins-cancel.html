@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Chinchon: no payment</title>
+  <meta name="robots" content="noindex" />
+  <style>
+    body { font-family: system-ui, sans-serif; background: #183d66; color: #f3efe2; display: grid; place-items: center; min-height: 100vh; margin: 0; }
+    main { max-width: 420px; padding: 24px; text-align: center; }
+    a { color: #ffd76a; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1 id="h">No payment made</h1>
+    <p id="msg">You left the checkout, so nothing was charged.</p>
+    <p><a href="/" id="back">Back to the game</a></p>
+  </main>
+  <script>
+    (function () {
+      var saved = (function () { try { return localStorage.getItem('chinchonLang'); } catch (e) { return null; } })();
+      var es = saved ? saved === 'es' : /^es/i.test(navigator.language || '');
+      if (!es) return;
+      document.getElementById('h').textContent = 'No se hizo ningun pago';
+      document.getElementById('msg').textContent = 'Saliste del pago, asi que no se cobro nada.';
+      document.getElementById('back').textContent = 'Volver al juego';
+    })();
+  </script>
+</body>
+</html>

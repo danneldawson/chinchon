@@ -36,6 +36,28 @@ const accounts = accountsMod.createStore({ file: accountsMod.accountsFileFromEnv
 const mailer = mailerMod.createMailer();
 const SESSION_COOKIE = 'chinchon_sid';
 
+// Coins (Dec 11, 2026): bought only, spent in the shop (src/coins.js). The
+// kill switch CHINCHON_COINS=off hides the shop and every buy route; free
+// items still work. Without Node 24 (node:sqlite) coins stay off and the game
+// runs as before. Buying packs also needs STRIPE_SECRET_KEY.
+const coinsMod = require('./src/coins');
+const stripeMod = require('./src/stripe');
+const backupsMod = require('./src/backups');
+const shop = require('./public/deck-levels.js');
+const COINS_ON = String(process.env.CHINCHON_COINS || '').toLowerCase() !== 'off';
+let coins = null;
+if (COINS_ON) {
+  try {
+    coins = coinsMod.createCoinStore({ file: coinsMod.coinsFileFromEnv() });
+  } catch (e) {
+    console.error('[coins] off:', e && e.message);
+    coins = null;
+  }
+}
+function coinsEnabled() { return !!coins; }
+function stripeKey() { return process.env.STRIPE_SECRET_KEY || ''; }
+function buyEnabled() { return coinsEnabled() && !!stripeKey(); }
+
 const dealRng = Math.random;
 
 // ----------------------------------------------------------------- global lobby
@@ -361,8 +383,7 @@ function pickFamilyBots(n) {
 // have their own unlocks consulted for rendering. At open, only the classic
 // (first) deck is unlocked.
 const CARD_DECKS = ['classic', 'stained-glass', 'birra'];
-const { DECK_UNLOCK_LEVELS, unlockedDecks } = require('./public/deck-levels.js');
-const DEFAULT_UNLOCKED_DECKS = unlockedDecks(0, false);
+const DEFAULT_UNLOCKED_DECKS = shop.freeItems('deck');
 
 function isCardDeck(value) {
   return CARD_DECKS.includes(value);
@@ -372,16 +393,19 @@ function cardDeckOf(value) {
   return isCardDeck(value) ? value : 'classic';
 }
 
-// Which decks a player may pick, from DECK_UNLOCK_LEVELS (public/deck-levels.js).
-// Since Dec 10, 2026 only classic is open, except for a full-access account
-// (the owner), which has every deck. An explicit unlockedDecks grant on the
-// seat still adds to that.
+// Items an account owns (bought with coins). Empty for guests or with coins off.
+function ownedItemsOf(accountId) {
+  return coins && accountId ? coins.owned(accountId) : [];
+}
+
+// Which decks a player may pick (Dec 11, 2026: levels unlock nothing). Free
+// decks, decks the account bought with coins, every deck for a full-access
+// account, plus any explicit unlockedDecks grant on the seat.
 function unlockedDecksFor(player) {
   const granted = Array.isArray(player && player.unlockedDecks) ? player.unlockedDecks : DEFAULT_UNLOCKED_DECKS;
-  const raw = player && player.accountId ? accounts.levelOf(player.accountId) : player && player.level;
-  const level = Math.max(0, Math.floor(Number(raw) || 0));
-  const full = !!(player && player.accountId && accounts.hasFullAccess(player.accountId));
-  const allowed = new Set(unlockedDecks(level, full).filter(isCardDeck));
+  const accountId = player && player.accountId;
+  const full = !!(accountId && accounts.hasFullAccess(accountId));
+  const allowed = new Set(shop.unlockedDecks(ownedItemsOf(accountId), full).filter(isCardDeck));
   for (const d of granted) {
     if (isCardDeck(d)) allowed.add(d);
   }
@@ -1664,7 +1688,7 @@ function handleAuth(req, res, p, method) {
     const s = accounts.sessionOf(sessionTokenOf(req));
     if (s && s.accountId) {
       const a = accounts.get(s.accountId);
-      return sendJson(res, 200, { signedIn: true, account: accounts.publicAccount(a), unlockedDecks: unlockedDecksFor({ accountId: a.id }) });
+      return sendJson(res, 200, { signedIn: true, account: accounts.publicAccount(a), unlockedDecks: unlockedDecksFor({ accountId: a.id }), coins: coinsEnabled() ? coins.balance(a.id) : null });
     }
     return sendJson(res, 200, { signedIn: false, needsName: !!(s && s.email) });
   }
@@ -1708,9 +1732,15 @@ function handleAuth(req, res, p, method) {
   return null;
 }
 
+const coinRoutes = require('./src/coin-routes').createCoinRoutes({
+  getCoins: () => coins, accounts, requestAccount, readBody, sendJson,
+});
+
 function handleApi(req, res, url) {
   const p = url.pathname;
   const method = req.method;
+  const coinHandled = coinRoutes.handle(req, res, url);
+  if (coinHandled !== null) return coinHandled;
   if (p.startsWith('/api/auth/')) {
     const handled = handleAuth(req, res, p, method);
     if (handled !== null) return handled;
@@ -2655,6 +2685,13 @@ if (require.main === module) {
   if (accounts.file) console.log(`Accounts ${accounts.file}: ${accounts.load() ? 'restored' : 'new'}`);
   else console.warn('Accounts: no CHINCHON_STATE_FILE / CHINCHON_ACCOUNTS_FILE, so accounts live in memory only (lost on restart).');
   console.log(`Sign-in mail: ${mailer.name}`);
+  if (coins) console.log(`Coins ${coins.file}: on; buying packs ${buyEnabled() ? (stripeMod.isLiveKey(stripeKey()) ? 'LIVE' : 'test mode') : 'off (no STRIPE_SECRET_KEY)'}`);
+  else console.log(`Coins: off (${COINS_ON ? 'node:sqlite unavailable, Node 24 needed' : 'CHINCHON_COINS=off'})`);
+  // Daily backups of the volume (coins.db + accounts.json), newest 30 kept.
+  if (STATE_FILE || process.env.CHINCHON_BACKUP_DIR) {
+    const dir = process.env.CHINCHON_BACKUP_DIR || path.join(path.dirname(STATE_FILE), 'backups');
+    backupsMod.scheduleBackups({ dir, coins: coins && coins.file !== ':memory:' ? coins : null, accountsFile: accounts.file });
+  }
   if (visitors.file) console.log(`Visitor counter ${visitors.file}: ${visitors.load() ? 'restored' : 'new'}`);
   if (STATE_FILE) console.log(`State file ${STATE_FILE}: restored ${restored} room(s), ${lobby.members.size} lobby member(s)`);
   const boot = runCleanup();
@@ -2667,6 +2704,7 @@ if (require.main === module) {
     shuttingDown = true;
     if (STATE_FILE) console.log(`${sig}: saving state, saved=${safeSave()}`);
     visitors.save();
+    if (coins) coins.close();
     process.exit(0);
   };
   process.on('SIGTERM', () => shutdown('SIGTERM'));
@@ -2676,4 +2714,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { createServer, rooms, _internals: { continueRound, finishLayoff, beginLayoffForRoom, seatHandCount, roomChatEnabled, createRoom, runBotTurns, maybeRedeal, serialize, sweepRooms, sweepLobby, sweepLobbyChat, runCleanup, CLEANUP, humanSeats, verifySeatClaim, applySeatClaim, evaluateStandIn, evaluateWaiting, DROPPED_MS, STANDIN_WAIT_MS, lobbyRef: lobby, lobbyTable, pruneTable, saveRooms, loadRooms, snapshot, activitySummary, visitors, cardDeckOf, isCardDeck, unlockedDecksFor, requestedDeckForNewHost, CARD_DECKS, DEFAULT_UNLOCKED_DECKS, DECK_UNLOCK_LEVELS, accounts, mailer, awardMatchXp, SESSION_COOKIE, isReservedName, FAMILY_BOTS } };
+module.exports = { createServer, rooms, _internals: { continueRound, finishLayoff, beginLayoffForRoom, seatHandCount, roomChatEnabled, createRoom, runBotTurns, maybeRedeal, serialize, sweepRooms, sweepLobby, sweepLobbyChat, runCleanup, CLEANUP, humanSeats, verifySeatClaim, applySeatClaim, evaluateStandIn, evaluateWaiting, DROPPED_MS, STANDIN_WAIT_MS, lobbyRef: lobby, lobbyTable, pruneTable, saveRooms, loadRooms, snapshot, activitySummary, visitors, cardDeckOf, isCardDeck, unlockedDecksFor, requestedDeckForNewHost, CARD_DECKS, DEFAULT_UNLOCKED_DECKS, accounts, coinsRef: () => coins, coinsEnabled, buyEnabled, coinRoutes, mailer, awardMatchXp, SESSION_COOKIE, isReservedName, FAMILY_BOTS } };

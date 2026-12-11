@@ -1,40 +1,76 @@
-// One config for which decks and card backs are open. The server
-// (unlockedDecksFor) and the browser (labels, back toggle) both read this
-// file, so they can never disagree.
+// The shop catalog (Dec 11, 2026, Dannel): one list of every deck, card back
+// and table, read by the server (ownership checks) and the browser (labels,
+// the back toggle, the shop). Levels no longer unlock anything; they are
+// status only. An item with price 0 is free for everyone; anything else is
+// bought with coins (1 coin is about $0.01). A future design is one new entry.
+// (The file keeps its old name so the page and the tests load it as before.)
 (function (root) {
-  // Dec 10, 2026 (Dannel): everything except the Classic deck and the Dos
-  // esquinas back is locked for everyone until the coin shop opens, when they
-  // will be bought with coins rather than unlocked by level. null = locked.
-  // A full-access account (the owner, who tests the game) has everything open.
-  const DECK_UNLOCK_LEVELS = Object.freeze({ classic: 0, 'stained-glass': null, birra: null });
-  // Listed in the order the back toggle steps through them.
-  const CARD_BACK_UNLOCK_LEVELS = Object.freeze({ 'dos-esquinas': 0, horizonte: null, negro: null, rosa: null });
-  const CARD_BACKS = Object.keys(CARD_BACK_UNLOCK_LEVELS);
-  function isOpen(table, id, level, full) {
-    if (!(id in table)) return false;
-    if (full) return true;
-    const need = table[id];
-    return need !== null && (Number(level) || 0) >= need;
+  const CATALOG = Object.freeze([
+    { id: 'classic', kind: 'deck', price: 0, en: 'Classic', es: 'Clasica' },
+    { id: 'stained-glass', kind: 'deck', price: 500, en: 'Stained Glass', es: 'Vitral' },
+    { id: 'birra', kind: 'deck', price: 500, en: 'Birra', es: 'Birra' },
+    { id: 'dos-esquinas', kind: 'back', price: 0, en: 'Dos esquinas', es: 'Dos esquinas' },
+    { id: 'horizonte', kind: 'back', price: 200, en: 'Horizonte Glow', es: 'Horizonte Glow' },
+    // Dec 11 default (open question for Dannel): Negro and Rosa stay free.
+    { id: 'negro', kind: 'back', price: 0, en: 'Negro', es: 'Negro' },
+    { id: 'rosa', kind: 'back', price: 0, en: 'Rosa', es: 'Rosa' },
+    { id: 'blue', kind: 'table', price: 0, en: 'Blue felt', es: 'Paño azul' },
+    { id: 'green-felt', kind: 'table', price: 200, en: 'Green felt', es: 'Paño verde' },
+    // Theme pack (deck + back + table). Dec 11 default contents, open for Dannel.
+    { id: 'pack-birra', kind: 'pack', price: 800, items: ['birra', 'horizonte', 'green-felt'], en: 'Birra theme pack', es: 'Pack tema Birra' },
+  ].map((x) => Object.freeze(x)));
+  const BY_ID = {};
+  CATALOG.forEach((x) => { BY_ID[x.id] = x; });
+  const KINDS = ['deck', 'back', 'table'];
+  const DEFAULTS = Object.freeze({ deck: 'classic', back: 'dos-esquinas', table: 'blue' });
+
+  function item(id) { return Object.prototype.hasOwnProperty.call(BY_ID, id) ? BY_ID[id] : null; }
+  function itemsOfKind(kind) { return CATALOG.filter((x) => x.kind === kind); }
+  function freeItems(kind) { return itemsOfKind(kind).filter((x) => x.price === 0).map((x) => x.id); }
+  // The ids of one kind a player may use: free ones, owned ones, or all of
+  // them for a full-access (tester) account. Catalog order.
+  function openItems(kind, owned, full) {
+    const have = new Set(Array.isArray(owned) ? owned : []);
+    return itemsOfKind(kind).filter((x) => full || x.price === 0 || have.has(x.id)).map((x) => x.id);
   }
-  function unlockedDecks(level, full) {
-    return Object.keys(DECK_UNLOCK_LEVELS).filter((id) => isOpen(DECK_UNLOCK_LEVELS, id, level, full));
+  function isOpen(id, owned, full) {
+    const x = item(id);
+    return !!x && x.kind !== 'pack' && openItems(x.kind, owned, full).includes(id);
   }
-  function unlockedCardBacks(level, full) {
-    return CARD_BACKS.filter((id) => isOpen(CARD_BACK_UNLOCK_LEVELS, id, level, full));
+  // Price of a pack for this player: the pack price, but never more than the
+  // items still missing would cost one by one. 0 means nothing left to buy.
+  function packPrice(id, owned) {
+    const p = item(id);
+    if (!p || p.kind !== 'pack') return 0;
+    const have = new Set(Array.isArray(owned) ? owned : []);
+    const missing = p.items.filter((i) => !have.has(i));
+    if (!missing.length) return 0;
+    return Math.min(p.price, missing.reduce((s, i) => s + (item(i) ? item(i).price : 0), 0));
   }
-  // The back to show: the saved one if it is open to this player, otherwise
-  // everyone's back. 'alt' is the old saved value for Horizonte.
-  function resolveCardBack(saved, level, full) {
+  // Rough real-money value shown next to a coin price (1 coin is about $0.01).
+  function dollars(coins) { return '$' + (Math.max(0, Number(coins) || 0) / 100).toFixed(2); }
+
+  // Card backs. 'alt' is the old saved value for Horizonte.
+  const CARD_BACKS = itemsOfKind('back').map((x) => x.id);
+  function unlockedCardBacks(owned, full) { return openItems('back', owned, full); }
+  function unlockedDecks(owned, full) { return openItems('deck', owned, full); }
+  function resolveCardBack(saved, open) {
     const id = saved === 'alt' ? 'horizonte' : saved;
-    return unlockedCardBacks(level, full).includes(id) ? id : 'dos-esquinas';
+    return Array.isArray(open) && open.includes(id) ? id : DEFAULTS.back;
   }
-  // The next open back after the current one, wrapping round.
-  function nextCardBack(current, level, full) {
-    const open = unlockedCardBacks(level, full);
-    const i = open.indexOf(resolveCardBack(current, level, full));
-    return open[(i + 1) % open.length];
+  function nextCardBack(current, open) {
+    const list = Array.isArray(open) && open.length ? open : [DEFAULTS.back];
+    const i = list.indexOf(resolveCardBack(current, list));
+    return list[(i + 1) % list.length];
   }
-  const api = { DECK_UNLOCK_LEVELS, CARD_BACK_UNLOCK_LEVELS, CARD_BACKS, unlockedDecks, unlockedCardBacks, resolveCardBack, nextCardBack };
+  function resolveTable(saved, open) {
+    return Array.isArray(open) && open.includes(saved) ? saved : DEFAULTS.table;
+  }
+
+  const api = {
+    CATALOG, KINDS, DEFAULTS, CARD_BACKS, item, itemsOfKind, freeItems, openItems, isOpen, packPrice, dollars,
+    unlockedCardBacks, unlockedDecks, resolveCardBack, nextCardBack, resolveTable,
+  };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
-  else Object.assign(root, api);
+  else root.ChinchonShop = api;
 })(typeof window !== 'undefined' ? window : this);

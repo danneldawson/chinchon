@@ -107,8 +107,9 @@ test('the host picks the deck in the waiting room; classic is the default and th
   assert.match(room, /name="card-deck-room"[^>]*value="birra"[^>]*disabled/);
   assert.match(room, /data-i18n="deckClassic"/);
   assert.match(room, /data-i18n="deckStained"/);
-  assert.match(room, /data-unlock-deck="stained-glass">Coming soon</);
-  assert.match(room, /data-unlock-deck="birra">Coming soon</);
+  // Dec 11, 2026: locked decks are bought with coins (shop catalog price).
+  assert.match(room, /data-unlock-deck="stained-glass">Buy for 500 coins</);
+  assert.match(room, /data-unlock-deck="birra">Buy for 500 coins</);
   assert.doesNotMatch(HTML, />Locked</, 'a locked deck says when it unlocks, not "Locked"');
   assert.match(room, /id="room-deck-chosen"/);
   assert.match(room, /id="room-deck-name"/);

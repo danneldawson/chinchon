@@ -1,0 +1,102 @@
+'use strict';
+
+// Minimal Stripe client for coins (no npm package). Keys come only from the
+// environment and are never logged:
+//   STRIPE_SECRET_KEY       sk_test_... (or sk_live_... later, Dannel's call)
+//   STRIPE_WEBHOOK_SECRET   whsec_... for /api/stripe/webhook
+//   STRIPE_PRICE_200 / STRIPE_PRICE_500 / STRIPE_PRICE_1000  optional Price ids;
+//                           without them the pack price in code is sent inline.
+
+const crypto = require('crypto');
+
+const API = 'https://api.stripe.com/v1';
+const TOLERANCE_S = 300;
+let fetchImpl = (...a) => globalThis.fetch(...a);
+function setFetch(fn) { fetchImpl = fn || ((...a) => globalThis.fetch(...a)); }
+
+function hmac(secret, payload) {
+  return crypto.createHmac('sha256', String(secret)).update(payload, 'utf8').digest('hex');
+}
+
+// Check a Stripe-Signature header ("t=...,v1=...") against the raw body.
+function verifySignature(rawBody, header, secret, nowS = Math.floor(Date.now() / 1000), tolerance = TOLERANCE_S) {
+  if (!secret) return { ok: false, error: 'no-webhook-secret' };
+  if (!header || typeof header !== 'string') return { ok: false, error: 'no-signature' };
+  let t = null;
+  const sigs = [];
+  for (const part of header.split(',')) {
+    const i = part.indexOf('=');
+    if (i < 0) continue;
+    const k = part.slice(0, i).trim();
+    const v = part.slice(i + 1).trim();
+    if (k === 't') t = Number(v);
+    else if (k === 'v1') sigs.push(v);
+  }
+  if (!Number.isFinite(t) || !sigs.length) return { ok: false, error: 'bad-signature-header' };
+  if (Math.abs(nowS - t) > tolerance) return { ok: false, error: 'stale-signature' };
+  const body = Buffer.isBuffer(rawBody) ? rawBody.toString('utf8') : String(rawBody);
+  const want = Buffer.from(hmac(secret, `${t}.${body}`), 'hex');
+  const match = sigs.some((s) => {
+    const got = /^[0-9a-f]+$/i.test(s) ? Buffer.from(s, 'hex') : Buffer.alloc(0);
+    return got.length === want.length && crypto.timingSafeEqual(got, want);
+  });
+  return match ? { ok: true } : { ok: false, error: 'signature-mismatch' };
+}
+
+// Build a header exactly as Stripe does (tests and local self-checks only).
+function signPayload(rawBody, secret, t = Math.floor(Date.now() / 1000)) {
+  return `t=${t},v1=${hmac(secret, `${t}.${rawBody}`)}`;
+}
+
+function isLiveKey(key) { return /^(sk|rk)_live_/.test(String(key || '')); }
+
+function form(obj, prefix, out = []) {
+  for (const [k, v] of Object.entries(obj)) {
+    if (v === undefined || v === null) continue;
+    const key = prefix ? `${prefix}[${k}]` : k;
+    if (typeof v === 'object') form(v, key, out);
+    else out.push(`${encodeURIComponent(key)}=${encodeURIComponent(String(v))}`);
+  }
+  return out.join('&');
+}
+
+async function call(key, method, p, body, idempotencyKey) {
+  if (!key) throw Object.assign(new Error('Stripe is not configured'), { code: 'no-key' });
+  const headers = { Authorization: `Bearer ${key}`, 'Stripe-Version': '2024-06-20' };
+  if (body) headers['Content-Type'] = 'application/x-www-form-urlencoded';
+  if (idempotencyKey) headers['Idempotency-Key'] = idempotencyKey;
+  const res = await fetchImpl(API + p, { method, headers, body: body ? form(body) : undefined });
+  let json = null;
+  try { json = await res.json(); } catch { json = null; }
+  if (!res.ok) {
+    const msg = json && json.error && json.error.message ? json.error.message : `Stripe HTTP ${res.status}`;
+    throw Object.assign(new Error(msg), { code: 'stripe', status: res.status });
+  }
+  return json;
+}
+
+// One Checkout session for one coin pack. Credit happens only in the webhook.
+async function createCheckoutSession({ key, pack, priceId, accountId, email, successUrl, cancelUrl }) {
+  const lineItem = priceId
+    ? { price: priceId, quantity: 1 }
+    : { quantity: 1, price_data: { currency: 'usd', unit_amount: pack.cents, product_data: { name: `${pack.coins} Chinchon coins` } } };
+  const metadata = { app: 'chinchon', account_id: accountId, pack: pack.id };
+  return call(key, 'POST', '/checkout/sessions', {
+    mode: 'payment',
+    'line_items[0]': lineItem,
+    client_reference_id: accountId,
+    customer_email: email || undefined,
+    metadata,
+    payment_intent_data: { metadata },
+    success_url: successUrl,
+    cancel_url: cancelUrl,
+  }, `checkout-${accountId}-${pack.id}-${crypto.randomBytes(8).toString('hex')}`);
+}
+
+// Refund part of a payment. The idempotency key stops a double refund if the
+// same request is retried.
+async function createRefund({ key, paymentIntent, cents, idempotencyKey, metadata }) {
+  return call(key, 'POST', '/refunds', { payment_intent: paymentIntent, amount: cents, metadata }, idempotencyKey);
+}
+
+module.exports = { verifySignature, signPayload, isLiveKey, createCheckoutSession, createRefund, setFetch, form, TOLERANCE_S };

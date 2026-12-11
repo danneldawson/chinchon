@@ -1,0 +1,403 @@
+'use strict';
+
+// Coins (Dec 11, 2026, Dannel). Coins are BOUGHT ONLY: finished games give XP,
+// never coins. They are spent on shop items, never cashed out, sold or sent to
+// another player, and never expire. Unused bought coins can be refunded
+// within 14 days of the purchase.
+//
+// Storage: one SQLite file (node:sqlite, built into Node 24) beside
+// accounts.json on the Railway volume, in WAL mode.
+//   - ledger: append-only (triggers refuse UPDATE and DELETE). Every change of
+//     a balance is one row: bought, spent, refunded or adjust. balance_after
+//     can never be negative.
+//   - balances: the running total per account (CHECK coins >= 0), updated in
+//     the same transaction as its ledger row.
+//   - lots: one row per paid Checkout session, with the coins still unspent
+//     from it, so a refund knows what is unused. Unique session and payment
+//     ids, plus the unique Stripe event id, credit a payment exactly once.
+//   - owned / equipped: what each account bought and what it uses.
+//   - flags: accounts whose refunded or disputed coins were already spent.
+// Spending takes coins from adjust credits first, then from the oldest lot,
+// so the newest purchases stay refundable.
+
+const fs = require('fs');
+const path = require('path');
+
+const REFUND_WINDOW_MS = 14 * 24 * 60 * 60 * 1000;
+const TYPES = ['bought', 'spent', 'refunded', 'adjust'];
+const PACKS = Object.freeze([
+  Object.freeze({ id: 'coins-200', coins: 200, cents: 199 }),
+  Object.freeze({ id: 'coins-500', coins: 500, cents: 499 }),
+  Object.freeze({ id: 'coins-1000', coins: 1000, cents: 999 }),
+]);
+function packById(id) { return PACKS.find((p) => p.id === id) || null; }
+
+function loadSqlite() {
+  try { return require('node:sqlite'); } catch { return null; }
+}
+
+const SCHEMA = `
+CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
+CREATE TABLE IF NOT EXISTS balances (
+  account_id TEXT PRIMARY KEY,
+  coins INTEGER NOT NULL DEFAULT 0 CHECK (coins >= 0)
+);
+CREATE TABLE IF NOT EXISTS lots (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  account_id TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  pack_id TEXT NOT NULL,
+  coins INTEGER NOT NULL CHECK (coins > 0),
+  remaining INTEGER NOT NULL CHECK (remaining >= 0 AND remaining <= coins),
+  amount_cents INTEGER NOT NULL CHECK (amount_cents > 0),
+  currency TEXT NOT NULL,
+  livemode INTEGER NOT NULL DEFAULT 0,
+  stripe_session_id TEXT NOT NULL UNIQUE,
+  stripe_payment_intent TEXT UNIQUE,
+  refunded_cents INTEGER NOT NULL DEFAULT 0,
+  refunded_coins INTEGER NOT NULL DEFAULT 0,
+  unrecovered_coins INTEGER NOT NULL DEFAULT 0,
+  pending_cents INTEGER NOT NULL DEFAULT 0,
+  pending_coins INTEGER NOT NULL DEFAULT 0,
+  status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'partly-refunded', 'refunded', 'disputed'))
+);
+CREATE TABLE IF NOT EXISTS ledger (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  account_id TEXT NOT NULL,
+  at INTEGER NOT NULL,
+  type TEXT NOT NULL CHECK (type IN ('bought', 'spent', 'refunded', 'adjust')),
+  amount INTEGER NOT NULL CHECK (amount <> 0),
+  balance_after INTEGER NOT NULL CHECK (balance_after >= 0),
+  lot_id INTEGER REFERENCES lots(id),
+  idem_key TEXT UNIQUE,
+  ref TEXT,
+  note TEXT
+);
+CREATE INDEX IF NOT EXISTS ledger_account ON ledger(account_id, id);
+CREATE TRIGGER IF NOT EXISTS ledger_no_update BEFORE UPDATE ON ledger
+  BEGIN SELECT RAISE(ABORT, 'the coin ledger is append-only'); END;
+CREATE TRIGGER IF NOT EXISTS ledger_no_delete BEFORE DELETE ON ledger
+  BEGIN SELECT RAISE(ABORT, 'the coin ledger is append-only'); END;
+CREATE TABLE IF NOT EXISTS stripe_events (
+  event_id TEXT PRIMARY KEY,
+  type TEXT NOT NULL,
+  received_at INTEGER NOT NULL,
+  result TEXT
+);
+CREATE TABLE IF NOT EXISTS checkout_sessions (
+  session_id TEXT PRIMARY KEY,
+  account_id TEXT NOT NULL,
+  pack_id TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS owned (
+  account_id TEXT NOT NULL,
+  item_id TEXT NOT NULL,
+  at INTEGER NOT NULL,
+  ledger_id INTEGER,
+  PRIMARY KEY (account_id, item_id)
+);
+CREATE TRIGGER IF NOT EXISTS owned_no_delete BEFORE DELETE ON owned
+  BEGIN SELECT RAISE(ABORT, 'owned items are never taken away'); END;
+CREATE TABLE IF NOT EXISTS equipped (
+  account_id TEXT NOT NULL,
+  kind TEXT NOT NULL CHECK (kind IN ('deck', 'back', 'table')),
+  item_id TEXT NOT NULL,
+  at INTEGER NOT NULL,
+  PRIMARY KEY (account_id, kind)
+);
+CREATE TABLE IF NOT EXISTS flags (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  account_id TEXT NOT NULL,
+  at INTEGER NOT NULL,
+  reason TEXT NOT NULL,
+  ref TEXT
+);
+`;
+
+function createCoinStore(opts = {}) {
+  const sqlite = opts.sqlite || loadSqlite();
+  if (!sqlite) throw new Error('node:sqlite is not available (Node 24 is required for coins)');
+  const file = opts.file || ':memory:';
+  const now = opts.now || (() => Date.now());
+  if (file !== ':memory:') fs.mkdirSync(path.dirname(file), { recursive: true });
+  const db = new sqlite.DatabaseSync(file);
+  db.exec('PRAGMA busy_timeout = 5000;');
+  if (file !== ':memory:') db.exec('PRAGMA journal_mode = WAL;');
+  db.exec('PRAGMA synchronous = FULL; PRAGMA foreign_keys = ON;');
+  db.exec(SCHEMA);
+
+  const q = {
+    balance: db.prepare('SELECT coins FROM balances WHERE account_id = ?'),
+    setBalance: db.prepare('INSERT INTO balances (account_id, coins) VALUES (?, ?) ON CONFLICT(account_id) DO UPDATE SET coins = excluded.coins'),
+    ledger: db.prepare('INSERT INTO ledger (account_id, at, type, amount, balance_after, lot_id, idem_key, ref, note) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'),
+    ledgerByKey: db.prepare('SELECT * FROM ledger WHERE idem_key = ?'),
+    history: db.prepare('SELECT id, at, type, amount, balance_after AS balanceAfter, ref, note FROM ledger WHERE account_id = ? ORDER BY id DESC LIMIT ?'),
+    event: db.prepare('SELECT * FROM stripe_events WHERE event_id = ?'),
+    addEvent: db.prepare('INSERT INTO stripe_events (event_id, type, received_at, result) VALUES (?, ?, ?, ?)'),
+    addCheckout: db.prepare('INSERT OR IGNORE INTO checkout_sessions (session_id, account_id, pack_id, created_at) VALUES (?, ?, ?, ?)'),
+    checkout: db.prepare('SELECT * FROM checkout_sessions WHERE session_id = ?'),
+    lotBySession: db.prepare('SELECT * FROM lots WHERE stripe_session_id = ?'),
+    lotByPi: db.prepare('SELECT * FROM lots WHERE stripe_payment_intent = ?'),
+    lot: db.prepare('SELECT * FROM lots WHERE id = ?'),
+    lotsOf: db.prepare('SELECT * FROM lots WHERE account_id = ? ORDER BY id'),
+    openLots: db.prepare('SELECT * FROM lots WHERE account_id = ? AND remaining > 0 ORDER BY id'),
+    addLot: db.prepare('INSERT INTO lots (account_id, created_at, pack_id, coins, remaining, amount_cents, currency, livemode, stripe_session_id, stripe_payment_intent) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'),
+    lotRemaining: db.prepare('UPDATE lots SET remaining = ? WHERE id = ?'),
+    lotRefund: db.prepare('UPDATE lots SET remaining = ?, refunded_cents = ?, refunded_coins = ?, unrecovered_coins = ?, pending_cents = 0, pending_coins = 0, status = ? WHERE id = ?'),
+    lotPending: db.prepare('UPDATE lots SET pending_cents = ?, pending_coins = ? WHERE id = ?'),
+    owned: db.prepare('SELECT item_id FROM owned WHERE account_id = ? ORDER BY at, item_id'),
+    owns: db.prepare('SELECT 1 FROM owned WHERE account_id = ? AND item_id = ?'),
+    addOwned: db.prepare('INSERT OR IGNORE INTO owned (account_id, item_id, at, ledger_id) VALUES (?, ?, ?, ?)'),
+    equipped: db.prepare('SELECT kind, item_id FROM equipped WHERE account_id = ?'),
+    equip: db.prepare('INSERT INTO equipped (account_id, kind, item_id, at) VALUES (?, ?, ?, ?) ON CONFLICT(account_id, kind) DO UPDATE SET item_id = excluded.item_id, at = excluded.at'),
+    addFlag: db.prepare('INSERT INTO flags (account_id, at, reason, ref) VALUES (?, ?, ?, ?)'),
+    flags: db.prepare('SELECT at, reason, ref FROM flags WHERE account_id = ? ORDER BY id'),
+    allFlags: db.prepare('SELECT account_id AS accountId, at, reason, ref FROM flags ORDER BY id'),
+  };
+
+  // One IMMEDIATE transaction; any throw rolls everything back.
+  function tx(fn) {
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      const r = fn();
+      db.exec('COMMIT');
+      return r;
+    } catch (e) {
+      try { db.exec('ROLLBACK'); } catch { /* already rolled back */ }
+      throw e;
+    }
+  }
+
+  function balance(accountId) {
+    const r = q.balance.get(String(accountId || ''));
+    return r ? Number(r.coins) : 0;
+  }
+  // Write one ledger row and the new balance (inside a transaction).
+  function post(accountId, type, amount, { lotId = null, key = null, ref = null, note = null } = {}) {
+    if (!TYPES.includes(type)) throw new Error(`bad ledger type ${type}`);
+    const after = balance(accountId) + amount;
+    if (after < 0) throw Object.assign(new Error('balance would go below zero'), { code: 'insufficient' });
+    const r = q.ledger.run(accountId, now(), type, amount, after, lotId, key, ref, note);
+    q.setBalance.run(accountId, after);
+    return { id: Number(r.lastInsertRowid), balance: after };
+  }
+
+  function recordCheckout(sessionId, accountId, packId) {
+    q.addCheckout.run(String(sessionId), String(accountId), String(packId), now());
+  }
+  function checkoutSession(sessionId) { return q.checkout.get(String(sessionId)) || null; }
+  function seenEvent(eventId) { return !!(eventId && q.event.get(String(eventId))); }
+  function noteEvent(eventId, type, result) {
+    if (eventId && !q.event.get(String(eventId))) q.addEvent.run(String(eventId), String(type || ''), now(), String(result || ''));
+  }
+
+  // A paid Checkout session (from the verified webhook only). Credits the
+  // pack's coins once: a repeated event, session or payment is a no-op.
+  function creditPurchase(p) {
+    const pack = packById(p.packId);
+    if (!pack) return { ok: false, error: 'unknown-pack' };
+    if (!p.accountId || !p.sessionId) return { ok: false, error: 'missing-ids' };
+    return tx(() => {
+      if (seenEvent(p.eventId)) return { ok: true, duplicate: true };
+      if (q.lotBySession.get(p.sessionId) || (p.paymentIntent && q.lotByPi.get(p.paymentIntent))) {
+        noteEvent(p.eventId, 'checkout.session.completed', 'duplicate');
+        return { ok: true, duplicate: true };
+      }
+      const lr = q.addLot.run(p.accountId, now(), pack.id, pack.coins, pack.coins, Math.floor(p.amountCents), String(p.currency || 'usd'), p.livemode ? 1 : 0, p.sessionId, p.paymentIntent || null);
+      const lotId = Number(lr.lastInsertRowid);
+      const row = post(p.accountId, 'bought', pack.coins, { lotId, key: `buy:${p.sessionId}`, ref: p.paymentIntent || p.sessionId, note: pack.id });
+      noteEvent(p.eventId, 'checkout.session.completed', `credited ${pack.coins}`);
+      return { ok: true, coins: pack.coins, balance: row.balance, lotId };
+    });
+  }
+
+  // Spend coins atomically for one shop item (or a pack of items). Takes adjust
+  // credits first, then the oldest lots. Grants every item in the same
+  // transaction. Returns { ok, balance } or { ok: false, error }.
+  function spend(accountId, cost, itemIds, ref) {
+    const ids = (Array.isArray(itemIds) ? itemIds : [itemIds]).map(String);
+    if (!accountId) return { ok: false, error: 'not-signed-in' };
+    if (!Number.isInteger(cost) || cost <= 0) return { ok: false, error: 'bad-price' };
+    try {
+      return tx(() => {
+        if (ids.every((i) => q.owns.get(accountId, i))) return { ok: false, error: 'already-owned' };
+        const bal = balance(accountId);
+        if (bal < cost) return { ok: false, error: 'not-enough-coins', balance: bal, need: cost };
+        const lots = q.openLots.all(accountId);
+        const inLots = lots.reduce((s, l) => s + Number(l.remaining), 0);
+        let left = cost;
+        let lastId = null;
+        // Coins not tied to a purchase (adjust credits) go first.
+        const loose = Math.min(left, Math.max(0, bal - inLots));
+        if (loose > 0) { lastId = post(accountId, 'spent', -loose, { ref, note: ids.join(',') }).id; left -= loose; }
+        for (const l of lots) {
+          if (left <= 0) break;
+          const take = Math.min(left, Number(l.remaining));
+          q.lotRemaining.run(Number(l.remaining) - take, l.id);
+          lastId = post(accountId, 'spent', -take, { lotId: l.id, ref, note: ids.join(',') }).id;
+          left -= take;
+        }
+        if (left > 0) throw Object.assign(new Error('lots do not cover the balance'), { code: 'insufficient' });
+        for (const i of ids) q.addOwned.run(accountId, i, now(), lastId);
+        return { ok: true, balance: balance(accountId), spent: cost };
+      });
+    } catch (e) {
+      if (e && e.code === 'insufficient') return { ok: false, error: 'not-enough-coins' };
+      throw e;
+    }
+  }
+
+  // A manual correction by the owner (admin only). A negative adjust never
+  // takes the balance below zero.
+  function adjust(accountId, amount, note, key) {
+    const n = Math.trunc(Number(amount) || 0);
+    if (!accountId || !n) return { ok: false, error: 'bad-adjust' };
+    try {
+      return tx(() => {
+        if (key && q.ledgerByKey.get(key)) return { ok: true, duplicate: true, balance: balance(accountId) };
+        if (n < 0) {
+          // Take it from loose coins, then from lots, newest first.
+          const lots = q.openLots.all(accountId).reverse();
+          const inLots = lots.reduce((s, l) => s + Number(l.remaining), 0);
+          let left = Math.max(0, -n - Math.max(0, balance(accountId) - inLots));
+          for (const l of lots) {
+            if (left <= 0) break;
+            const take = Math.min(left, Number(l.remaining));
+            q.lotRemaining.run(Number(l.remaining) - take, l.id);
+            left -= take;
+          }
+        }
+        const r = post(accountId, 'adjust', n, { key: key || null, note: String(note || '') });
+        return { ok: true, balance: r.balance };
+      });
+    } catch (e) {
+      if (e && e.code === 'insufficient') return { ok: false, error: 'not-enough-coins' };
+      throw e;
+    }
+  }
+
+  function lotView(l) {
+    if (!l) return null;
+    const ageMs = now() - Number(l.created_at);
+    const inWindow = ageMs <= REFUND_WINDOW_MS;
+    const refundable = l.status === 'active' || l.status === 'partly-refunded' ? Number(l.remaining) : 0;
+    return {
+      id: Number(l.id), accountId: l.account_id, createdAt: Number(l.created_at), packId: l.pack_id,
+      coins: Number(l.coins), remaining: Number(l.remaining), amountCents: Number(l.amount_cents), currency: l.currency,
+      livemode: !!l.livemode, sessionId: l.stripe_session_id, paymentIntent: l.stripe_payment_intent,
+      refundedCents: Number(l.refunded_cents), refundedCoins: Number(l.refunded_coins), unrecoveredCoins: Number(l.unrecovered_coins),
+      status: l.status, refundWindowEndsAt: Number(l.created_at) + REFUND_WINDOW_MS,
+      refundableNow: inWindow ? refundable : 0,
+    };
+  }
+  function lots(accountId) { return q.lotsOf.all(String(accountId)).map(lotView); }
+  function lot(lotId) { return lotView(q.lot.get(Number(lotId))); }
+
+  // What a refund of a lot's unused coins would be right now.
+  function refundQuote(lotId) {
+    const l = lot(lotId);
+    if (!l) return { ok: false, error: 'no-such-purchase' };
+    if (l.status === 'refunded' || l.status === 'disputed') return { ok: false, error: 'already-' + l.status };
+    if (now() - l.createdAt > REFUND_WINDOW_MS) return { ok: false, error: 'outside-14-days' };
+    if (!l.paymentIntent) return { ok: false, error: 'no-payment-id' };
+    if (l.remaining <= 0) return { ok: false, error: 'nothing-unused' };
+    const cents = Math.floor((l.amountCents * l.remaining) / l.coins);
+    if (cents <= 0) return { ok: false, error: 'too-small' };
+    return { ok: true, lotId: l.id, coins: l.remaining, cents, paymentIntent: l.paymentIntent, accountId: l.accountId };
+  }
+  // Remember a refund we are about to ask Stripe for, so the webhook that may
+  // arrive first takes exactly those coins.
+  function notePendingRefund(lotId, cents, coins) {
+    q.lotPending.run(Math.floor(cents), Math.floor(coins), Number(lotId));
+  }
+
+  // Money went back to the buyer: cumulativeCents is the charge's total
+  // refunded so far (Stripe's amount_refunded). Claws back the matching coins
+  // once, never below zero; coins already spent are flagged, not taken.
+  function applyRefund({ paymentIntent, lotId, cumulativeCents, coins: exactCoins, ref }) {
+    return tx(() => {
+      const raw = lotId ? q.lot.get(Number(lotId)) : q.lotByPi.get(String(paymentIntent || ''));
+      if (!raw) return { ok: false, error: 'no-such-purchase' };
+      const l = lotView(raw);
+      const total = Math.min(l.amountCents, Math.floor(Number(cumulativeCents) || 0));
+      const extraCents = total - l.refundedCents;
+      if (extraCents <= 0) return { ok: true, duplicate: true, lotId: l.id };
+      let want;
+      if (Number.isInteger(exactCoins)) want = exactCoins;
+      else if (raw.pending_cents > 0 && Number(raw.pending_cents) === extraCents) want = Number(raw.pending_coins);
+      else want = Math.ceil((l.coins * extraCents) / l.amountCents);
+      want = Math.max(0, Math.min(want, l.coins - l.refundedCoins - l.unrecoveredCoins));
+      const take = Math.min(want, l.remaining, balance(l.accountId));
+      const short = want - take;
+      if (take > 0) post(l.accountId, 'refunded', -take, { lotId: l.id, ref: ref || l.paymentIntent, note: `refund ${extraCents} cents` });
+      if (short > 0) q.addFlag.run(l.accountId, now(), `refund: ${short} coins already spent`, ref || l.paymentIntent);
+      const refundedCoins = l.refundedCoins + take;
+      const status = total >= l.amountCents ? 'refunded' : 'partly-refunded';
+      q.lotRefund.run(l.remaining - take, total, refundedCoins, l.unrecoveredCoins + short, status, l.id);
+      return { ok: true, lotId: l.id, coinsTaken: take, coinsShort: short, balance: balance(l.accountId), flagged: short > 0 };
+    });
+  }
+
+  // A chargeback was opened: take back every unused coin of that purchase and
+  // flag the account if some were already spent. Once per purchase.
+  function applyDispute({ paymentIntent, ref }) {
+    return tx(() => {
+      const raw = q.lotByPi.get(String(paymentIntent || ''));
+      if (!raw) return { ok: false, error: 'no-such-purchase' };
+      const l = lotView(raw);
+      if (l.status === 'disputed') return { ok: true, duplicate: true, lotId: l.id };
+      const owed = l.coins - l.refundedCoins - l.unrecoveredCoins;
+      const take = Math.min(owed, l.remaining, balance(l.accountId));
+      const short = owed - take;
+      if (take > 0) post(l.accountId, 'refunded', -take, { lotId: l.id, ref: ref || l.paymentIntent, note: 'dispute' });
+      if (short > 0) q.addFlag.run(l.accountId, now(), `dispute: ${short} coins already spent`, ref || l.paymentIntent);
+      else q.addFlag.run(l.accountId, now(), 'dispute opened', ref || l.paymentIntent);
+      q.lotRefund.run(l.remaining - take, l.refundedCents, l.refundedCoins + take, l.unrecoveredCoins + short, 'disputed', l.id);
+      return { ok: true, lotId: l.id, coinsTaken: take, coinsShort: short, balance: balance(l.accountId), flagged: true };
+    });
+  }
+
+  function owned(accountId) { return q.owned.all(String(accountId || '')).map((r) => r.item_id); }
+  function owns(accountId, itemId) { return !!q.owns.get(String(accountId || ''), String(itemId)); }
+  function equipped(accountId) {
+    const out = {};
+    for (const r of q.equipped.all(String(accountId || ''))) out[r.kind] = r.item_id;
+    return out;
+  }
+  function equip(accountId, kind, itemId) { q.equip.run(String(accountId), String(kind), String(itemId), now()); }
+  function history(accountId, limit = 30) { return q.history.all(String(accountId || ''), Math.max(1, Math.min(200, limit))); }
+  function flags(accountId) { return accountId ? q.flags.all(String(accountId)) : q.allFlags.all(); }
+
+  // Integrity check: each balance equals the sum of its ledger rows.
+  function verify() {
+    const bad = db.prepare(`SELECT b.account_id AS accountId, b.coins AS cached, COALESCE(SUM(l.amount), 0) AS ledger
+      FROM balances b LEFT JOIN ledger l ON l.account_id = b.account_id GROUP BY b.account_id HAVING cached <> ledger`).all();
+    const ok = db.prepare('PRAGMA integrity_check').get();
+    return { ok: !bad.length && ok && Object.values(ok)[0] === 'ok', mismatches: bad };
+  }
+  // A consistent copy of the whole database (safe while the server runs).
+  function backupTo(dest) {
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    if (fs.existsSync(dest)) fs.unlinkSync(dest);
+    db.prepare('VACUUM INTO ?').run(dest);
+    return dest;
+  }
+  function close() { try { db.close(); } catch { /* closed */ } }
+
+  return {
+    file, db, balance, recordCheckout, checkoutSession, seenEvent, noteEvent, creditPurchase, spend, adjust,
+    lots, lot, refundQuote, notePendingRefund, applyRefund, applyDispute, owned, owns, equipped, equip,
+    history, flags, verify, backupTo, close,
+  };
+}
+
+// coins.db: CHINCHON_COINS_DB, else beside the state file on the volume, else
+// in memory (development and tests).
+function coinsFileFromEnv(env = process.env) {
+  if (env.CHINCHON_COINS_DB) return env.CHINCHON_COINS_DB;
+  if (env.CHINCHON_STATE_FILE) return path.join(path.dirname(env.CHINCHON_STATE_FILE), 'coins.db');
+  return ':memory:';
+}
+
+module.exports = { createCoinStore, coinsFileFromEnv, loadSqlite, PACKS, packById, REFUND_WINDOW_MS, TYPES };

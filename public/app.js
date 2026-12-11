@@ -126,6 +126,36 @@ const I18N = {
     deckStained: 'Stained Glass',
     deckBirra: 'Birra',
     deckComingSoon: 'Coming soon',
+    // Coins and shop (Dec 11, 2026). Coins are bought only; games give XP.
+    buyForCoins: 'Buy for {n} coins',
+    coinsBalance: '{n} coins',
+    shopOpen: 'Shop',
+    shopClose: 'Close shop',
+    shopTitle: 'Coin shop',
+    shopPacks: 'Buy coins',
+    shopPackLine: '{coins} coins · {price}',
+    shopItems: 'Decks, card backs and tables',
+    shopKind_deck: 'Deck',
+    shopKind_back: 'Card back',
+    shopKind_table: 'Table',
+    shopKind_pack: 'Theme pack',
+    shopFree: 'Free',
+    shopOwned: 'Owned',
+    shopUse: 'Use',
+    shopInUse: 'In use',
+    shopAbout: 'about {d}',
+    shopNotEnough: 'Not enough coins. Buy a coin pack first.',
+    shopSignIn: 'Sign in with email to buy coins and items.',
+    shopBuyOff: 'Coin packs are not on sale yet.',
+    shopTestMode: 'Test mode: no real money is taken (card 4242 4242 4242 4242).',
+    shopError: 'Something went wrong. Please try again.',
+    shopHistory: 'Recent coin activity',
+    shopRules: 'Coins are bought only, never expire and cannot be cashed out or sent to other players. Unused coins can be refunded within 14 days of purchase.',
+    'shopType_bought': 'Bought',
+    'shopType_spent': 'Spent',
+    'shopType_refunded': 'Refunded',
+    'shopType_adjust': 'Adjusted',
+    shopPackIncludes: 'Includes: {items}',
     signInForXp: 'Sign in with email to earn XP',
     guestsNoXp: 'Guests can play without XP.',
     signedInAs: 'Signed in as',
@@ -308,6 +338,35 @@ const I18N = {
     deckStained: 'Vitral',
     deckBirra: 'Birra',
     deckComingSoon: 'Proximamente',
+    buyForCoins: 'Comprar por {n} monedas',
+    coinsBalance: '{n} monedas',
+    shopOpen: 'Tienda',
+    shopClose: 'Cerrar tienda',
+    shopTitle: 'Tienda de monedas',
+    shopPacks: 'Comprar monedas',
+    shopPackLine: '{coins} monedas · {price}',
+    shopItems: 'Barajas, reversos y mesas',
+    shopKind_deck: 'Baraja',
+    shopKind_back: 'Reverso',
+    shopKind_table: 'Mesa',
+    shopKind_pack: 'Pack tema',
+    shopFree: 'Gratis',
+    shopOwned: 'Tuyo',
+    shopUse: 'Usar',
+    shopInUse: 'En uso',
+    shopAbout: 'unos {d}',
+    shopNotEnough: 'No tienes monedas suficientes. Compra un paquete primero.',
+    shopSignIn: 'Inicia sesion con tu correo para comprar monedas y articulos.',
+    shopBuyOff: 'Los paquetes de monedas aun no estan a la venta.',
+    shopTestMode: 'Modo de prueba: no se cobra dinero real (tarjeta 4242 4242 4242 4242).',
+    shopError: 'Algo salio mal. Intentalo de nuevo.',
+    shopHistory: 'Movimientos recientes',
+    shopRules: 'Las monedas solo se compran, no caducan y no se pueden cobrar ni enviar a otros jugadores. Las monedas sin usar se pueden reembolsar dentro de 14 dias desde la compra.',
+    'shopType_bought': 'Compra',
+    'shopType_spent': 'Gasto',
+    'shopType_refunded': 'Reembolso',
+    'shopType_adjust': 'Ajuste',
+    shopPackIncludes: 'Incluye: {items}',
     signInForXp: 'Entra con tu correo para ganar XP',
     guestsNoXp: 'Los invitados pueden jugar sin XP.',
     signedInAs: 'Conectado como',
@@ -674,10 +733,15 @@ function showJoinPane() {
   $('solo-pane').classList.add('hidden');
 }
 
-// "Coming soon" on a locked deck (Dec 10, 2026): decks will be bought with
-// coins in the shop, not unlocked by level.
+// Label on a locked deck (Dec 11, 2026): "Buy for 500 coins" from the shop
+// catalog (public/deck-levels.js), no level text. "Coming soon" only when the
+// shop is off.
 function renderUnlockLabels() {
-  document.querySelectorAll('[data-unlock-deck]').forEach((el) => { el.textContent = t('deckComingSoon'); });
+  const shopOn = !!(state.coins && state.coins.enabled);
+  document.querySelectorAll('[data-unlock-deck]').forEach((el) => {
+    const it = window.ChinchonShop && window.ChinchonShop.item(el.dataset.unlockDeck);
+    el.textContent = shopOn && it && it.price > 0 ? t('buyForCoins').replace('{n}', it.price.toLocaleString()) : t('deckComingSoon');
+  });
 }
 
 function applyLang() {
@@ -689,6 +753,7 @@ function applyLang() {
     if (key) el.textContent = t(key);
   });
   renderUnlockLabels();
+  if (state.coins) renderCoins();
   document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
     const key = el.dataset.i18nPlaceholder;
     if (key) el.placeholder = t(key);
@@ -1413,20 +1478,26 @@ function playShuffle() {
   Promise.all(anims.map((a) => a.finished)).then(done, done);
   setTimeout(done, SHUFFLE_MS * 4);
 }
-// Card backs (Dannel, Dec 8, 2026): Dos esquinas is everyone's back. The
-// others are rewards that unlock at the levels in CARD_BACK_UNLOCK_LEVELS
-// (public/deck-levels.js): Horizonte Glow at 4, Negro at 5, Rosa at 7 (Dec 10).
-// The toggle steps through the unlocked backs; before level 4 it is locked.
-// The choice is saved per device and only swaps a CSS variable via a body class.
+// Card backs (Dannel, Dec 8, 2026; shop Dec 11, 2026): Dos esquinas, Negro
+// and Rosa are free for everyone; Horizonte Glow is bought with coins. The
+// toggle steps through the backs this player may use: free ones, plus owned
+// ones when signed in (all for a full-access account). Signed-in choices are
+// saved on the server (/api/shop/equip); guests keep a per-device choice,
+// free backs only. Only a body class changes.
 const BACK_KEY = 'chinchon-card-back';
+const TABLE_KEY = 'chinchon-table';
 const BACK_CLASS = { horizonte: 'back-alt', negro: 'back-negro', rosa: 'back-rosa' };
-function accountLevel() { return Number(state.account && state.account.level) || 0; }
-function savedBack() { try { return localStorage.getItem(BACK_KEY) || 'dos-esquinas'; } catch (_) { return 'dos-esquinas'; } }
 function fullAccess() { return !!(state.account && state.account.fullAccess); }
-function backAltUnlocked() { return window.unlockedCardBacks(accountLevel(), fullAccess()).length > 1; }
+function ownedItems() { return state.account && state.coins && Array.isArray(state.coins.owned) ? state.coins.owned : []; }
+function openBacks() { return window.ChinchonShop.unlockedCardBacks(ownedItems(), fullAccess()); }
+function savedBack() {
+  const eq = state.account && state.coins && state.coins.equipped;
+  if (eq && eq.back) return eq.back;
+  try { return localStorage.getItem(BACK_KEY) || 'dos-esquinas'; } catch (_) { return 'dos-esquinas'; }
+}
+function backAltUnlocked() { return openBacks().length > 1; }
 function applyCardBack(saved) {
-  const level = accountLevel();
-  const id = window.resolveCardBack(saved, level, fullAccess());
+  const id = window.ChinchonShop.resolveCardBack(saved, openBacks());
   document.body.classList.toggle('back-alt', id === 'horizonte');
   document.body.classList.toggle('back-negro', id === 'negro');
   document.body.classList.toggle('back-rosa', id === 'rosa');
@@ -1441,17 +1512,50 @@ function applyCardBack(saved) {
   b.setAttribute('aria-label', label);
   b.title = label;
 }
+// Table skin (Dec 11, 2026): blue felt is free; green felt is a shop item.
+// Each player sees their own table skin.
+function savedTable() {
+  const eq = state.account && state.coins && state.coins.equipped;
+  if (eq && eq.table) return eq.table;
+  try { return localStorage.getItem(TABLE_KEY) || 'blue'; } catch (_) { return 'blue'; }
+}
+function applyTable(saved) {
+  const open = window.ChinchonShop.openItems('table', ownedItems(), fullAccess());
+  const id = window.ChinchonShop.resolveTable(saved, open);
+  document.body.classList.toggle('table-green-felt', id === 'green-felt');
+}
+// Save a choice: on the server when signed in (it checks ownership), and on
+// this device as the guest fallback (free items only).
+function equipItem(kind, id) {
+  const it = window.ChinchonShop.item(id);
+  if (!it || it.kind !== kind) return Promise.resolve(false);
+  // Guests keep free choices on this device (owned ones live on the account).
+  if (it.price === 0 || state.account) {
+    try {
+      if (kind === 'back') localStorage.setItem(BACK_KEY, id);
+      else if (kind === 'table') localStorage.setItem(TABLE_KEY, id);
+    } catch (_) { /* private mode */ }
+  }
+  if (state.coins && state.coins.equipped) state.coins.equipped[kind] = id;
+  if (!state.account || !(state.coins && state.coins.enabled)) return Promise.resolve(true);
+  return postJson('/api/shop/equip', { kind, item: id }).then((r) => r.json()).then((res) => {
+    if (res && res.ok && state.coins) state.coins.equipped = res.equipped;
+    return !!(res && res.ok);
+  }).catch(() => false);
+}
 applyCardBack(savedBack());
+applyTable(savedTable());
 if ($('btn-back')) $('btn-back').addEventListener('click', () => {
   if (!backAltUnlocked()) return;
-  const next = window.nextCardBack(savedBack(), accountLevel(), fullAccess());
-  try { localStorage.setItem(BACK_KEY, next); } catch (_) { /* private mode */ }
+  const next = window.ChinchonShop.nextCardBack(savedBack(), openBacks());
+  equipItem('back', next);
   applyCardBack(next);
   playSound('tap');
 });
 // Mute toggle in the game header (remembered in localStorage by sound.js).
 function renderSoundToggle() {
   applyCardBack(savedBack());
+  applyTable(savedTable());
   const b = $('btn-sound');
   if (!b || !window.ChinchonSound) return;
   const muted = window.ChinchonSound.isMuted();
@@ -1587,7 +1691,11 @@ function renderRoomDeck(res) {
 }
 applyDeckChoice(rememberedCardDeck(), false);
 document.querySelectorAll('input[data-deck-choice]').forEach((el) => {
-  el.addEventListener('change', () => { if (el.checked && deckIsUnlocked(el.value)) applyDeckChoice(el.value, true); });
+  el.addEventListener('change', () => {
+    if (!el.checked || !deckIsUnlocked(el.value)) return;
+    const v = applyDeckChoice(el.value, true);
+    if (state.account) equipItem('deck', v);
+  });
 });
 document.querySelectorAll('input[data-room-deck-choice]').forEach((el) => {
   el.addEventListener('change', async () => {
@@ -3612,7 +3720,9 @@ function closeAuth() {
 function renderAccount(me) {
   state.account = me && me.signedIn ? me.account : null;
   const a = state.account;
-  applyCardBack(savedBack()); // the reward backs follow the account level
+  if (!a) state.coins = state.coins && { ...state.coins, balance: 0, owned: [], equipped: null, history: [] };
+  applyCardBack(savedBack());
+  applyTable(savedTable());
   $('account-guest').classList.toggle('hidden', !!a);
   $('account-in').classList.toggle('hidden', !a);
   const nameInput = $('lobby-name');
@@ -3633,6 +3743,7 @@ function renderAccount(me) {
 async function refreshAccount() {
   const me = await fetch('/api/auth/me').then((r) => r.json()).catch(() => null);
   renderAccount(me);
+  refreshCoins();
   if (me && !me.signedIn && me.needsName) openAuth('auth-name'); // verified, name not picked yet
   return me;
 }
@@ -3646,6 +3757,147 @@ function renderXpGained(g) {
   el.textContent = text;
   el.classList.remove('hidden');
 }
+// ----------------------------------------------------------- coins + shop
+// Dec 11, 2026: coins are bought with Stripe Checkout (test mode first) and
+// spent here on decks, card backs and tables. The server owns every check:
+// balance, price, ownership. Games give XP only, never coins.
+function shopName(it) { return (it && (lang === 'es' ? it.es : it.en)) || ''; }
+async function refreshCoins() {
+  const c = await fetch('/api/coins').then((r) => r.json()).catch(() => null);
+  state.coins = c && typeof c === 'object' ? c : null;
+  if (state.coins && state.coins.enabled && state.account) {
+    noteUnlockedDecks(state.coins.catalog.filter((x) => x.kind === 'deck' && x.open).map((x) => x.id));
+  }
+  renderCoins();
+  return state.coins;
+}
+function renderCoins() {
+  const c = state.coins;
+  const on = !!(c && c.enabled);
+  const line = $('coin-line');
+  if (line) line.classList.toggle('hidden', !on || !state.account);
+  if ($('coin-balance')) $('coin-balance').textContent = t('coinsBalance').replace('{n}', Number((c && c.balance) || 0).toLocaleString());
+  if (!on) $('shop-panel') && $('shop-panel').classList.add('hidden');
+  renderUnlockLabels();
+  applyCardBack(savedBack());
+  applyTable(savedTable());
+  // Signed in: the deck saved on the account wins (and is remembered here).
+  const eqDeck = state.account && c && c.equipped && c.equipped.deck;
+  applyDeckChoice(eqDeck || rememberedCardDeck(), !!eqDeck);
+  if ($('shop-panel') && !$('shop-panel').classList.contains('hidden')) renderShop();
+}
+function shopMsg(key) { if ($('shop-msg')) $('shop-msg').textContent = key ? t(key) : ''; }
+function shopEl(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+function renderShop() {
+  const c = state.coins;
+  const box = $('shop-body');
+  if (!box || !c) return;
+  box.textContent = '';
+  box.appendChild(shopEl('p', 'dim shop-rules', t('shopRules')));
+  // Coin packs.
+  box.appendChild(shopEl('h4', '', t('shopPacks')));
+  if (!c.signedIn) box.appendChild(shopEl('p', 'dim', t('shopSignIn')));
+  else if (!c.buyEnabled) box.appendChild(shopEl('p', 'dim', t('shopBuyOff')));
+  else {
+    if (c.testMode) box.appendChild(shopEl('p', 'dim shop-test', t('shopTestMode')));
+    const row = shopEl('div', 'shop-packs');
+    for (const p of c.packs) {
+      const b = shopEl('button', 'small primary', t('shopPackLine').replace('{coins}', p.coins.toLocaleString()).replace('{price}', p.price));
+      b.type = 'button';
+      b.addEventListener('click', () => buyPack(p.id, b));
+      row.appendChild(b);
+    }
+    box.appendChild(row);
+  }
+  // Catalog.
+  box.appendChild(shopEl('h4', '', t('shopItems')));
+  const list = shopEl('div', 'shop-list');
+  const eq = c.equipped || {};
+  for (const it of c.catalog) {
+    const card = shopEl('div', `shop-item shop-${it.kind}${it.owned || it.open ? ' owned' : ''}`);
+    card.dataset.item = it.id;
+    card.appendChild(shopEl('span', 'shop-kind dim', t('shopKind_' + it.kind)));
+    card.appendChild(shopEl('b', 'shop-name', shopName(it)));
+    if (it.kind === 'pack') {
+      const names = it.items.map((i) => shopName(c.catalog.find((x) => x.id === i))).join(', ');
+      card.appendChild(shopEl('span', 'dim shop-includes', t('shopPackIncludes').replace('{items}', names)));
+    }
+    const act = shopEl('div', 'shop-act');
+    if (it.kind !== 'pack' && it.open) {
+      if (eq[it.kind] === it.id) act.appendChild(shopEl('span', 'shop-inuse', t('shopInUse')));
+      else if (state.account || it.free) {
+        const b = shopEl('button', 'small', t('shopUse'));
+        b.type = 'button';
+        b.addEventListener('click', () => useItem(it));
+        act.appendChild(b);
+      }
+      act.appendChild(shopEl('span', 'dim', it.free ? t('shopFree') : t('shopOwned')));
+    } else if (it.kind === 'pack' && it.owned) {
+      act.appendChild(shopEl('span', 'dim', t('shopOwned')));
+    } else {
+      const b = shopEl('button', 'small primary', t('buyForCoins').replace('{n}', it.price.toLocaleString()));
+      b.type = 'button';
+      b.disabled = !c.signedIn;
+      b.addEventListener('click', () => buyItem(it.id, b));
+      act.appendChild(b);
+      act.appendChild(shopEl('span', 'dim shop-dollars', t('shopAbout').replace('{d}', it.dollars)));
+    }
+    card.appendChild(act);
+    list.appendChild(card);
+  }
+  box.appendChild(list);
+  // History.
+  if (c.signedIn && Array.isArray(c.history) && c.history.length) {
+    box.appendChild(shopEl('h4', '', t('shopHistory')));
+    const ul = shopEl('ul', 'shop-history');
+    for (const h of c.history) {
+      const when = new Date(h.at).toLocaleDateString(lang === 'es' ? 'es' : 'en-GB');
+      ul.appendChild(shopEl('li', '', `${when} · ${t('shopType_' + h.type)} ${h.amount > 0 ? '+' : ''}${h.amount.toLocaleString()} → ${h.balanceAfter.toLocaleString()}`));
+    }
+    box.appendChild(ul);
+  }
+}
+async function buyPack(pack, btn) {
+  shopMsg('');
+  btn.disabled = true;
+  const res = await postJson('/api/coins/checkout', { pack }).then((r) => r.json()).catch(() => null);
+  btn.disabled = false;
+  if (res && res.ok && res.url) { window.location.href = res.url; return; }
+  shopMsg(res && res.error === 'not-signed-in' ? 'shopSignIn' : res && res.error === 'buying-not-set-up' ? 'shopBuyOff' : 'shopError');
+}
+async function buyItem(item, btn) {
+  shopMsg('');
+  btn.disabled = true;
+  const res = await postJson('/api/shop/buy', { item }).then((r) => r.json()).catch(() => null);
+  btn.disabled = false;
+  if (!res || !res.ok) { shopMsg(res && res.error === 'not-enough-coins' ? 'shopNotEnough' : res && res.error === 'not-signed-in' ? 'shopSignIn' : 'shopError'); return; }
+  state.coins = res;
+  noteUnlockedDecks(res.catalog.filter((x) => x.kind === 'deck' && x.open).map((x) => x.id));
+  renderCoins();
+  playSound('tap');
+}
+async function useItem(it) {
+  shopMsg('');
+  const ok = await equipItem(it.kind, it.id);
+  if (!ok) { shopMsg('shopError'); return; }
+  if (it.kind === 'deck') applyDeckChoice(it.id, true);
+  renderCoins();
+}
+function toggleShop(open) {
+  const panel = $('shop-panel');
+  if (!panel) return;
+  const show = open === undefined ? panel.classList.contains('hidden') : open;
+  panel.classList.toggle('hidden', !show);
+  if ($('btn-shop')) $('btn-shop').textContent = t(show ? 'shopClose' : 'shopOpen');
+  if (show) { shopMsg(''); refreshCoins().then(() => renderShop()); }
+}
+if ($('btn-shop')) $('btn-shop').addEventListener('click', () => toggleShop());
+refreshCoins();
 async function authSend() {
   const email = $('auth-email-input').value.trim();
   if (!email) { $('auth-email-input').focus(); return; }
@@ -3707,6 +3959,7 @@ $('auth-name-input').addEventListener('keydown', (e) => { if (e.key === 'Enter')
 $('btn-signout').onclick = async () => {
   await postJson('/api/auth/signout', {}).catch(() => null);
   renderAccount(null);
+  refreshCoins();
 };
 
 // ----------------------------------------------------------- boot

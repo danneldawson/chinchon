@@ -1970,3 +1970,30 @@ html, body { line-height: 1.15; }
   font-size: calc(var(--pc-h) * 0.15); padding: 0 4px; min-width: calc(var(--pc-h) * 0.23);
   border-radius: 4px;
 }
+
+/* ---- Coins and shop (Dec 11, 2026) ---- */
+/* Green felt table skin (a shop item). Simple CSS felt: a soft radial
+   gradient plus a faint woven grain; the rim stays the same. */
+body.table-green-felt #table {
+  background:
+    repeating-linear-gradient(45deg, rgba(255,255,255,.018) 0 2px, rgba(0,0,0,.018) 2px 4px),
+    radial-gradient(ellipse at 50% 42%, #2f8a52 0%, #1f6b3d 55%, #134a29 100%);
+}
+.coin-line { margin: 6px 0 2px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.coin-dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ffe38a, #d9a425 70%, #9c7212); box-shadow: 0 0 0 1px rgba(0,0,0,.25); }
+.shop-panel { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: rgba(0,0,0,.22); text-align: left; max-width: 520px; }
+.shop-panel h3 { margin: 0 0 4px; font-size: 1rem; }
+.shop-panel h4 { margin: 12px 0 6px; font-size: .9rem; }
+.shop-rules { font-size: .8rem; margin: 2px 0 6px; }
+.shop-test { font-size: .8rem; }
+.shop-packs { display: flex; flex-wrap: wrap; gap: 6px; }
+.shop-list { display: grid; gap: 6px; }
+.shop-item { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "kind act" "name act" "inc act"; gap: 0 10px; padding: 6px 8px; border-radius: 8px; background: rgba(255,255,255,.06); }
+.shop-item.owned { background: rgba(255,255,255,.1); }
+.shop-kind { grid-area: kind; font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; }
+.shop-name { grid-area: name; }
+.shop-includes { grid-area: inc; font-size: .78rem; }
+.shop-act { grid-area: act; display: flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: 2px; }
+.shop-dollars { font-size: .75rem; }
+.shop-inuse { font-weight: 700; color: var(--accent); }
+.shop-history { margin: 0; padding-left: 18px; font-size: .8rem; }

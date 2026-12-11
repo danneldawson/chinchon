@@ -52,7 +52,14 @@
                     <p class="account-line"><span data-i18n="signedInAs">Signed in as</span> <b id="account-name"></b> · <span data-i18n="levelWord">Level</span> <b id="account-level">0</b></p>
                     <div class="xp-bar" aria-hidden="true"><div id="account-xp-fill" class="xp-fill"></div></div>
                     <p class="dim"><span id="account-xp">0</span> XP · <span id="account-next"></span></p>
+                    <p id="coin-line" class="coin-line hidden"><span class="coin-dot" aria-hidden="true"></span> <b id="coin-balance">0 coins</b> <button id="btn-shop" class="link-btn" type="button" data-i18n="shopOpen">Shop</button></p>
                     <button id="btn-signout" class="link-btn" type="button" data-i18n="signOut">Sign out</button>
+                  </div>
+                  <!-- Coin shop (Dec 11, 2026): bought coins only; games give XP. -->
+                  <div id="shop-panel" class="shop-panel hidden" aria-live="polite">
+                    <h3 data-i18n="shopTitle">Coin shop</h3>
+                    <p id="shop-msg" class="msg"></p>
+                    <div id="shop-body"></div>
                   </div>
                 </div>
               </div>
@@ -184,13 +191,13 @@
               <input type="radio" name="card-deck-solo" data-deck-choice value="stained-glass" disabled />
               <span class="deck-thumb" aria-hidden="true"><img id="deck-stained-preview-solo" alt="" width="40" height="66" /></span>
               <span class="deck-name" data-i18n="deckStained">Stained Glass</span>
-              <span class="deck-lock" data-unlock-deck="stained-glass">Coming soon</span>
+              <span class="deck-lock" data-unlock-deck="stained-glass">Buy for 500 coins</span>
             </label>
           <label class="deck-option locked">
             <input type="radio" name="card-deck-solo" data-deck-choice value="birra" disabled />
             <span class="deck-thumb" aria-hidden="true"><img id="deck-birra-preview-solo" alt="" width="40" height="66" /></span>
             <span class="deck-name" data-i18n="deckBirra">Birra</span>
-            <span class="deck-lock" data-unlock-deck="birra">Coming soon</span>
+            <span class="deck-lock" data-unlock-deck="birra">Buy for 500 coins</span>
           </label>
           </div>
         </fieldset>
@@ -256,13 +263,13 @@
                 <input type="radio" name="card-deck-room" data-room-deck-choice value="stained-glass" disabled />
                 <span class="deck-thumb" aria-hidden="true"><img id="deck-stained-preview-room" alt="" width="40" height="66" /></span>
                 <span class="deck-name" data-i18n="deckStained">Stained Glass</span>
-                <span class="deck-lock" data-unlock-deck="stained-glass">Coming soon</span>
+                <span class="deck-lock" data-unlock-deck="stained-glass">Buy for 500 coins</span>
               </label>
               <label class="deck-option locked">
                 <input type="radio" name="card-deck-room" data-room-deck-choice value="birra" disabled />
                 <span class="deck-thumb" aria-hidden="true"><img id="deck-birra-preview-room" alt="" width="40" height="66" /></span>
                 <span class="deck-name" data-i18n="deckBirra">Birra</span>
-                <span class="deck-lock" data-unlock-deck="birra">Coming soon</span>
+                <span class="deck-lock" data-unlock-deck="birra">Buy for 500 coins</span>
               </label>
             </div>
           </fieldset>

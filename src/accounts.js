@@ -98,24 +98,59 @@ function createStore(opts = {}) {
   }
   let idx = index();
 
+  // Dec 11, 2026: a corrupt accounts file is never overwritten. It is copied
+  // aside (accounts.json.corrupt-<time>), left in place, and save() refuses
+  // to write until someone fixes or restores it, so a bad read can no longer
+  // wipe every account. A missing file is a normal fresh start.
+  let refuseSave = false;
+  let corruptCopy = null;
   function load() {
     if (!file) return false;
+    let text;
     try {
-      const raw = JSON.parse(fs.readFileSync(file, 'utf8'));
-      if (raw && typeof raw.accounts === 'object' && typeof raw.sessions === 'object') {
-        data = { version: FILE_VERSION, accounts: raw.accounts || {}, sessions: raw.sessions || {} };
+      text = fs.readFileSync(file, 'utf8');
+    } catch (e) {
+      if (e && e.code === 'ENOENT') return false;
+      refuseSave = true;
+      console.error('accounts load failed, saving is off until fixed:', e.message);
+      return false;
+    }
+    try {
+      const raw = JSON.parse(text);
+      if (raw && typeof raw.accounts === 'object' && raw.accounts && typeof raw.sessions === 'object' && raw.sessions) {
+        data = { version: FILE_VERSION, accounts: raw.accounts, sessions: raw.sessions };
         idx = index();
+        refuseSave = false;
         return true;
       }
-    } catch { /* missing or corrupt: start empty */ }
+    } catch { /* corrupt: handled below */ }
+    refuseSave = true;
+    try {
+      corruptCopy = `${file}.corrupt-${new Date(now()).toISOString().replace(/[:.]/g, '-')}`;
+      fs.copyFileSync(file, corruptCopy);
+    } catch (e) {
+      corruptCopy = null;
+      console.error('accounts: could not copy the corrupt file aside:', e.message);
+    }
+    console.error(`accounts file ${file} is corrupt; copy kept at ${corruptCopy || '(copy failed)'}; saving is off until it is fixed`);
     return false;
   }
   function save() {
     if (!file) return false;
+    if (refuseSave) {
+      console.error('accounts save refused: the accounts file was corrupt at load');
+      return false;
+    }
     try {
       fs.mkdirSync(path.dirname(file), { recursive: true });
       const tmp = `${file}.${process.pid}.tmp`;
-      fs.writeFileSync(tmp, JSON.stringify(data));
+      const fd = fs.openSync(tmp, 'w');
+      try {
+        fs.writeSync(fd, JSON.stringify(data));
+        fs.fsyncSync(fd);
+      } finally {
+        fs.closeSync(fd);
+      }
       fs.renameSync(tmp, file);
       return true;
     } catch (e) {
@@ -123,6 +158,8 @@ function createStore(opts = {}) {
       return false;
     }
   }
+  function saveRefused() { return refuseSave; }
+  function corruptCopyPath() { return corruptCopy; }
 
   function hit(map, key, windowMs) {
     const t = now();
@@ -277,7 +314,7 @@ function createStore(opts = {}) {
   }
 
   return {
-    file, load, save, requestCode, verifyCode, sessionOf, accountForToken, claimName, signOut,
+    file, load, save, saveRefused, corruptCopyPath, requestCode, verifyCode, sessionOf, accountForToken, claimName, signOut,
     nameAvailable, isRegisteredName, addXp, levelOf, get, hasFullAccess, publicAccount, sweep,
     _data: () => data,
   };

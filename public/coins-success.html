@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Chinchon: coins</title>
+  <meta name="robots" content="noindex" />
+  <style>
+    body { font-family: system-ui, sans-serif; background: #183d66; color: #f3efe2; display: grid; place-items: center; min-height: 100vh; margin: 0; }
+    main { max-width: 420px; padding: 24px; text-align: center; }
+    a { color: #ffd76a; }
+  </style>
+</head>
+<body>
+  <main>
+    <!-- Dec 11, 2026: Stripe sends the buyer here after paying. Coins are only
+         added by the verified webhook, so this page just waits for the
+         balance to change. -->
+    <h1 id="h">Thank you!</h1>
+    <p id="msg">Your coins are on their way. This takes a few seconds.</p>
+    <p id="bal"></p>
+    <p><a href="/" id="back">Back to the game</a></p>
+  </main>
+  <script>
+    (function () {
+      var saved = (function () { try { return localStorage.getItem('chinchonLang'); } catch (e) { return null; } })();
+      var es = saved ? saved === 'es' : /^es/i.test(navigator.language || '');
+      var T = es
+        ? { h: 'Gracias!', wait: 'Tus monedas estan en camino. Tarda unos segundos.', done: 'Listo. Tu saldo: {n} monedas.', slow: 'Aun no llegan. Vuelve al juego y revisa tu saldo en un momento.', back: 'Volver al juego' }
+        : { h: 'Thank you!', wait: 'Your coins are on their way. This takes a few seconds.', done: 'Done. Your balance: {n} coins.', slow: 'Not there yet. Go back to the game and check your balance in a moment.', back: 'Back to the game' };
+      document.getElementById('h').textContent = T.h;
+      document.getElementById('msg').textContent = T.wait;
+      document.getElementById('back').textContent = T.back;
+      var first = null, tries = 0;
+      function poll() {
+        fetch('/api/coins').then(function (r) { return r.json(); }).then(function (c) {
+          var b = Number(c && c.balance) || 0;
+          var last = c && c.history && c.history[0];
+          if (last && last.type === 'bought' && Date.now() - last.at < 15 * 60 * 1000) {
+            document.getElementById('msg').textContent = T.done.replace('{n}', b.toLocaleString());
+            return;
+          }
+          if (first === null) first = b;
+          if (++tries < 15) setTimeout(poll, 2000);
+          else document.getElementById('msg').textContent = T.slow;
+        }).catch(function () { if (++tries < 15) setTimeout(poll, 2000); });
+      }
+      poll();
+    })();
+  </script>
+</body>
+</html>
