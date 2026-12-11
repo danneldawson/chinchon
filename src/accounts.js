@@ -52,7 +52,8 @@ function nameKey(name) {
 // Dec 10, 2026 (Dannel): the owner's account always has every deck and back
 // open, because he tests the game. Matched on the claimed account name, which
 // is unique and cannot be taken by anyone else.
-const FULL_ACCESS_NAMES = new Set(['dannel']);
+// Dec 10, 2026 (Dannel): Lorena helps test the game, so she has full access too.
+const FULL_ACCESS_NAMES = new Set(['dannel', 'lorena']);
 function checkName(raw, reserved = () => false) {
   const c = checkPlayerName(raw);
   if (c.error) return c;
