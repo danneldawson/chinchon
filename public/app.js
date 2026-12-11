@@ -105,6 +105,7 @@ const I18N = {
     resume: 'Resume',
     // Lobby (global landing) strings — these were previously hardcoded English.
     rules: 'Rules',
+    tagline: 'Gin Rummy\u2019s cousin',
     lobbyTitle: 'LOBBY',
     playersHere: 'Players here',
     generalChat: 'General chat',
@@ -286,6 +287,7 @@ const I18N = {
     leaveMatch: 'Salir de la partida',
     hold: 'Pausar',
     resume: 'Reanudar',
+    tagline: 'El primo del Gin Rummy',
     lobbyTitle: 'LOBBY',
     playersHere: 'Jugadores aquí',
     generalChat: 'Chat general',
