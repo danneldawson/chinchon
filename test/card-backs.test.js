@@ -19,7 +19,7 @@ function webpSize(file) {
 }
 
 test('both backs ship as 228x330 WebP (3x the 76x110 slot) and stay small', () => {
-  for (const f of ['card-back.webp', 'card-back-horizonte.webp']) {
+  for (const f of ['card-back.webp', 'card-back-horizonte.webp', 'card-back-negro.webp', 'card-back-rosa.webp']) {
     assert.deepStrictEqual(webpSize(pub(f)), [228, 330], f);
     assert.ok(fs.statSync(pub(f)).size < 20000, f + ' size');
   }
@@ -46,6 +46,6 @@ test('alternate back toggle is remembered per device and labelled in both langua
   assert.match(html, /id="btn-back"/);
   assert.match(js, /localStorage\.setItem\(BACK_KEY/);
   assert.match(js, /classList\.toggle\('back-alt'/);
-  assert.strictEqual((js.match(/backMain:/g) || []).length, 2);
-  assert.strictEqual((js.match(/backAlt:/g) || []).length, 2);
+  assert.strictEqual((js.match(/backLabel:/g) || []).length, 2);
+  assert.strictEqual((js.match(/backName_rosa:/g) || []).length, 2);
 });

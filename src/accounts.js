@@ -49,6 +49,10 @@ function normEmail(email) {
 function nameKey(name) {
   return String(name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase().replace(/\s+/g, ' ');
 }
+// Dec 10, 2026 (Dannel): the owner's account always has every deck and back
+// open, because he tests the game. Matched on the claimed account name, which
+// is unique and cannot be taken by anyone else.
+const FULL_ACCESS_NAMES = new Set(['dannel']);
 function checkName(raw, reserved = () => false) {
   const c = checkPlayerName(raw);
   if (c.error) return c;
@@ -254,9 +258,13 @@ function createStore(opts = {}) {
   function get(accountId) {
     return data.accounts[accountId] || null;
   }
+  function hasFullAccess(accountId) {
+    const a = data.accounts[accountId];
+    return !!a && FULL_ACCESS_NAMES.has(nameKey(a.name));
+  }
   function publicAccount(a) {
     if (!a) return null;
-    return { id: a.id, name: a.name, email: maskEmail(a.email), ...xpMod.levelProgress(effXp(a)) };
+    return { id: a.id, name: a.name, email: maskEmail(a.email), ...xpMod.levelProgress(effXp(a)), fullAccess: FULL_ACCESS_NAMES.has(nameKey(a.name)) };
   }
   function sweep() {
     const t = now();
@@ -269,7 +277,7 @@ function createStore(opts = {}) {
 
   return {
     file, load, save, requestCode, verifyCode, sessionOf, accountForToken, claimName, signOut,
-    nameAvailable, isRegisteredName, addXp, levelOf, get, publicAccount, sweep,
+    nameAvailable, isRegisteredName, addXp, levelOf, get, hasFullAccess, publicAccount, sweep,
     _data: () => data,
   };
 }

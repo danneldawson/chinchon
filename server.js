@@ -361,8 +361,8 @@ function pickFamilyBots(n) {
 // have their own unlocks consulted for rendering. At open, only the classic
 // (first) deck is unlocked.
 const CARD_DECKS = ['classic', 'stained-glass', 'birra'];
-const { DECK_UNLOCK_LEVELS } = require('./public/deck-levels.js');
-const DEFAULT_UNLOCKED_DECKS = CARD_DECKS.filter((d) => DECK_UNLOCK_LEVELS[d] === 0);
+const { DECK_UNLOCK_LEVELS, unlockedDecks } = require('./public/deck-levels.js');
+const DEFAULT_UNLOCKED_DECKS = unlockedDecks(0, false);
 
 function isCardDeck(value) {
   return CARD_DECKS.includes(value);
@@ -372,14 +372,16 @@ function cardDeckOf(value) {
   return isCardDeck(value) ? value : 'classic';
 }
 
-// A deck is unlocked when its level in DECK_UNLOCK_LEVELS is at or below the
-// player's level (a guest, or anyone without a level, is level 0). An explicit
-// unlockedDecks grant on the seat still adds to that.
+// Which decks a player may pick, from DECK_UNLOCK_LEVELS (public/deck-levels.js).
+// Since Dec 10, 2026 only classic is open, except for a full-access account
+// (the owner), which has every deck. An explicit unlockedDecks grant on the
+// seat still adds to that.
 function unlockedDecksFor(player) {
   const granted = Array.isArray(player && player.unlockedDecks) ? player.unlockedDecks : DEFAULT_UNLOCKED_DECKS;
   const raw = player && player.accountId ? accounts.levelOf(player.accountId) : player && player.level;
   const level = Math.max(0, Math.floor(Number(raw) || 0));
-  const allowed = new Set(CARD_DECKS.filter((d) => (DECK_UNLOCK_LEVELS[d] ?? Infinity) <= level));
+  const full = !!(player && player.accountId && accounts.hasFullAccess(player.accountId));
+  const allowed = new Set(unlockedDecks(level, full).filter(isCardDeck));
   for (const d of granted) {
     if (isCardDeck(d)) allowed.add(d);
   }
