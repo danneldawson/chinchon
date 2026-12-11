@@ -284,10 +284,9 @@ Dannel, Nov 29, 2026. Status: **In code on branch `accounts-xp`** (commits `24b7
   **100**. A **level every 1,000 XP** (0-999 = level 0).
   - Solo games against bots **do** award XP (confirmed by Dannel, Nov 29). Not awarded: tutorials;
     a game that ends with no winner (the away auto-end), kept as is.
-- **Deck unlocks** (one config, `public/deck-levels.js`): classic **0**, stained glass **1**,
-  birra **3** (Dannel corrected birra from 2 to 3 on Nov 29). `unlockedDecksFor` returns the decks
-  whose level is at or below the player's; locked decks say "Unlocks at level N" / "Se
-  desbloquea en nivel N". The host's deck is used by the whole table.
+- **Deck unlocks by level: replaced.** Nov 29: classic 0, stained glass 1, birra 3. Dec 10:
+  levels unlock nothing (all locked except Classic and Dos esquinas until the shop). Dec 11:
+  decks, backs and tables are bought with coins in the shop; see section 7c (R51).
 - **Storage:** `accounts.json` beside `rooms.json` on the Railway volume (`CHINCHON_STATE_FILE`
   folder, or `CHINCHON_ACCOUNTS_FILE`).
 - **Email:** `src/mailer.js` adapter. `CHINCHON_MAIL_PROVIDER=resend|postmark` plus its key and
@@ -299,7 +298,35 @@ Dannel, Nov 29, 2026. Status: **In code on branch `accounts-xp`** (commits `24b7
   `CHINCHON_MAIL_PROVIDER=resend`, `RESEND_API_KEY=re_...`,
   `CHINCHON_MAIL_FROM=Chinchon <login@THE-DOMAIN>`. Tests: `test/mailer-resend-nov29.test.js`.
 
-## 8. Rematch, Hold and sweeps [live]
+## 7c. Coins and the coin shop [branch coins-phase1, not deployed]
+
+Dannel, Dec 11, 2026 (house rules **R50** and **R51**). Status: **In code on branch
+`coins-phase1`** (`1cc2a96`); **not merged, not deployed**. Full detail, environment
+variables and the self-test: `docs/COINS.md`.
+
+- **Bought only (R50).** Games give XP only, never coins. Packs: 200 coins $1.99, 500 $4.99,
+  1,000 $9.99 (Stripe Checkout, test mode first). Credited only by the verified webhook, once per
+  payment. No cash-out, selling or sending. Coins never expire. Unused coins are refundable within
+  14 days (admin refund through Stripe). A refund or chargeback takes back unused coins, never
+  below zero, and flags the account if they were already spent.
+- **Shop (R51).** Catalog in `public/deck-levels.js` (one entry per design). Decks 500, backs 200,
+  tables 200, theme pack 800. Free: Classic, Dos esquinas, Negro, Rosa, blue table. For coins:
+  Stained Glass, Birra, Horizonte Glow, green felt, Birra theme pack. The real-money value is shown
+  beside each price. Levels are status only.
+- **Server checks.** Balance, price and ownership are checked on the server. Spending is one atomic
+  transaction. The room deck pick, solo deck, back and table choices accept free or owned items
+  only (full-access accounts: everything).
+- **Choices** are saved per account (`/api/shop/equip`). Guests keep a per-device choice of free
+  items. The table skin is personal (each player sees their own); the deck is still the host's
+  for the whole table.
+- **Kill switch:** `CHINCHON_COINS=off` hides the shop and every buy route.
+- **Storage:** `coins.db` (SQLite, WAL) beside `accounts.json` on the volume. The ledger is
+  append-only. Daily backups of coins.db and accounts.json, newest 30 kept, also at boot when
+  stale.
+- **Node 24** is required (node:sqlite). It is pinned in `package.json`, `.nvmrc`,
+  `.node-version` and `railway.json`. Without it, coins stay off and the game runs.
+
+
 
 - **When a match ends,** the game-over screen offers **Rematch** and **Leave**.
 - **Rematch** opens a **90-second pending window**.

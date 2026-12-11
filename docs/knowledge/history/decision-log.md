@@ -516,3 +516,22 @@ that **have not been made yet** (see "Pending code changes" in `../README.md`).
   names beside Players here.** Lobby UI only: a small round felt with the in-game blue
   cloth and wooden rim, seats around the rim, host crown and Anfitrion/Host tag.
   Behaviour and server logic unchanged. *Code:* branch `lobby-table-look-dec4`.
+
+### Fri Dec 11, 2026: coins are bought only (R50); levels status only, coin shop (R51)
+- **D (R50): finished games give only XP, never coins,** for legal safety. No game-earning
+  function or setting is built at all. The ledger keeps only bought, spent, refunded and adjust.
+  Coins come from Stripe packs (200/$1.99, 500/$4.99, 1,000/$9.99), credited once from the
+  verified webhook. No cash-out, selling or sending. Bought coins never expire. Unused bought
+  coins are refundable within 14 days.
+- **D (R51): levels become status only;** decks (500), backs (200), tables (200) and an
+  optional theme pack (800) are bought with coins, shown with the real-money value. Free:
+  Classic deck and Dos esquinas back. For coins: Stained Glass, Birra, Horizonte, a green felt
+  table. Ownership is checked on the server, and choices are saved per account. No loot boxes,
+  betting, prize pools or tournaments.
+- **Defaults chosen by the build, for Dannel to confirm:** Negro and Rosa stay free; the blue
+  table is free; no grandfathering; locked items say "Buy for 500 coins" / "Comprar por 500
+  monedas"; the theme pack is Birra + Horizonte + green felt, priced at most the missing items.
+- **Also on the branch:** Node 24 pinned; daily backups of coins.db and accounts.json (keep
+  30); a corrupt accounts.json is kept and never overwritten.
+- *Code:* branch `coins-phase1` (`1cc2a96`), **not merged, not deployed**. Tests: `npm test`
+  704/704 on Dec 11, 2026. See `docs/COINS.md` and `rules/lobby-and-session.md` section 7c.

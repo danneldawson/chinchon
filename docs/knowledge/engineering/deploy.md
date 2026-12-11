@@ -18,7 +18,10 @@ Dannel wants **numbered click-paths with every form field explained**.
    - `.gitignore` should exclude `node_modules`, logs, `.tunnel-url` and stray
      prototypes.
    - `package.json` needs `"start": "node server.js"` and
-     `"engines": {"node": ">=18"}`.
+     `"engines": {"node": ">=18"}` (historical). **From branch `coins-phase1`
+     (Dec 11, 2026):** `"engines": {"node": "24.x"}` plus `.nvmrc`, `.node-version` and
+     `railway.json` pin Node 24, which coins need for `node:sqlite`. Railpack chose
+     Node 18 from `>=18`.
 3. **Push.**
    - Create a classic PAT with **only the `repo` scope**. Add `workflow` too if you
      push GitHub Actions files.

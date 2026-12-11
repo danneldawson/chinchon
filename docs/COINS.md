@@ -1,0 +1,195 @@
+# Coins and the coin shop (phase 1)
+
+Branch `coins-phase1`, Dec 11, 2026. **Not merged, not deployed.** Railway
+auto-deploys `main`, so nothing here is live until Dannel says so.
+
+## The rules (Dannel, Dec 11, 2026)
+
+- **Coins are bought only.** Finished games give **XP only, never coins** (legal
+  safety). There is no earning code or setting anywhere.
+- **Packs** (Stripe Checkout, test mode first): **200 coins $1.99**, **500 coins
+  $4.99**, **1,000 coins $9.99**. 1 coin is about $0.01, and every shop price shows
+  that next to it.
+- **No cash-out, selling or sending coins** to other players. Bought coins **never
+  expire**. **Unused** bought coins are refundable **within 14 days** of the
+  purchase.
+- **Shop prices:** card backs 200, tables 200, decks 500, theme pack 800 (deck +
+  back + table).
+- **Free for everyone:** Classic deck, Dos esquinas back, and (defaults, see below)
+  Negro and Rosa backs and the blue table.
+- **For coins:** Stained Glass deck, Birra deck, Horizonte Glow back, green felt
+  table, and the Birra theme pack (Birra + Horizonte + green felt).
+- **Levels are status only.** They unlock nothing.
+- No loot boxes, betting, prize pools or tournaments.
+
+## How it works
+
+| Piece | File |
+|---|---|
+| Catalog (every deck, back, table and pack, with prices; shared by server and browser) | `public/deck-levels.js` |
+| Coin store (SQLite) | `src/coins.js` |
+| Stripe calls and webhook signature check (no npm package) | `src/stripe.js` |
+| HTTP routes | `src/coin-routes.js` (wired in `server.js`) |
+| Shop panel, balance, labels, back/table/deck choice | `public/app.js`, `public/index.html`, `public/style.css` |
+| After-payment pages | `public/coins-success.html`, `public/coins-cancel.html` |
+| Daily backups | `src/backups.js` |
+| Admin refund helper | `scripts/refund-coins.js` |
+
+**The database** is `coins.db`, beside `rooms.json` on the Railway volume (`/data`),
+in WAL mode. Its tables:
+
+- `ledger`: every change to a balance, one row each. The types are **bought, spent,
+  refunded and adjust**, and no others. It is append-only: triggers refuse UPDATE and
+  DELETE. `balance_after` can never be negative.
+- `balances`: the running total per account (CHECK `coins >= 0`). It is written in the
+  same transaction as its ledger row.
+- `lots`: one row per paid purchase, recording the coins still unspent from it. A refund
+  can only return coins that are still unspent. The Checkout session id and the
+  payment id are both UNIQUE.
+- `stripe_events`: every Stripe event id already handled, so a retry does nothing.
+- `owned`: the items each account has bought. Rows are never deleted.
+- `equipped`: the deck, back and table each account uses.
+- `flags`: accounts whose refunded or disputed coins had already been spent.
+
+**Spending** happens in one transaction: check the balance, take the coins, grant the
+item. Coins from an `adjust` go first, then coins from the oldest purchase, so newer
+purchases stay refundable.
+
+**Coins are credited only by the webhook,** from a verified
+`checkout.session.completed` (or `checkout.session.async_payment_succeeded`) event.
+Before crediting, the webhook checks four things:
+- the payment status is `paid`;
+- the pack and the amount match (USD);
+- the account exists;
+- live/test mode matches the key.
+
+It credits once per event, session and payment. The success page only waits for the
+balance to change.
+
+**Refunds and chargebacks:**
+- `charge.refunded` takes back the coins for the money returned. It counts in cents,
+  using Stripe's running total of the amount refunded, so a repeated event does
+  nothing.
+- `charge.dispute.created` takes back every unused coin from that purchase.
+- A balance never goes below zero. If the coins were already spent, the account is
+  flagged and the bought item is kept.
+
+**Ownership is checked on the server** for decks (room deck pick, solo deck), backs
+and tables (equip). Signed-in choices are saved on the account. Guests keep a
+per-device choice, limited to free items.
+
+**Full-access accounts** (Dannel, Lorena) still open every item without buying, as
+before.
+
+## Environment variables
+
+Dannel enters any keys himself. Nothing is ever printed or committed.
+
+| Variable | What | Default |
+|---|---|---|
+| `STRIPE_SECRET_KEY` | `sk_test_...` for test mode. Without it the shop shows but coin packs can't be bought. | unset |
+| `STRIPE_WEBHOOK_SECRET` | `whsec_...` for `/api/stripe/webhook`. Without it every webhook is refused. | unset |
+| `STRIPE_PRICE_200`, `STRIPE_PRICE_500`, `STRIPE_PRICE_1000` | Optional Stripe Price ids. Without them the price in code is sent inline. | unset |
+| `CHINCHON_COINS` | `off` is the kill switch: no shop, no buy routes, no webhook. Free items and the game keep working. | on |
+| `CHINCHON_COINS_DB` | Path to coins.db. | beside `CHINCHON_STATE_FILE`, else in memory |
+| `CHINCHON_ADMIN_TOKEN` | Long random string for `/api/admin/*`. Without it the admin routes are off. | unset |
+| `CHINCHON_PUBLIC_URL` | Base for the success and cancel links, e.g. `https://playchinchon.com`. | the request's host |
+| `CHINCHON_BACKUP_DIR` | Where daily backups go. | `<state folder>/backups` |
+
+## Backups
+
+Once a day the server writes a backup to `backups/YYYY-MM-DD/`:
+- `coins.db`, as a consistent copy made with `VACUUM INTO`;
+- `accounts.json`;
+- a `DONE` marker.
+
+It keeps the newest 30. The app sleeps when idle, so a backup also runs at boot
+whenever the latest is more than a day old. The backups sit on the same 500 MB
+volume. That protects against bad writes, but not against losing the volume.
+
+**Restore:** stop the service, then copy `backups/<day>/coins.db` and
+`accounts.json` over the files in `/data`. If `coins.db-wal` and `coins.db-shm` files
+are there, remove them first. Then start the service again.
+
+**Corrupt accounts file:** if `accounts.json` can't be read, the server copies it to
+`accounts.json.corrupt-<time>`, leaves the original in place and refuses to save
+accounts until it is fixed or restored. Before this change, a bad read started empty
+and the next save wiped every account.
+
+## Test it yourself on your computer (test mode, no real money)
+
+You need Node 24, a Stripe account in **test mode**, and the Stripe CLI.
+
+1. `git checkout coins-phase1 && npm test`. Every test should pass.
+2. In the Stripe dashboard, turn on **Test mode** and copy the test secret key
+   (`sk_test_...`).
+3. In one terminal, run `stripe login`, then
+   `stripe listen --forward-to localhost:3000/api/stripe/webhook`. It prints a
+   `whsec_...` signing secret. Leave it running.
+4. In a second terminal, run
+   `STRIPE_SECRET_KEY=sk_test_... STRIPE_WEBHOOK_SECRET=whsec_... CHINCHON_STATE_FILE=/tmp/chinchon/rooms.json PORT=3000 node server.js`.
+   The log should say `Coins /tmp/chinchon/coins.db: on; buying packs test mode`.
+5. Open http://localhost:3000 and choose **Sign in with email**. With no mail
+   provider set, the 6-digit code is printed in the server log. Pick a name.
+6. Under your level you'll see **0 coins** and **Shop**. Open the shop and tap
+   **500 coins · $4.99**.
+7. On Stripe's page, pay with card **4242 4242 4242 4242**, any future date, any CVC
+   and any postcode.
+8. You land on "Thank you!". Within a few seconds it shows your new balance. The
+   `stripe listen` terminal shows `checkout.session.completed` answered with 200.
+9. Back in the shop, buy **Horizonte Glow** for 200 coins. The balance drops to 300,
+   and Horizonte shows **Use**. Tap **Use** and the card backs change.
+10. Buy the **Birra** deck if you still have the coins (buy another pack first if
+    not). It is now open in the solo and room deck pickers.
+11. Checks you can try:
+    - Tap the same item again: it says Owned.
+    - Sign out: guests see the shop with no balance and can't buy.
+    - Pay and then press back on Stripe's page: you see the "No payment made" page.
+12. Refund test. Choose `CHINCHON_ADMIN_TOKEN=some-long-random-string` and add it to
+    the server's environment in step 4 (restart the server). Then run:
+    - `CHINCHON_ADMIN_TOKEN=... node scripts/refund-coins.js --url http://localhost:3000 --account <your account id>`.
+      It lists your purchases and what each can refund now. Your account id is in
+      `/api/auth/me`.
+    - `CHINCHON_ADMIN_TOKEN=... node scripts/refund-coins.js --url http://localhost:3000 --lot <lot id>`.
+      This refunds the unused coins of that purchase in Stripe test mode and writes a
+      `refunded` row. The `charge.refunded` webhook that follows is a duplicate and
+      takes nothing.
+13. Chargeback test: `stripe trigger charge.dispute.created` makes a new test payment
+    with a dispute. It is not one of the game's purchases, so the webhook answers
+    "ignored". To dispute a real test purchase, pay with the dispute test card
+    **4000 0000 0000 0259** instead of 4242. The coins are credited, then taken back
+    when the dispute opens, and the account is flagged.
+14. Kill switch: restart with `CHINCHON_COINS=off`. The shop line disappears, the
+    buy routes answer 404 and the game plays as normal.
+
+## A Railway staging environment (needs Dannel's OK first)
+
+This is not set up. Production auto-deploys `main`, so testing with Stripe on Railway
+needs a separate environment. A staging environment:
+- **uses the hobby credit** while it runs (it can sleep like production);
+- needs **Dannel's OK** before anyone creates it.
+
+What it needs:
+1. A new Railway environment (e.g. `staging`) in project divine-fascination,
+   deploying branch `coins-phase1`, with its **own volume** mounted at `/data`, so it
+   never touches production data.
+2. Variables, **entered by Dannel**:
+   - `CHINCHON_STATE_FILE=/data/rooms.json`;
+   - `STRIPE_SECRET_KEY=sk_test_...`;
+   - `STRIPE_WEBHOOK_SECRET=whsec_...`, from a Stripe **test-mode** webhook endpoint
+     pointed at `https://<staging-domain>/api/stripe/webhook` and sending
+     `checkout.session.completed`, `checkout.session.async_payment_succeeded`,
+     `charge.refunded` and `charge.dispute.created`;
+   - `CHINCHON_ADMIN_TOKEN`;
+   - `CHINCHON_PUBLIC_URL=https://<staging-domain>`;
+   - the mail variables, if sign-in email is wanted there.
+3. Then repeat steps 5 to 14 above against the staging URL.
+
+## Before going live (not part of phase 1)
+
+- Dannel approves the merge and the deploy. Node 24 goes live with that deploy.
+- Live keys (`sk_live_...` plus a live webhook secret) replace the test ones.
+  Live/test mode is checked on every event.
+- The refund policy text (14 days, unused coins) is shown on the site. Stripe account
+  details (business name, support email) are filled in.
+- Off-volume backups if wanted (the daily ones share the volume).

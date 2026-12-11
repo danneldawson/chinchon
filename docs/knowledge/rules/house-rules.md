@@ -478,7 +478,35 @@ Railway deployment `8281007748` (divine-fascination / production) succeeded at
 `test/lobby-table-server-dec4.test.js`, `test/lobby-table-ui-dec4.test.js`. Detail:
 `lobby-and-session.md` section 3b.
 
-**Total: 49 numbered house rules (R1–R49).** Presentation rules (suit emblems, colours,
+### K. Rulings confirmed by Dannel on Dec 11, 2026 (coins)
+
+**R50. Coins are bought only; games give XP, never coins (Dec 11, 2026).** Dannel:
+"finished games give only XP, never coins, for legal safety. Don't build any
+game-earning function or config at all." Coins come only from a paid Stripe pack
+(200 for $1.99, 500 for $4.99, 1,000 for $9.99), credited once by the verified
+webhook. They can't be cashed out, sold or sent to another player, they never
+expire, and unused bought coins are refundable within 14 days of the purchase.
+The ledger has four types only: bought, spent, refunded, adjust. No loot boxes,
+betting, prize pools or tournaments. **Status: In code on branch `coins-phase1`
+(`1cc2a96`), not merged, not deployed.** Tests: `test/coins-ledger-dec11.test.js`
+(the "no game ever earns coins" test and the four-type check),
+`test/coins-stripe-dec11.test.js`, `test/coins-admin-refund-dec11.test.js`. Detail:
+`lobby-and-session.md` section 7c and `docs/COINS.md`.
+
+**R51. Levels are status only; looks are bought in the coin shop (Dec 11, 2026).**
+Levels unlock nothing. Shop prices: card backs 200, tables 200, decks 500, theme
+pack (deck + back + table) 800, each shown with its real-money value (1 coin is about
+$0.01). Free for everyone: Classic deck and Dos esquinas back. For coins: Stained
+Glass and Birra decks, Horizonte Glow back, green felt table. A locked item says
+"Buy for 500 coins" / "Comprar por 500 monedas", with no level text. Ownership is
+checked on the server, and choices are saved per account (guests: free items only, on
+the device). Defaults chosen for Dannel to confirm: Negro and Rosa stay free, the blue
+table is free, no grandfathering, and the theme pack is Birra + Horizonte + green felt
+(never priced above the missing items). **Status: In code on branch `coins-phase1`
+(`1cc2a96`), not merged, not deployed.** Tests: `test/coins-shop-dec11.test.js`,
+`test/deck-unlock-levels-nov29.test.js`, `test/reward-backs-dec10.test.js`.
+
+**Total: 51 numbered house rules (R1–R51).** Presentation rules (suit emblems, colours,
 card faces) aren't game rules and live in `../preferences/ui-and-design.md`. Lobby,
 room and session behaviour is in `lobby-and-session.md`.
 
