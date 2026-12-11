@@ -62,7 +62,7 @@ h1 { margin: 0; letter-spacing: 2px; color: var(--accent); }
 /* Landing title: 2x the default h1 (32px -> 64px); shrinks with the viewport on narrow phones so it never overflows. */
 #title { font-size: min(64px, 14vw); }
 /* Landing tagline under the CHINCHON title: same yellow, smaller. Spanish in both languages (not translated). */
-.tagline { margin: 4px 0 12px; color: var(--accent); font-size: 0.85em; font-weight: 600; }
+.tagline { margin: 4px 0 12px; color: var(--accent); font-size: 1em; font-weight: 600; }
 
 label { display: block; margin: 12px 0 6px; color: var(--dim); font-size: 0.85em; }
 input {
