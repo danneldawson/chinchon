@@ -128,6 +128,11 @@ const I18N = {
     deckComingSoon: 'Coming soon',
     // Coins and shop (Dec 11, 2026). Coins are bought only; games give XP.
     buyForCoins: 'Buy for {n} coins',
+    openShop: 'Open shop',
+    getMoreCoins: 'Get more coins',
+    shopBalanceLine: 'You have {n} coins',
+    shopNeedMore: 'You need {n} more coins',
+    shopHostDeck: 'Using it picks the deck for this table.',
     coinsBalance: '{n} coins',
     shopOpen: 'Shop',
     shopClose: 'Close shop',
@@ -231,13 +236,12 @@ const I18N = {
     nextRound: 'Next round',
     soundOn: 'Sound on (tap to mute)',
     soundOff: 'Sound off (tap to turn on)',
-    backLabel: 'Card back: {name} (tap to switch)',
+    backLabel: 'Card back: {name} (open shop)',
     'backName_dos-esquinas': 'Dos esquinas',
     backName_horizonte: 'Horizonte Glow',
     backName_negro: 'Negro',
     backName_rosa: 'Rosa',
-    backLocked: 'More card backs coming soon',
-    waitingNextRound: 'Waiting for the next round...',
+        waitingNextRound: 'Waiting for the next round...',
     errNotYourTurn: 'It is not your turn.',
     errNotDrawPhase: 'You have already drawn. Discard a card.',
     errNotDiscardPhase: 'Draw a card first.',
@@ -339,6 +343,11 @@ const I18N = {
     deckBirra: 'Birra',
     deckComingSoon: 'Proximamente',
     buyForCoins: 'Comprar por {n} monedas',
+    openShop: 'Abrir tienda',
+    getMoreCoins: 'Conseguir mas monedas',
+    shopBalanceLine: 'Tienes {n} monedas',
+    shopNeedMore: 'Te faltan {n} monedas',
+    shopHostDeck: 'Al usarla eliges la baraja de esta mesa.',
     coinsBalance: '{n} monedas',
     shopOpen: 'Tienda',
     shopClose: 'Cerrar tienda',
@@ -459,13 +468,12 @@ const I18N = {
     nextRound: 'Siguiente ronda',
     soundOn: 'Sonido activado (toca para silenciar)',
     soundOff: 'Sonido desactivado (toca para activarlo)',
-    backLabel: 'Reverso: {name} (toca para cambiar)',
+    backLabel: 'Reverso: {name} (abrir tienda)',
     'backName_dos-esquinas': 'Dos esquinas',
     backName_horizonte: 'Horizonte Glow',
     backName_negro: 'Negro',
     backName_rosa: 'Rosa',
-    backLocked: 'Mas reversos muy pronto',
-    waitingNextRound: 'Esperando la siguiente ronda...',
+        waitingNextRound: 'Esperando la siguiente ronda...',
     errNotYourTurn: 'No es tu turno.',
     errNotDrawPhase: 'Ya has robado. Descarta una carta.',
     errNotDiscardPhase: 'Primero roba una carta.',
@@ -688,19 +696,8 @@ function showSoloPane() {
   $('create-pane').classList.add('hidden');
   $('join-pane').classList.add('hidden');
   $('room-info').classList.add('hidden');
-  applyDeckChoice(rememberedCardDeck(), false);
-  fillClassicThumbs();
-  loadDeckPreview('deck-stained-preview-solo');
-  loadDeckPreview('deck-birra-preview-solo', 'birra');
+  updateDeckLines();
 }
-function loadDeckPreview(id, deck = 'stained-glass') {
-  const preview = document.getElementById(id);
-  if (preview && !preview.getAttribute('src')) preview.src = deck === 'birra' ? '/decks/birra/preview.webp' : '/decks/stained-glass/preview.webp';
-}
-// The waiting-for-the-match screen: the room code, the players and the countdown
-// — and nothing else. The create/join panes come down with it, otherwise the join
-// form (its code box and Join room button) sits on top of the room you just
-// created and the screen reads as two half-screens at once.
 function showWaitingView() {
   $('create-pane').classList.add('hidden');
   $('join-pane').classList.add('hidden');
@@ -733,17 +730,6 @@ function showJoinPane() {
   $('solo-pane').classList.add('hidden');
 }
 
-// Label on a locked deck (Dec 11, 2026): "Buy for 500 coins" from the shop
-// catalog (public/deck-levels.js), no level text. "Coming soon" only when the
-// shop is off.
-function renderUnlockLabels() {
-  const shopOn = !!(state.coins && state.coins.enabled);
-  document.querySelectorAll('[data-unlock-deck]').forEach((el) => {
-    const it = window.ChinchonShop && window.ChinchonShop.item(el.dataset.unlockDeck);
-    el.textContent = shopOn && it && it.price > 0 ? t('buyForCoins').replace('{n}', it.price.toLocaleString()) : t('deckComingSoon');
-  });
-}
-
 function applyLang() {
   document.documentElement.lang = lang;
   $('title').textContent = t('title');
@@ -752,8 +738,8 @@ function applyLang() {
     const key = el.dataset.i18n;
     if (key) el.textContent = t(key);
   });
-  renderUnlockLabels();
   if (state.coins) renderCoins();
+  updateDeckLines();
   document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
     const key = el.dataset.i18nPlaceholder;
     if (key) el.placeholder = t(key);
@@ -1027,6 +1013,7 @@ async function joinByCode(code) {
 // ----------------------------------------------------------- game wiring
 
 async function enterGame() {
+  state.hostPicksDeck = false; // the deck is locked once the game starts
   rememberPlaying();
   show($('game'));
   $('room-info').classList.add('hidden');
@@ -1495,7 +1482,6 @@ function savedBack() {
   if (eq && eq.back) return eq.back;
   try { return localStorage.getItem(BACK_KEY) || 'dos-esquinas'; } catch (_) { return 'dos-esquinas'; }
 }
-function backAltUnlocked() { return openBacks().length > 1; }
 function applyCardBack(saved) {
   const id = window.ChinchonShop.resolveCardBack(saved, openBacks());
   document.body.classList.toggle('back-alt', id === 'horizonte');
@@ -1503,12 +1489,7 @@ function applyCardBack(saved) {
   document.body.classList.toggle('back-rosa', id === 'rosa');
   const b = $('btn-back');
   if (!b) return;
-  const open = backAltUnlocked();
-  b.disabled = !open;
-  b.classList.toggle('locked', !open);
-  b.setAttribute('aria-pressed', id !== 'dos-esquinas' ? 'true' : 'false');
-  const label = open ? t('backLabel').replace('{name}', t('backName_' + id))
-    : t('backLocked');
+  const label = t('backLabel').replace('{name}', t('backName_' + id));
   b.setAttribute('aria-label', label);
   b.title = label;
 }
@@ -1545,9 +1526,14 @@ function equipItem(kind, id) {
 }
 applyCardBack(savedBack());
 applyTable(savedTable());
+// The back button in the game header opens the shop, where backs are chosen.
+// Only with the shop switched off (CHINCHON_COINS=off) does it step through
+// the free backs as before.
 if ($('btn-back')) $('btn-back').addEventListener('click', () => {
-  if (!backAltUnlocked()) return;
-  const next = window.ChinchonShop.nextCardBack(savedBack(), openBacks());
+  if (state.coins && state.coins.enabled) { setShopOpen(true); return; }
+  const open = openBacks();
+  if (open.length < 2) return;
+  const next = window.ChinchonShop.nextCardBack(savedBack(), open);
   equipItem('back', next);
   applyCardBack(next);
   playSound('tap');
@@ -1644,73 +1630,43 @@ function rememberedCardDeck() {
     return saved === 'stained-glass' || saved === 'birra' ? saved : 'classic';
   } catch { return 'classic'; }
 }
-// save: write the choice so the next solo screen opens on it, once that deck
-// is unlocked. A locked remembered value falls back to Classic. Multiplayer
-// rooms ignore this and use the host's room.cardDeck instead.
+// Dec 11, 2026: the shop is the only place to choose a deck. The solo screen
+// and the waiting room show the current deck and an "Open shop" button.
+// applyDeckChoice validates a deck (a deck you do not own falls back to
+// Classic), optionally remembers it on this device, and refreshes the lines.
 function applyDeckChoice(deck, save) {
   let value = artDeckOf(deck);
   if (!deckIsUnlocked(value)) value = 'classic';
   if (save) {
     try { localStorage.setItem(DECK_PREF_KEY, value); } catch { /* private mode */ }
   }
-  document.querySelectorAll('input[data-deck-choice]').forEach((el) => {
-    const unlocked = deckIsUnlocked(el.value);
-    el.disabled = !unlocked;
-    el.checked = el.value === value;
-    const label = el.closest('.deck-option');
-    if (label) label.classList.toggle('locked', !unlocked);
-  });
+  state.soloDeck = value;
+  updateDeckLines();
   return value;
 }
-function chosenCardDeck(group) {
-  const el = document.querySelector(`input[name="${group}"]:checked`);
-  return artDeckOf(el && el.value);
+// The deck for the next solo game: the one saved on the account, else the one
+// remembered on this device.
+function currentDeckPref() {
+  const eq = state.account && state.coins && state.coins.equipped;
+  return (eq && eq.deck) || rememberedCardDeck();
+}
+function updateDeckLines() {
+  const solo = document.getElementById('solo-deck-name');
+  if (solo) solo.textContent = deckNameOf(state.soloDeck || 'classic');
+  const room = document.getElementById('room-deck-name');
+  if (room) room.textContent = deckNameOf(state.roomDeckShown || state.cardDeck || 'classic');
 }
 function renderRoomDeck(res) {
-  const picker = document.getElementById('deck-picker-room');
-  const chosen = document.getElementById('room-deck-chosen');
-  if (!picker || !chosen) return;
   if (Array.isArray(res && res.unlockedDecks)) noteUnlockedDecks(res.unlockedDecks);
   const deck = artDeckOf(res && res.cardDeck);
   const isHost = !!(res && res.isHost);
-  picker.classList.toggle('hidden', !isHost);
-  chosen.classList.toggle('hidden', isHost);
-  const nameEl = document.getElementById('room-deck-name');
-  if (nameEl) nameEl.textContent = deckNameOf(deck);
-  if (!isHost) return;
-  fillClassicThumbs();
-  loadDeckPreview('deck-stained-preview-room');
-  loadDeckPreview('deck-birra-preview-room', 'birra');
-  document.querySelectorAll('input[data-room-deck-choice]').forEach((el) => {
-    const unlocked = deckIsUnlocked(el.value);
-    el.disabled = !unlocked;
-    el.checked = el.value === deck;
-    const label = el.closest('.deck-option');
-    if (label) label.classList.toggle('locked', !unlocked);
-  });
+  state.hostPicksDeck = isHost;
+  state.roomDeckShown = deck;
+  const btn = document.getElementById('btn-room-shop');
+  if (btn) btn.classList.toggle('hidden', !isHost);
+  updateDeckLines();
 }
 applyDeckChoice(rememberedCardDeck(), false);
-document.querySelectorAll('input[data-deck-choice]').forEach((el) => {
-  el.addEventListener('change', () => {
-    if (!el.checked || !deckIsUnlocked(el.value)) return;
-    const v = applyDeckChoice(el.value, true);
-    if (state.account) equipItem('deck', v);
-  });
-});
-document.querySelectorAll('input[data-room-deck-choice]').forEach((el) => {
-  el.addEventListener('change', async () => {
-    if (!el.checked || el.disabled || !deckIsUnlocked(el.value)) return;
-    const deck = artDeckOf(el.value);
-    const res = await postJson('/api/room/deck', { code: state.code, seat: state.seatId, deck }).then((r) => r.json()).catch(() => null);
-    if (!res || !res.ok) {
-      document.querySelectorAll('input[data-room-deck-choice]').forEach((x) => { x.checked = x.value === state.cardDeck; });
-      return;
-    }
-    // Host choice only. Guests never post here; they just receive cardDeck.
-    noteCardDeck(res.cardDeck);
-    try { localStorage.setItem(DECK_PREF_KEY, res.cardDeck); } catch { /* private mode */ }
-  });
-});
 function faceClass(card) {
   const suit = String((card && card.suit) || '').toLowerCase();
   const wild = !!(window.__isWild && window.__isWild(card));
@@ -3608,7 +3564,7 @@ $('btn-gameplay').onclick = () => {
 $('btn-solo-start').onclick = () => {
   if (creatingRoom) return;
   creatingRoom = true;
-  const deck = applyDeckChoice(chosenCardDeck('card-deck-solo'), true);
+  const deck = applyDeckChoice(currentDeckPref(), true);
   const btn = $('btn-solo-start');
   btn.disabled = true;
   createRoom('private', 2, false, false, 'solo', deck).finally(() => {
@@ -3777,14 +3733,15 @@ function renderCoins() {
   const line = $('coin-line');
   if (line) line.classList.toggle('hidden', !on || !state.account);
   if ($('coin-balance')) $('coin-balance').textContent = t('coinsBalance').replace('{n}', Number((c && c.balance) || 0).toLocaleString());
-  if (!on) $('shop-panel') && $('shop-panel').classList.add('hidden');
-  renderUnlockLabels();
+  if (!on) setShopOpen(false);
+  document.querySelectorAll('[data-open-shop]').forEach((b) => { if (b.id !== 'btn-back') b.disabled = !on; });
   applyCardBack(savedBack());
   applyTable(savedTable());
   // Signed in: the deck saved on the account wins (and is remembered here).
-  const eqDeck = state.account && c && c.equipped && c.equipped.deck;
-  applyDeckChoice(eqDeck || rememberedCardDeck(), !!eqDeck);
-  if ($('shop-panel') && !$('shop-panel').classList.contains('hidden')) renderShop();
+  applyDeckChoice(currentDeckPref(), !!(state.account && c && c.equipped && c.equipped.deck));
+  const gs = $('btn-shop-guest');
+  if (gs) gs.classList.toggle('hidden', !on || !!state.account);
+  if (shopIsOpen()) renderShop();
 }
 function shopMsg(key) { if ($('shop-msg')) $('shop-msg').textContent = key ? t(key) : ''; }
 function shopEl(tag, cls, text) {
@@ -3798,6 +3755,11 @@ function renderShop() {
   const box = $('shop-body');
   if (!box || !c) return;
   box.textContent = '';
+  const bal = $('shop-balance');
+  if (bal) {
+    bal.textContent = c.signedIn ? t('shopBalanceLine').replace('{n}', Number(c.balance || 0).toLocaleString()) : '';
+    bal.classList.toggle('hidden', !c.signedIn);
+  }
   box.appendChild(shopEl('p', 'dim shop-rules', t('shopRules')));
   // Coin packs.
   box.appendChild(shopEl('h4', '', t('shopPacks')));
@@ -3817,10 +3779,24 @@ function renderShop() {
   // Catalog.
   box.appendChild(shopEl('h4', '', t('shopItems')));
   const list = shopEl('div', 'shop-list');
-  const eq = c.equipped || {};
+  const eq = { ...(c.equipped || {}) };
+  // While hosting a waiting room, the deck "in use" is the table's deck.
+  if (state.hostPicksDeck && state.roomDeckShown) eq.deck = state.roomDeckShown;
   for (const it of c.catalog) {
     const card = shopEl('div', `shop-item shop-${it.kind}${it.owned || it.open ? ' owned' : ''}`);
     card.dataset.item = it.id;
+    // Deck art is fetched only now, when the shop is open (never on page load).
+    if (it.kind === 'deck') {
+      const th = shopEl('span', it.id === 'classic' ? 'deck-thumb deck-thumb-classic shop-thumb' : 'deck-thumb shop-thumb');
+      th.setAttribute('aria-hidden', 'true');
+      if (it.id !== 'classic') {
+        const img = document.createElement('img');
+        img.alt = ''; img.width = 40; img.height = 66;
+        img.src = `/decks/${it.id}/preview.webp`;
+        th.appendChild(img);
+      }
+      card.appendChild(th);
+    }
     card.appendChild(shopEl('span', 'shop-kind dim', t('shopKind_' + it.kind)));
     card.appendChild(shopEl('b', 'shop-name', shopName(it)));
     if (it.kind === 'pack') {
@@ -3846,11 +3822,14 @@ function renderShop() {
       b.addEventListener('click', () => buyItem(it.id, b));
       act.appendChild(b);
       act.appendChild(shopEl('span', 'dim shop-dollars', t('shopAbout').replace('{d}', it.dollars)));
+      const short = it.price - Number(c.balance || 0);
+      if (c.signedIn && short > 0) act.appendChild(shopEl('span', 'dim shop-short', t('shopNeedMore').replace('{n}', short.toLocaleString())));
     }
     card.appendChild(act);
     list.appendChild(card);
   }
   box.appendChild(list);
+  fillClassicThumbs();
   // History.
   if (c.signedIn && Array.isArray(c.history) && c.history.length) {
     box.appendChild(shopEl('h4', '', t('shopHistory')));
@@ -3885,18 +3864,38 @@ async function useItem(it) {
   shopMsg('');
   const ok = await equipItem(it.kind, it.id);
   if (!ok) { shopMsg('shopError'); return; }
-  if (it.kind === 'deck') applyDeckChoice(it.id, true);
+  if (it.kind === 'deck') {
+    applyDeckChoice(it.id, true);
+    // The host's deck is used by the whole table: while the room is still
+    // waiting, using a deck here also picks it for the table.
+    if (state.code && state.seatId && state.hostPicksDeck) {
+      const res = await postJson('/api/room/deck', { code: state.code, seat: state.seatId, deck: it.id }).then((r) => r.json()).catch(() => null);
+      if (res && res.ok) { noteCardDeck(res.cardDeck); state.roomDeckShown = res.cardDeck; updateDeckLines(); }
+    }
+  }
   renderCoins();
 }
-function toggleShop(open) {
+function shopIsOpen() { const p = $('shop-panel'); return !!p && !p.classList.contains('hidden'); }
+function setShopOpen(open) {
   const panel = $('shop-panel');
   if (!panel) return;
-  const show = open === undefined ? panel.classList.contains('hidden') : open;
-  panel.classList.toggle('hidden', !show);
-  if ($('btn-shop')) $('btn-shop').textContent = t(show ? 'shopClose' : 'shopOpen');
-  if (show) { shopMsg(''); refreshCoins().then(() => renderShop()); }
+  panel.classList.toggle('hidden', !open);
+  document.body.classList.toggle('shop-open', !!open);
+  if (open) {
+    shopMsg('');
+    renderShop();
+    refreshCoins();
+    const close = $('btn-shop-close');
+    if (close) close.focus();
+  }
 }
-if ($('btn-shop')) $('btn-shop').addEventListener('click', () => toggleShop());
+// Every "Open shop" / "Shop" / "Get more coins" button opens the same dialog.
+document.querySelectorAll('[data-open-shop]').forEach((b) => {
+  if (b.id !== 'btn-back') b.addEventListener('click', () => setShopOpen(true));
+});
+if ($('btn-shop-close')) $('btn-shop-close').addEventListener('click', () => setShopOpen(false));
+if ($('shop-panel')) $('shop-panel').addEventListener('click', (e) => { if (e.target === $('shop-panel')) setShopOpen(false); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && shopIsOpen()) setShopOpen(false); });
 refreshCoins();
 async function authSend() {
   const email = $('auth-email-input').value.trim();

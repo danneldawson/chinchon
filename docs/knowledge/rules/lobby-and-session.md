@@ -313,6 +313,10 @@ variables and the self-test: `docs/COINS.md`.
   tables 200, theme pack 800. Free: Classic, Dos esquinas, Negro, Rosa, blue table. For coins:
   Stained Glass, Birra, Horizonte Glow, green felt, Birra theme pack. The real-money value is shown
   beside each price. Levels are status only.
+- **The shop is the single place to choose (Dannel, Dec 11).** Deck, back and table pickers
+  elsewhere were removed. The solo screen and the waiting room show the current deck with an
+  "Open shop" / "Abrir tienda" button; the card-back button in the game opens the shop too.
+  The host still picks the table's deck (Use in the shop, server-checked).
 - **Server checks.** Balance, price and ownership are checked on the server. Spending is one atomic
   transaction. The room deck pick, solo deck, back and table choices accept free or owned items
   only (full-access accounts: everything).

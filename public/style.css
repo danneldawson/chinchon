@@ -1981,19 +1981,33 @@ body.table-green-felt #table {
 }
 .coin-line { margin: 6px 0 2px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .coin-dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ffe38a, #d9a425 70%, #9c7212); box-shadow: 0 0 0 1px rgba(0,0,0,.25); }
-.shop-panel { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: rgba(0,0,0,.22); text-align: left; max-width: 520px; }
-.shop-panel h3 { margin: 0 0 4px; font-size: 1rem; }
-.shop-panel h4 { margin: 12px 0 6px; font-size: .9rem; }
+
+.shop-sheet h3 { margin: 0 0 4px; font-size: 1rem; }
+.shop-sheet h4 { margin: 12px 0 6px; font-size: .9rem; }
 .shop-rules { font-size: .8rem; margin: 2px 0 6px; }
 .shop-test { font-size: .8rem; }
 .shop-packs { display: flex; flex-wrap: wrap; gap: 6px; }
 .shop-list { display: grid; gap: 6px; }
-.shop-item { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "kind act" "name act" "inc act"; gap: 0 10px; padding: 6px 8px; border-radius: 8px; background: rgba(255,255,255,.06); }
+.shop-item { display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "thumb kind act" "thumb name act" "thumb inc act"; gap: 0; padding: 6px 8px; border-radius: 8px; background: rgba(255,255,255,.06); }
 .shop-item.owned { background: rgba(255,255,255,.1); }
+.shop-thumb { grid-area: thumb; align-self: center; margin-right: 10px; }
 .shop-kind { grid-area: kind; font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; }
 .shop-name { grid-area: name; }
 .shop-includes { grid-area: inc; font-size: .78rem; }
-.shop-act { grid-area: act; display: flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: 2px; }
+.shop-act { grid-area: act; margin-left: 10px; display: flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: 2px; }
 .shop-dollars { font-size: .75rem; }
 .shop-inuse { font-weight: 700; color: var(--accent); }
 .shop-history { margin: 0; padding-left: 18px; font-size: .8rem; }
+
+/* The shop is a dialog: it opens from the lobby, a room or the table (Dec 11, 2026). */
+.shop-modal { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: flex-start; justify-content: center; padding: 16px 10px; background: rgba(0,0,0,.6); overflow-y: auto; }
+.shop-modal.hidden { display: none; }
+.shop-sheet { width: 100%; max-width: 520px; padding: 12px 14px 16px; border-radius: 12px; background: #1d2230; box-shadow: 0 12px 40px rgba(0,0,0,.6); text-align: left; }
+.shop-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.shop-head h3 { margin: 0; }
+.shop-balance { margin: 6px 0 0; font-weight: 700; }
+.shop-balance.hidden { display: none; }
+.shop-short { font-size: .72rem; }
+.dim-link { opacity: .8; font-size: .85em; }
+.deck-shop-line, .room-deck-chosen { margin: 6px 0; }
+body.shop-open { overflow: hidden; }

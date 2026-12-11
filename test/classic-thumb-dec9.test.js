@@ -10,7 +10,9 @@ const app = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf
 
 test('Classic tile no longer draws the old rank and coin', () => {
   assert.ok(!/dt-rank|dt-coin/.test(html), 'old thumb markup is gone');
-  assert.strictEqual((html.match(/deck-thumb-classic/g) || []).length, 2, 'solo and room pickers');
+  // Dec 11, 2026: the pickers became the shop, which draws the Classic tile itself.
+  assert.strictEqual((html.match(/deck-thumb-classic/g) || []).length, 0, 'no picker tiles in the page');
+  assert.match(app, /'deck-thumb deck-thumb-classic shop-thumb'/, 'the shop shows the Classic tile');
 });
 
 test('Classic tile is filled with the brand-mark wild', () => {

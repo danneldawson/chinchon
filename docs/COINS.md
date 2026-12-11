@@ -74,6 +74,17 @@ balance to change.
 - A balance never goes below zero. If the coins were already spent, the account is
   flagged and the bought item is kept.
 
+**The shop is the one place to choose** a deck, card back or table (Dannel, Dec 11).
+It is a dialog that opens from the lobby ("Shop" and "Get more coins" by the balance,
+"Open shop" for guests), from the solo screen, from the waiting room (host only) and
+from the card-back button in the game. Owned and free items show **Use** (or **In use**
+for the current one); the rest show the price with a **Buy** button and the real-money
+value. There are no deck, back or table pickers anywhere else. The host still chooses
+the deck for the table: while hosting a waiting room, **Use** on a deck also picks it
+for the room (the server still checks ownership), and the deck locks when the game
+starts. It never opens by itself. If coins are switched off, the game's back button
+steps through the free backs as before.
+
 **Ownership is checked on the server** for decks (room deck pick, solo deck), backs
 and tables (equip). Signed-in choices are saved on the account. Guests keep a
 per-device choice, limited to free items.

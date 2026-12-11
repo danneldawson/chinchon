@@ -25,7 +25,7 @@ const CSS = fs.readFileSync(path.join(PUB, 'style.css'), 'utf8');
 
 function clientStainedGlassSrc() {
   const start = APP.indexOf('const SG_SUIT_FILE');
-  const end = APP.indexOf('function chosenCardDeck');
+  const end = APP.indexOf('function applyDeckChoice');
   assert.ok(start >= 0 && end > start, 'stained-glass helpers missing');
   return new Function(APP.slice(start, end) + '\nreturn stainedGlassSrc;')();
 }
@@ -85,60 +85,46 @@ test('stained-glass files cover every rank and suit, and nothing else is fetched
 
   assert.doesNotMatch(HTML, /src="\/decks\//, 'the page must not request deck art on load');
   assert.doesNotMatch(CSS, /url\([^)]*decks/, 'CSS must not url() the deck');
-  const paintStart = APP.indexOf('function renderRoomDeck');
-  assert.ok(paintStart >= 0, 'renderRoomDeck missing');
-  const paint = APP.slice(paintStart, APP.indexOf('function faceClass'));
-  assert.match(paint, /deck-stained-preview-room/);
-  assert.match(APP, /\/decks\/stained-glass\/preview\.webp/);
+  // Dec 11, 2026: deck art previews live in the shop and load only when it is open.
+  const shopStart = APP.indexOf('function renderShop');
+  assert.ok(shopStart >= 0, 'renderShop missing');
+  const shopCode = APP.slice(shopStart, APP.indexOf('async function buyPack'));
+  assert.match(shopCode, /\/decks\/\$\{it\.id\}\/preview\.webp/);
   const note = APP.slice(APP.indexOf('function noteCardDeck'), APP.indexOf('function usingStainedGlass'));
   assert.match(note, /deck === 'stained-glass'/);
   assert.match(note, /warmStainedGlass\(\)/);
   assert.doesNotMatch(note, /deckIsUnlocked|unlockedDecks|viewerUnlockedDecks/, 'rendering ignores the viewer\'s unlocks');
 });
 
-test('the host picks the deck in the waiting room; classic is the default and the only unlocked choice', () => {
+test('the shop is the one place to choose a deck: solo and the waiting room only show it and open the shop', () => {
   const create = HTML.slice(HTML.indexOf('id="create-choices"'), HTML.indexOf('id="create-status"'));
   assert.doesNotMatch(create, /deck-picker/, 'the create pane has no deck picker');
+  assert.doesNotMatch(HTML, /name="card-deck-(room|solo)"|data-deck-choice|data-room-deck-choice|<fieldset id="deck-picker/, 'no radio deck pickers any more');
   const room = HTML.slice(HTML.indexOf('id="room-info"'), HTML.indexOf('id="btn-host-start"'));
-  assert.match(room, /<fieldset id="deck-picker-room"/);
-  assert.match(room, /<legend[^>]*data-i18n="deckLabel"/);
-  assert.match(room, /name="card-deck-room"[^>]*value="classic"[^>]*checked/);
-  assert.match(room, /name="card-deck-room"[^>]*value="stained-glass"[^>]*disabled/);
-  assert.match(room, /name="card-deck-room"[^>]*value="birra"[^>]*disabled/);
-  assert.match(room, /data-i18n="deckClassic"/);
-  assert.match(room, /data-i18n="deckStained"/);
-  // Dec 11, 2026: locked decks are bought with coins (shop catalog price).
-  assert.match(room, /data-unlock-deck="stained-glass">Buy for 500 coins</);
-  assert.match(room, /data-unlock-deck="birra">Buy for 500 coins</);
-  assert.doesNotMatch(HTML, />Locked</, 'a locked deck says when it unlocks, not "Locked"');
   assert.match(room, /id="room-deck-chosen"/);
   assert.match(room, /id="room-deck-name"/);
-  // The preview image is decorative; the radio's name is the visible text.
-  assert.match(room, /id="deck-stained-preview-room" alt=""/);
-  assert.doesNotMatch(room, /id="deck-stained-preview-room"[^>]*src=/);
+  assert.match(room, /id="btn-room-shop"[^>]*class="link-btn hidden"[^>]*data-open-shop/);
+  assert.match(room, /data-i18n="openShop"/);
+  assert.doesNotMatch(HTML, />Locked</, 'a locked deck says its price in the shop, not "Locked"');
   for (const line of [
-    "deckLabel: 'Card deck'", "deckClassic: 'Classic'", "deckStained: 'Stained Glass'", "deckComingSoon: 'Coming soon'",
-    "deckLabel: 'Baraja'", "deckClassic: 'Clasica'", "deckStained: 'Vitral'", "deckComingSoon: 'Proximamente'",
+    "deckLabel: 'Card deck'", "deckClassic: 'Classic'", "deckStained: 'Stained Glass'", "openShop: 'Open shop'",
+    "deckLabel: 'Baraja'", "deckClassic: 'Clasica'", "deckStained: 'Vitral'", "openShop: 'Abrir tienda'",
   ]) {
     assert.ok(APP.includes(line), line);
   }
   assert.match(APP, /createRoom\('private', bots, learning, tutorial, mode\)\.finally/);
   assert.match(APP, /function renderRoomDeck\(/);
   assert.match(APP, /postJson\('\/api\/room\/deck'/);
-  assert.match(APP, /picker\.classList\.toggle\('hidden', !isHost\)/);
-  assert.match(APP, /chosen\.classList\.toggle\('hidden', isHost\)/);
-  // The one Create room button (R48) opens on classic; the host then picks in the waiting room.
+  // Only the host gets the Open shop button; the table still uses the host's deck.
+  assert.match(APP, /btn\.classList\.toggle\('hidden', !isHost\)/);
+  assert.match(APP, /state\.hostPicksDeck/);
   assert.match(APP, /\$\('btn-create-room'\)\.onclick = \(\) => createRoomLocked\(0\)/);
   const solo = HTML.slice(HTML.indexOf('id="solo-pane"'), HTML.indexOf('id="join-pane"'));
   assert.match(solo, /id="deck-picker-solo"/);
-  assert.match(solo, /name="card-deck-solo"[^>]*value="classic"[^>]*checked/);
-  assert.match(solo, /name="card-deck-solo"[^>]*value="stained-glass"[^>]*disabled/);
-  assert.match(solo, /name="card-deck-solo"[^>]*value="birra"[^>]*disabled/);
-  assert.match(solo, /id="deck-stained-preview-solo" alt=""/);
-  assert.doesNotMatch(solo, /id="deck-stained-preview-solo"[^>]*src=/);
+  assert.match(solo, /id="solo-deck-name"/);
+  assert.match(solo, /data-open-shop/);
   assert.match(APP, /\$\('btn-gameplay'\)\.onclick = \(\) => \{[^}]*showSoloPane\(\)/);
   assert.match(APP, /createRoom\('private', 2, false, false, 'solo', deck\)/);
-  // Tutorial has no picker. It opens on Classic.
   assert.match(APP, /createRoom\('private', 2, true, true, 'multi'\)/);
   assert.doesNotMatch(APP, /createRoom\('private', 2, true, true, 'multi', rememberedCardDeck\(\)\)/);
 });
@@ -162,7 +148,7 @@ test('the last deck choice is remembered locally and Classic is the first-time d
   assert.match(APP, /localStorage\.setItem\(DECK_PREF_KEY, value\)/);
   assert.match(APP, /applyDeckChoice\(rememberedCardDeck\(\), false\)/);
   // A remembered stained-glass choice is not applied until it is unlocked.
-  const apply = APP.slice(APP.indexOf('function applyDeckChoice'), APP.indexOf('function chosenCardDeck'));
+  const apply = APP.slice(APP.indexOf('function applyDeckChoice'), APP.indexOf('function currentDeckPref'));
   assert.match(apply, /if \(!deckIsUnlocked\(value\)\) value = 'classic'/);
   // Multiplayer rendering uses the room deck, not the personal preference.
   assert.match(APP, /noteCardDeck\(res\.cardDeck\)/);

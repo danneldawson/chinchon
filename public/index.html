@@ -47,19 +47,14 @@
                   <div id="account-guest">
                     <button id="btn-signin" class="link-btn" type="button" data-i18n="signInForXp">Sign in with email to earn XP</button>
                     <p class="dim" data-i18n="guestsNoXp">Guests can play without XP.</p>
+                    <button id="btn-shop-guest" class="link-btn hidden" type="button" data-open-shop data-i18n="openShop">Open shop</button>
                   </div>
                   <div id="account-in" class="hidden">
                     <p class="account-line"><span data-i18n="signedInAs">Signed in as</span> <b id="account-name"></b> · <span data-i18n="levelWord">Level</span> <b id="account-level">0</b></p>
                     <div class="xp-bar" aria-hidden="true"><div id="account-xp-fill" class="xp-fill"></div></div>
                     <p class="dim"><span id="account-xp">0</span> XP · <span id="account-next"></span></p>
-                    <p id="coin-line" class="coin-line hidden"><span class="coin-dot" aria-hidden="true"></span> <b id="coin-balance">0 coins</b> <button id="btn-shop" class="link-btn" type="button" data-i18n="shopOpen">Shop</button></p>
+                    <p id="coin-line" class="coin-line hidden"><span class="coin-dot" aria-hidden="true"></span> <b id="coin-balance">0 coins</b> <button id="btn-shop" class="link-btn" type="button" data-open-shop data-i18n="shopOpen">Shop</button> <button id="btn-more-coins" class="link-btn dim-link" type="button" data-open-shop data-i18n="getMoreCoins">Get more coins</button></p>
                     <button id="btn-signout" class="link-btn" type="button" data-i18n="signOut">Sign out</button>
-                  </div>
-                  <!-- Coin shop (Dec 11, 2026): bought coins only; games give XP. -->
-                  <div id="shop-panel" class="shop-panel hidden" aria-live="polite">
-                    <h3 data-i18n="shopTitle">Coin shop</h3>
-                    <p id="shop-msg" class="msg"></p>
-                    <div id="shop-body"></div>
                   </div>
                 </div>
               </div>
@@ -179,28 +174,9 @@
       <!-- SOLO: pick a deck, then start. Same art choice as a multiplayer room. -->
       <div id="solo-pane" class="pane hidden">
         <h3 id="solo-h" data-i18n="soloVsBots">Play solo</h3>
-        <fieldset id="deck-picker-solo" class="deck-picker">
-          <legend data-i18n="deckLabel">Card deck</legend>
-          <div class="deck-options">
-            <label class="deck-option">
-              <input type="radio" name="card-deck-solo" data-deck-choice value="classic" checked />
-              <span class="deck-thumb deck-thumb-classic" aria-hidden="true"></span>
-              <span class="deck-name" data-i18n="deckClassic">Classic</span>
-            </label>
-            <label class="deck-option locked">
-              <input type="radio" name="card-deck-solo" data-deck-choice value="stained-glass" disabled />
-              <span class="deck-thumb" aria-hidden="true"><img id="deck-stained-preview-solo" alt="" width="40" height="66" /></span>
-              <span class="deck-name" data-i18n="deckStained">Stained Glass</span>
-              <span class="deck-lock" data-unlock-deck="stained-glass">Buy for 500 coins</span>
-            </label>
-          <label class="deck-option locked">
-            <input type="radio" name="card-deck-solo" data-deck-choice value="birra" disabled />
-            <span class="deck-thumb" aria-hidden="true"><img id="deck-birra-preview-solo" alt="" width="40" height="66" /></span>
-            <span class="deck-name" data-i18n="deckBirra">Birra</span>
-            <span class="deck-lock" data-unlock-deck="birra">Buy for 500 coins</span>
-          </label>
-          </div>
-        </fieldset>
+        <!-- Dec 11, 2026: the shop is the one place to choose a deck, back or table. -->
+        <p id="deck-picker-solo" class="deck-shop-line"><span data-i18n="deckLabel">Card deck</span>: <b id="solo-deck-name"></b>
+          <button type="button" class="link-btn" data-open-shop data-i18n="openShop">Open shop</button></p>
         <button id="btn-solo-start" class="primary" data-i18n="startGameShort">Start game</button>
       </div>
 
@@ -248,32 +224,11 @@
           <button type="button" class="reaction emoji-only" data-reaction="clap" aria-label="Applause">🎉</button>
         </div>
         <div id="deck-preview" class="deck-preview" aria-hidden="true"></div>
-        <!-- Host chooses the visual deck here. At open only Classic is
-             unlocked; guests see the chosen name and never get a picker. -->
+        <!-- The host chooses the visual deck in the shop (button below);
+             everyone else just sees the chosen name. -->
         <div id="room-deck-row" class="room-deck-row">
-          <fieldset id="deck-picker-room" class="deck-picker hidden">
-            <legend data-i18n="deckLabel">Card deck</legend>
-            <div class="deck-options">
-              <label class="deck-option">
-                <input type="radio" name="card-deck-room" data-room-deck-choice value="classic" checked />
-                <span class="deck-thumb deck-thumb-classic" aria-hidden="true"></span>
-                <span class="deck-name" data-i18n="deckClassic">Classic</span>
-              </label>
-              <label class="deck-option locked">
-                <input type="radio" name="card-deck-room" data-room-deck-choice value="stained-glass" disabled />
-                <span class="deck-thumb" aria-hidden="true"><img id="deck-stained-preview-room" alt="" width="40" height="66" /></span>
-                <span class="deck-name" data-i18n="deckStained">Stained Glass</span>
-                <span class="deck-lock" data-unlock-deck="stained-glass">Buy for 500 coins</span>
-              </label>
-              <label class="deck-option locked">
-                <input type="radio" name="card-deck-room" data-room-deck-choice value="birra" disabled />
-                <span class="deck-thumb" aria-hidden="true"><img id="deck-birra-preview-room" alt="" width="40" height="66" /></span>
-                <span class="deck-name" data-i18n="deckBirra">Birra</span>
-                <span class="deck-lock" data-unlock-deck="birra">Buy for 500 coins</span>
-              </label>
-            </div>
-          </fieldset>
-          <p id="room-deck-chosen" class="room-deck-chosen hidden"><span data-i18n="deckLabel">Card deck</span>: <span id="room-deck-name"></span></p>
+          <p id="room-deck-chosen" class="room-deck-chosen"><span data-i18n="deckLabel">Card deck</span>: <b id="room-deck-name"></b>
+            <button id="btn-room-shop" type="button" class="link-btn hidden" data-open-shop data-i18n="openShop">Open shop</button></p>
         </div>
         <!-- Voice-call link (Nov 3, 2026; Nov 28, 2026: any seated human may
              paste or change it, here and at the table once the game starts). -->
@@ -312,7 +267,7 @@
           <button id="btn-leave-match" class="small danger" data-i18n="leaveMatch">Leave match</button>
           <div id="scoreboard"></div>
           <button id="btn-sound" class="small sound-toggle" type="button" aria-pressed="false" aria-label="Sound on (tap to mute)" title="Sound on (tap to mute)">🔊</button>
-          <button id="btn-back" class="small back-toggle" type="button" aria-pressed="false" aria-label="Card back: corners (tap to switch)" title="Card back: corners (tap to switch)"><span class="back-swatch"></span></button>
+          <button id="btn-back" class="small back-toggle" type="button" data-open-shop aria-label="Card back: corners (open shop)" title="Card back: corners (open shop)"><span class="back-swatch"></span></button>
         </div>
         <div id="turn-banner"></div>
       </header>
@@ -485,7 +440,20 @@
     </section>
   </div>
 
-  <script src="/deck-levels.js"></script>
+  <!-- Coin shop (Dec 11, 2026): the single place to choose and buy decks, card
+     backs and tables. A dialog, so it opens from the lobby, a room or the table. -->
+<div id="shop-panel" class="shop-modal hidden" role="dialog" aria-modal="true" aria-labelledby="shop-title">
+  <div class="shop-sheet">
+    <div class="shop-head">
+      <h3 id="shop-title" data-i18n="shopTitle">Coin shop</h3>
+      <button id="btn-shop-close" class="small" type="button" data-i18n="shopClose">Close shop</button>
+    </div>
+    <p id="shop-balance" class="shop-balance"></p>
+    <p id="shop-msg" class="msg"></p>
+    <div id="shop-body"></div>
+  </div>
+</div>
+<script src="/deck-levels.js"></script>
   <script src="/sound.js"></script>
   <script src="/app.js"></script>
 </body>

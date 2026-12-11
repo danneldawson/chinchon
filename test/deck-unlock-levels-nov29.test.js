@@ -28,12 +28,11 @@ test('unlockedDecksFor: classic only, whatever the level', () => {
   for (const level of [0, 1, 3, 12, 99, -4, 'x']) assert.deepStrictEqual(unlockedDecksFor({ level }), ['classic'], String(level));
 });
 
-test('both pickers say "Buy for 500 coins" on locked decks, in English and Spanish without accents', () => {
-  assert.strictEqual((HTML.match(/data-unlock-deck="stained-glass">Buy for 500 coins</g) || []).length, 2);
-  assert.strictEqual((HTML.match(/data-unlock-deck="birra">Buy for 500 coins</g) || []).length, 2);
+test('locked decks say "Buy for 500 coins" / "Comprar por 500 monedas" in the shop, no level text', () => {
   assert.ok(APP.includes("buyForCoins: 'Buy for {n} coins'"));
   assert.ok(APP.includes("buyForCoins: 'Comprar por {n} monedas'"));
-  assert.ok(APP.includes("deckComingSoon: 'Proximamente'"), 'kept for when the shop is off');
+  assert.match(APP, /t\('buyForCoins'\)\.replace\('\{n\}', it\.price\.toLocaleString\(\)\)/);
   assert.doesNotMatch(APP, /deckUnlocksAt|Unlocks at level/);
+  assert.doesNotMatch(HTML, /data-unlock-deck/, 'no per-deck lock labels outside the shop');
   assert.ok(HTML.indexOf('/deck-levels.js') < HTML.indexOf('/app.js'), 'config loads before app.js');
 });

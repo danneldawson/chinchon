@@ -17,7 +17,7 @@ const HTML = fs.readFileSync(path.join(PUB, 'index.html'), 'utf8');
 
 function srcFor(cardDeck) {
   const start = APP.indexOf('const SG_SUIT_FILE');
-  const end = APP.indexOf('function chosenCardDeck');
+  const end = APP.indexOf('function applyDeckChoice');
   return new Function('state', APP.slice(start, end) + '\nreturn stainedGlassSrc;')({ cardDeck });
 }
 
@@ -37,10 +37,9 @@ test('birra files cover every rank and suit and stay small', () => {
   assert.strictEqual(srcFor('stained-glass')({ suit: 'Oros', rank: 1 }), '/decks/stained-glass/01-oros.webp');
 });
 
-test('the server keeps birra and both pickers offer it, locked until unlocked', () => {
+test('the server keeps birra, and the shop (not a picker) offers it', () => {
   assert.strictEqual(_internals.cardDeckOf('birra'), 'birra');
   assert.strictEqual(_internals.cardDeckOf('fournier'), 'classic');
-  assert.match(HTML, /name="card-deck-room"[^>]*value="birra"[^>]*disabled/);
-  assert.match(HTML, /name="card-deck-solo"[^>]*value="birra"[^>]*disabled/);
-  assert.doesNotMatch(HTML, /id="deck-birra-preview[^"]*"[^>]*src=/);
+  assert.match(require('fs').readFileSync(path.join(__dirname, '..', 'public', 'deck-levels.js'), 'utf8'), /id: 'birra', kind: 'deck', price: 500/);
+  assert.doesNotMatch(HTML, /deck-birra-preview/, 'no deck art on the page until the shop opens');
 });
