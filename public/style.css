@@ -593,16 +593,6 @@ button, .card, .pile, input { touch-action: manipulation; }
     margin: 14px 0 22px;
     text-align: center;
   }
-  .gameplay-rules { display: flex; flex-direction: column; gap: 18px; }
-  .rule-block { line-height: 1.6; }
-  .rule-block .rule-title {
-    font-weight: 700;
-    color: var(--accent);
-    display: block;
-    margin-bottom: 4px;
-    font-size: 1.05em;
-  }
-  .rule-block .rule-body { color: #e6e6e6; }
 
   /* Tutorial rule prompt (shown each novice turn before they may act). */
   .tutorial-rule {
@@ -643,6 +633,27 @@ button, .card, .pile, input { touch-action: manipulation; }
   #room-info .code { font-weight: 800; letter-spacing: 2px; color: var(--accent); font-size: 1.2em; }
   #room-waiting { margin: 6px 0; color: var(--dim); }
   .lobby-actions .small { margin-top: 0; }
+}
+
+/* How to play: each section heading on its own line, with clear space between
+   sections and comfortable line spacing, on every screen width (Dec 10, 2026).
+   Before, these rules sat inside the phones-only media query, so on screens
+   wider than 640px (desktop, iPad) each heading ran straight into its text and
+   lines were tight (body line-height 1.15). */
+.gameplay-rules { display: flex; flex-direction: column; gap: 26px; margin-top: 18px; }
+.rule-block { line-height: 1.55; }
+.rule-block .rule-title {
+  display: block;
+  font-weight: 800;
+  color: var(--accent);
+  font-size: 1.15em;
+  line-height: 1.3;
+  margin: 0 0 6px;
+}
+.rule-block .rule-body { display: block; color: #e6e6e6; line-height: 1.55; margin: 0; }
+@media (max-width: 640px) {
+  .gameplay-rules { gap: 22px; margin-top: 14px; }
+  .gameplay-screen { padding: 18px 16px 48px; }
 }
 
 /* Gameplay overlay language toggle (EN / ES). */

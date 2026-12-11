@@ -461,14 +461,14 @@ const RULES_EN = [
 
 // Spanish mirror of the locked EN rules (same order, no numbers, bold titles).
 const RULES_ES = [
-  { title: 'Como ganar', body: 'Ganas el Chinchon dejando las 7 cartas en melés, sin nada de sobrante — eso es un chinchon, y ganas la mano directamente. Si no puedes armar la mano perfecta, ganas teniendo los puntos sobrantes más bajos cuando termina la partida.' },
-  { title: 'La baraja', body: 'Jugamos con 80 cartas: dos barajas españolas de 40. Cada palo — Oros, Copas, Espadas, Bastos — tiene los números del 1 al 7, más el 10, el 11 y el 12. El 1 de Oros es comodín: puede ocupar el lugar de cualquier carta en un melé (solo un comodín por melé), pero también puede usarse como un 1 natural.' },
-  { title: 'Tu mano', body: 'Siempre tendrás siete cartas. En tu turno, robas una carta del mazo o de la pila de descarte, y luego debes descartar una — así siempre tienes siete cartas en la mano.' },
-  { title: 'Escaleras', body: 'Una escalera es tres o más cartas del mismo palo, en orden. Como la baraja salta el 8 y el 9, la secuencia pasa del 7 al 10 — así que 6-7-10 es una escalera válida, y también lo es 11-12-1. El comodín 1 de Oros puede llenar cualquier hueco. Dos límites: no puede usarse como segundo comodín en un chinchon — pero si hay dos 1 de Oros en un trío, uno debe ser el 1 de Oros real. Fuera de eso, puede ser cualquiera, en cualquier lugar.' },
-  { title: 'Grupos', body: 'Un grupo es tres o más cartas del mismo número, de cualquier palo — como tres 10.' },
-  { title: 'Cerrar', body: 'Cuando tus 7 cartas forman melés con un pequeño sobrante, puedes cerrar. Un cierre limpio es un melé de 4 más un melé de 3 sin nada de sobrante — eso suma −10. O dos melés de 3 con una carta sobrante que valga 5 o menos.' },
-  { title: 'Puntaje', body: 'La computadora lleva el puntaje — tú nunca. Cuando todos muestran sus manos, la computadora cuenta las cartas sobrantes de cada jugador. Las figuras 10, 11, 12 valen 10 cada una; el 1 de Oros vale 0 (es comodín); las demás cartas valen su número. Un cierre limpio del que cierra suma −10. El piso es −50 — pero no ganas automáticamente con −50; solo significa que estás más lejos de la línea de salida en 101.' },
-  { title: 'Salida y partida', body: 'Cuando un jugador llega a 101 puntos o más, queda fuera — eliminado por su propia cuenta, por su propio puntaje. Se elimina un jugador a la vez hasta que queda uno solo. Ese último jugador, con el total más bajo, gana la partida. De 2 a 7 jugadores.' },
+  { title: 'Como ganar', body: 'Ganas el Chinchon dejando las 7 cartas en meles, sin nada de sobrante — eso es un chinchon, y ganas la mano directamente. Si no puedes armar la mano perfecta, ganas teniendo los puntos sobrantes mas bajos cuando termina la partida.' },
+  { title: 'La baraja', body: 'Jugamos con 80 cartas: dos barajas españolas de 40. Cada palo — Oros, Copas, Espadas, Bastos — tiene los numeros del 1 al 7, mas el 10, el 11 y el 12. El 1 de Oros es comodin: puede ocupar el lugar de cualquier carta en un mele (solo un comodin por mele), pero tambien puede usarse como un 1 natural.' },
+  { title: 'Tu mano', body: 'Siempre tendras siete cartas. En tu turno, robas una carta del mazo o de la pila de descarte, y luego debes descartar una — asi siempre tienes siete cartas en la mano.' },
+  { title: 'Escaleras', body: 'Una escalera es tres o mas cartas del mismo palo, en orden. Como la baraja salta el 8 y el 9, la secuencia pasa del 7 al 10 — asi que 6-7-10 es una escalera valida, y tambien lo es 11-12-1. El comodin 1 de Oros puede llenar cualquier hueco. Dos limites: no puede usarse como segundo comodin en un chinchon — pero si hay dos 1 de Oros en un trio, uno debe ser el 1 de Oros real. Fuera de eso, puede ser cualquiera, en cualquier lugar.' },
+  { title: 'Grupos', body: 'Un grupo es tres o mas cartas del mismo numero, de cualquier palo — como tres 10.' },
+  { title: 'Cerrar', body: 'Cuando tus 7 cartas forman meles con un pequeño sobrante, puedes cerrar. Un cierre limpio es un mele de 4 mas un mele de 3 sin nada de sobrante — eso suma −10. O dos meles de 3 con una carta sobrante que valga 5 o menos.' },
+  { title: 'Puntaje', body: 'La computadora lleva el puntaje — tu nunca. Cuando todos muestran sus manos, la computadora cuenta las cartas sobrantes de cada jugador. Las figuras 10, 11, 12 valen 10 cada una; el 1 de Oros vale 0 (es comodin); las demas cartas valen su numero. Un cierre limpio del que cierra suma −10. El piso es −50 — pero no ganas automaticamente con −50; solo significa que estas mas lejos de la linea de salida en 101.' },
+  { title: 'Salida y partida', body: 'Cuando un jugador llega a 101 puntos o mas, queda fuera — eliminado por su propia cuenta, por su propio puntaje. Se elimina un jugador a la vez hasta que queda uno solo. Ese ultimo jugador, con el total mas bajo, gana la partida. De 2 a 7 jugadores.' },
 ];
 
 function rulesForLang(l) { return l === 'es' ? RULES_ES : RULES_EN; }
@@ -3475,10 +3475,10 @@ function renderGameplayRules() {
   for (const r of rulesForLang(lang)) {
     const block = document.createElement('div');
     block.className = 'rule-block';
-    const title = document.createElement('span');
+    const title = document.createElement('h3');
     title.className = 'rule-title';
     title.textContent = r.title;
-    const body = document.createElement('span');
+    const body = document.createElement('p');
     body.className = 'rule-body';
     body.textContent = r.body;
     block.appendChild(title);
