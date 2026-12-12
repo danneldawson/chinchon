@@ -45,8 +45,18 @@ test('Baloo 2 layout fixes: text line height and the yellow mark spanning the ca
   assert.match(tail, /\.brand-mark-yellow \{ height: 0\.65em; margin-top: 0\.2em; \}/);
 });
 
-test('LOBBY heading uses Baloo 2 800; How to play keeps Chinchon Display', () => {
+test('LOBBY heading uses Baloo 2 800', () => {
   const tail = css.slice(css.indexOf('/* UI font (Dec 9, 2026'));
   assert.match(tail, /#lobby-title \{ font-family: "Baloo 2", sans-serif; font-weight: 800; \}/);
-  assert.doesNotMatch(css, /#gameplay-title[^{]*\{[^}]*font-family/);
+});
+
+// Dec 12, 2026 (Dannel): "Fix the how to play sentence into the same font like
+// the rest of the game." This replaces the Dec 9 choice to keep How to play in
+// Chinchon Display.
+test('How to play / Como jugar heading uses the UI font (Baloo 2 800)', () => {
+  assert.match(css, /#gameplay-title \{ font-family: "Baloo 2", sans-serif; font-weight: 800; \}/);
+  assert.match(html, /<h1 id="gameplay-title" data-i18n="rulesTitle">/);
+  // No later rule puts the serif display font back on the rules heading.
+  const after = css.slice(css.indexOf('#gameplay-title {'));
+  assert.doesNotMatch(after, /#gameplay-title[^{]*\{[^}]*Chinchon Display/);
 });

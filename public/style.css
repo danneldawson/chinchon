@@ -1971,3 +1971,9 @@ html, body { line-height: 1.15; }
   font-size: calc(var(--pc-h) * 0.15); padding: 0 4px; min-width: calc(var(--pc-h) * 0.23);
   border-radius: 4px;
 }
+
+/* Dec 12, 2026 (Dannel): "Fix the how to play sentence into the same font like
+   the rest of the game." The How to play / Como jugar heading was the last h1
+   still in Chinchon Display (serif); it now uses the UI font like CHINCHON and
+   LOBBY. Size, colour and letter-spacing unchanged. */
+#gameplay-title { font-family: "Baloo 2", sans-serif; font-weight: 800; }
