@@ -376,7 +376,7 @@ const I18N = {
     selectLay: 'Selecciona ≥3 cartas para poner',
     tutorialContinue: 'Continuar',
     startGameShort: 'Empezar partida',
-    startTutorialMatch: 'Empezar partida de pr\u00e1ctica',
+    startTutorialMatch: 'Empezar partida de practica',
     matchStarting: 'Partida comenzando…',
     startFailed: 'No se pudo empezar la partida. Inténtalo de nuevo.',
     joinRoomShort: 'Unirse a sala',
@@ -3525,11 +3525,22 @@ $('btn-rules-top').onclick = () => {
 };
 // Inside the rules overlay: launch the optional tutorial match (readable rules
 // only — no voice). Closes the overlay and starts a Learning session.
-$('btn-gameplay-tutorial').onclick = () => {
+$('btn-gameplay-tutorial').onclick = async () => {
   clearInterval(lobbyTimer);
+  const btn = $('btn-gameplay-tutorial');
+  if (btn.disabled) return; // ignore a second tap while the room is being made
+  btn.disabled = true;
+  // Dec 12, 2026: the button made the tutorial room but never left the rules
+  // screen, so the room opened underneath and the tap looked dead. Show the
+  // room-setup screen (where the tutorial waiting room lives) first.
+  show($('lobby'));
   // Tutorial opens on Classic. The host can change the deck in the waiting
   // room if they have unlocked another one.
-  createRoom('private', 2, true, true, 'multi');
+  try {
+    await createRoom('private', 2, true, true, 'multi');
+  } finally {
+    btn.disabled = false;
+  }
 };
 
 // Leave the global lobby entirely: drop the name + token on the server, clear

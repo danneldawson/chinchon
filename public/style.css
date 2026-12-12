@@ -673,8 +673,9 @@ button, .card, .pile, input { touch-action: manipulation; }
 .danger-pill { border-color: #ff5a5a; color: #ff7a7a; }
 .danger-pill:hover { background: rgba(255,90,90,0.14); }
 
-/* "Start tutorial match" button at the foot of the rules overlay. */
-.gameplay-tutorial-btn { margin: 18px auto 4px; display: block; }
+/* "Start tutorial match" button at the top of the rules screen (Dec 12, 2026;
+   it used to sit at the very bottom). */
+.gameplay-tutorial-btn { display: block; margin: 14px auto 6px; padding: 12px 26px; font-size: 1.05em; }
 
 /* Bot avatar chip (emoji on the bot's color) shown next to opponent names. */
 .bot-avatar {
