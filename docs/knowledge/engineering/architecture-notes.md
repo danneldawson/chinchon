@@ -210,3 +210,19 @@ Put `return srv` *inside* `createServer()` when you add the interval.
   2+ humans), so XP, stand-in, rejoin and cleanup all behave as for any multi room.
 - Client: one `renderTable()` called from `lobbyPoll()` and `applyLang()` (so `tableView` is a
   `var`, safe before its line runs).
+
+## 10b. Four tables and the lobby poll (R50, Dec 13, 2026)
+
+- `src/lobby-table.js` keeps the single-table helpers (each table has a `cap`) and adds a board
+  layer: `createBoard`, `boardJoin` (moves you, and returns `filled` when it takes the last seat),
+  `boardLeave`, `boardPrune`, `boardCanStart`, `boardView`, `boardSignature`. The server keeps
+  `lobby.board` (was `lobby.table`) and `dealTable(entries, exceptToken)`, shared by auto-start and manual Start.
+- Auto-start is one synchronous step in the join handler: seat, take the full table, build the room,
+  deal, set `placed`. No await in between, so no double start.
+- `lobbyRevision()` fingerprints member count and `lobby.rev` (bumped wherever a member is added or
+  removed), chat length and last line, and `boardSignature`. `GET /api/lobby/state?token=&v=` answers
+  `{same:true, v, build}` when `v` matches (and the token is a member with no `placed` waiting).
+- Client: `renderTable()` draws four cards into `#lt-grid`; `startLobbyPolling()` ticks every 2s and
+  `lobbyTick()` polls only when `lobbyDelay()` (2s seated, 4s idle, 10s hidden) has passed.
+  The POLL_* numbers in `src/lobby-table.js` and `public/app.js` are kept equal by a test.
+

@@ -16,6 +16,7 @@ test that asserted the wrong behaviour.
 - Dannel's rulings of Nov 3, 2026 (R42, R43).
 - Dannel's ruling of Dec 4, 2026 (R47; R46 withdrawn).
 - Dannel's rulings of Dec 4, 2026 (R48, R49).
+- Dannel's ruling of Dec 13, 2026 (R50, amends R49).
 
 **When sources disagree,** the newest statement from Dannel wins, and the disagreement
 is listed under [Open questions & resolved conflicts](#open-questions--resolved-conflicts).
@@ -471,14 +472,30 @@ guest name already entered); one tap takes it off. Players never type a name her
 first name is the host; if they leave, the next name becomes host. Up to 7 names (R9).
 The host's Start needs at least two names, seats everyone in one humans-only multi
 room, and deals straight away. The table clears the instant Start is pressed, so a
-new group can sign up. One table at a time. *Code status:* deployed 4 Dec 2026,
+new group can sign up. One table at a time (amended by R50: four tables, auto-start). *Code status:* deployed 4 Dec 2026,
 12:47 AM PT (America/Los_Angeles). Live on `main` as `cd019b8` (R49 change `5e7f373`).
 Railway deployment `8281007748` (divine-fascination / production) succeeded at
 12:48:16 AM PT. Tests: `test/lobby-table-engine-dec4.test.js`,
 `test/lobby-table-server-dec4.test.js`, `test/lobby-table-ui-dec4.test.js`. Detail:
 `lobby-and-session.md` section 3b.
 
-**Total: 49 numbered house rules (R1–R49).** Presentation rules (suit emblems, colours,
+**R50. Four lobby tables that deal by themselves, and a lighter lobby poll (Dec 13, 2026).**
+Amends R49. Dannel: "Fix the railway load, set to auto start after 7 and add 3 more tables one
+for 7 players one for 6 max players another with 5 max and another with 4 and make the tables note
+that players total and auto start each once the players have met". The lobby now has **four
+"Up for a game" / "Me apunto" tables, for 7, 6, 5 and 4 players**, in that order. Each shows its
+total ("3/7") and "Starts by itself at N". A player sits at **one table at a time**; tapping
+another table moves them. A table **deals by itself the moment its last seat is taken** (no
+countdown), as one private, humans-only multi room, and that table clears for a new group. The
+host's manual Start (2+ names, R49) still works on any table. Everything else in R49 is
+unchanged (first name hosts, stale 30s, busy names, XP rides along, one-tap sit/stand). The
+lobby is also cheaper to poll: a seated player polls every 2s, an unseated one every 4s (10s
+with the tab hidden), and a poll that finds nothing new gets a tiny reply. *Code status:* **on
+branch** `lobby-tables`, **not deployed**. Tests: `test/lobby-tables-engine-dec13.test.js`,
+`test/lobby-tables-server-dec13.test.js`, `test/lobby-tables-ui-dec13.test.js`. Detail:
+`lobby-and-session.md` section 3c.
+
+**Total: 50 numbered house rules (R1–R50).** Presentation rules (suit emblems, colours,
 card faces) aren't game rules and live in `../preferences/ui-and-design.md`. Lobby,
 room and session behaviour is in `lobby-and-session.md`.
 

@@ -2138,5 +2138,6 @@ html, body { line-height: 1.15; }
 @media (orientation: landscape) and (max-height: 500px) {
   #globby > #lobby-main { grid-template-rows: auto auto auto; }
   #lobby-players-panel { align-self: start; }
+  #lobby-table { min-height: auto; }
   #lobby-chat { min-height: 120px; }
 }

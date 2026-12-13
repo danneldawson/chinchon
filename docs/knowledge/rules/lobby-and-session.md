@@ -47,8 +47,9 @@ noted alongside.
 - **Lobby layout:** four stacked boxes under a **LOBBY** title (the table is new, R49).
   1. Players here: a count and the names currently in the lobby, with the Multiplayer
      room / Join room / Play solo buttons.
-  2. **The table** ("Up for a game" / "Me apunto", R49, Dec 4, 2026; see section 3b): a
-     small round felt with seats around the rim, visually distinct from Players here.
+  2. **The tables** ("Up for a game" / "Me apunto"; R49 Dec 4, 2026, then four tables and auto-start
+     R50, Dec 13, 2026, on branch, not deployed; see sections 3b and 3c): four small round felts
+     (7, 6, 5 and 4 seats) with their totals, visually distinct from Players here.
   3. General chat.
   - **Nov 29, 2026 (Dannel): the Active matches box was removed entirely.** The
     lobby state no longer carries a `matches` feed; `/api/activity` (deploy safety)
@@ -142,6 +143,36 @@ no simultaneity (clients poll every 1.2-2s, there is no WebSocket) and is easy o
   `placed` on `/api/lobby/state`), `public/app.js`.
 - *Not built (offered, not asked):* hold-together button; a waiting room for table groups;
   more than one table; bots filling a table.
+
+## 3c. Ruling R50: four tables, auto-start, lighter lobby poll (Dannel, Dec 13, 2026)
+
+*Status:* **on branch `lobby-tables`, not deployed.** Amends R49 (section 3b).
+
+- **Four tables:** capacities **7, 6, 5 and 4** (R9's 7 is still the most). One table is shown as a
+  card with its title ("Table of 7" / "Mesa de 7"), a total badge ("3/7"), a small felt, the names
+  seated, "Starts by itself at N" / "Empieza sola con N" and one button.
+- **One seat per player.** The button says "Up for a game" (not seated), "Move here" (seated elsewhere)
+  or "Leave the table" (your own). Tapping another table moves you; the seat you left is freed.
+- **Auto-start:** when the last seat of a table is taken it is dealt at once: one private multi room,
+  humans only, first name hosts, no waiting room, no countdown. The tap that filled the table gets the
+  room in its reply; everyone else gets `placed` on their next lobby poll (within 2s). The table is
+  emptied in the same synchronous step, so it cannot double-start or over-fill (a test fires six
+  taps at once at the 4-table and gets exactly one game).
+- **Manual Start kept (choice):** the host of a table can still press Start with 2+ names, so a group of
+  three at the 7-table need not wait. It clears only that table.
+- **Layout:** 2 x 2 cards on phones (and phones on their side), four in a row on iPad and desktop. The
+  lobby panel now scrolls inside the pinned page frame, because four tables are taller than a phone.
+- **Load (Railway):** poll rates: seated 2s; not seated, tab visible 4s; not seated, tab hidden 10s.
+  The page sends `v` (a fingerprint of members, chat and who sits where); if unchanged the server
+  answers `{same:true, v, build}` (about 47 bytes instead of about 3.9 KB). A hand-off, an idle
+  removal or an unknown token always get the full reply. Names listed are capped at 60 (`total` still
+  counts everyone; your own name is always listed). The stale-name timeout stays 30s: only seated
+  names are pruned and they poll every 2s.
+- **Measured** (100 simulated members, 20s, local): before 50 req/s, 3,867 bytes per poll, 189 KB/s;
+  after 27.5 req/s (10 seated at 2s, 90 not seated at 4s), 47 bytes per unchanged poll, 18 KB/s including
+  every client's first full poll (about 1.3 KB/s steady state).
+- **Not built:** a countdown or "Starting..." hold before the deal (the filler walks straight in);
+  bots filling a table; persisting tables across a restart.
 
 ## 4. Room codes, seats and identity [live, Sep 12]
 

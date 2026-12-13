@@ -516,3 +516,10 @@ that **have not been made yet** (see "Pending code changes" in `../README.md`).
   names beside Players here.** Lobby UI only: a small round felt with the in-game blue
   cloth and wooden rim, seats around the rim, host crown and Anfitrion/Host tag.
   Behaviour and server logic unchanged. *Code:* branch `lobby-table-look-dec4`.
+
+### Sun Dec 13, 2026: four lobby tables, auto-start and a lighter lobby poll (R50)
+- **D (R50):** the lobby has four tables (7, 6, 5, 4 seats), one seat per player, each showing its total
+  and dealing by itself when full; manual host Start (2+) kept. The lobby poll is cheaper (2s seated, 4s
+  not seated, 10s hidden, "same" replies, names capped at 60). *Code:* branch `lobby-tables`, **not
+  deployed**. Details: `rules/lobby-and-session.md` section 3c.
+
