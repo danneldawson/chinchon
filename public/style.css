@@ -2026,3 +2026,19 @@ html, body { line-height: 1.15; }
      the turn marker, so keep it at least below the header and marker. */
   #game > #south { top: max(50%, 360px); }
 }
+
+/* Lobby buttons full width, one per line (Dec 13, 2026, Dannel: "extend the
+   width of all buttons to occupy the whole line"). Only the lobby's three
+   play buttons: Multiplayer, Waiting Room Code, Play solo. The header pills,
+   chat Send, the table's "Up for a game" and the landing page are unchanged. */
+#lobby-main #lobby-players-panel .lobby-actions {
+  display: flex; flex-direction: column; align-items: stretch; gap: 10px;
+}
+#lobby-main #lobby-players-panel .lobby-actions button {
+  display: block; width: 100%; flex: 0 0 auto; margin: 0;
+  padding-top: 11px; padding-bottom: 11px;
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  #lobby-main #lobby-players-panel .lobby-actions { gap: 6px; }
+  #lobby-main #lobby-players-panel .lobby-actions button { padding-top: 7px; padding-bottom: 7px; }
+}
