@@ -2651,6 +2651,10 @@ function seatName(seat) {
 
 // Phones in portrait (narrow) or landscape (short): compact seat arc.
 const COMPACT_MQ = '(max-width: 640px), (orientation: landscape) and (max-height: 500px)';
+// iPad/tablet landscape (Dec 13, 2026, Dannel): your seat moves to the right
+// rim, facing the hand, so every opponent's angle turns by -90 degrees too
+// (your left stays the next player). Same query as the CSS block.
+const SIDE_SEAT_MQ = '(orientation: landscape) and (min-width: 960px) and (max-width: 1440px) and (min-height: 600px) and (min-aspect-ratio: 1.15/1)';
 
 // ---- Table layout (seats around the round felt) ----
 // Seat angle (degrees, 0 = right, 90 = near/bottom, 270 = far/top) for opponent
@@ -2712,7 +2716,8 @@ function renderTableSeats(v) {
   wrap.innerHTML = '';
   others.forEach((o, i) => {
     // Phones: a slightly narrower arc keeps the end seats above the piles.
-    const rad = (seatAngle(i, others.length, narrow ? 140 : 160) * Math.PI) / 180;
+    const sideSeat = window.matchMedia && window.matchMedia(SIDE_SEAT_MQ).matches;
+    const rad = ((seatAngle(i, others.length, narrow ? 140 : 160) - (sideSeat ? 90 : 0)) * Math.PI) / 180;
     const el = document.createElement('div');
     const turn = activeSeat != null && activeSeat === o.seat;
     el.className = 'seat opp' + (turn ? ' turn active' : '') + (turn && midMove ? ' mid-move' : '') + (o.out ? ' out' : '');
@@ -2755,6 +2760,16 @@ function renderTableSeats(v) {
     if (area && area.classList) area.classList.toggle('my-turn', myTurn);
   }
 }
+
+// Re-place the seats when the screen turns between the side-seat layout and
+// the normal one (rotating an iPad), without waiting for the next update.
+(function () {
+  if (!window.matchMedia) return;
+  const mq = window.matchMedia(SIDE_SEAT_MQ);
+  const again = () => { if (state.view && !$('game').classList.contains('hidden')) renderTableSeats(state.view); };
+  if (mq.addEventListener) mq.addEventListener('change', again);
+  else if (mq.addListener) mq.addListener(again);
+})();
 
 // Discard tray: the few discards under the top card, face up and overlapping
 // like coins on a table (oldest left, newest right, next to the top card).

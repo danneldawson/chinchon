@@ -13,7 +13,10 @@ const path = require('path');
 const PUB = path.join(__dirname, '..', 'public');
 const CSS = fs.readFileSync(path.join(PUB, 'style.css'), 'utf8');
 const APP = fs.readFileSync(path.join(PUB, 'app.js'), 'utf8');
-const round = CSS.slice(CSS.indexOf('/* ---- Round table (Nov 29, 2026'));
+// Only the Round table section itself: later, unrelated blocks (e.g. the Dec 13
+// iPad landscape grid) legitimately touch #game and must not trip these checks.
+const roundStart = CSS.indexOf('/* ---- Round table (Nov 29, 2026');
+const round = CSS.slice(roundStart, CSS.indexOf('/* Accounts (Nov 29, 2026)', roundStart));
 
 test('the felt is a circle as wide as the table box is short', () => {
   assert.ok(round.length > 0 && CSS.indexOf('/* ---- Round table') > CSS.indexOf('Fit to the viewport (Oct 5, 2026)'), 'comes after the fit section');
