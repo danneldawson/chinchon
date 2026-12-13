@@ -36,7 +36,10 @@ test('tapping Waiting Room Code still opens the join pane', () => {
 });
 
 test('the three lobby play buttons share ONE row, equal width, filling the panel (Dannel, correction)', () => {
-  const block = CSS.slice(CSS.indexOf('/* Lobby buttons: one row'));
+  const start = CSS.indexOf('/* Lobby buttons: one row');
+  // The block ends where the next feature's CSS begins (later branches append after it).
+  const nextBlock = CSS.indexOf('\n/* ----', start);
+  const block = CSS.slice(start, nextBlock > 0 ? nextBlock : undefined);
   assert.ok(block.length > 0, 'row block present');
   assert.match(block, /#lobby-main #lobby-players-panel \.lobby-actions \{[^}]*flex-direction: row;[^}]*flex-wrap: nowrap;[^}]*width: 100%;/);
   assert.match(block, /#lobby-main #lobby-players-panel \.lobby-actions button \{[^}]*flex: 1 1 0;[^}]*min-width: 0;/);
