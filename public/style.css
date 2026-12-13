@@ -2027,18 +2027,27 @@ html, body { line-height: 1.15; }
   #game > #south { top: max(50%, 360px); }
 }
 
-/* Lobby buttons full width, one per line (Dec 13, 2026, Dannel: "extend the
-   width of all buttons to occupy the whole line"). Only the lobby's three
-   play buttons: Multiplayer, Waiting Room Code, Play solo. The header pills,
-   chat Send, the table's "Up for a game" and the landing page are unchanged. */
+/* Lobby buttons: one row, side by side, filling the panel (Dec 13, 2026, Dannel:
+   "the buttons how they were before next to each other just occupying the whole
+   space"). Only the lobby's three play buttons: Multiplayer, Waiting Room Code,
+   Play solo. Equal widths (flex: 1 1 0), equal height, text centred; a long label
+   may wrap to two lines on a narrow phone. The header pills, chat Send, the
+   table's "Up for a game" and the landing page are unchanged. */
 #lobby-main #lobby-players-panel .lobby-actions {
-  display: flex; flex-direction: column; align-items: stretch; gap: 10px;
+  display: flex; flex-direction: row; flex-wrap: nowrap; align-items: stretch; gap: 8px; width: 100%;
 }
 #lobby-main #lobby-players-panel .lobby-actions button {
-  display: block; width: 100%; flex: 0 0 auto; margin: 0;
-  padding-top: 11px; padding-bottom: 11px;
+  flex: 1 1 0; width: auto; min-width: 0; margin: 0;
+  display: flex; align-items: center; justify-content: center; text-align: center;
+  padding: 8px 6px; line-height: 1.15; overflow-wrap: normal; hyphens: none;
 }
+/* Narrow phones: a slightly smaller label so "Multijugador" stays on one line. */
+@media (max-width: 420px) {
+  #lobby-main #lobby-players-panel .lobby-actions button { font-size: 0.84em; padding: 8px 3px; }
+}
+/* Beats the older "Multiplayer keeps its width" rule: all three share the row equally. */
+#lobby-main #lobby-players-panel .lobby-actions #btn-go-create { flex: 1 1 0; }
 @media (orientation: landscape) and (max-height: 500px) {
-  #lobby-main #lobby-players-panel .lobby-actions { gap: 6px; }
-  #lobby-main #lobby-players-panel .lobby-actions button { padding-top: 7px; padding-bottom: 7px; }
+  #lobby-main #lobby-players-panel .lobby-actions { flex-wrap: nowrap; gap: 6px; }
+  #lobby-main #lobby-players-panel .lobby-actions button { padding: 7px 6px; }
 }
