@@ -1,5 +1,7 @@
 'use strict';
-// R49 (Dec 4, 2026, Dannel): the "Up for a game" table over HTTP. One tap to put
+// R49 (Dec 4, 2026, Dannel): the "Up for a game" table over HTTP. R50 (Dec 13, 2026)
+// made it four tables; these R49 checks run against the 7-seat table (the default
+// table) and still hold. The four-table and auto-start checks are in lobby-tables-dec13.test.js. One tap to put
 // your lobby name on the table, one tap to leave; first name is host; Start
 // needs 2+ names, seats everyone in one multi room, deals at once and clears
 // the table so a new group can sign up straight away.
@@ -40,7 +42,7 @@ async function withServer(fn) {
 function reset() {
   rooms.clear();
   lobbyRef.members.clear();
-  lobbyRef.table.entries = [];
+  lobbyRef.board.tables.forEach((t) => { t.entries = []; });
   lobbyRef.placed.clear();
 }
 const enter = async (base, name, cookie) => (await api(base, 'POST', '/api/lobby/enter', { name, build: 'x' }, cookie)).json; // { token, name }
@@ -52,7 +54,7 @@ async function signUp(base, email, name) {
   await api(base, 'POST', '/api/auth/name', { name, confirm: true }, cookie);
   return cookie;
 }
-const tableOf = async (base, token) => (await api(base, 'GET', `/api/lobby/state?token=${token}`)).json.table;
+const tableOf = async (base, token) => (await api(base, 'GET', `/api/lobby/state?token=${token}`)).json.tables[0];
 const tap = (base, token, cookie) => api(base, 'POST', '/api/lobby/table/join', { token }, cookie);
 const untap = (base, token) => api(base, 'POST', '/api/lobby/table/leave', { token });
 const start = (base, token, extra) => api(base, 'POST', '/api/lobby/table/start', { token, ...(extra || {}) });
@@ -60,24 +62,24 @@ const start = (base, token, extra) => api(base, 'POST', '/api/lobby/table/start'
 test('the lobby state carries an empty table to begin with', () => withServer(async (base) => {
   const a = await enter(base, 'Anita');
   const t = await tableOf(base, a.token);
-  assert.deepStrictEqual(t, { names: [], count: 0, max: 7, min: 2, full: false, youOn: false, youHost: false });
+  assert.deepStrictEqual(t, { id: 7, names: [], count: 0, max: 7, min: 2, full: false, youOn: false, youHost: false });
 }));
 
 test('one tap puts the existing lobby name on the table; one tap takes it off', () => withServer(async (base) => {
   const a = await enter(base, 'Anita');
   const r = await tap(base, a.token);
   assert.strictEqual(r.status, 200);
-  assert.deepStrictEqual(r.json.table.names, [{ name: 'Anita', isHost: true, isYou: true }]);
-  assert.strictEqual((await tap(base, a.token)).json.table.count, 1, 'a second tap never doubles the name');
+  assert.deepStrictEqual(r.json.tables[0].names, [{ name: 'Anita', isHost: true, isYou: true }]);
+  assert.strictEqual((await tap(base, a.token)).json.tables[0].count, 1, 'a second tap never doubles the name');
   const off = await untap(base, a.token);
-  assert.strictEqual(off.json.table.count, 0);
-  assert.strictEqual(off.json.table.youOn, false);
+  assert.strictEqual(off.json.tables[0].count, 0);
+  assert.strictEqual(off.json.tables[0].youOn, false);
 }));
 
 test('a guest with no lobby name yet cannot sit down (403), and nothing is added', () => withServer(async (base) => {
   assert.strictEqual((await tap(base, 'no-such-token')).status, 403);
   assert.strictEqual((await tap(base, undefined)).status, 403);
-  assert.strictEqual(lobbyRef.table.entries.length, 0);
+  assert.strictEqual(lobbyRef.board.tables.reduce((n, t) => n + t.entries.length, 0), 0);
 }));
 
 test('everyone in the lobby sees the same live list; the first name is the host', () => withServer(async (base) => {
@@ -92,17 +94,19 @@ test('everyone in the lobby sees the same live list; the first name is the host'
   assert.strictEqual((await tableOf(base, b.token)).youHost, true);
 }));
 
-test('cap 7: the eighth player is told the table is full (409) and stays off', () => withServer(async (base) => {
+test('cap 7: the seventh tap fills the table, which deals by itself (R50) instead of leaving a full table', () => withServer(async (base) => {
   const people = [];
   for (let i = 0; i < 8; i++) people.push(await enter(base, 'Player' + i));
-  for (let i = 0; i < 7; i++) assert.strictEqual((await tap(base, people[i].token)).status, 200);
-  const r = await tap(base, people[7].token);
-  assert.strictEqual(r.status, 409);
-  assert.strictEqual(r.json.code, 'full');
+  for (let i = 0; i < 6; i++) assert.strictEqual((await tap(base, people[i].token)).status, 200);
+  const seventh = await tap(base, people[6].token);
+  assert.strictEqual(seventh.status, 200);
+  assert.ok(seventh.json.started && seventh.json.started.code, 'the seventh tap deals the game');
+  assert.strictEqual(rooms.get(seventh.json.started.code).players.length, 7);
+  // The table is empty again, so the eighth player simply sits down at it.
   const t = await tableOf(base, people[7].token);
-  assert.strictEqual(t.count, 7);
-  assert.strictEqual(t.full, true);
-  assert.strictEqual(t.youOn, false);
+  assert.strictEqual(t.count, 0);
+  assert.strictEqual(t.full, false);
+  assert.strictEqual((await tap(base, people[7].token)).status, 200);
 }));
 
 test('Start needs the host and at least 2 names: a lone host gets 400 and nothing is created', () => withServer(async (base) => {
@@ -267,5 +271,5 @@ test('Create room and the table do not interfere: Create room still waits for hu
   const made = await api(base, 'POST', '/api/room/new', { mode: 'multi', name: 'Anita', lobbyToken: a.token });
   assert.ok(made.json.pending);
   assert.strictEqual(rooms.get(made.json.code).started, false);
-  assert.strictEqual(lobbyRef.table.entries.length, 0);
+  assert.strictEqual(lobbyRef.board.tables.reduce((n, t) => n + t.entries.length, 0), 0);
 }));

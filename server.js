@@ -25,7 +25,7 @@ const layoffInteractive = require('./src/layoff-interactive');
 const steps = require('./src/steps');
 const visitorsMod = require('./src/visitors');
 const lobbyRoom = require('./src/lobby-room'); // waiting-room seat cards, ready-up, reactions (Nov 29, 2026)
-const lobbyTable = require('./src/lobby-table'); // "Up for a game" sign-up table (R49, Dec 4, 2026)
+const lobbyTable = require('./src/lobby-table'); // "Up for a game" sign-up tables (R49, Dec 4, 2026; four tables + auto-start R50, Dec 13, 2026)
 const xpMod = require('./src/xp');
 const accountsMod = require('./src/accounts');
 const mailerMod = require('./src/mailer');
@@ -59,9 +59,13 @@ const lobby = {
   // silently re-entering (Nov 3, 2026). Capped. Persisted with the lobby
   // snapshot when CHINCHON_STATE_FILE is set, and restored on boot.
   idleRemoved: new Map(),
-  // The "Up for a game" table (R49, Dec 4, 2026). In memory only: a restart
-  // clears it and players simply tap again.
-  table: lobbyTable.createTable(),
+  // The four "Up for a game" tables (R49 Dec 4, 2026; R50 Dec 13, 2026: seats
+  // 7, 6, 5 and 4, each deals by itself when full). In memory only: a restart
+  // clears them and players simply tap again.
+  board: lobbyTable.createBoard(),
+  // Bumped whenever the member list changes, so a poller can be told "nothing
+  // changed" with a tiny reply (R50 load fix).
+  rev: 0,
   // token -> { code, seatId, at }: where a table Start seated each player. The
   // player's next lobby poll collects it (once) and walks into the room.
   placed: new Map(),
@@ -101,7 +105,8 @@ function lobbyEnter(name, priorToken, accountId) {
     for (const [t, m] of [...lobby.members]) {
       if (m.accountId === accountId || (!m.accountId && m.name.toLowerCase() === clean.toLowerCase())) {
         lobby.members.delete(t);
-        lobbyTable.leave(lobby.table, t);
+        lobby.rev++;
+        lobbyTable.boardLeave(lobby.board, t);
       }
     }
   }
@@ -111,6 +116,7 @@ function lobbyEnter(name, priorToken, accountId) {
   while (taken.has(finalName.toLowerCase())) finalName = `${clean}${n++}`;
   const token = newSessionToken();
   const lobbyCode = String(Math.floor(100 + Math.random() * 900)); // 3-digit unique-ish code
+  lobby.rev++;
   lobby.members.set(token, { token, name: finalName, at: Date.now(), lastSeen: Date.now(), lastActive: Date.now(), lobbyCode, ...(accountId ? { accountId } : {}) });
   lobby.idleRemoved.delete(token);
   return { token, name: finalName, lobbyCode };
@@ -184,19 +190,69 @@ function inLiveRoom(token) {
 }
 function pruneTable(now = Date.now()) {
   for (const [tok, pl] of lobby.placed) if (now - pl.at > PLACED_TTL_MS) lobby.placed.delete(tok);
-  return lobbyTable.prune(lobby.table, lobby.members, now, inLiveRoom);
+  return lobbyTable.boardPrune(lobby.board, lobby.members, now, inLiveRoom);
+}
+// R50 (Dec 13, 2026, Dannel: "fix the railway load"): the lobby is polled by
+// every open tab, so a poll that finds nothing new gets a tiny reply, and the
+// names list is capped. LOBBY_NAMES_SHOWN names are listed (you are always
+// among them); total still counts everyone.
+const LOBBY_NAMES_SHOWN = 60;
+// A short fingerprint of everything a lobby poll shows that is the same for
+// every viewer. It changes when anyone enters or leaves, when a chat line is
+// added or dropped, or when anyone sits down, moves or stands up.
+function lobbyRevision() {
+  const last = lobby.chat.length ? lobby.chat[lobby.chat.length - 1].at : 0;
+  const raw = [lobby.rev, lobby.members.size, lobby.chat.length, last, lobbyTable.boardSignature(lobby.board)].join('|');
+  let h = 5381;
+  for (let i = 0; i < raw.length; i++) h = ((h * 33) ^ raw.charCodeAt(i)) >>> 0;
+  return h.toString(36);
+}
+function lobbyNames(token) {
+  const all = [...lobby.members.values()];
+  if (all.length <= LOBBY_NAMES_SHOWN) return all.map((m) => ({ name: m.name }));
+  const shown = all.slice(0, LOBBY_NAMES_SHOWN);
+  const me = token && lobby.members.get(token);
+  if (me && !shown.includes(me)) shown[shown.length - 1] = me;
+  return shown.map((m) => ({ name: m.name }));
 }
 function lobbyState(token) {
   pruneTable();
   return {
     build: assetVersion(),
-    members: [...lobby.members.values()].map((m) => ({ name: m.name })),
+    v: lobbyRevision(),
+    members: lobbyNames(token),
     total: lobby.members.size,
+    youIn: !!(token && lobby.members.has(token)),
     chat: lobby.chat,
-    table: lobbyTable.view(lobby.table, lobby.members, token),
+    ...lobbyTable.boardView(lobby.board, lobby.members, token),
     // Nov 29, 2026 (Dannel): the Active matches section is gone from the
     // lobby, so the lobby state no longer carries a matches feed.
   };
+}
+
+// Deal a table's group (R49 Start, R50 auto-start): one private multi room,
+// humans only (R48), seated in table order with the first name as host, dealt
+// at once with no waiting room and no countdown. Everyone except `exceptToken`
+// (the player whose tap triggered it, who gets the room straight in the reply)
+// finds their seat in their next lobby poll. Returns the room, or null if
+// fewer than 2 of the names are still in the lobby.
+function dealTable(entries, exceptToken) {
+  const live = entries.filter((e) => lobby.members.has(e.token));
+  if (live.length < 2) return null;
+  const hostEntry = live[0];
+  const hostMember = lobby.members.get(hostEntry.token);
+  const deck = requestedDeckForNewHost(hostEntry.deck, hostEntry.accountId ? { accountId: hostEntry.accountId } : null);
+  const room = createRoom({ mode: 'multi', name: hostMember.name, lobbyToken: hostMember.token, visibility: 'private', deck });
+  if (hostEntry.accountId) room.players[0].accountId = hostEntry.accountId;
+  live.slice(1).forEach((e) => {
+    const m = lobby.members.get(e.token);
+    room.players.push({ id: newSeatId(), name: m.name, seat: room.players.length, isBot: false, connected: true, lastSeen: Date.now(), lastActive: Date.now(), lobbyToken: e.token, sessionToken: newSessionToken(), accountId: e.accountId || null });
+  });
+  startFreshMatch(room);
+  const now = Date.now();
+  room.players.forEach((pl) => { if (pl.lobbyToken !== exceptToken) lobby.placed.set(pl.lobbyToken, { code: room.code, seatId: pl.id, at: now }); });
+  lobby.rev++;
+  return room;
 }
 
 // Rejoin by SeatID: look up the lobby member, then find their active room/seat.
@@ -876,6 +932,7 @@ function sweepLobby(now = Date.now(), opts = {}) {
     const lastInput = Math.max(memberInput, seat ? seat.input : 0);
     if (now - lastPoll > ms || !lastInput || now - lastInput > ms) {
       lobby.members.delete(token);
+      lobby.rev++;
       lobby.idleRemoved.set(token, now);
       removed++;
     }
@@ -1751,7 +1808,8 @@ function handleApi(req, res, url) {
       // that device's earlier lobby entry instead of listing "Dannel2".
       if (typeof body.prev === 'string' && body.prev !== body.token && lobby.members.has(body.prev)) {
         lobby.members.delete(body.prev);
-        lobbyTable.leave(lobby.table, body.prev);
+        lobby.rev++;
+        lobbyTable.boardLeave(lobby.board, body.prev);
       }
       const entered = lobbyEnter(me ? me.name : body.name, body.token, me ? me.id : null);
       if (entered.removed === 'idle') return sendJson(res, 403, { removed: 'idle', error: 'idle' });
@@ -1778,7 +1836,8 @@ function handleApi(req, res, url) {
   if (method === 'POST' && p === '/api/lobby/leave') {
     return readBody(req).then((body) => {
       lobby.members.delete(body.token);
-      lobbyTable.leave(lobby.table, body.token);
+      lobby.rev++;
+      lobbyTable.boardLeave(lobby.board, body.token);
       return sendJson(res, 200, { ok: true });
     });
   }
@@ -1798,33 +1857,51 @@ function handleApi(req, res, url) {
       return sendJson(res, 200, { code: rejoin.code, seatId: rejoin.seatId, name: rejoin.name, rejoined: true });
     });
   }
-  // ---- "Up for a game" table (R49, Dec 4, 2026) -------------------------
-  // One tap to put your existing lobby name on the table, one tap to take it
-  // off. First name = host. Host Start (2+ names) seats everyone in one room
-  // and deals at once; the table clears.
+  // ---- "Up for a game" tables (R49 Dec 4, 2026; four tables + auto-start R50,
+  // Dec 13, 2026) ------------------------------------------------------------
+  // One tap to put your existing lobby name on a table (7, 6, 5 or 4 seats), one
+  // tap to take it off; tapping another table moves you. First name = host. A
+  // table deals by itself the moment it is full; the host can also press Start
+  // with 2+ names. Either way everyone is seated in one room, dealt at once,
+  // and that table clears. All of it runs in one synchronous step (no await
+  // between the last seat filling and the table being emptied), so a table can
+  // never double-start or over-fill.
   if (method === 'POST' && p === '/api/lobby/table/join') {
     return readBody(req).then((body) => {
       const member = lobby.members.get(body.token);
       // No lobby name yet (or removed): nothing to put on the table.
-      if (!member) return sendJson(res, 403, { error: 'not in lobby' });
+      if (!member) return sendJson(res, 403, { error: 'not in lobby', code: 'not-in-lobby' });
       member.lastSeen = Date.now();
       member.lastActive = member.lastSeen;
       pruneTable();
       if (inLiveRoom(member.token)) return sendJson(res, 409, { error: 'already in a room', code: 'in-room' });
       const me = requestAccount(req);
       const accountId = me && me.name.toLowerCase() === member.name.toLowerCase() ? me.id : null;
-      const r = lobbyTable.join(lobby.table, member.token, accountId);
-      if (r.error === 'full') return sendJson(res, 409, { error: `the table is full (${lobbyTable.MAX_SEATS})`, code: 'full' });
-      if (r.error) return sendJson(res, r.status, { error: r.error });
-      return sendJson(res, 200, { ok: true, table: lobbyTable.view(lobby.table, lobby.members, member.token) });
+      const cap = body.table === undefined || body.table === null ? lobbyTable.TABLE_CAPS[0] : body.table;
+      const deck = typeof body.deck === 'string' && body.deck.length <= 24 ? body.deck : null;
+      const r = lobbyTable.boardJoin(lobby.board, cap, member.token, accountId, deck);
+      if (r.error === 'full') return sendJson(res, 409, { error: 'that table is full', code: 'full' });
+      if (r.error) return sendJson(res, r.status, { error: r.error, code: r.code });
+      const out = { ok: true, moved: !!r.moved };
+      if (r.filled) {
+        // The last seat: deal now. Everyone else walks in from their next poll.
+        const room = dealTable(r.filled, member.token);
+        if (room) {
+          const mine = room.players.find((pl) => pl.lobbyToken === member.token);
+          out.started = { code: room.code, seatId: mine ? mine.id : room.players[0].id, players: room.players.length };
+        }
+      }
+      lobby.rev++;
+      return sendJson(res, 200, { ...out, ...lobbyTable.boardView(lobby.board, lobby.members, member.token) });
     });
   }
   if (method === 'POST' && p === '/api/lobby/table/leave') {
     return readBody(req).then((body) => {
       const member = lobby.members.get(body.token);
       if (member) { member.lastSeen = Date.now(); member.lastActive = member.lastSeen; }
-      lobbyTable.leave(lobby.table, body.token);
-      return sendJson(res, 200, { ok: true, table: lobbyTable.view(lobby.table, lobby.members, body.token) });
+      lobbyTable.boardLeave(lobby.board, body.token);
+      lobby.rev++;
+      return sendJson(res, 200, { ok: true, ...lobbyTable.boardView(lobby.board, lobby.members, body.token) });
     });
   }
   if (method === 'POST' && p === '/api/lobby/table/start') {
@@ -1834,21 +1911,13 @@ function handleApi(req, res, url) {
       member.lastSeen = Date.now();
       member.lastActive = member.lastSeen;
       pruneTable();
-      const ok = lobbyTable.canStart(lobby.table, member.token);
+      const ok = lobbyTable.boardCanStart(lobby.board, member.token);
       if (ok.error) return sendJson(res, ok.status, { error: ok.error, code: ok.status === 403 ? 'not-host' : 'too-few' });
-      const entries = lobbyTable.takeAll(lobby.table); // the table clears straight away
-      const hostEntry = entries[0];
-      const deck = requestedDeckForNewHost(body.deck, hostEntry.accountId ? { accountId: hostEntry.accountId } : null);
-      const room = createRoom({ mode: 'multi', name: member.name, lobbyToken: member.token, visibility: 'private', deck });
-      if (hostEntry.accountId) room.players[0].accountId = hostEntry.accountId;
-      entries.slice(1).forEach((e) => {
-        const m = lobby.members.get(e.token);
-        room.players.push({ id: newSeatId(), name: m.name, seat: room.players.length, isBot: false, connected: true, lastSeen: Date.now(), lastActive: Date.now(), lobbyToken: e.token, sessionToken: newSessionToken(), accountId: e.accountId || null });
-      });
-      // Deal at once: no waiting room, no countdown (R49).
-      startFreshMatch(room);
-      const now = Date.now();
-      room.players.forEach((pl) => { if (pl.lobbyToken !== member.token) lobby.placed.set(pl.lobbyToken, { code: room.code, seatId: pl.id, at: now }); });
+      const entries = lobbyTable.takeAll(ok.table); // the table clears straight away
+      // The host's own deck pick wins over the one stored when they sat down.
+      if (entries[0] && typeof body.deck === 'string' && body.deck.length <= 24) entries[0].deck = body.deck;
+      const room = dealTable(entries, member.token);
+      if (!room) return sendJson(res, 409, { error: 'could not start', code: 'start-failed' });
       return sendJson(res, 200, { ok: true, code: room.code, seatId: room.players[0].id, players: room.players.length });
     });
   }
@@ -1871,6 +1940,15 @@ function handleApi(req, res, url) {
       } else if (lobby.idleRemoved.has(token)) {
         return sendJson(res, 200, { ...lobbyState(token), removed: 'idle' });
       }
+    }
+    // R50: nothing changed since the poller's last full reply (same fingerprint)
+    // and nothing waiting for it: a tiny reply. A hand-off (placed), an idle
+    // removal and an unknown token always get the full answer.
+    const seenV = url.searchParams.get('v');
+    if (seenV && token && lobby.members.has(token) && !lobby.placed.has(token)) {
+      pruneTable();
+      const v = lobbyRevision();
+      if (v === seenV) return sendJson(res, 200, { same: true, v, build: assetVersion() });
     }
     const out = lobbyState(token);
     // A table Start seated this player: hand over the room once, then forget it.

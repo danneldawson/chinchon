@@ -112,13 +112,22 @@ const I18N = {
     generalChat: 'General chat',
     saySomething: 'Say something…',
     backToLobby: '← Back to lobby',
-    upTableTitle: 'The table',
+    upTableTitle: 'The tables',
+    upTablesIntro: 'Sit at a table. It deals by itself when it is full.',
+    tableOfN: 'Table of {n}',
+    tableAutoNote: 'Starts by itself at {n}',
+    upTableMove: 'Move here',
+    tableTapToSit: 'Tap to sit',
+    tableYouIn: 'You are in',
+    tableNoOne: 'Empty',
+    tableStarting: 'Starting...',
+    lobbyMore: '+{n} more',
     upTableJoin: 'Up for a game',
     upTableLeave: 'Leave the table',
     upTableEmpty: 'Tap to add your name',
     upTableNeedTwo: 'Waiting for at least one more player',
-    upTableWaitHost: 'Waiting for the host to start',
-    upTableFull: 'The table is full (7)',
+    upTableWaitHost: 'Waiting for the table to fill (or for the host to start)',
+    upTableFull: 'That table is full',
     upTableInRoom: 'You are already in a room',
     upTableFail: 'Could not do that. Try again.',
     upTableYouHost: 'You are the host',
@@ -293,13 +302,22 @@ const I18N = {
     generalChat: 'Chat general',
     saySomething: 'Escribe algo…',
     backToLobby: '← Volver al lobby',
-    upTableTitle: 'La mesa',
+    upTableTitle: 'Las mesas',
+    upTablesIntro: 'Sientate en una mesa. Empieza sola cuando se llena.',
+    tableOfN: 'Mesa de {n}',
+    tableAutoNote: 'Empieza sola con {n}',
+    upTableMove: 'Cambiar aqui',
+    tableTapToSit: 'Toca para sentarte',
+    tableYouIn: 'Estas dentro',
+    tableNoOne: 'Vacia',
+    tableStarting: 'Empezando...',
+    lobbyMore: '+{n} mas',
     upTableJoin: 'Me apunto',
     upTableLeave: 'Salir de la mesa',
     upTableEmpty: 'Toca para apuntarte',
     upTableNeedTwo: 'Esperando al menos a un jugador mas',
-    upTableWaitHost: 'Esperando a que el anfitrion empiece',
-    upTableFull: 'La mesa esta llena (7)',
+    upTableWaitHost: 'Esperando a que se llene la mesa (o a que el anfitrion empiece)',
+    upTableFull: 'Esa mesa esta llena',
     upTableInRoom: 'Ya estas en una sala',
     upTableFail: 'No se pudo. Intenta de nuevo.',
     upTableYouHost: 'Eres el anfitrion',
@@ -3156,16 +3174,18 @@ async function enterLobby() {
   $('lobby-name').value = res.name;
   lobbyChatSeen = 0;
   await lobbyPoll();
-  clearInterval(lobbyTimer);
-  lobbyTimer = setInterval(lobbyPoll, 2000);
+  startLobbyPolling();
 }
 
-// ----------------------------------------------------------- "Up for a game" table (R49)
-// One tap to put your existing lobby name on the table (account name, or the
-// guest name you entered to join the lobby), one tap to take it off. The first
-// name is the host; the host's Start (2+ names) seats everyone and deals at once.
+// ----------------------------------------------------------- "Up for a game" tables (R49, R50)
+// Four tables (7, 6, 5 and 4 seats). One tap puts your existing lobby name on a
+// table (account name, or the guest name you entered to join the lobby); tap
+// another table to move; tap your own seat or "Leave the table" to stand up. The
+// first name on a table is its host. A table deals by itself when it is full;
+// the host can press Start sooner with 2+ names.
 var tableView = null; // var: applyLang() may call renderTable() before this line runs
 let tableBusy = false;
+var LT_CAPS = [7, 6, 5, 4]; // keep equal to TABLE_CAPS in src/lobby-table.js
 const LT_AVATAR = ['#8b3a2a', '#1f4e79', '#2d5a3a', '#5a2d5a', '#8b6a1f', '#1f3d4a', '#5a3220'];
 function ltColour(name) {
   const s = String(name || '');
@@ -3173,80 +3193,117 @@ function ltColour(name) {
   for (let i = 0; i < s.length; i++) h = (h * 33 + s.charCodeAt(i)) >>> 0;
   return LT_AVATAR[h % LT_AVATAR.length];
 }
+function ltBlank(cap) {
+  return { id: cap, names: [], count: 0, max: cap, min: 2, full: false, youOn: false, youHost: false };
+}
+// Build one table card (felt, total, names, note, button) once; renderTable() fills it in.
+function ltMakeCard(cap) {
+  const card = document.createElement('div');
+  card.className = 'lt-card';
+  card.dataset.cap = String(cap);
+  const head = document.createElement('div');
+  head.className = 'lt-head';
+  const title = document.createElement('span');
+  title.className = 'lt-title';
+  const total = document.createElement('span');
+  total.className = 'lt-total';
+  head.appendChild(title);
+  head.appendChild(total);
+  const board = document.createElement('div');
+  board.className = 'lt-board';
+  const felt = document.createElement('div');
+  felt.className = 'lt-felt';
+  const center = document.createElement('p');
+  center.className = 'lt-center';
+  felt.appendChild(center);
+  board.appendChild(felt);
+  const names = document.createElement('p');
+  names.className = 'lt-names';
+  const note = document.createElement('p');
+  note.className = 'lt-note';
+  const sit = document.createElement('button');
+  sit.type = 'button';
+  sit.className = 'lt-sit';
+  card.appendChild(head);
+  card.appendChild(board);
+  card.appendChild(names);
+  card.appendChild(note);
+  card.appendChild(sit);
+  return card;
+}
+function ltFillCard(card, v, youTable) {
+  const max = v.max || v.id;
+  card.classList.toggle('mine', !!v.youOn);
+  card.classList.toggle('full', !!v.full);
+  card.querySelector('.lt-title').textContent = t('tableOfN').replace('{n}', max);
+  card.querySelector('.lt-total').textContent = `${v.count}/${max}`;
+  card.querySelector('.lt-names').textContent = v.names.length ? v.names.map((n) => n.name).join(', ') : t('tableNoOne');
+  card.querySelector('.lt-note').textContent = t('tableAutoNote').replace('{n}', max);
+  card.querySelector('.lt-center').textContent = v.youOn ? t('tableYouIn') : t('tableTapToSit');
+  const sit = card.querySelector('.lt-sit');
+  sit.dataset.lt = v.youOn ? 'leave' : 'join';
+  sit.textContent = v.youOn ? t('upTableLeave') : youTable ? t('upTableMove') : t('upTableJoin');
+  sit.disabled = !!v.full && !v.youOn;
+  const felt = card.querySelector('.lt-felt');
+  // Drop previous seats; keep the centre label.
+  [...felt.querySelectorAll('.lt-seat')].forEach((el) => el.remove());
+  for (let i = 0; i < max; i++) {
+    const n = v.names[i];
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    const angle = (-90 + i * (360 / max)) * Math.PI / 180;
+    btn.className = 'lt-seat' + (n ? '' : ' empty') + (n && n.isYou ? ' you' : '') + (n && n.isHost ? ' host' : '');
+    btn.style.left = `calc(50% + ${Math.cos(angle) * 50}%)`;
+    btn.style.top = `calc(50% + ${Math.sin(angle) * 50}%)`;
+    if (n) {
+      btn.dataset.lt = n.isYou ? 'leave' : 'none';
+      btn.setAttribute('aria-label', n.isHost ? `${n.name}, ${t('hostTag')}` : n.name);
+      const av = document.createElement('span');
+      av.className = 'lt-avatar';
+      av.style.background = ltColour(n.name);
+      av.textContent = String(n.name || '?').charAt(0).toUpperCase();
+      if (n.isHost) {
+        const crown = document.createElement('span');
+        crown.className = 'lt-crown';
+        crown.setAttribute('aria-hidden', 'true');
+        crown.textContent = '\u{1F451}';
+        av.appendChild(crown);
+      }
+      btn.appendChild(av);
+    } else {
+      const canSit = !v.youOn && !v.full;
+      btn.dataset.lt = canSit ? 'join' : 'none';
+      btn.disabled = !canSit;
+      btn.setAttribute('aria-label', t('upTableEmpty'));
+      const av = document.createElement('span');
+      av.className = 'lt-avatar';
+      av.textContent = '+';
+      btn.appendChild(av);
+    }
+    felt.appendChild(btn);
+  }
+}
 function renderTable(tv) {
   if (tv) tableView = tv;
-  const v = tableView || { names: [], count: 0, max: 7, min: 2, full: false, youOn: false, youHost: false };
-  const max = v.max || 7;
-  $('table-count').textContent = v.count;
-  $('table-max').textContent = max;
-  const felt = $('lt-felt');
-  const center = $('lt-center');
-  if (felt) {
-    // Drop previous seats; keep the centre label.
-    [...felt.querySelectorAll('.lt-seat')].forEach((el) => el.remove());
-    for (let i = 0; i < max; i++) {
-      const n = v.names[i];
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      const angle = (-90 + i * (360 / max)) * Math.PI / 180;
-      btn.className = 'lt-seat' + (n ? '' : ' empty') + (n && n.isYou ? ' you' : '') + (n && n.isHost ? ' host' : '');
-      btn.style.left = `calc(50% + ${Math.cos(angle) * 50}%)`;
-      btn.style.top = `calc(50% + ${Math.sin(angle) * 50}%)`;
-      if (n) {
-        btn.dataset.lt = n.isYou ? 'leave' : 'none';
-        btn.setAttribute('aria-label', n.isHost ? `${n.name}, ${t('hostTag')}` : n.name);
-        const av = document.createElement('span');
-        av.className = 'lt-avatar';
-        av.style.background = ltColour(n.name);
-        av.textContent = String(n.name || '?').charAt(0).toUpperCase();
-        if (n.isHost) {
-          const crown = document.createElement('span');
-          crown.className = 'lt-crown';
-          crown.setAttribute('aria-hidden', 'true');
-          crown.textContent = '\u{1F451}';
-          av.appendChild(crown);
-        }
-        const nm = document.createElement('span');
-        nm.className = 'lt-name';
-        nm.textContent = n.name;
-        btn.appendChild(av);
-        btn.appendChild(nm);
-        if (n.isHost) {
-          const tag = document.createElement('span');
-          tag.className = 'lt-tag';
-          tag.textContent = t('hostTag');
-          btn.appendChild(tag);
-        }
-      } else {
-        const canSit = !v.youOn && !v.full;
-        btn.dataset.lt = canSit ? 'join' : 'none';
-        btn.disabled = !canSit;
-        btn.setAttribute('aria-label', t('upTableEmpty'));
-        const av = document.createElement('span');
-        av.className = 'lt-avatar';
-        av.textContent = '+';
-        btn.appendChild(av);
-      }
-      felt.appendChild(btn);
+  const views = tableView && tableView.tables && tableView.tables.length ? tableView.tables : LT_CAPS.map(ltBlank);
+  const youTable = (tableView && tableView.youTable) || null;
+  const grid = $('lt-grid');
+  if (grid) {
+    for (const v of views) {
+      let card = grid.querySelector(`.lt-card[data-cap="${v.id}"]`);
+      if (!card) { card = ltMakeCard(v.id); grid.appendChild(card); }
+      ltFillCard(card, v, youTable);
     }
   }
-  if (center) {
-    center.textContent = v.youOn ? `${v.count} / ${max}`
-      : v.full ? t('upTableFull')
-      : t('upTableEmpty');
-  }
+  const mine = views.find((v) => v.youOn) || null;
   const panel = $('lobby-table');
-  if (panel) panel.classList.toggle('hosting', !!v.youHost);
-  const toggle = $('btn-table-toggle');
-  toggle.textContent = v.youOn ? t('upTableLeave') : t('upTableJoin');
-  toggle.disabled = !!(v.full && !v.youOn);
+  if (panel) panel.classList.toggle('hosting', !!(mine && mine.youHost));
   const start = $('btn-table-start');
-  start.classList.toggle('hidden', !v.youHost);
-  start.disabled = v.count < v.min;
+  start.classList.toggle('hidden', !(mine && mine.youHost));
+  start.disabled = !!mine && mine.count < mine.min;
   let hint = '';
-  if (v.youHost) hint = v.count < v.min ? t('upTableNeedTwo') : '';
-  else if (v.youOn) hint = t('upTableWaitHost');
-  else if (v.full) hint = t('upTableFull');
+  if (mine && mine.youHost) hint = mine.count < mine.min ? t('upTableNeedTwo') : '';
+  else if (mine) hint = t('upTableWaitHost');
   const hintEl = $('table-hint');
   hintEl.textContent = hint;
   hintEl.hidden = !hint;
@@ -3256,28 +3313,44 @@ function tableMessage(res) {
   if (res && res.code === 'in-room') return t('upTableInRoom');
   return t('upTableFail');
 }
-// One tap joins, the next tap leaves (the button and the list both do it).
-async function tableTap() {
+// One tap sits you at that table (moving you if you were at another); a tap on
+// the table you are already at stands you up. A full table deals at once, and
+// the tap that filled it walks straight into the game.
+async function tableTap(cap) {
   if (tableBusy) return;
   if (!state.lobbyToken) { $('lobby-name').focus(); return; } // no name yet: nothing to put on the table
   tableBusy = true;
   $('table-msg').textContent = '';
   try {
-    const on = !!(tableView && tableView.youOn);
-    const res = await postJson(on ? '/api/lobby/table/leave' : '/api/lobby/table/join', { token: state.lobbyToken }).then((r) => r.json()).catch(() => null);
-    if (res && res.table) renderTable(res.table);
+    const on = !!(tableView && tableView.youTable === cap);
+    const body = { token: state.lobbyToken, table: cap };
+    if (!on) {
+      const deck = rememberedCardDeck();
+      if (deck !== 'classic' && deckIsUnlocked(deck)) body.deck = deck;
+    }
+    const res = await postJson(on ? '/api/lobby/table/leave' : '/api/lobby/table/join', body).then((r) => r.json()).catch(() => null);
+    if (res && res.started && res.started.code && res.started.seatId) {
+      $('table-hint').hidden = false;
+      $('table-hint').textContent = t('tableStarting');
+      enterTableRoom(res.started.code, res.started.seatId);
+      return;
+    }
+    if (res && res.tables) { renderTable(res); lobbyLastAt = 0; } // seated now: poll fast
     else $('table-msg').textContent = tableMessage(res);
   } finally { tableBusy = false; }
 }
-$('btn-table-toggle').onclick = tableTap;
-// Empty seats (and the felt's join slots) sit you down; your own seat stands you up.
-// Occupied seats that are not yours do nothing, so a tap cannot bump someone else.
-$('lt-felt').addEventListener('click', (e) => {
-  const seat = e.target.closest && e.target.closest('.lt-seat');
-  if (!seat) return;
-  const act = seat.dataset.lt;
-  if (act === 'join' && !(tableView && tableView.youOn)) tableTap();
-  else if (act === 'leave' && tableView && tableView.youOn) tableTap();
+// Seats and the card button both do it. Occupied seats that are not yours do
+// nothing, so a tap cannot bump someone else.
+$('lt-grid').addEventListener('click', (e) => {
+  const target = e.target.closest && e.target.closest('.lt-seat, .lt-sit');
+  if (!target || target.disabled) return;
+  const card = target.closest('.lt-card');
+  if (!card) return;
+  const cap = Number(card.dataset.cap);
+  const act = target.dataset.lt;
+  const onThis = !!(tableView && tableView.youTable === cap);
+  if (act === 'join' && !onThis) tableTap(cap);
+  else if (act === 'leave' && onThis) tableTap(cap);
 });
 // Walk into the room a table Start created: straight to the dealt game.
 function enterTableRoom(code, seatId) {
@@ -3304,18 +3377,54 @@ $('btn-table-start').onclick = async () => {
   btn.disabled = false;
 };
 
+// Lobby polling (R50, Dec 13, 2026: "fix the railway load"). Every open lobby
+// tab polls, so the rate depends on need: a seated player polls fast (the
+// hand-off into a dealt game must feel instant), anyone else polls slowly, and
+// a hidden tab slower still. A poll that finds nothing new gets a tiny reply
+// (the page sends the fingerprint it last saw as v). Keep these equal to
+// POLL_*_MS in src/lobby-table.js (a test checks).
+const LOBBY_POLL_SEATED_MS = 2000;
+const LOBBY_POLL_IDLE_MS = 4000;
+const LOBBY_POLL_HIDDEN_MS = 10000;
+let lobbyV = null;       // fingerprint of the last full lobby reply
+let lobbyLastAt = 0;     // when the last poll went out
+function lobbyDelay() {
+  if (tableView && tableView.youTable) return LOBBY_POLL_SEATED_MS;
+  return document.hidden ? LOBBY_POLL_HIDDEN_MS : LOBBY_POLL_IDLE_MS;
+}
+// The timer ticks every 2s; a tick only polls when this player's rate says so.
+function lobbyTick() {
+  if (Date.now() - lobbyLastAt >= lobbyDelay() - 400) return lobbyPoll();
+}
+function startLobbyPolling() {
+  clearInterval(lobbyTimer);
+  lobbyV = null; // the screen may be stale: the next reply is a full one
+  lobbyTimer = setInterval(lobbyTick, LOBBY_POLL_SEATED_MS);
+}
+// Coming back to the tab: catch up at once.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden || !lobbyTimer || state.code || !state.lobbyToken) return;
+  if ($('lobby-main').classList.contains('hidden') || $('globby').classList.contains('hidden')) return;
+  lobbyPoll();
+});
+
 async function lobbyPoll() {
   if (!state.lobbyToken) return;
-  const res = await fetch(`/api/lobby/state?token=${state.lobbyToken}${actQ('lobby')}`).then((r) => r.json()).catch(() => null);
+  lobbyLastAt = Date.now();
+  const vq = lobbyV ? `&v=${encodeURIComponent(lobbyV)}` : '';
+  const res = await fetch(`/api/lobby/state?token=${state.lobbyToken}${actQ('lobby')}${vq}`).then((r) => r.json()).catch(() => null);
   if (!res) return;
   if (staleBuild(res.build)) return;
+  // Nothing changed since the last full reply: keep what is on screen (R50).
+  if (res.same) return;
   // Removed for being idle 30 min (Nov 3, 2026): back to the start screen,
   // with a note, instead of the self-heal below quietly re-entering.
   if (res.removed === 'idle') { backToLanding(t('idleRemoved')); return; }
   // Self-heal: if we have a token but the server no longer lists us (e.g. the
   // free instance restarted and wiped the in-memory lobby), re-enter so we stay
   // visible instead of showing "Players here (0)". Guard against a loop.
-  if (!lobbyPoll._healing && state.lobbyName && !res.members.some((m) => m.name === state.lobbyName)) {
+  const listed = res.youIn === undefined ? res.members.some((m) => m.name === state.lobbyName) : res.youIn;
+  if (!lobbyPoll._healing && state.lobbyName && !listed) {
     lobbyPoll._healing = true;
     const r2 = await postJson('/api/lobby/enter', { name: state.lobbyName, token: state.lobbyToken, build: PAGE_BUILD }).then((r) => r.json()).catch(() => null);
     if (r2 && r2.removed === 'idle') { lobbyPoll._healing = false; backToLanding(t('idleRemoved')); return; }
@@ -3332,7 +3441,8 @@ async function lobbyPoll() {
   }
   // A table Start seated us in a room (R49): walk in, once.
   if (res.placed && res.placed.code && !state.code) { enterTableRoom(res.placed.code, res.placed.seatId); return; }
-  renderTable(res.table);
+  renderTable(res);
+  lobbyV = res.v || null;
   // Members + total.
   $('lobby-total').textContent = res.total;
   const ul = $('lobby-members');
@@ -3340,6 +3450,14 @@ async function lobbyPoll() {
   for (const m of res.members) {
     const li = document.createElement('li');
     li.textContent = (m.name === state.lobbyName ? '★ ' : '') + m.name;
+    ul.appendChild(li);
+  }
+  // The server lists up to 60 names (R50); the rest are counted, not listed.
+  const more = (res.total || 0) - res.members.length;
+  if (more > 0) {
+    const li = document.createElement('li');
+    li.className = 'dim';
+    li.textContent = t('lobbyMore').replace('{n}', more);
     ul.appendChild(li);
   }
   // General chat (append only unseen).
@@ -3410,8 +3528,7 @@ function goToLobby() {
   $('lobby-main').classList.remove('hidden');
   $('lobby-enter').classList.add('hidden');
   lobbyPoll();
-  clearInterval(lobbyTimer);
-  lobbyTimer = setInterval(lobbyPoll, 2000);
+  startLobbyPolling();
 }
 
 // Hard-disconnect: another device reclaimed this seat mid-game. Stop polling
@@ -3433,8 +3550,7 @@ function showDisplaced() {
     $('lobby-main').classList.remove('hidden');
     $('lobby-enter').classList.remove('hidden');
     lobbyPoll();
-    clearInterval(lobbyTimer);
-    lobbyTimer = setInterval(lobbyPoll, 2000);
+    startLobbyPolling();
   };
 }
 $('btn-back-lobby').onclick = goToLobby;
@@ -3486,8 +3602,7 @@ $('btn-solo-start').onclick = () => {
 $('btn-gameplay-close').onclick = () => {
   show($('globby'));
   $('lobby-main').classList.remove('hidden');
-  clearInterval(lobbyTimer);
-  lobbyTimer = setInterval(lobbyPoll, 2000);
+  startLobbyPolling();
 };
 // Top-bar Rules pill (next to Leave) opens the same Gameplay rules overlay.
 $('btn-rules-top').onclick = () => {
