@@ -29,6 +29,7 @@ const lobbyTable = require('./src/lobby-table'); // "Up for a game" sign-up tabl
 const xpMod = require('./src/xp');
 const accountsMod = require('./src/accounts');
 const mailerMod = require('./src/mailer');
+const guided = require('./src/guided-tutorial'); // scripted three-lesson tutorial (Dec 13, 2026)
 
 // Accounts (Nov 29, 2026): email code sign-in, one permanent name, XP. Stored
 // in accounts.json beside rooms.json (Railway volume). Guests play as before.
@@ -1708,9 +1709,54 @@ function handleAuth(req, res, p, method) {
   return null;
 }
 
+// ------------------------------------------------------------ guided tutorial
+// Dec 13, 2026 (Dannel): the Rules screen's tutorial button opens three short
+// scripted lessons (src/guided-tutorial.js). Each is solo and private: it is
+// not a room, never shows in the lobby or the activity counts, is not saved
+// to the state file, and awards no XP or coins. A session lives in memory for
+// GUIDED_TTL_MS after its last move; a restart simply starts the lesson again.
+const GUIDED_TTL_MS = 30 * 60 * 1000;
+const GUIDED_MAX = 500;
+const guidedSessions = new Map(); // id -> { st, at }
+function guidedSweep(now = Date.now()) {
+  for (const [id, s] of guidedSessions) if (now - s.at > GUIDED_TTL_MS) guidedSessions.delete(id);
+  while (guidedSessions.size >= GUIDED_MAX) guidedSessions.delete(guidedSessions.keys().next().value);
+}
+function guidedId() {
+  let id = '';
+  do { id = 'g' + Math.random().toString(36).slice(2, 12) + Date.now().toString(36).slice(-4); } while (guidedSessions.has(id));
+  return id;
+}
+function handleGuided(req, res, p) {
+  if (p === '/api/guided/new') {
+    return readBody(req).then((body) => {
+      guidedSweep();
+      const id = guidedId();
+      const st = guided.createLesson(body.lesson);
+      guidedSessions.set(id, { st, at: Date.now() });
+      return sendJson(res, 200, { id, ok: true, view: guided.view(st) });
+    });
+  }
+  if (p === '/api/guided/act') {
+    return readBody(req).then((body) => {
+      const s = guidedSessions.get(String(body.id || ''));
+      if (!s) return sendJson(res, 404, { error: 'no such tutorial', gone: true });
+      s.at = Date.now();
+      const out = guided.act(s.st, body.action);
+      if (s.st.phase === 'finished') guidedSessions.delete(String(body.id));
+      return sendJson(res, 200, { ...out, view: guided.view(s.st) });
+    });
+  }
+  return null;
+}
+
 function handleApi(req, res, url) {
   const p = url.pathname;
   const method = req.method;
+  if (method === 'POST' && p.startsWith('/api/guided/')) {
+    const handled = handleGuided(req, res, p);
+    if (handled !== null) return handled;
+  }
   if (p.startsWith('/api/auth/')) {
     const handled = handleAuth(req, res, p, method);
     if (handled !== null) return handled;
@@ -2676,4 +2722,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { createServer, rooms, _internals: { continueRound, finishLayoff, beginLayoffForRoom, seatHandCount, roomChatEnabled, createRoom, runBotTurns, maybeRedeal, serialize, sweepRooms, sweepLobby, sweepLobbyChat, runCleanup, CLEANUP, humanSeats, verifySeatClaim, applySeatClaim, evaluateStandIn, evaluateWaiting, DROPPED_MS, STANDIN_WAIT_MS, lobbyRef: lobby, lobbyTable, pruneTable, saveRooms, loadRooms, snapshot, activitySummary, visitors, cardDeckOf, isCardDeck, unlockedDecksFor, requestedDeckForNewHost, CARD_DECKS, DEFAULT_UNLOCKED_DECKS, DECK_UNLOCK_LEVELS, accounts, mailer, awardMatchXp, SESSION_COOKIE, isReservedName, FAMILY_BOTS } };
+module.exports = { createServer, rooms, _internals: { guidedSessions, guidedSweep, GUIDED_TTL_MS, continueRound, finishLayoff, beginLayoffForRoom, seatHandCount, roomChatEnabled, createRoom, runBotTurns, maybeRedeal, serialize, sweepRooms, sweepLobby, sweepLobbyChat, runCleanup, CLEANUP, humanSeats, verifySeatClaim, applySeatClaim, evaluateStandIn, evaluateWaiting, DROPPED_MS, STANDIN_WAIT_MS, lobbyRef: lobby, lobbyTable, pruneTable, saveRooms, loadRooms, snapshot, activitySummary, visitors, cardDeckOf, isCardDeck, unlockedDecksFor, requestedDeckForNewHost, CARD_DECKS, DEFAULT_UNLOCKED_DECKS, DECK_UNLOCK_LEVELS, accounts, mailer, awardMatchXp, SESSION_COOKIE, isReservedName, FAMILY_BOTS } };

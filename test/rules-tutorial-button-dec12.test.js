@@ -1,10 +1,11 @@
 'use strict';
 
 // Dec 12, 2026: Dannel opened the Rules and found the "Start tutorial match"
-// button at the very bottom did nothing when tapped. The handler did create the
-// tutorial room, but it never left the rules screen, so the waiting room opened
-// underneath and the tap looked dead. He also asked for the button at the top of
-// the rules, so players see straight away that they can play the tutorial.
+// button at the very bottom did nothing when tapped, and asked for it at the
+// top of the rules so players see it straight away.
+// Dec 13, 2026: the button now opens the guided tutorial (three scripted
+// lessons, public/guided-tutorial.js) instead of a whole practice game, and
+// reads "Start tutorial" / "Empezar tutorial".
 
 const fs = require('fs');
 const path = require('path');
@@ -37,36 +38,27 @@ test('the tutorial button sits at the top of the rules, before the rules text, a
   assert.ok(btn > toggle, 'button comes after the language toggle');
 });
 
-test('tapping the tutorial button leaves the rules screen and opens the tutorial room', async () => {
+test('tapping the tutorial button opens the guided tutorial, not a room', () => {
   const calls = [];
-  const btn = { disabled: false };
-  const els = { 'btn-gameplay-tutorial': btn, lobby: { id: 'lobby' } };
-  let release;
+  const btn = {};
   const ctx = {
-    $: (id) => els[id],
+    $: () => btn,
     clearInterval: () => calls.push('clearInterval'),
     lobbyTimer: 1,
-    show: (panel) => calls.push('show:' + panel.id),
-    createRoom: (...args) => { calls.push('createRoom:' + args.join(',')); return new Promise((r) => { release = r; }); },
+    window: { GuidedTutorial: { start: () => calls.push('guided') } },
+    createRoom: () => calls.push('createRoom'),
+    show: (p) => calls.push('show:' + (p && p.id)),
   };
   new Function('ctx', 'with (ctx) { ' + handlerSource() + ' }')(ctx);
-  const done = btn.onclick();
-  await Promise.resolve();
-  assert.ok(calls.includes('show:lobby'), 'rules screen is left for the room-setup screen');
-  assert.ok(calls.indexOf('show:lobby') < calls.findIndex((c) => c.startsWith('createRoom')), 'screen switches before the room request');
-  assert.ok(calls.includes('createRoom:private,2,true,true,multi'), 'starts the learning tutorial room');
-  assert.strictEqual(btn.disabled, true, 'button locked while the room is made');
-  // A second tap while the first is in flight must not make a second room.
-  await btn.onclick();
-  assert.strictEqual(calls.filter((c) => c.startsWith('createRoom')).length, 1);
-  release();
-  await done;
-  assert.strictEqual(btn.disabled, false, 'button usable again afterwards');
+  btn.onclick();
+  assert.deepStrictEqual(calls, ['clearInterval', 'guided'], 'stops the lobby poll and starts the guided tutorial');
+  assert.ok(!calls.includes('createRoom'), 'no tutorial room is made');
 });
 
-test('the Spanish tutorial button label has no accent', () => {
+test('the tutorial button labels: Start tutorial / Empezar tutorial, no accent', () => {
   const m = APP.match(/startTutorialMatch: '([^']*)'/g);
   assert.ok(m && m.length === 2, 'EN and ES labels');
   for (const s of m) assert.doesNotMatch(s, /\\u00[0-9a-f]{2}|[\u00e1\u00e9\u00ed\u00f3\u00fa]/i, s);
-  assert.match(APP, /startTutorialMatch: 'Empezar partida de practica'/);
+  assert.match(APP, /startTutorialMatch: 'Start tutorial'/);
+  assert.match(APP, /startTutorialMatch: 'Empezar tutorial'/);
 });

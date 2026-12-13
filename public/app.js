@@ -174,7 +174,7 @@ const I18N = {
     selectLay: 'Select at least 3 cards to lay down',
     tutorialContinue: 'Continue',
     startGameShort: 'Start game',
-    startTutorialMatch: 'Start tutorial match',
+    startTutorialMatch: 'Start tutorial',
     matchStarting: 'Match starting…',
     startFailed: 'Could not start the match. Try again.',
     joinRoomShort: 'Join room',
@@ -376,7 +376,7 @@ const I18N = {
     selectLay: 'Selecciona ≥3 cartas para poner',
     tutorialContinue: 'Continuar',
     startGameShort: 'Empezar partida',
-    startTutorialMatch: 'Empezar partida de practica',
+    startTutorialMatch: 'Empezar tutorial',
     matchStarting: 'Partida comenzando…',
     startFailed: 'No se pudo empezar la partida. Inténtalo de nuevo.',
     joinRoomShort: 'Unirse a sala',
@@ -3523,24 +3523,14 @@ $('btn-rules-top').onclick = () => {
   renderGameplayRules();
   show($('gameplay'));
 };
-// Inside the rules overlay: launch the optional tutorial match (readable rules
-// only — no voice). Closes the overlay and starts a Learning session.
-$('btn-gameplay-tutorial').onclick = async () => {
+// Inside the rules overlay: the tutorial button. Dec 13, 2026 (Dannel): it
+// opens the guided tutorial, three short scripted lessons (Chinchon, -10 close,
+// close with a low leftover) that end back in the lobby. It is solo and
+// private: no room, no lobby entry, no XP or coins. Drawn by
+// public/guided-tutorial.js; judged by src/guided-tutorial.js on the server.
+$('btn-gameplay-tutorial').onclick = () => {
   clearInterval(lobbyTimer);
-  const btn = $('btn-gameplay-tutorial');
-  if (btn.disabled) return; // ignore a second tap while the room is being made
-  btn.disabled = true;
-  // Dec 12, 2026: the button made the tutorial room but never left the rules
-  // screen, so the room opened underneath and the tap looked dead. Show the
-  // room-setup screen (where the tutorial waiting room lives) first.
-  show($('lobby'));
-  // Tutorial opens on Classic. The host can change the deck in the waiting
-  // room if they have unlocked another one.
-  try {
-    await createRoom('private', 2, true, true, 'multi');
-  } finally {
-    btn.disabled = false;
-  }
+  if (window.GuidedTutorial) window.GuidedTutorial.start();
 };
 
 // Leave the global lobby entirely: drop the name + token on the server, clear

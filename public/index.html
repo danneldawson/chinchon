@@ -19,6 +19,7 @@
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="preload" href="/fonts/baloo2-800-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/style.css" />
+  <link rel="stylesheet" href="/guided-tutorial.css" />
 </head>
 <body>
   <div id="app">
@@ -148,7 +149,7 @@
           <button id="btn-lang-es" class="lang-btn" data-lang="es">Español</button>
         </div>
         <!-- Dec 12, 2026: tutorial button moved to the top of the rules so players see it straight away. -->
-        <button id="btn-gameplay-tutorial" class="primary gameplay-tutorial-btn" data-i18n="startTutorialMatch">Start tutorial match</button>
+        <button id="btn-gameplay-tutorial" class="primary gameplay-tutorial-btn" data-i18n="startTutorialMatch">Start tutorial</button>
         <div id="gameplay-rules" class="gameplay-rules"></div>
       </div>
     </section>
@@ -479,8 +480,62 @@
     </section>
   </div>
 
+  <!-- GUIDED TUTORIAL (Dec 13, 2026): three scripted lessons, solo and private.
+       Drawn by guided-tutorial.js; opened from the Rules screen's tutorial button. -->
+  <section id="guided" class="hidden" aria-live="polite">
+    <div class="gt-wrap">
+      <div class="gt-top">
+        <div class="gt-progress" id="gt-progress"></div>
+        <div class="lang-toggle">
+          <button class="lang-btn active" data-lang="en">English</button>
+          <button class="lang-btn" data-lang="es">Español</button>
+        </div>
+        <button id="gt-exit" type="button"></button>
+      </div>
+      <h2 id="gt-title"></h2>
+      <div class="gt-play">
+        <div id="gt-bot" class="gt-bot">
+          <span class="gt-bot-face" aria-hidden="true">👓</span>
+          <b id="gt-bot-name" class="gt-bot-name">Grisel</b>
+          <div id="gt-bot-fan" class="seat-fan"></div>
+          <span id="gt-bot-status" class="gt-bot-status"></span>
+        </div>
+      </div>
+      <div class="gt-table gt-play">
+        <div id="gt-stock" class="pile pile-stock">
+          <div class="stock-stack">
+            <div class="card-back"></div>
+            <div class="card-back"></div>
+            <div class="card-back"></div>
+            <div class="card-back top"></div>
+          </div>
+          <span id="gt-stock-label" class="pile-label">Stock</span>
+        </div>
+        <div id="gt-discard" class="pile">
+          <div id="gt-discard-card" class="gt-discard-slot"></div>
+          <span id="gt-discard-label" class="pile-label">Discard pile</span>
+        </div>
+      </div>
+      <div id="gt-melds" class="gt-melds gt-play hidden"></div>
+      <div id="gt-coach" class="gt-coach"></div>
+      <div id="gt-done" class="gt-done hidden">
+        <h2 id="gt-done-title"></h2>
+        <p id="gt-done-text"></p>
+        <button id="gt-done-btn" class="primary" type="button"></button>
+        <p id="gt-done-soon" class="dim"></p>
+      </div>
+      <div class="gt-play">
+        <div id="gt-hand" class="gt-hand"></div>
+        <div id="gt-hand-label" class="gt-hand-label"></div>
+      </div>
+      <div id="gt-actions" class="gt-actions gt-play"></div>
+    </div>
+  </section>
+
   <script src="/deck-levels.js"></script>
   <script src="/sound.js"></script>
   <script src="/app.js"></script>
+  <script src="/guided-tutorial-text.js"></script>
+  <script src="/guided-tutorial.js"></script>
 </body>
 </html>
