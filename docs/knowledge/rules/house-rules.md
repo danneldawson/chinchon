@@ -490,8 +490,7 @@ countdown), as one private, humans-only multi room, and that table clears for a 
 host's manual Start (2+ names, R49) still works on any table. Everything else in R49 is
 unchanged (first name hosts, stale 30s, busy names, XP rides along, one-tap sit/stand). The
 lobby is also cheaper to poll: a seated player polls every 2s, an unseated one every 4s (10s
-with the tab hidden), and a poll that finds nothing new gets a tiny reply. *Code status:* **on
-branch** `lobby-tables`, **not deployed**. Tests: `test/lobby-tables-engine-dec13.test.js`,
+with the tab hidden), and a poll that finds nothing new gets a tiny reply. *Code status:* **Deployed** 13 Dec 2026, 1:28 PM PT (America/Los_Angeles), on Dannel's "Push". Live on `main` as `53213e3` (fast-forward from `8771fdc`). Railway deployment `a217a6a8-3d9e-46c5-a4dc-587e486ee6b9` (divine-fascination / production) succeeded at 1:28:54 PM PT. Tests: 743/743 on the merged result; 0 active games at push time. Tests: `test/lobby-tables-engine-dec13.test.js`,
 `test/lobby-tables-server-dec13.test.js`, `test/lobby-tables-ui-dec13.test.js`. Detail:
 `lobby-and-session.md` section 3c.
 

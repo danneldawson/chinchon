@@ -520,6 +520,5 @@ that **have not been made yet** (see "Pending code changes" in `../README.md`).
 ### Sun Dec 13, 2026: four lobby tables, auto-start and a lighter lobby poll (R50)
 - **D (R50):** the lobby has four tables (7, 6, 5, 4 seats), one seat per player, each showing its total
   and dealing by itself when full; manual host Start (2+) kept. The lobby poll is cheaper (2s seated, 4s
-  not seated, 10s hidden, "same" replies, names capped at 60). *Code:* branch `lobby-tables`, **not
-  deployed**. Details: `rules/lobby-and-session.md` section 3c.
+  not seated, 10s hidden, "same" replies, names capped at 60). *Code:* **Deployed** 13 Dec 2026, 1:28 PM PT (America/Los_Angeles), on Dannel's "Push". Live on `main` as `53213e3` (fast-forward from `8771fdc`). Railway deployment `a217a6a8-3d9e-46c5-a4dc-587e486ee6b9` (divine-fascination / production) succeeded at 1:28:54 PM PT. Tests: 743/743 on the merged result; 0 active games at push time. Details: `rules/lobby-and-session.md` section 3c.
 

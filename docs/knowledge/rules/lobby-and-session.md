@@ -48,7 +48,7 @@ noted alongside.
   1. Players here: a count and the names currently in the lobby, with the Multiplayer
      room / Join room / Play solo buttons.
   2. **The tables** ("Up for a game" / "Me apunto"; R49 Dec 4, 2026, then four tables and auto-start
-     R50, Dec 13, 2026, on branch, not deployed; see sections 3b and 3c): four small round felts
+     R50, Dec 13, 2026, deployed; see sections 3b and 3c): four small round felts
      (7, 6, 5 and 4 seats) with their totals, visually distinct from Players here.
   3. General chat.
   - **Nov 29, 2026 (Dannel): the Active matches box was removed entirely.** The
@@ -146,7 +146,7 @@ no simultaneity (clients poll every 1.2-2s, there is no WebSocket) and is easy o
 
 ## 3c. Ruling R50: four tables, auto-start, lighter lobby poll (Dannel, Dec 13, 2026)
 
-*Status:* **on branch `lobby-tables`, not deployed.** Amends R49 (section 3b).
+*Status:* **Deployed** 13 Dec 2026, 1:28 PM PT (America/Los_Angeles), on Dannel's "Push". Live on `main` as `53213e3` (fast-forward from `8771fdc`). Railway deployment `a217a6a8-3d9e-46c5-a4dc-587e486ee6b9` (divine-fascination / production) succeeded at 1:28:54 PM PT. Tests: 743/743 on the merged result; 0 active games at push time. Amends R49 (section 3b).
 
 - **Four tables:** capacities **7, 6, 5 and 4** (R9's 7 is still the most). One table is shown as a
   card with its title ("Table of 7" / "Mesa de 7"), a total badge ("3/7"), a small felt, the names
