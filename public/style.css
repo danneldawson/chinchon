@@ -2010,4 +2010,19 @@ html, body { line-height: 1.15; }
      the drawn card still marks it. */
   #hand .hand-sep { display: none; }
   #closing-aside .card { --face-w: 56px; width: 56px; height: 81px; }
+  /* v2 (Dec 13, 2026, Dannel): "Put the cards mid section". The hand block
+     (hand, action buttons, lay-off, round-end sheet) is centred on the screen
+     height in the right column, with the scores and turn marker kept at the
+     top. */
+  #game > #south {
+    position: absolute; grid-row: 1 / -1; top: 50%; transform: translateY(-50%);
+    right: 10px; width: clamp(300px, 29vw, 400px);
+  }
+  /* ...and "move the player name on the table towards where the cards are":
+     your seat plate sits on the right rim of the felt, facing the hand.
+     The opponents rotate with it (see renderTableSeats). */
+  #game > #table #me-seat { left: calc(50% + 50cqmin); top: 50%; transform: translate(-100%, -50%); }
+  /* Short landscape windows (e.g. 1366x650): the centred hand would rise into
+     the turn marker, so keep it at least below the header and marker. */
+  #game > #south { top: max(50%, 360px); }
 }

@@ -42,7 +42,7 @@ test('tablet landscape block exists, is landscape-only and sits after the older 
 
 test('the table keeps the wide column and the right strip is a fixed slim width', () => {
   assert.match(block, /#game \{[^}]*grid-template-columns:\s*minmax\(0, 1fr\) clamp\(300px, 29vw, 400px\)/);
-  assert.ok(!/#game > #table/.test(block), 'the table box itself is not resized, only the columns');
+  assert.ok(!/#game > #table \{/.test(block), 'the table box itself is not resized, only the columns');
 });
 
 test('the hand and the lay-off hand wrap into rows of four big cards', () => {
@@ -67,4 +67,31 @@ test('portrait and phone-landscape rules are untouched', () => {
   // Nothing in the new block can reach a phone: it needs 960px width and 600px height.
   assert.match(HEADER, /min-width: 960px/);
   assert.match(HEADER, /min-height: 600px/);
+});
+
+// v2 (Dec 13, 2026, Dannel): "Put the cards mid section and move the player
+// name on the table towards where the cards are and rearrange the rest of the
+// players accordingly."
+const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
+const MQ = '(orientation: landscape) and (min-width: 960px) and (max-width: 1440px) and (min-height: 600px) and (min-aspect-ratio: 1.15/1)';
+
+test('v2: the hand block is centred on the screen height in the right column', () => {
+  assert.match(block, /#game > #south \{[^}]*position: absolute; grid-row: 1 \/ -1; top: 50%; transform: translateY\(-50%\)/);
+  assert.match(block, /#game > #south \{ top: max\(50%, 360px\); \}/, 'short landscape windows keep it below the header');
+});
+
+test('v2: your seat plate sits on the right rim, facing the hand, inside the felt', () => {
+  assert.match(block, /#game > #table #me-seat \{ left: calc\(50% \+ 50cqmin\); top: 50%; transform: translate\(-100%, -50%\); \}/);
+});
+
+test('v2: opponents rotate by -90 degrees with the same media query, and only there', () => {
+  assert.ok(js.includes("const SIDE_SEAT_MQ = '" + MQ + "';"), 'JS uses the same query as the CSS block');
+  assert.match(js, /seatAngle\(i, others\.length, narrow \? 140 : 160\) - \(sideSeat \? 90 : 0\)/);
+  assert.match(js, /const sideSeat = window\.matchMedia && window\.matchMedia\(SIDE_SEAT_MQ\)\.matches;/);
+  assert.match(js, /mq\.addEventListener\('change', again\)/, 'seats are re-placed when the iPad is rotated');
+  // seatAngle itself is unchanged, so portrait, phones and desktop keep their seats.
+  const src = js.slice(js.indexOf('function seatAngle('), js.indexOf('function isClosingSeat('));
+  const seatAngle = new Function(src + '; return seatAngle;')();
+  assert.strictEqual(seatAngle(0, 1), 270);
+  assert.strictEqual(seatAngle(0, 2) - 90, 125, 'next player moves from upper left to bottom left, your left');
 });
