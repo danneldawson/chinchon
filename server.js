@@ -76,7 +76,7 @@ const CLEANUP = {
   ROOM_IDLE_MS: 15 * 60 * 1000,          // waiting / finished / rematch room with every human idle this long goes
   FINISHED_TTL_MS: 15 * 60 * 1000,       // finished match (no rematch pending) goes this long after game over
   GAME_IDLE_MS: 15 * 60 * 1000,          // multiplayer game in progress with every human idle this long goes
-  SOLO_IDLE_MS: 30 * 60 * 1000,          // solo / tutorial game in progress with its human idle this long goes
+  SOLO_IDLE_MS: 30 * 60 * 1000,          // solo game in progress with its human idle this long goes
   // Nov 3, 2026 (Dannel: "past games and abandoned tables and users stay
   // lingering"). A tab left open keeps polling, so "no poll" alone never fires
   // for it. lastActive is stamped only by real input (a tap/key reported with
@@ -337,8 +337,7 @@ function newSessionToken() {
 // ----------------------------------------------------------- family bots
 // The 10 family bots. Solo games (placement a) draw 2 random opponents from
 // this roster. Each keeps its own name, look, and play-style; language mirrors
-// the last chat message (handled client-side). Pro.Bot/Dee.Bot are NOT here —
-// they are the tutorial-only demo pair.
+// the last chat message (handled client-side).
 const { FAMILY_BOTS, isBotName } = require('./src/family-bots');
 const { checkPlayerName, NAME_MSGS } = require('./src/player-names');
 
@@ -397,7 +396,7 @@ function requestedDeckForNewHost(deck, player) {
   return unlockedDecksFor(player).includes(value) ? value : 'classic';
 }
 
-function createRoom({ mode, name, bots, lobbyToken, visibility, countdownMs, learning, tutorial, deck }) {
+function createRoom({ mode, name, bots, lobbyToken, visibility, countdownMs, deck }) {
   const cardDeck = cardDeckOf(deck);
   const code = makeCode();
   const players = [];
@@ -413,7 +412,7 @@ function createRoom({ mode, name, bots, lobbyToken, visibility, countdownMs, lea
     const host = players[0];
     const match = matchMod.createMatch(players.map((p) => p.name));
     const state = turn.startRound(players.length, dealRng);
-    const room = { code, mode, players, match, state, started: true, startedAt: Date.now(), hostId: host.id, chat: [], pending: null, banned: [], visibility: 'private', cardDeck, learning: !!learning, tutorial: !!tutorial, tutorialRuleIndex: 0, tutorialPaused: false };
+    const room = { code, mode, players, match, state, started: true, startedAt: Date.now(), hostId: host.id, chat: [], pending: null, banned: [], visibility: 'private', cardDeck };
     rooms.set(code, room);
     return room;
   }
@@ -434,7 +433,7 @@ function createRoom({ mode, name, bots, lobbyToken, visibility, countdownMs, lea
   const until = Date.now() + (countdownMs || MULTI_COUNTDOWN_MS);
   pending = { until, hold: false, hostName: host.name, startedBy: host.id, type: 'fresh', visibility: vis };
 
-  const room = { code, mode, players, match, state, started, startedAt, hostId: host.id, chat: [], pending, banned: [], visibility: vis, cardDeck, learning: !!learning, tutorial: !!tutorial, tutorialRuleIndex: 0, tutorialPaused: false };
+  const room = { code, mode, players, match, state, started, startedAt, hostId: host.id, chat: [], pending, banned: [], visibility: vis, cardDeck };
   rooms.set(code, room);
   return room;
 }
@@ -444,10 +443,6 @@ function createRoom({ mode, name, bots, lobbyToken, visibility, countdownMs, lea
 function runBotTurns(room) {
   const { state, players } = room;
   syncTotals(room);
-  // Tutorial: arm the pause if the human is about to start their turn. Done
-  // here (before the loop) so it also covers the case where the human is the
-  // very first actor and the loop returns immediately.
-  maybePauseForTutorial(room);
   let guard = 0;
   while (state && (state.phase === 'draw' || state.phase === 'discard') && guard < 500) {
     guard++;
@@ -485,24 +480,6 @@ function runBotTurns(room) {
   if (room.layoff && room.layoff.phase === 'layoff') {
     runBotLayoffTurns(room);
   }
-  // Tutorial: if the turn has landed on the human and rules still remain to be
-  // read, freeze the game until they acknowledge the current rule.
-  maybePauseForTutorial(room);
-}
-
-// Pause a tutorial room whenever it becomes the human's turn and unread rules
-// remain. Cleared on /api/tutorial/ack for the current turn; re-arms on the
-// human's NEXT turn (so each novice turn = exactly one rule). Gate on the
-// 'draw' phase so we only pause at the START of the human's turn — after they
-// ack and draw, the phase is 'discard' and we must NOT re-pause mid-turn.
-function maybePauseForTutorial(room) {
-  if (!room.tutorial) return;
-  const st = room.state;
-  if (!st || st.phase === 'over' || st.phase === 'closed') { room.tutorialPaused = false; return; }
-  if (room.tutorialRuleIndex >= 8) { room.tutorialPaused = false; return; }
-  const humanSeat = room.players.findIndex((p) => !p.isBot && !p.spectator);
-  if (humanSeat < 0) { room.tutorialPaused = false; return; }
-  room.tutorialPaused = (st.turn === humanSeat && st.phase === 'draw');
 }
 
 function topOfDiscardOk(state) {
@@ -559,7 +536,6 @@ function standInDueAt(room, seat) {
 // Never eliminates, never makes anyone a spectator: the seat keeps its hand
 // and score; only normal scoring can put it out.
 function evaluateStandIn(room, now = Date.now()) {
-  if (room.tutorial) return false;
   const seat = actingSeat(room);
   if (seat == null) return false;
   const p = room.players[seat];
@@ -793,7 +769,7 @@ function evaluateWaiting(room, now = Date.now()) {
 //     A rematch countdown in progress keeps it, unless every human has been
 //     idle for ROOM_IDLE_MS.
 //   - game in progress: multiplayer goes once every human has been idle for
-//     GAME_IDLE_MS; solo/tutorial (one human vs bots) after SOLO_IDLE_MS.
+//     GAME_IDLE_MS; solo (one human vs bots) after SOLO_IDLE_MS.
 // A room where a human polled recently is never touched mid-game.
 // `now` and `opts` (any CLEANUP key) are injectable so tests can advance time
 // without sleeping. Returns { rooms: [evicted codes], seats: removed seats }.
@@ -844,7 +820,7 @@ function sweepRooms(now = Date.now(), opts = {}) {
       continue;
     }
     // Game in progress.
-    const ms = room.mode === 'solo' || room.tutorial ? c.SOLO_IDLE_MS : c.GAME_IDLE_MS;
+    const ms = room.mode === 'solo' ? c.SOLO_IDLE_MS : c.GAME_IDLE_MS;
     if (!humans.length || allIdle(humans, ms) || allInactive(humans, c.INPUT_IDLE_MS)) evict(code);
   }
   return out;
@@ -1162,7 +1138,7 @@ function finishLayoff(room) {
 function awardMatchXp(room) {
   const match = room.match;
   if (!match || !match.gameOver || match.xp) return match && match.xp;
-  const awards = xpMod.matchAwards(match, room.players, { tutorial: !!room.tutorial });
+  const awards = xpMod.matchAwards(match, room.players);
   const key = `${room.code}:${room.startedAt || 0}`;
   match.xp = awards.map((a) => {
     const r = accounts.addXp(a.accountId, a.xp, key) || {};
@@ -1362,10 +1338,6 @@ function serialize(room, seatId, since) {
         mode: room.mode,
         cardDeck: cardDeckOf(room.cardDeck),
         unlockedDecks: unlockedDecksFor(viewer),
-        learning: !!room.learning,
-        tutorial: !!room.tutorial,
-        tutorialRuleIndex: room.tutorialRuleIndex,
-        tutorialPaused: false,
         visibility: room.visibility || 'private', // always 'private' for new rooms (R48); older saved rooms may say 'public'
         started: room.started,
         gameOver: false,
@@ -1424,9 +1396,6 @@ function serialize(room, seatId, since) {
     standIn: !!p.standIn,
     total: match.players[i].total,
     handCount: seatHandCount(room, i),
-    // In a tutorial, the "open" bot exposes its hand; the "hidden" bot does not
-    // (revealed only at game over). Non-tutorial rooms: never reveal a bot hand.
-    reveal: !!p.reveal && room.tutorial && !match.gameOver,
     isYou: p.id === seatId,
     closing: closingSeatOf(room) === i,
   }));
@@ -1464,22 +1433,12 @@ function serialize(room, seatId, since) {
     };
   }
 
-  // Tutorial gating: room.tutorialPaused is a real flag maintained by
-  // maybePauseForTutorial() at each turn transition (see runBotTurns / ack).
-  // While paused, the human cannot act; the client shows the current rule.
-  const tutorialActive = room.tutorial && state && !match.gameOver;
-  const tutorialPaused = !!room.tutorialPaused && tutorialActive;
-
   return {
     build: assetVersion(),
     code: room.code,
     mode: room.mode,
     cardDeck: cardDeckOf(room.cardDeck),
     unlockedDecks: unlockedDecksFor(viewer),
-    learning: !!room.learning,
-    tutorial: !!room.tutorial,
-    tutorialRuleIndex: room.tutorialRuleIndex,
-    tutorialPaused,
     started: room.started,
     gameOver: match.gameOver,
     pending: room.pending
@@ -1503,7 +1462,7 @@ function serialize(room, seatId, since) {
     waiting: waitingView(room),
     phase: state.phase,
     turnSeat: state.turn,
-    isYourTurn: !tutorialPaused && (state.turn === viewerSeat && (state.phase === 'draw' || state.phase === 'discard' || state.phase === 'arrange') || layoffYourTurn),
+    isYourTurn: (state.turn === viewerSeat && (state.phase === 'draw' || state.phase === 'discard' || state.phase === 'arrange') || layoffYourTurn),
     layoff: layoffView,
     stockCount: state.stock.length,
     lastReshuffle: room.lastReshuffle || 0,
@@ -1947,8 +1906,6 @@ function handleApi(req, res, url) {
       const mode = body.mode === 'solo' ? 'solo' : 'multi';
       const visibility = 'private'; // R48: single Create room; any client-sent visibility is ignored
       const bots = Math.max(0, Math.min(6, parseInt(body.bots, 10) || 0));
-      const learning = !!body.learning;
-      const tutorial = !!body.tutorial;
       // Reserve ".Bot" usernames for our official bots only.
       const me = requestAccount(req);
       // Guests: plain letters/digits, 3-14, never a bot's name (Nov 29, 2026).
@@ -1961,11 +1918,11 @@ function handleApi(req, res, url) {
       const deck = requestedDeckForNewHost(body.deck, me ? { accountId: me.id } : null);
       const stampHost = (room) => { if (me) room.players[0].accountId = me.id; return room; };
       if (mode === 'solo') {
-        const room = stampHost(createRoom({ mode, name: body.name, bots, lobbyToken: body.lobbyToken, learning, tutorial, deck }));
+        const room = stampHost(createRoom({ mode, name: body.name, bots, lobbyToken: body.lobbyToken, deck }));
         runBotTurns(room);
         return sendJson(res, 200, { code: room.code, seatId: room.players[0].id, shareUrl: `${publicBase(req)}/?code=${room.code}` });
       }
-      const room = stampHost(createRoom({ mode, name: body.name, bots, lobbyToken: body.lobbyToken, visibility, countdownMs: body.countdownMs, learning, tutorial, deck }));
+      const room = stampHost(createRoom({ mode, name: body.name, bots, lobbyToken: body.lobbyToken, visibility, countdownMs: body.countdownMs, deck }));
       // Private + bots starts immediately (no pending); others wait for the countdown.
       if (!room.pending) runBotTurns(room);
       return sendJson(res, 200, { code: room.code, seatId: room.players[0].id, shareUrl: `${publicBase(req)}/?code=${room.code}`, pending: room.pending ? pendingView(room) : null, visibility: room.visibility });
@@ -2057,8 +2014,7 @@ function handleApi(req, res, url) {
         if (bad) return sendJson(res, 400, bad);
       }
       const humans = room.players.filter((pl) => !pl.isBot).length;
-      // Learning sessions are capped at 3 humans (per house rules); other rooms at 7.
-      const humanCap = room.learning ? 3 : 7;
+      const humanCap = 7;
       if (humans >= humanCap) return sendJson(res, 400, { error: `room full (${humanCap} humans)` });
       const seat = room.players.length;
       const id = newSeatId();
@@ -2074,16 +2030,11 @@ function handleApi(req, res, url) {
       if (body.seat !== room.hostId) return sendJson(res, 403, { error: 'only the host can start' });
       const humans = room.players.filter((pl) => !pl.isBot);
       // R48 (Dec 4, 2026): Create room is humans only. A lone host cannot
-      // start (Play solo is the bot path). The one exception is the tutorial
-      // (learning) room, which is a bot game the learner asked for.
-      if (humans.length < 2 && !room.learning) {
-        return sendJson(res, 400, { error: 'need 2 or more players to start (use Play solo to play bots)' });
-      }
+      // start (Play solo is the bot path). Dec 13, 2026: the old tutorial
+      // (learning) room exception is gone with the practice match; the guided
+      // tutorial is not a room.
       if (humans.length < 2) {
-        const fam = pickFamilyBots(2);
-        fam.forEach((fb, i) => {
-          room.players.push({ id: newSeatId(), name: fb.name, seat: room.players.length, isBot: true, connected: true, lastSeen: Date.now(), lobbyToken: null, bot: fb, sessionToken: null });
-        });
+        return sendJson(res, 400, { error: 'need 2 or more players to start (use Play solo to play bots)' });
       }
       room.started = true;
       room.startedAt = Date.now();
@@ -2296,23 +2247,9 @@ function handleApi(req, res, url) {
     });
   }
 
-  // Tutorial: the human acknowledges the current rule (read it), which lets the
-  // game proceed. Advances the rule queue by one; when all rules are read the
-  // room stops pausing and play continues to the end on its own.
-  if (method === 'POST' && p === '/api/tutorial/ack') {
-    return withRoom((body, room) => {
-      if (!room.tutorial) return sendJson(res, 400, { error: 'not a tutorial room' });
-      const viewer = room.players.find((pl) => pl.id === body.seat);
-      if (!viewer || viewer.isBot) return sendJson(res, 403, { error: 'only the player can ack' });
-      // Advance the rule queue and unpause THIS turn. We do not run bot turns
-      // here: the human still owns this turn and will draw/discard next, which
-      // drives runBotTurns and re-arms the pause for their NEXT turn.
-      room.tutorialRuleIndex = Math.min(8, room.tutorialRuleIndex + 1);
-      room.tutorialPaused = false;
-      evaluateWaiting(room);
-      return sendJson(res, 200, { tutorialRuleIndex: room.tutorialRuleIndex });
-    });
-  }
+  // Dec 13, 2026 (Dannel): the old practice match (tutorial rooms with the
+  // rule-by-rule pauses) is dropped; /api/tutorial/ack no longer exists and
+  // answers 404 like any unknown path.
 
   // Per-room chat: short gameplay notes only, capped at the last 10 messages.
   // Available while the room is up; cleared on rematch (fresh match).
@@ -2401,8 +2338,6 @@ function handleApi(req, res, url) {
       const viewer = room.players.find((pl) => pl.id === body.seat);
       if (!viewer || room.state.turn !== viewer.seat || seatIsOut(room, viewer.seat)) return sendJson(res, 400, { error: 'not your turn' });
       if (room.state.phase !== 'draw') return sendJson(res, 400, { error: 'not the draw phase' });
-      // Tutorial: a human may not act until they've acknowledged the current rule.
-      if (room.tutorial && room.tutorialPaused) return sendJson(res, 409, { error: 'read the rule first', tutorialPause: true });
       const fromDiscard = body.from === 'discard';
       const r = fromDiscard ? turn.drawFromDiscard(room.state) : turn.drawFromStock(room.state);
       if (r.reshuffled) room.lastReshuffle = Date.now();
@@ -2437,8 +2372,6 @@ function handleApi(req, res, url) {
       const viewer = room.players.find((pl) => pl.id === body.seat);
       if (!viewer || room.state.turn !== viewer.seat) return sendJson(res, 400, { error: 'not your turn' });
       if (room.state.phase !== 'discard') return sendJson(res, 400, { error: 'not the discard phase' });
-      // Tutorial: a human may not act until they've acknowledged the current rule.
-      if (room.tutorial && room.tutorialPaused) return sendJson(res, 409, { error: 'read the rule first', tutorialPause: true });
       const hand = room.state.hands[viewer.seat];
       const card = hand.find((c) => c.id === body.cardId);
       if (!card) return sendJson(res, 400, { error: 'you do not hold that card' });
@@ -2507,7 +2440,6 @@ function handleApi(req, res, url) {
         return sendJson(res, 400, { error: 'not your turn' });
       }
       if (room.state.phase !== 'arrange') return sendJson(res, 400, { error: 'not arranging a close' });
-      if (room.tutorial && room.tutorialPaused) return sendJson(res, 409, { error: 'read the rule first', tutorialPause: true });
       if (!Array.isArray(body.melds) || !body.melds.length || !body.melds.every(Array.isArray)) {
         return sendJson(res, 400, { error: 'lay out your combinations to close' });
       }

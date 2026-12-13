@@ -121,7 +121,7 @@ test('the host picks the deck in the waiting room; classic is the default and th
   ]) {
     assert.ok(APP.includes(line), line);
   }
-  assert.match(APP, /createRoom\('private', bots, learning, tutorial, mode\)\.finally/);
+  assert.match(APP, /createRoom\('private', bots, mode\)\.finally/);
   assert.match(APP, /function renderRoomDeck\(/);
   assert.match(APP, /postJson\('\/api\/room\/deck'/);
   assert.match(APP, /picker\.classList\.toggle\('hidden', !isHost\)/);
@@ -136,10 +136,7 @@ test('the host picks the deck in the waiting room; classic is the default and th
   assert.match(solo, /id="deck-stained-preview-solo" alt=""/);
   assert.doesNotMatch(solo, /id="deck-stained-preview-solo"[^>]*src=/);
   assert.match(APP, /\$\('btn-gameplay'\)\.onclick = \(\) => \{[^}]*showSoloPane\(\)/);
-  assert.match(APP, /createRoom\('private', 2, false, false, 'solo', deck\)/);
-  // Tutorial has no picker. It opens on Classic.
-  assert.match(APP, /createRoom\('private', 2, true, true, 'multi'\)/);
-  assert.doesNotMatch(APP, /createRoom\('private', 2, true, true, 'multi', rememberedCardDeck\(\)\)/);
+  assert.match(APP, /createRoom\('private', 2, 'solo', deck\)/);
 });
 
 test('the last deck choice is remembered locally and Classic is the first-time default', () => {

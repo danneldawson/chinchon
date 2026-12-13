@@ -197,17 +197,12 @@ test('XP regression: a Chinchon close ends the game, 500 to the closer and 100 t
   rooms.delete(room.code);
 });
 
-test('XP: a tutorial or an away auto-end (no winner) awards nothing', () => {
-  const room = createRoom({ mode: 'solo', name: 'Tutee', tutorial: true });
+test('XP: an away auto-end (no winner) awards nothing (the old practice match is gone, Dec 13, 2026)', () => {
   const a = makeAccount('tut@x.co', 'Tutee');
-  room.players[0].accountId = a;
-  room.match.gameOver = true; room.match.winner = 0;
-  _internals.awardMatchXp(room);
-  assert.strictEqual(accounts.get(a).xp, 0);
   const r2 = createRoom({ mode: 'solo', name: 'Away' });
   r2.players[0].accountId = a;
   r2.match.gameOver = true; r2.match.winner = null;
   _internals.awardMatchXp(r2);
   assert.strictEqual(accounts.get(a).xp, 0);
-  rooms.delete(room.code); rooms.delete(r2.code);
+  rooms.delete(r2.code);
 });

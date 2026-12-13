@@ -105,3 +105,13 @@ html.guided-open, html.guided-open body { overflow: hidden; height: 100%; }
 @media (min-width: 900px) and (min-height: 700px) {
   #guided { --gt-w: 84px; --gt-mw: 60px; }
 }
+
+/* Landing page button (Dec 13, 2026): a quiet outlined pill under Join lobby,
+   so it never competes with the main button. Baloo 2 comes from the page font. */
+.landing-tutorial { display: flex; justify-content: center; margin: 14px 0 2px; }
+.landing-tutorial-btn {
+  font-family: "Baloo 2", sans-serif; font-weight: 800; font-size: 0.95em;
+  padding: 8px 20px; border-radius: 999px; cursor: pointer;
+  background: transparent; color: var(--accent); border: 2px solid var(--accent);
+}
+.landing-tutorial-btn:hover { background: rgba(255, 207, 77, 0.12); }

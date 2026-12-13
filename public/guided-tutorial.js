@@ -46,7 +46,11 @@
     return true;
   }
 
-  async function start() {
+  // from: 'landing' when opened on the first screen. Then, if the player has
+  // not joined the lobby yet, leaving goes back to that first screen rather
+  // than into a lobby they are not in.
+  async function start(from) {
+    G.from = from === 'landing' ? 'landing' : 'rules';
     clearTimeout(G.exitTimer); clearTimeout(G.botTimer);
     const rules = el('gameplay'); if (rules) rules.classList.add('hidden');
     el('guided').classList.remove('hidden');
@@ -60,6 +64,14 @@
     el('guided').classList.add('hidden');
     document.documentElement.classList.remove('guided-open');
     G.id = null; G.view = null; G.bot = null; resetLocal();
+    let inLobby = false;
+    try { inLobby = !!(state.lobbyToken || (typeof loadLobby === 'function' && (loadLobby() || {}).token)); } catch (_) { inLobby = false; }
+    if (G.from === 'landing' && !inLobby) {
+      if (typeof show === 'function') show(el('globby'));
+      el('lobby-enter').classList.remove('hidden');
+      el('lobby-main').classList.add('hidden');
+      return;
+    }
     if (typeof goToLobby === 'function') goToLobby();
   }
 

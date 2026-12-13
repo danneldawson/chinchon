@@ -36,7 +36,7 @@ const POSTS = [
   '/api/lobby/enter', '/api/lobby/chat', '/api/lobby/leave', '/api/lobby/rejoin',
   '/api/room/new', '/api/room/join', '/api/room/start', '/api/room/wait', '/api/room/continue',
   '/api/room/rematch', '/api/room/join-rematch', '/api/room/rematch/hold', '/api/room/rejoin',
-  '/api/room/leave', '/api/room/kick', '/api/tutorial/ack', '/api/room/chat',
+  '/api/room/leave', '/api/room/kick', '/api/room/chat',
   '/api/draw', '/api/discard', '/api/layoff/lay', '/api/layoff/attach', '/api/layoff/ready', '/api/layoff/pass',
 ];
 const BODIES = ['null', '[]', '[null]', '42', '"text"', 'true', '{not json', ''];

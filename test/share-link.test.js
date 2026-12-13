@@ -63,11 +63,11 @@ test('waiting screen has the link row: Copy link + Share (hidden until navigator
   assert.match(APP, /navigator\.share\(\{ title: 'Chinchon', url:/);
 });
 
-test('only the host of a multiplayer room gets the link (not joiners, solo or tutorial)', () => {
+test('only the host of a multiplayer room gets the link (not joiners or solo)', () => {
   const waiting = fnBody('function showWaitingView()').slice(0, 400);
   assert.match(waiting, /\$\('share-link-row'\)\.classList\.add\('hidden'\)/, 'every waiting view starts without the link');
   const create = fnBody('async function createRoom(');
-  assert.match(create, /showWaitingView\(\);\n\s*if \(mode === 'multi' && !learning && !tutorial\) showShareLink\(res\.code\);/);
+  assert.match(create, /showWaitingView\(\);\n\s*if \(mode === 'multi'\) showShareLink\(res\.code\);/);
   assert.strictEqual(APP.split('showShareLink(res.code)').length - 1, 1, 'only createRoom reveals the link');
 });
 

@@ -43,9 +43,9 @@ test('createRoom (host path) AND the join flow both wire the Start button', () =
   assert.match(body('async function joinByCode('), /wireHostStart\(\)/, 'join flow must wire Start game');
 });
 
-// R48 (Dec 4, 2026): Start needs two humans. The client shows Start to a lone
-// host only in a tutorial (learning) room, keyed on res.learning, and the server
-// agrees: a lone multi host gets a 400 and no bots.
+// R48 (Dec 4, 2026): Start needs two humans. A lone multi host gets a 400 and
+// no bots. Dec 13, 2026: the tutorial (learning) room exception is gone with the
+// old practice match.
 test('pre-start /api/state carries what the host Start rule needs (R48)', async () => {
   const http = require('http');
   const { createServer } = require('../server');
@@ -59,14 +59,13 @@ test('pre-start /api/state carries what the host Start rule needs (R48)', async 
     });
     req.on('error', reject); if (d) req.write(d); req.end();
   });
-  const showStart = (v) => v.isHost && (v.lobby.filter((p) => !p.isBot).length >= 2 || (!!v.learning && v.lobby.filter((p) => !p.isBot).length >= 1));
+  const showStart = (v) => v.isHost && v.lobby.filter((p) => !p.isBot).length >= 2;
   try {
     const r = (await call('POST', '/api/room/new', { mode: 'multi', name: 'Host', visibility: 'public', bots: 0 })).json;
     const v = (await call('GET', `/api/state?code=${r.code}&seat=${r.seatId}`)).json;
     assert.strictEqual(v.started, false);
     assert.strictEqual(v.isHost, true);
     assert.strictEqual(v.visibility, 'private');
-    assert.strictEqual(v.learning, false);
     assert.strictEqual(showStart(v), false, 'a lone host sees no Start button');
     const lone = await call('POST', '/api/room/start', { code: r.code, seat: r.seatId });
     assert.strictEqual(lone.status, 400, 'a lone host cannot start');

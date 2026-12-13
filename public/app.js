@@ -172,7 +172,6 @@ const I18N = {
     backToCreate: '← Back to create',
     soloVsBots: 'Play solo',
     selectLay: 'Select at least 3 cards to lay down',
-    tutorialContinue: 'Continue',
     startGameShort: 'Start game',
     startTutorialMatch: 'Start tutorial',
     matchStarting: 'Match starting…',
@@ -374,7 +373,6 @@ const I18N = {
     player: 'Jugador',
     soloVsBots: 'Jugar solo',
     selectLay: 'Selecciona ≥3 cartas para poner',
-    tutorialContinue: 'Continuar',
     startGameShort: 'Empezar partida',
     startTutorialMatch: 'Empezar tutorial',
     matchStarting: 'Partida comenzando…',
@@ -714,13 +712,13 @@ document.querySelectorAll('.lang-btn').forEach((b) => {
 });
 
 let creatingRoom = false;
-function createRoomLocked(bots, learning = false, tutorial = false, mode = 'multi') {
+function createRoomLocked(bots, mode = 'multi') {
   if (creatingRoom) return;
   creatingRoom = true;
   $('btn-create-room').disabled = true;
   const status = $('create-status');
   if (status) status.textContent = 'Creating room…';
-  createRoom('private', bots, learning, tutorial, mode).finally(() => {
+  createRoom('private', bots, mode).finally(() => {
     creatingRoom = false;
     $('btn-create-room').disabled = false;
   });
@@ -728,10 +726,10 @@ function createRoomLocked(bots, learning = false, tutorial = false, mode = 'mult
 // One Create room button (R48, Dec 4, 2026): humans only, join by code or link.
 $('btn-create-room').onclick = () => createRoomLocked(0);
 
-async function createRoom(visibility, bots, learning = false, tutorial = false, mode = 'multi', deck) {
+async function createRoom(visibility, bots, mode = 'multi', deck) {
   const status = $('create-status');
   const name = state.lobbyName || 'Host';
-  const payload = { mode, name, visibility, bots, learning, tutorial, lobbyToken: state.lobbyToken };
+  const payload = { mode, name, visibility, bots, lobbyToken: state.lobbyToken };
   // Multiplayer rooms always open on Classic; the host picks in the waiting
   // room. Solo may send a deck, but only if this player has unlocked it.
   if ((deck === 'stained-glass' || deck === 'classic' || deck === 'birra') && deckIsUnlocked(deck)) {
@@ -747,7 +745,7 @@ async function createRoom(visibility, bots, learning = false, tutorial = false, 
   // response shape is unexpected — the player must see WHAT was created.
   $('room-code').textContent = res.code;
   showWaitingView();
-  if (mode === 'multi' && !learning && !tutorial) showShareLink(res.code);
+  if (mode === 'multi') showShareLink(res.code);
   renderRoomDeck({ isHost: true, cardDeck: 'classic', unlockedDecks: state.unlockedDecks });
   $('create-choices').classList.add('hidden');
   if (status) status.textContent = 'Room ' + res.code + ' — waiting for players…';
@@ -902,9 +900,8 @@ async function watchRoom() {
   const startBtn = $('btn-host-start');
   if (startBtn) {
     const humans = (res.lobby || []).filter((p) => !p.isBot).length;
-    // R48: Start needs two humans. Only the tutorial (learning) room, a bot
-    // game the learner asked for, lets a lone host start.
-    const show = res.isHost && (humans >= 2 || (!!res.learning && humans >= 1));
+    // R48: Start needs two humans.
+    const show = res.isHost && humans >= 2;
     startBtn.classList.toggle('hidden', !show);
   }
 }
@@ -1794,18 +1791,6 @@ function render() {
     $('go-title').textContent = t('goTitle');
     renderXpGained(v.xpGained);
 
-    // Special celebration in LEARNING rooms: if a human (not a bot) wins,
-    // congratulate them on beating the bots — that's the point of practice.
-    if (v.learning && v.winner) {
-      const winnerIsBot = (v.scoreboard || []).some((p) => p.name === v.winner && p.isBot);
-      if (!winnerIsBot) {
-        const msg = lang === 'es'
-          ? `¡Felicidades ${v.winner}! Derrotaste a los bots. 🎉`
-          : `Congrats ${v.winner} — you beat the bots! 🎉`;
-        $('go-winner').textContent += `  ${msg}`;
-      }
-    }
-
     // Leaderboard: winner first, then everyone else by ELIMINATION ORDER
     // (last eliminated just under the winner, first eliminated at the bottom).
     // Players still in the game (eliminatedRank 0) rank just below the winner.
@@ -2054,24 +2039,11 @@ function render() {
   const hintEl = $('run-hint');
   if (hintEl) {
     hintEl.classList.add('hidden');
-    hintEl.classList.remove('show', 'learning');
+    hintEl.classList.remove('show');
   }
   if (_animState.runHintTimer) { clearTimeout(_animState.runHintTimer); _animState.runHintTimer = null; }
   _animState.runHintKey = '';
 
-
-  // Tutorial gating: while a rule is pending, the human cannot act. Show the
-  // current rule (text) with a Continue button that acknowledges it server-side.
-  // Voice is added later (the user approved text-only first).
-  const tutEl = $('tutorial-rule');
-  if (v.tutorial && v.tutorialPaused && v.tutorialRuleIndex < RULES_EN.length) {
-    const rule = rulesForLang(lang)[v.tutorialRuleIndex];
-    tutEl.querySelector('.tutorial-rule-title').textContent = rule.title;
-    tutEl.querySelector('.tutorial-rule-body').textContent = rule.body;
-    tutEl.classList.remove('hidden');
-  } else {
-    tutEl.classList.add('hidden');
-  }
 
   // After Close, this step only arranges the seven and confirms. Discard and
   // Close are not offered again. Cancel is shown only while the closing
@@ -2990,13 +2962,6 @@ async function doDiscard(card, close = false, melds = null) {
   } finally { _actionBusy = false; }
 }
 
-// Tutorial: acknowledge the current rule so the game may proceed. Calls the
-// server to advance the rule queue and unpause; render() will hide the prompt.
-$('btn-tutorial-continue').onclick = async () => {
-  if (!state.code || !state.seatId) return;
-  await postJson('/api/tutorial/ack', { code: state.code, seat: state.seatId }).catch(() => null);
-  if (state.view) render(state.view);
-};
 $('btn-alone-ok').onclick = async () => {
   clearInterval(state.pollTimer);
   await postJson('/api/room/leave', { code: state.code, seat: state.seatId }).catch(() => null);
@@ -3412,16 +3377,6 @@ $('btn-go-create').onclick = () => {
   show($('lobby'));
   showCreatePane();
 };
-// Learning session: one tap starts a didactic tutorial game — 1 novice (you)
-// (Leave-lobby handler is wired below. The old "Learning session" lobby button
-// was removed — the tutorial is launched from the Rules overlay's
-// "Start tutorial match" button instead. Keep this guarded in case the id
-// returns later, but do not let a missing element crash startup.)
-const goLearn = $('btn-go-learn');
-if (goLearn) goLearn.onclick = () => {
-  clearInterval(lobbyTimer);
-  createRoom('private', 2, true, true, 'multi');
-};
 $('btn-go-join').onclick = () => {
   clearInterval(lobbyTimer);
   show($('lobby'));
@@ -3503,7 +3458,7 @@ $('btn-solo-start').onclick = () => {
   const deck = applyDeckChoice(chosenCardDeck('card-deck-solo'), true);
   const btn = $('btn-solo-start');
   btn.disabled = true;
-  createRoom('private', 2, false, false, 'solo', deck).finally(() => {
+  createRoom('private', 2, 'solo', deck).finally(() => {
     creatingRoom = false;
     btn.disabled = false;
   });
@@ -3531,6 +3486,10 @@ $('btn-rules-top').onclick = () => {
 $('btn-gameplay-tutorial').onclick = () => {
   clearInterval(lobbyTimer);
   if (window.GuidedTutorial) window.GuidedTutorial.start();
+};
+// Dec 13, 2026 (Dannel): the same guided tutorial from the landing page.
+$('btn-landing-tutorial').onclick = () => {
+  if (window.GuidedTutorial) window.GuidedTutorial.start('landing');
 };
 
 // Leave the global lobby entirely: drop the name + token on the server, clear

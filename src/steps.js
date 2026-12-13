@@ -60,11 +60,8 @@ function redact(step, viewerSeat, room) {
   if (out.cards) out.cards = out.cards.map((c) => ({ ...c }));
   if (out.melds) out.melds = out.melds.map((m) => m.map((c) => ({ ...c })));
   // A stock draw is private. Everyone but the drawer sees a face-down card.
-  // The tutorial's open bot is the exception: that hand is already public.
   if (step.type === 'draw' && step.from === 'stock' && step.seat !== viewerSeat) {
-    const p = room.players && room.players[step.seat];
-    const open = !!(p && p.reveal && room.tutorial);
-    if (!open) out.card = null;
+    out.card = null;
   }
   return out;
 }

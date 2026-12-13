@@ -161,10 +161,11 @@ test('multiplayer game in progress: kept while anyone polls, removed after 15 mi
   assert.ok(!rooms.has(host.code), 'abandoned match removed');
 });
 
-test('solo and tutorial games: removed after 30 min idle, kept before', async () => {
+test('solo games: removed after 30 min idle, kept before', async () => {
   const solo = (await api('POST', '/api/room/new', { mode: 'solo', name: 'SoloE', bots: 2 })).json;
+  // Dec 13, 2026: a tutorial flag is ignored now that the practice match is gone.
   const tut = (await api('POST', '/api/room/new', { mode: 'solo', name: 'TutE', bots: 2, tutorial: true })).json;
-  assert.ok(rooms.get(tut.code).tutorial, 'tutorial room');
+  assert.strictEqual(rooms.get(tut.code).tutorial, undefined, 'plain solo room');
   for (const c of [solo.code, tut.code]) age(rooms.get(c), 29 * MIN);
   sweepRooms(Date.now());
   assert.ok(rooms.has(solo.code) && rooms.has(tut.code), 'kept at 29 min');
