@@ -33,6 +33,7 @@ const guided = require('./src/guided-tutorial'); // scripted three-lesson tutori
 
 // Accounts (Nov 29, 2026): email code sign-in, one permanent name, XP. Stored
 // in accounts.json beside rooms.json (Railway volume). Guests play as before.
+const adminAuth = require('./src/admin-auth').createAdminAuth();
 const accounts = accountsMod.createStore({ file: accountsMod.accountsFileFromEnv(), testLevels: accountsMod.testLevelsFromEnv() });
 const mailer = mailerMod.createMailer();
 const SESSION_COOKIE = 'chinchon_sid';
@@ -1920,6 +1921,22 @@ function handleApi(req, res, url) {
       if (!room) return sendJson(res, 409, { error: 'could not start', code: 'start-failed' });
       return sendJson(res, 200, { ok: true, code: room.code, seatId: room.players[0].id, players: room.players.length });
     });
+  }
+  // Admin backup (Dec 14): GET /api/admin/backup with "Authorization: Bearer
+  // <CHINCHON_ADMIN_TOKEN>" returns the volume's data files as one JSON bundle
+  // (accounts, rooms, visitors), read straight from disk. Railway's own volume
+  // backups need the Pro plan. No token set or wrong token: 404, so the route
+  // does not show it exists.
+  if (method === 'GET' && p === '/api/admin/backup') {
+    if (!adminAuth.configured() || !adminAuth.isAdmin(req)) return sendJson(res, 404, { error: 'not found' });
+    if (STATE_FILE && stateDirty) safeSave();
+    visitors.save();
+    const files = {};
+    for (const f of [accounts.file, STATE_FILE, visitors.file]) {
+      if (!f) continue;
+      try { files[path.basename(f)] = fs.readFileSync(f, 'utf8'); } catch (e) { files[path.basename(f)] = null; }
+    }
+    return sendJson(res, 200, { createdAt: new Date().toISOString(), files }, { 'Cache-Control': 'no-store' });
   }
   if (method === 'GET' && p === '/api/activity') {
     return sendJson(res, 200, activitySummary());
