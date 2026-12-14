@@ -41,7 +41,8 @@ test('tab list and order: Coins, Decks, Card backs, Tables, Live Host, Bundles',
   const { SHOP_TABS, shopTabsAvailable } = load();
   assert.deepStrictEqual(SHOP_TABS.map((x) => x.id), ['coins', 'deck', 'back', 'table', 'unlock', 'pack']);
   assert.deepStrictEqual(SHOP_TABS.map((x) => x.key), ['shopTabCoins', 'shopTabDecks', 'shopTabBacks', 'shopTabTables', 'shopTabLiveHost', 'shopTabBundles']);
-  assert.deepStrictEqual(shopTabsAvailable(full()), ['coins', 'deck', 'back', 'table', 'unlock', 'pack']);
+  // R58 (Dec 13, 2026): no bundles for now, so the Bundles tab is hidden.
+  assert.deepStrictEqual(shopTabsAvailable(full()), ['coins', 'deck', 'back', 'table', 'unlock']);
   // Every catalog kind has a tab.
   for (const x of shop.CATALOG) assert.ok(SHOP_TABS.some((tb) => tb.id === x.kind), x.kind);
 });
@@ -60,7 +61,7 @@ test('a tab with zero items is hidden', () => {
   const noPacks = full(); noPacks.catalog = noPacks.catalog.filter((x) => x.kind !== 'pack');
   assert.deepStrictEqual(shopTabsAvailable(noPacks), ['coins', 'deck', 'back', 'table', 'unlock']);
   const noUnlock = full(); noUnlock.catalog = noUnlock.catalog.filter((x) => x.kind !== 'unlock');
-  assert.deepStrictEqual(shopTabsAvailable(noUnlock), ['coins', 'deck', 'back', 'table', 'pack']);
+  assert.deepStrictEqual(shopTabsAvailable(noUnlock), ['coins', 'deck', 'back', 'table']);
   const noTables = full(); noTables.catalog = noTables.catalog.filter((x) => x.kind !== 'table');
   assert.ok(!shopTabsAvailable(noTables).includes('table'));
   const noCoinPacks = full(); noCoinPacks.packs = [];

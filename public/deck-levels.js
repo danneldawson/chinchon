@@ -7,24 +7,37 @@
 (function (root) {
   const CATALOG = Object.freeze([
     { id: 'classic', kind: 'deck', price: 0, en: 'Classic', es: 'Clasica' },
-    { id: 'stained-glass', kind: 'deck', price: 500, en: 'Stained Glass', es: 'Vitral' },
-    { id: 'birra', kind: 'deck', price: 500, en: 'Birra', es: 'Birra' },
+    { id: 'stained-glass', kind: 'deck', price: 200, en: 'Stained Glass', es: 'Vitral' },
+    { id: 'birra', kind: 'deck', price: 200, en: 'Birra', es: 'Birra' },
     { id: 'dos-esquinas', kind: 'back', price: 0, en: 'Dos esquinas', es: 'Dos esquinas' },
-    { id: 'horizonte', kind: 'back', price: 200, en: 'Horizonte Glow', es: 'Horizonte Glow' },
-    // Dec 13 ruling: only Classic, Dos esquinas and the blue table are free; Negro and Rosa cost coins (backs tier, 200).
-    { id: 'negro', kind: 'back', price: 200, en: 'Negro', es: 'Negro' },
-    { id: 'rosa', kind: 'back', price: 200, en: 'Rosa', es: 'Rosa' },
+    { id: 'horizonte', kind: 'back', price: 100, en: 'Horizonte Glow', es: 'Horizonte Glow' },
+    // Dec 13 ruling: only Classic, Dos esquinas and the blue table are free; Negro and Rosa cost coins (backs price). Since R58 (Dec 13, 2026): every deck 200, every card back 100, every table 50.
+    { id: 'negro', kind: 'back', price: 100, en: 'Negro', es: 'Negro' },
+    { id: 'rosa', kind: 'back', price: 100, en: 'Rosa', es: 'Rosa' },
     { id: 'blue', kind: 'table', price: 0, en: 'Blue felt', es: 'Paño azul' },
-    { id: 'green-felt', kind: 'table', price: 200, en: 'Green felt', es: 'Paño verde' },
-    // Theme pack (deck + back + table). Dec 11 default contents, open for Dannel.
+    { id: 'green-felt', kind: 'table', price: 50, en: 'Green felt', es: 'Paño verde' },
     // Live Host (R54, Dec 13, 2026): a one-time unlock, owned for good. The host
     // may open private rooms of 3 to 7 and sit at the 7, 6 and 5 seat tables.
     { id: 'bigger-rooms', kind: 'unlock', price: 500, en: 'Host live tables up to 7 players', es: 'Organiza mesas en vivo de hasta 7 jugadores' },
-    { id: 'pack-birra', kind: 'pack', price: 800, items: ['birra', 'horizonte', 'green-felt'], en: 'Birra theme pack', es: 'Pack tema Birra' },
+    // R58 (Dec 13, 2026): no bundles for now. The Birra theme pack (pack-birra,
+    // birra + horizonte + green-felt) is no longer sold; see RETIRED_PACKS.
   ].map((x) => Object.freeze(x)));
   const BY_ID = {};
   CATALOG.forEach((x) => { BY_ID[x.id] = x; });
   const KINDS = ['deck', 'back', 'table'];
+  // Bundles taken off sale (R58). Buying a bundle stored its items one by one,
+  // but if an account ever holds a bundle id itself, it still counts as owning
+  // the bundle's items, so nobody loses anything they paid for.
+  const RETIRED_PACKS = Object.freeze({ 'pack-birra': Object.freeze(['birra', 'horizonte', 'green-felt']) });
+  function expandOwned(owned) {
+    const out = [];
+    for (const id of Array.isArray(owned) ? owned : []) {
+      if (!out.includes(id)) out.push(id);
+      const items = Object.prototype.hasOwnProperty.call(RETIRED_PACKS, id) ? RETIRED_PACKS[id] : [];
+      for (const i of items) if (!out.includes(i)) out.push(i);
+    }
+    return out;
+  }
   const DEFAULTS = Object.freeze({ deck: 'classic', back: 'dos-esquinas', table: 'blue' });
 
   function item(id) { return Object.prototype.hasOwnProperty.call(BY_ID, id) ? BY_ID[id] : null; }
@@ -33,7 +46,7 @@
   // The ids of one kind a player may use: free ones, owned ones, or all of
   // them for a full-access (tester) account. Catalog order.
   function openItems(kind, owned, full) {
-    const have = new Set(Array.isArray(owned) ? owned : []);
+    const have = new Set(expandOwned(owned));
     return itemsOfKind(kind).filter((x) => full || x.price === 0 || have.has(x.id)).map((x) => x.id);
   }
   function isOpen(id, owned, full) {
@@ -45,7 +58,7 @@
   function packPrice(id, owned) {
     const p = item(id);
     if (!p || p.kind !== 'pack') return 0;
-    const have = new Set(Array.isArray(owned) ? owned : []);
+    const have = new Set(expandOwned(owned));
     const missing = p.items.filter((i) => !have.has(i));
     if (!missing.length) return 0;
     return Math.min(p.price, missing.reduce((s, i) => s + (item(i) ? item(i).price : 0), 0));
@@ -71,7 +84,7 @@
   }
 
   const api = {
-    CATALOG, KINDS, DEFAULTS, CARD_BACKS, item, itemsOfKind, freeItems, openItems, isOpen, packPrice, dollars,
+    CATALOG, KINDS, DEFAULTS, CARD_BACKS, RETIRED_PACKS, expandOwned, item, itemsOfKind, freeItems, openItems, isOpen, packPrice, dollars,
     unlockedCardBacks, unlockedDecks, resolveCardBack, nextCardBack, resolveTable,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

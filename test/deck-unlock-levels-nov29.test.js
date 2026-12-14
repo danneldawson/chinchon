@@ -16,9 +16,9 @@ const ROOT = path.join(__dirname, '..');
 const HTML = fs.readFileSync(path.join(ROOT, 'public/index.html'), 'utf8');
 const APP = fs.readFileSync(path.join(ROOT, 'public/app.js'), 'utf8');
 
-test('one catalog: classic free, the art decks 500 coins', () => {
+test('one catalog: classic free, the art decks 200 coins (R58)', () => {
   const decks = shop.itemsOfKind('deck').map((d) => [d.id, d.price]);
-  assert.deepStrictEqual(decks, [['classic', 0], ['stained-glass', 500], ['birra', 500]]);
+  assert.deepStrictEqual(decks, [['classic', 0], ['stained-glass', 200], ['birra', 200]]);
   assert.deepStrictEqual(_internals.DEFAULT_UNLOCKED_DECKS, ['classic']);
   assert.strictEqual(_internals.DECK_UNLOCK_LEVELS, undefined, 'the level table is gone');
 });
@@ -28,7 +28,7 @@ test('unlockedDecksFor: classic only, whatever the level', () => {
   for (const level of [0, 1, 3, 12, 99, -4, 'x']) assert.deepStrictEqual(unlockedDecksFor({ level }), ['classic'], String(level));
 });
 
-test('locked decks say "Buy for 500 coins" / "Comprar por 500 monedas" in the shop, no level text', () => {
+test('locked decks say "Buy for {n} coins" / "Comprar por 500 monedas" in the shop, no level text', () => {
   assert.ok(APP.includes("buyForCoins: 'Buy for {n} coins'"));
   assert.ok(APP.includes("buyForCoins: 'Comprar por {n} monedas'"));
   assert.match(APP, /t\('buyForCoins'\)\.replace\('\{n\}', it\.price\.toLocaleString\(\)\)/);

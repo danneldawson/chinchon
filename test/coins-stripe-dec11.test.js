@@ -80,7 +80,7 @@ test('charge.refunded takes back unused coins once; spent coins are flagged, nev
   assert.strictEqual(c.balance, 0);
   assert.ok(c.owned.includes('horizonte'), 'a bought item is kept; the account is flagged instead');
   assert.strictEqual(coins().flags(u.id).length, 1);
-  assert.match(coins().flags(u.id)[0].reason, /200 coins already spent/);
+  assert.match(coins().flags(u.id)[0].reason, /100 coins already spent/);
   assert.ok(coins().verify().ok);
 }));
 

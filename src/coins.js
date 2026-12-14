@@ -23,6 +23,7 @@
 
 const fs = require('fs');
 const refundFee = require('./refund-fee');
+const shop = require('../public/deck-levels.js');
 const path = require('path');
 
 const REFUND_WINDOW_MS = 14 * 24 * 60 * 60 * 1000;
@@ -223,7 +224,8 @@ function createCoinStore(opts = {}) {
     if (!Number.isInteger(cost) || cost <= 0) return { ok: false, error: 'bad-price' };
     try {
       return tx(() => {
-        if (ids.every((i) => q.owns.get(accountId, i))) return { ok: false, error: 'already-owned' };
+        const have = new Set(owned(accountId)); // includes items of retired bundles (R58)
+        if (ids.every((i) => have.has(i))) return { ok: false, error: 'already-owned' };
         const bal = balance(accountId);
         if (bal < cost) return { ok: false, error: 'not-enough-coins', balance: bal, need: cost };
         const lots = q.openLots.all(accountId);
@@ -390,7 +392,9 @@ function createCoinStore(opts = {}) {
     });
   }
 
-  function owned(accountId) { return q.owned.all(String(accountId || '')).map((r) => r.item_id); }
+  // Retired bundle ids (R58) count as their items, so a bundle bought earlier
+  // never loses its buyer anything. Stored rows are left as they are.
+  function owned(accountId) { return shop.expandOwned(q.owned.all(String(accountId || '')).map((r) => r.item_id)); }
   function owns(accountId, itemId) { return !!q.owns.get(String(accountId || ''), String(itemId)); }
   function equipped(accountId) {
     const out = {};

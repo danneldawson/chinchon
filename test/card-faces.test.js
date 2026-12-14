@@ -74,7 +74,7 @@ test('the wild has the gold double frame and a full-width horizon over the mark'
 test('Dos esquinas is everyone\u2019s back; Horizonte is a shop item (Dec 11)', () => {
   const shop = require('../public/deck-levels.js');
   assert.strictEqual(shop.item('dos-esquinas').price, 0);
-  assert.strictEqual(shop.item('horizonte').price, 200);
+  assert.strictEqual(shop.item('horizonte').price, 100); // R58: card backs 100
   // The back button in the game opens the shop (it only cycles when coins are off).
   assert.match(APP, /if \(state\.coins && state\.coins\.enabled\) \{ setShopOpen\(true, 'back'\); return; \}/);
 });

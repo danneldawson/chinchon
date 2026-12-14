@@ -349,7 +349,8 @@ variables and the self-test: `docs/COINS.md`.
   below zero, and flags the account if they were already spent.
 - **Shop (R52).** Catalog in `public/deck-levels.js` (one entry per design). Decks 500, backs 200,
   tables 200, theme pack 800. Free: Classic, Dos esquinas, Negro, Rosa, blue table. For coins:
-  Stained Glass, Birra, Horizonte Glow, green felt, Birra theme pack. The real-money value is shown
+  Stained Glass, Birra, Horizonte Glow, green felt, Birra theme pack. (Prices and the theme pack
+  superseded by R58, Dec 13, 2026: decks 200, backs 100, tables 50, no bundles.) The real-money value is shown
   beside each price. Levels are status only.
 - **The shop is the single place to choose (Dannel, Dec 11).** Deck, back and table pickers
   elsewhere were removed. The solo screen and the waiting room show the current deck with an

@@ -21,6 +21,7 @@ test that asserted the wrong behaviour.
 - Dannel's ruling of Dec 13, 2026 (R54, live host limit; amends R50's 4-seat table to 2).
 - Dannel's ruling of Dec 13, 2026 (R55, locked decks only in the shop; 4-card deck preview).
 - Dannel's refund rulings of Dec 13, 2026 (R56, buyer covers the processing fee; R57, whole unused packs only, no partial refunds).
+- Dannel's shop pricing ruling of Dec 13, 2026 (R58, decks 200, backs 100, tables 50, no bundles).
 
 **When sources disagree,** the newest statement from Dannel wins, and the disagreement
 is listed under [Open questions & resolved conflicts](#open-questions--resolved-conflicts).
@@ -619,7 +620,27 @@ removed and the account is flagged for review. Chargebacks are unchanged.
 Test: `test/coins-whole-pack-refund-dec13.test.js`. Code: `src/coins.js`, `src/coin-routes.js`,
 `scripts/refund-coins.js`.
 
-**Total: 57 numbered house rules (R1–R57).** Presentation rules (suit emblems, colours, Presentation rules (suit emblems, colours,
+**R58. New shop prices; no bundles for now (Dec 13, 2026, 9:52 PM PT).**
+Dannel: "All decks 200 all card back 100 / Table cloth 50 coins _ no bundles for now _ access to
+all features published except tournaments entries USD 7.99 a year". **Every deck costs 200 coins,
+every card back 100 coins and every table cloth 50 coins. No bundles for now:** the Birra theme
+pack (800) is taken off sale and the empty Bundles tab is hidden, so the shop tabs are Coins,
+Decks, Card backs, Tables, Live Host. Free items stay free (R53: Classic deck, Dos esquinas back,
+blue table). The Live Host unlock stays 500 coins (R54). Anyone who bought the Birra theme pack
+keeps its items (buying a pack stored its items one by one); if an account ever holds the
+`pack-birra` id itself, it still counts as owning birra, horizonte and green felt.
+**Supersedes** the shop prices of R52 (decks 500, backs 200, tables 200, theme pack 800) and the
+backs price of 200 in R53 (Negro and Rosa now 100). Items already bought keep what was paid; no
+coins are refunded or charged for the change.
+**Pending, not built here:** the yearly pass, "access to all features published except
+tournament entries, USD 7.99 a year". At the time of this ruling Dannel was still choosing
+between auto-renew and a one-time year.
+**Status: In code on coins-with-lobby, not on main, not deployed.**
+Test: `test/repricing-r58-dec13.test.js` (plus updated price checks in
+`test/coins-shop-dec11.test.js`, `test/free-items-dec13.test.js`, `test/shop-tabs-dec13.test.js`).
+Code: `public/deck-levels.js`, `src/coins.js`.
+
+**Total: 58 numbered house rules (R1–R58).** Presentation rules (suit emblems, colours, Presentation rules (suit emblems, colours,
 card faces) aren't game rules and live in `../preferences/ui-and-design.md`. Lobby,
 room and session behaviour is in `lobby-and-session.md`.
 

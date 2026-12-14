@@ -44,7 +44,7 @@ test('refund within 14 days of a pack with coins used is refused (R57); Stripe i
     assert.deepStrictEqual([refused.status, refused.json.error], [400, 'pack-not-wholly-unused']);
     assert.match(refused.json.message, /no partial refunds/);
     assert.strictEqual(calls.length, 0);
-    assert.strictEqual(coins().balance(u.id), 300);
+    assert.strictEqual(coins().balance(u.id), 400); // R58: Horizonte 100
   } finally {
     stripe.setFetch(null);
   }

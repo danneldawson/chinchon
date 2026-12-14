@@ -40,6 +40,6 @@ test('birra files cover every rank and suit and stay small', () => {
 test('the server keeps birra, and the shop (not a picker) offers it', () => {
   assert.strictEqual(_internals.cardDeckOf('birra'), 'birra');
   assert.strictEqual(_internals.cardDeckOf('fournier'), 'classic');
-  assert.match(require('fs').readFileSync(path.join(__dirname, '..', 'public', 'deck-levels.js'), 'utf8'), /id: 'birra', kind: 'deck', price: 500/);
+  assert.match(require('fs').readFileSync(path.join(__dirname, '..', 'public', 'deck-levels.js'), 'utf8'), /id: 'birra', kind: 'deck', price: 200/);
   assert.doesNotMatch(HTML, /deck-birra-preview/, 'no deck art on the page until the shop opens');
 });
