@@ -95,7 +95,8 @@ test('refund quote: only unused coins, only within 14 days, prorated in cents', 
   const r = buy(s, 'u1', 'coins-500');
   s.spend('u1', 200, ['horizonte'], 'x');
   const q = s.refundQuote(r.lotId);
-  assert.deepStrictEqual([q.ok, q.coins, q.cents], [true, 300, 299]);
+  // R56 (Dec 13): 300 unused of 500: fee 44, floor(455 * 300 / 500) = 273.
+  assert.deepStrictEqual([q.ok, q.coins, q.cents], [true, 300, 273]);
   clock.t += REFUND_WINDOW_MS;
   assert.ok(s.refundQuote(r.lotId).ok, 'day 14 exactly is still inside');
   clock.t += 1;
@@ -111,9 +112,9 @@ test('applyRefund is idempotent on the cumulative refunded amount and never goes
   const { s } = store();
   const r = buy(s, 'u1', 'coins-500', { paymentIntent: 'pi_r' });
   s.spend('u1', 200, ['horizonte'], 'x');
-  const a = s.applyRefund({ paymentIntent: 'pi_r', cumulativeCents: 299 });
+  const a = s.applyRefund({ paymentIntent: 'pi_r', cumulativeCents: 273 });
   assert.deepStrictEqual([a.coinsTaken, a.coinsShort, a.balance], [300, 0, 0]);
-  assert.ok(s.applyRefund({ paymentIntent: 'pi_r', cumulativeCents: 299 }).duplicate, 'same total again');
+  assert.ok(s.applyRefund({ paymentIntent: 'pi_r', cumulativeCents: 273 }).duplicate, 'same total again');
   // The rest of the money goes back later: the coins were spent, so the
   // account is flagged instead of going negative.
   const b = s.applyRefund({ paymentIntent: 'pi_r', cumulativeCents: 499 });

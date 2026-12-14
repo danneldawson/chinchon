@@ -40,16 +40,16 @@ test('refund within 14 days: Stripe gets the prorated amount once; ledger writte
     assert.strictEqual(lots[0].refundableNow, 300);
     const r = await H.api(base, 'POST', '/api/admin/refund', { lotId: lots[0].id }, null, AUTH);
     assert.strictEqual(r.status, 200, JSON.stringify(r.json));
-    assert.deepStrictEqual([r.json.cents, r.json.coins, r.json.refundId], [299, 300, 're_fake_1']);
+    assert.deepStrictEqual([r.json.cents, r.json.coins, r.json.refundId], [273, 300, 're_fake_1']);
     assert.strictEqual(calls.length, 1);
     assert.strictEqual(calls[0].url, 'https://api.stripe.com/v1/refunds');
     const form = new URLSearchParams(calls[0].init.body);
-    assert.deepStrictEqual([form.get('payment_intent'), form.get('amount')], ['pi_admin', '299']);
-    assert.match(calls[0].init.headers['Idempotency-Key'], /^chinchon-refund-lot\d+-300-299$/);
+    assert.deepStrictEqual([form.get('payment_intent'), form.get('amount')], ['pi_admin', '273']);
+    assert.match(calls[0].init.headers['Idempotency-Key'], /^chinchon-refund-lot\d+-300-273$/);
     assert.strictEqual(coins().balance(u.id), 0);
     assert.strictEqual(coins().history(u.id)[0].type, 'refunded');
     // Stripe then sends charge.refunded with the same total: no second claw.
-    const wh = await H.sendEvent(base, H.chargeRefunded('pi_admin', 299), SECRET);
+    const wh = await H.sendEvent(base, H.chargeRefunded('pi_admin', 273), SECRET);
     assert.strictEqual(wh.json.result, 'duplicate');
     assert.strictEqual(coins().history(u.id).length, 3);
     // Nothing left to refund.

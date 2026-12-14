@@ -211,7 +211,7 @@ function createCoinRoutes(deps) {
     const l = coins().lot(quote.lotId);
     // Ledger now (the charge.refunded webhook that follows is then a duplicate).
     const r = coins().applyRefund({ lotId: quote.lotId, cumulativeCents: l.refundedCents + quote.cents, coins: quote.coins, ref: refund && refund.id });
-    return sendJson(res, 200, { ok: true, refundId: refund && refund.id, refundStatus: refund && refund.status, cents: quote.cents, coins: quote.coins, ledger: r });
+    return sendJson(res, 200, { ok: true, refundId: refund && refund.id, refundStatus: refund && refund.status, cents: quote.cents, coins: quote.coins, paidCents: quote.paidCents, grossCents: quote.grossCents, feeCents: quote.feeCents, feeDeductedCents: quote.feeDeductedCents, ledger: r });
   }
 
   // ---- router ----------------------------------------------------------

@@ -21,6 +21,7 @@
 // so the newest purchases stay refundable.
 
 const fs = require('fs');
+const refundFee = require('./refund-fee');
 const path = require('path');
 
 const REFUND_WINDOW_MS = 14 * 24 * 60 * 60 * 1000;
@@ -302,9 +303,16 @@ function createCoinStore(opts = {}) {
     if (now() - l.createdAt > REFUND_WINDOW_MS) return { ok: false, error: 'outside-14-days' };
     if (!l.paymentIntent) return { ok: false, error: 'no-payment-id' };
     if (l.remaining <= 0) return { ok: false, error: 'nothing-unused' };
-    const cents = Math.floor((l.amountCents * l.remaining) / l.coins);
+    // R56: the unused share of the price, minus the unused share of Stripe's fee.
+    const grossCents = Math.floor((l.amountCents * l.remaining) / l.coins);
+    const feeCents = refundFee.stripeFeeCents(l.amountCents);
+    const cents = refundFee.refundCents(l.amountCents, l.remaining, l.coins);
     if (cents <= 0) return { ok: false, error: 'too-small' };
-    return { ok: true, lotId: l.id, coins: l.remaining, cents, paymentIntent: l.paymentIntent, accountId: l.accountId };
+    return {
+      ok: true, lotId: l.id, coins: l.remaining, cents,
+      paidCents: l.amountCents, grossCents, feeCents, feeDeductedCents: grossCents - cents,
+      paymentIntent: l.paymentIntent, accountId: l.accountId,
+    };
   }
   // Remember a refund we are about to ask Stripe for, so the webhook that may
   // arrive first takes exactly those coins.
@@ -326,7 +334,14 @@ function createCoinStore(opts = {}) {
       let want;
       if (Number.isInteger(exactCoins)) want = exactCoins;
       else if (raw.pending_cents > 0 && Number(raw.pending_cents) === extraCents) want = Number(raw.pending_coins);
-      else want = Math.ceil((l.coins * extraCents) / l.amountCents);
+      else {
+        // R56: a refund made directly in Stripe. Our quotes are fee-reduced, so
+        // map the cumulative money back to coins at the fee-adjusted rate, then
+        // take only what earlier refunds of this purchase have not taken yet.
+        // A refund of the whole price still means the whole pack.
+        const target = refundFee.coinsForRefundedCents(l.amountCents, total, l.coins);
+        want = target - l.refundedCoins - l.unrecoveredCoins;
+      }
       want = Math.max(0, Math.min(want, l.coins - l.refundedCoins - l.unrecoveredCoins));
       const take = Math.min(want, l.remaining, balance(l.accountId));
       const short = want - take;

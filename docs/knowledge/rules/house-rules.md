@@ -583,7 +583,22 @@ one row under the deck, scaled down on a 390px phone. **Status: In code on branc
 not merged to main, not deployed.** Test: `test/deck-preview-dec13.test.js`. Code: `public/app.js`,
 `public/style.css`.
 
-**Total: 55 numbered house rules (R1–R55).** Presentation rules (suit emblems, colours,
+**R56. The buyer covers the payment processing fee on coin refunds (Dec 13, 2026).**
+Dannel: "Make the percentage of the refund to be cover by the guest and put it in the policy."
+A refund of unused coins within 14 days returns the unused share of what was paid, minus the
+unused share of Stripe's fee. The fee is Stripe's standard US card pricing, 2.9% of the pack
+price plus 30 cents: `fee = round(price * 2.9%) + 30`, and
+`refund = floor((price - fee) * unused / coins)`. Both fee numbers are named defaults that
+`CHINCHON_STRIPE_FEE_PERCENT` and `CHINCHON_STRIPE_FEE_FIXED_CENTS` can override. Examples:
+$4.99 pack with 200 of 500 unused: $1.82; whole $4.99 pack unused: $4.55; whole $1.99 pack:
+$1.63; whole $9.99 pack: $9.40; $4.99 pack with 300 unused: $2.73 (was $2.99). The refund
+still takes back exactly the unused coins quoted. A refund made directly in the Stripe
+dashboard is mapped back to coins at the fee-adjusted rate; chargebacks are unchanged.
+**Status: In code on branch coins-with-lobby, not merged to main, not deployed.**
+Test: `test/coins-refund-fee-dec13.test.js`. Code: `src/refund-fee.js`, `src/coins.js`,
+`src/coin-routes.js`.
+
+**Total: 56 numbered house rules (R1–R56).** Presentation rules (suit emblems, colours, Presentation rules (suit emblems, colours,
 card faces) aren't game rules and live in `../preferences/ui-and-design.md`. Lobby,
 room and session behaviour is in `lobby-and-session.md`.
 

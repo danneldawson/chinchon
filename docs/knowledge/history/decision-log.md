@@ -549,3 +549,6 @@ that **have not been made yet** (see "Pending code changes" in `../README.md`).
 
 ### Sun Dec 13, 2026: locked decks only in the shop; 4-card deck preview (R55)
 - **D (R55):** "Locked decks can show in the shop just shop-able, a hover over should bring 4 cards sample with joker, another 1, a 7 and a king." The shop is the one place to use and buy decks, backs and tables; no deck list exists elsewhere. Every shop deck (owned or locked) shows a preview of 1 de Oros (the joker/wild), 1 de Bastos, 7 de Copas and 12 de Espadas in its own art, on hover, keyboard focus or tap. Status: in code on coins-with-lobby, not deployed. Test: test/deck-preview-dec13.test.js.
+
+### Sun Dec 13, 2026: the buyer covers the payment processing fee on refunds (R56)
+- **D (R56):** "Make the percentage of the refund to be cover by the guest and put it in the policy." Refunds of unused coins within 14 days are reduced by the unused share of Stripe's fee (2.9% + 30 cents per purchase). Status: in code on coins-with-lobby, not deployed. Test: test/coins-refund-fee-dec13.test.js. The policy drafts in /workspace/chinchon-legal are updated to match (drafts only).
