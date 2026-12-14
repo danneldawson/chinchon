@@ -691,7 +691,19 @@ Dannel: "coins are not transferable and after 14 days non refundable".
 **Status: In code on coins-with-lobby (text and tests; no transfer path existed), not on main, not deployed.**
 Test: `test/coins-not-transferable-dec13.test.js`.
 
-**Total: 61 numbered house rules (R1–R61).** Presentation rules (suit emblems, colours, Presentation rules (suit emblems, colours,
+**R63. Account suspension: no harassment; we may suspend any account (Dec 13, 2026).**
+Dannel: a no-harassment policy, with the right to suspend any account for misconduct, using bots or
+cheating, or abusing other users. Built as an admin-only tool so the policy can be enforced.
+- **Who and how:** only the owner (Bearer `CHINCHON_ADMIN_TOKEN`, the same check as the coin admin routes) can suspend. `POST /api/admin/suspend {email, reason, until?}`, `POST /api/admin/unsuspend {email}`, `GET /api/admin/suspensions`, or `node scripts/suspend-account.js --url <host> --email a@b.com --reason "..." [--days 7 | --until 2026-12-31] | --lift | --list`. No `until` means permanent. The reason is for the owner only; the player never sees it.
+- **Store:** `suspensions.json` beside `accounts.json` (and in the daily backup), keyed by trimmed lower-case email; each entry has the reason, start, optional end and who set it ("admin"). A temporary suspension ends on its own at `until`.
+- **Effect:** the email cannot get a sign-in code or sign in; every live session ends at once; the player leaves the lobby, its table seat and any room not yet started (normal leave, host passes on); in a game under way the seat is handled exactly like a dropped player (the stand-in bot plays its turns, normal scoring decides it), it can never be reclaimed, earns no XP and does not carry into a rematch; it cannot buy coins or the pass, or spend coins. Coins, owned items and the account are kept, and the name stays locked to the email (suspending never frees a name).
+- **Player message:** EN "This account has been suspended for breaking the community rules." plus " until <date>" if temporary; ES "Esta cuenta ha sido suspendida por incumplir las normas de la comunidad." plus " hasta el <fecha>" (dates in UTC, Spanish without accents). Shown at sign-in and on an open tab, in the page's Baloo 2 font.
+- **Out of scope:** guests have no email, so they cannot be suspended; a suspended person could still play as a guest under a different name (their own name stays locked). The legal drafts stay frozen until Stripe decides; the policy wording goes in then.
+**Numbering:** R63 follows R62 (guest names, branch guest-prefix); renumber at merge if needed.
+**Status: In code on branch admin-ban (rebased on guest-prefix), not on main, not deployed.**
+Tests: `test/suspensions-engine-dec13.test.js`, `test/suspensions-server-dec13.test.js`, `test/suspensions-ui-dec13.test.js`.
+
+**Total: 62 numbered house rules (R1–R61 and R63; R62, guest names, is recorded in `../history/decision-log.md` and `lobby-and-session.md`).** Presentation rules (suit emblems, colours, Presentation rules (suit emblems, colours,
 card faces) aren't game rules and live in `../preferences/ui-and-design.md`. Lobby,
 room and session behaviour is in `lobby-and-session.md`.
 

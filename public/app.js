@@ -216,7 +216,7 @@ const I18N = {
     signInBtn: 'Sign in',
     sendNewCode: 'Send a new code',
     pickNameTitle: 'Pick your player name',
-    pickNameHelp: 'This is the name everyone sees at the table. 3 to 14 letters or numbers, no spaces.',
+    pickNameHelp: 'This is the name everyone sees at the table. 3 to 14 letters, numbers and single spaces.',
     continueBtn: 'Continue',
     editBtn: 'Edit',
     appearAs: 'You will appear as:',
@@ -470,7 +470,7 @@ const I18N = {
     signInBtn: 'Entrar',
     sendNewCode: 'Enviar otro codigo',
     pickNameTitle: 'Elige tu nombre de jugador',
-    pickNameHelp: 'Es el nombre que todos ven en la mesa. 3 a 14 letras o numeros, sin espacios.',
+    pickNameHelp: 'Es el nombre que todos ven en la mesa. 3 a 14 letras, numeros y espacios sencillos.',
     continueBtn: 'Continuar',
     editBtn: 'Editar',
     appearAs: 'Apareceras como:',
@@ -1042,6 +1042,7 @@ async function watchRoom() {
     res = await fetch(`/api/state?code=${state.code}&seat=${state.seatId}${actQ('game')}`).then((r) => r.json());
   } catch { return; }
   if (!res || typeof res !== 'object') return;
+  if (res.error === 'account-suspended') { suspendedOut(res); return; }
   if (res.gone) { goToLobby(); return; }
   if (Array.isArray(res.unlockedDecks)) noteUnlockedDecks(res.unlockedDecks);
   noteCardDeck(res.cardDeck);
@@ -1428,6 +1429,7 @@ async function poll() {
   // Match on the player id the server returns in scoreboard entries — not on
   // p.seat, which the server never sends (the old code assumed it did).
   if (staleBuild(res.build)) return;
+  if (res.error === 'account-suspended') { suspendedOut(res); return; }
   if (res.error || (res.scoreboard && !res.scoreboard.some((p) => p.id === state.seatId))) {
     goToLobby();
     return;
@@ -3593,6 +3595,7 @@ async function lobbyPoll() {
   // Removed for being idle 30 min (Nov 3, 2026): back to the start screen,
   // with a note, instead of the self-heal below quietly re-entering.
   if (res.removed === 'idle') { backToLanding(t('idleRemoved')); return; }
+  if (res.removed === 'suspended') { suspendedOut(res); return; }
   // Self-heal: if we have a token but the server no longer lists us (e.g. the
   // free instance restarted and wiped the in-memory lobby), re-enter so we stay
   // visible instead of showing "Players here (0)". Guard against a loop.
@@ -3815,6 +3818,19 @@ $('btn-leave-lobby').onclick = async () => {
 
 // Leave the lobby on this device: stop polling, forget the name + token and
 // show the landing (name-entry) screen with an optional note.
+// Dec 13, 2026: the account was suspended while this tab was open (the server
+// ended the session and removed the seat). Back to the start screen with the
+// server's message (EN or ES), shown as signed out.
+function suspendedOut(res) {
+  clearInterval(state.pollTimer);
+  if (typeof clearPlaying === 'function') clearPlaying();
+  state.code = null;
+  state.seatId = null;
+  state.sessionToken = null;
+  backToLanding(serverMsg(res));
+  refreshAccount();
+}
+
 function backToLanding(msg) {
   clearInterval(lobbyTimer);
   clearLobby();
@@ -3952,6 +3968,8 @@ const AUTH_ERRORS = {
   'name-chars': 'authNameChars', 'name-reserved': 'authNameReserved', 'name-bot': 'nameIsBot',
 };
 function authErrorText(res) {
+  // Dec 13, 2026: a suspended email is told so in the player's language (the server sends { en, es }).
+  if (res && res.error === 'suspended') return serverMsg(res);
   if (res && res.error === 'wrong-code') return t('authWrongCode').replace('{n}', String(res.triesLeft ?? 0));
   return t((res && AUTH_ERRORS[res.error]) || 'authError');
 }

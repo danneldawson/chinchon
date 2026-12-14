@@ -73,6 +73,11 @@ function createStore(opts = {}) {
   const randomCode = opts.randomCode || (() => String(crypto.randomInt(0, 1000000)).padStart(6, '0'));
   const randomToken = opts.randomToken || (() => crypto.randomBytes(32).toString('base64url'));
   const reserved = opts.reservedName || (() => false);
+  // Suspensions (Dec 13, 2026): an optional store (src/suspensions.js) with
+  // active(email). A suspended email cannot get a code, sign in or keep a
+  // session; the account, its name, XP and coins are all kept.
+  const suspensions = opts.suspensions || null;
+  const suspensionOf = (email) => (suspensions && email ? suspensions.active(email) : null);
   // Test levels (Dec 9, 2026, Dannel): a floor on chosen accounts' level, by
   // display name, from CHINCHON_TEST_LEVELS ("Dannel:20"). Real XP is never
   // changed, so removing the variable puts the account back where it was.
@@ -173,6 +178,8 @@ function createStore(opts = {}) {
   function requestCode(rawEmail, ip = '') {
     const email = normEmail(rawEmail);
     if (!email) return { error: 'bad-email' };
+    const susp = suspensionOf(email);
+    if (susp) return { error: 'suspended', suspension: susp };
     const t = now();
     const ipList = hit(ipHits, `req:${ip}`, HOUR);
     if (ipList.length >= LIMITS.perIpPerHour) return { error: 'rate-limited', retryAfterMs: HOUR - (t - ipList[0]) };
@@ -199,6 +206,8 @@ function createStore(opts = {}) {
     const email = normEmail(rawEmail);
     const code = String(rawCode || '').replace(/\D/g, '');
     if (!email) return { error: 'bad-email' };
+    const susp = suspensionOf(email);
+    if (susp) { codes.delete(email); return { error: 'suspended', suspension: susp }; }
     const ipList = hit(ipHits, `ver:${ip}`, HOUR);
     if (ipList.length >= LIMITS.verifyPerIpPerHour) return { error: 'rate-limited' };
     const entry = codes.get(email);
@@ -228,6 +237,8 @@ function createStore(opts = {}) {
     const t = now();
     if (t > s.expiresAt) { delete data.sessions[key]; save(); return null; }
     if (s.accountId && !data.accounts[s.accountId]) { delete data.sessions[key]; save(); return null; }
+    // A suspended email has no session, even one made before the suspension.
+    if (suspensionOf(s.accountId ? data.accounts[s.accountId].email : s.email)) { delete data.sessions[key]; save(); return null; }
     if (s.accountId && t - s.seenAt > SESSION_RENEW_AFTER_MS) { s.seenAt = t; s.expiresAt = t + SESSION_TTL_MS; save(); }
     return s;
   }
@@ -265,6 +276,24 @@ function createStore(opts = {}) {
     data.sessions[key] = { accountId: id, createdAt: now(), seenAt: now(), expiresAt: now() + SESSION_TTL_MS };
     save();
     return { ok: true, account: publicAccount(account) };
+  }
+
+  // The live suspension on this account's email, or null.
+  function suspensionForAccount(accountId) {
+    const a = data.accounts[accountId];
+    return a ? suspensionOf(a.email) : null;
+  }
+  // End every session of this account (used the moment it is suspended).
+  function endSessionsFor(accountId) {
+    let n = 0;
+    for (const [k, s] of Object.entries(data.sessions)) if (s.accountId === accountId) { delete data.sessions[k]; n++; }
+    if (n) save();
+    return n;
+  }
+  // The account for an email (any case), or null. Admin use only.
+  function accountByEmail(rawEmail) {
+    const e = normEmail(rawEmail);
+    return (e && idx.byEmail.get(e)) || null;
   }
 
   function signOut(token) {
@@ -316,6 +345,7 @@ function createStore(opts = {}) {
   return {
     file, load, save, saveRefused, corruptCopyPath, requestCode, verifyCode, sessionOf, accountForToken, claimName, signOut,
     nameAvailable, isRegisteredName, addXp, levelOf, get, hasFullAccess, publicAccount, sweep,
+    suspensionForAccount, endSessionsFor, accountByEmail,
     _data: () => data,
   };
 }

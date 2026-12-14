@@ -14,11 +14,12 @@
 // Coins are credited ONLY from a verified checkout.session.completed (or
 // async_payment_succeeded) webhook, once per event, session and payment.
 
-const crypto = require('crypto');
 const shop = require('../public/deck-levels.js');
 const coinsMod = require('./coins');
 const stripeMod = require('./stripe');
 const passMod = require('./pass');
+const { createAdminAuth, tokenMatches } = require('./admin-auth');
+const suspensionsMod = require('./suspensions');
 
 const MAX_WEBHOOK_BYTES = 512 * 1024;
 
@@ -38,19 +39,20 @@ function readRaw(req, max = MAX_WEBHOOK_BYTES) {
   });
 }
 
-function tokenMatches(given, want) {
-  if (!want || !given) return false;
-  const a = crypto.createHash('sha256').update(String(given)).digest();
-  const b = crypto.createHash('sha256').update(String(want)).digest();
-  return crypto.timingSafeEqual(a, b);
-}
-
 function createCoinRoutes(deps) {
   const { getCoins, accounts, requestAccount, readBody, sendJson, env = process.env, log = console } = deps;
   const coins = () => getCoins();
   const key = () => env.STRIPE_SECRET_KEY || '';
   const webhookSecret = () => env.STRIPE_WEBHOOK_SECRET || '';
+  const adminAuth = createAdminAuth(env);
   const adminToken = () => env.CHINCHON_ADMIN_TOKEN || '';
+  // Dec 13, 2026: a suspended account cannot buy coins or the pass (or spend
+  // coins). Sign-in is already refused and sessions ended; this is the guard
+  // if a suspended account's request ever got this far.
+  function suspendedReply(a) {
+    const s = a && accounts.suspensionForAccount ? accounts.suspensionForAccount(a.id) : null;
+    return s ? { status: 403, body: { error: 'account-suspended', message: suspensionsMod.playerMessage(s) } } : null;
+  }
   const liveKey = () => stripeMod.isLiveKey(key());
   const passPriceId = () => env.CHINCHON_STRIPE_PASS_PRICE_ID || '';
   // R59: the pass is sold in the Stripe sandbox (test mode) only, for now.
@@ -318,10 +320,7 @@ function createCoinRoutes(deps) {
   }
 
   // ---- admin refund ----------------------------------------------------
-  function isAdmin(req) {
-    const h = String(req.headers.authorization || '');
-    return h.startsWith('Bearer ') && tokenMatches(h.slice(7).trim(), adminToken());
-  }
+  const isAdmin = (req) => adminAuth.isAdmin(req);
 
   async function adminRefund(req, res) {
     const body = await readBody(req);
@@ -364,6 +363,8 @@ function createCoinRoutes(deps) {
       return readBody(req).then(async (body) => {
         const a = requestAccount(req);
         if (!a) return sendJson(res, 401, { error: 'not-signed-in' });
+        const sus = suspendedReply(a);
+        if (sus) return sendJson(res, sus.status, sus.body);
         const pack = coinsMod.packById(body.pack);
         if (!pack) return sendJson(res, 400, { error: 'unknown-pack' });
         if (!key()) return sendJson(res, 503, { error: 'buying-not-set-up' });
@@ -386,6 +387,8 @@ function createCoinRoutes(deps) {
       return readBody(req).then(async () => {
         const a = requestAccount(req);
         if (!a) return sendJson(res, 401, { error: 'not-signed-in' });
+        const sus = suspendedReply(a);
+        if (sus) return sendJson(res, sus.status, sus.body);
         if (!passBuyEnabled()) return sendJson(res, 503, { error: liveKey() ? 'pass-sandbox-only' : 'buying-not-set-up' });
         if (passActiveFor(a.id)) return sendJson(res, 409, { error: 'pass-already-active' });
         const row = coins().passFor(a.id);
@@ -425,6 +428,8 @@ function createCoinRoutes(deps) {
       return readBody(req).then((body) => {
         const a = requestAccount(req);
         if (!a) return sendJson(res, 401, { error: 'not-signed-in' });
+        const sus = suspendedReply(a);
+        if (sus) return sendJson(res, sus.status, sus.body);
         const it = shop.item(body.item);
         if (!it) return sendJson(res, 400, { error: 'unknown-item' });
         let cost;

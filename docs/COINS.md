@@ -182,6 +182,10 @@ Dannel enters any keys himself. Nothing is ever printed or committed.
 | `CHINCHON_PUBLIC_URL` | Base for the success and cancel links, e.g. `https://playchinchon.com`. | the request's host |
 | `CHINCHON_BACKUP_DIR` | Where daily backups go. | `<state folder>/backups` |
 
+## Suspensions (R63)
+
+`suspensions.json` sits beside `accounts.json` (or `CHINCHON_SUSPENSIONS_FILE`) and is copied in the daily backup. The owner suspends or lifts with `scripts/suspend-account.js` (same `CHINCHON_ADMIN_TOKEN`, read from the environment and never printed) or the `/api/admin/suspend`, `/unsuspend` and `/suspensions` routes. Coins and owned items of a suspended account are kept. See `docs/knowledge/rules/house-rules.md`, R63.
+
 ## Backups
 
 Once a day the server writes a backup to `backups/YYYY-MM-DD/`:
