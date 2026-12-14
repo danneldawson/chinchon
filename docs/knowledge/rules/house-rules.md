@@ -19,6 +19,7 @@ test that asserted the wrong behaviour.
 - Dannel's ruling of Dec 13, 2026 (R50, amends R49).
 - Dannel's coin rulings of Dec 11 and 13, 2026 (R51, R52, R53; first numbered R50 to R52 on the coins branch).
 - Dannel's ruling of Dec 13, 2026 (R54, live host limit; amends R50's 4-seat table to 2).
+- Dannel's ruling of Dec 13, 2026 (R55, locked decks only in the shop; 4-card deck preview).
 
 **When sources disagree,** the newest statement from Dannel wins, and the disagreement
 is listed under [Open questions & resolved conflicts](#open-questions--resolved-conflicts).
@@ -560,7 +561,29 @@ coins-with-lobby, not merged to main, not deployed.** Tests: `test/live-host-dec
 `test/lobby-tables-ui-dec13.test.js`, `test/shop-tabs-dec13.test.js`. Code: `src/host-limits.js`,
 `src/lobby-table.js`, `server.js`, `public/deck-levels.js`, `public/app.js`.
 
-**Total: 54 numbered house rules (R1–R54).** Presentation rules (suit emblems, colours,
+**R55. Locked decks show only in the shop; every shop deck has a 4-card preview (Dec 13, 2026).**
+Dannel: "Locked decks can show in the shop just shop-able, a hover over should bring 4 cards
+sample with joker, another 1, a 7 and a king." And: "It's the same spot where you will go if
+you want to use any of the decks or card backs or tables." The shop is the single place to use
+and buy decks, card backs and tables (shop-single-place rule, Dec 11). In the shop's Decks tab an
+owned or free deck shows **Use** / **In use**, and a locked deck shows its price with **Buy**.
+There is no deck list anywhere else: the solo screen and the waiting room show only the current
+deck's name and an "Open shop" button, so no locked deck is listed outside the shop and no
+change was needed there. The server's ownership checks are unchanged.
+
+Every deck in the shop, owned or locked, has a preview on its picture: **4 sample cards drawn in
+that deck's own art**, the joker, another 1, a 7 and a king (rey, 12). This game has no separate
+joker card: the joker is the wild, **1 de Oros** (R3), drawn as the game draws it (the brand mark
+in Classic, the deck's own 01-oros with the wild star in Stained Glass and Birra). The sample is
+**1 de Oros (joker), 1 de Bastos, 7 de Copas, 12 de Espadas**, one card of each suit. It shows on
+mouse hover, on keyboard focus, and on touch by tapping the picture, which toggles it; tapping
+elsewhere or Escape closes it. A preview tap never buys or uses anything. The picture is a button
+labelled "Preview: joker, 1, 7, king" / "Vista previa: comodin, 1, 7, rey". The four cards sit in
+one row under the deck, scaled down on a 390px phone. **Status: In code on branch coins-with-lobby,
+not merged to main, not deployed.** Test: `test/deck-preview-dec13.test.js`. Code: `public/app.js`,
+`public/style.css`.
+
+**Total: 55 numbered house rules (R1–R55).** Presentation rules (suit emblems, colours,
 card faces) aren't game rules and live in `../preferences/ui-and-design.md`. Lobby,
 room and session behaviour is in `lobby-and-session.md`.
 

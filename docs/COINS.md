@@ -87,7 +87,11 @@ It is a dialog that opens from the lobby ("Shop" and "Get more coins" by the bal
 "Open shop" for guests), from the solo screen, from the waiting room (host only) and
 from the card-back button in the game. Owned and free items show **Use** (or **In use**
 for the current one); the rest show the price with a **Buy** button and the real-money
-value. There are no deck, back or table pickers anywhere else. The host still chooses
+value. **Locked decks show only here (R55, Dec 13)**, where they can be bought; nowhere
+else lists decks. Every deck in the Decks tab, owned or locked, has a preview on its
+picture (hover, keyboard focus, or tap on touch): 4 sample cards in that deck's own art,
+1 de Oros (the joker, which is the wild), 1 de Bastos, 7 de Copas and 12 de Espadas.
+A preview tap never buys. There are no deck, back or table pickers anywhere else. The host still chooses
 the deck for the table: while hosting a waiting room, **Use** on a deck also picks it
 for the room (the server still checks ownership), and the deck locks when the game
 starts. It never opens by itself. If coins are switched off, the game's back button
@@ -159,7 +163,7 @@ You need Node 24, a Stripe account in **test mode**, and the Stripe CLI.
 9. Back in the shop, buy **Horizonte Glow** for 200 coins. The balance drops to 300,
    and Horizonte shows **Use**. Tap **Use** and the card backs change.
 10. Buy the **Birra** deck if you still have the coins (buy another pack first if
-    not). It is now open in the solo and room deck pickers.
+    not). It then shows **Use** in the shop's Decks tab (the shop is the only place to pick a deck).
 11. Checks you can try:
     - Tap the same item again: it says Owned.
     - Sign out: guests see the shop with no balance and can't buy.

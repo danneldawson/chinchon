@@ -145,6 +145,7 @@ const I18N = {
     shopHostDeck: 'Using it picks the deck for this table.',
     coinsBalance: '{n} coins',
     shopOpen: 'Shop',
+    deckPreviewLabel: 'Preview: joker, 1, 7, king',
     coinsOpenShop: 'Coins: {n}, open shop',
     shopClose: 'Close shop',
     shopTitle: 'Coin shop',
@@ -380,6 +381,7 @@ const I18N = {
     shopHostDeck: 'Al usarla eliges la baraja de esta mesa.',
     coinsBalance: '{n} monedas',
     shopOpen: 'Tienda',
+    deckPreviewLabel: 'Vista previa: comodin, 1, 7, rey',
     coinsOpenShop: 'Monedas: {n}, abrir tienda',
     shopClose: 'Cerrar tienda',
     shopTitle: 'Tienda de monedas',
@@ -4013,20 +4015,90 @@ function renderShop() {
   }
   if (focused) { const f = document.getElementById(focused); if (f) f.focus(); }
 }
+// R55 (Dec 13, 2026, Dannel): shop deck preview. Four cards in the deck's own
+// art: the joker (the wild, 1 de Oros; this game has no separate joker card),
+// another 1 (Bastos), a 7 (Copas) and a king (rey, 12, Espadas).
+const DECK_SAMPLE_CARDS = [
+  { id: 'ds-joker', rank: 1, suit: 'Oros' }, { id: 'ds-1', rank: 1, suit: 'Bastos' },
+  { id: 'ds-7', rank: 7, suit: 'Copas' }, { id: 'ds-12', rank: 12, suit: 'Espadas' },
+];
+// The same face markup the table uses (cardFaceHtml), but for the deck being
+// previewed rather than the deck of the current game.
+function deckFaceClass(deck, card) {
+  const suit = String(card.suit || '').toLowerCase();
+  const wild = !!(window.__isWild && window.__isWild(card));
+  return suit + (wild ? ' has-wild' : '') + (ART_DECKS[deck] ? ' sg' : '');
+}
+function deckFaceHtml(deck, card) {
+  const wild = !!(window.__isWild && window.__isWild(card));
+  if (ART_DECKS[deck]) {
+    const suit = SG_SUIT_FILE[card.suit];
+    const nn = card.rank < 10 ? '0' + card.rank : String(card.rank);
+    return `<img class="sg-face" alt="${escapeHtml(card.rank + ' de ' + card.suit)}" src="/decks/${deck}/${nn}-${suit}.webp" draggable="false" decoding="async">` +
+      (wild ? '<span class="wild" title="wild (1 de Oros)">\u2605</span>' : '');
+  }
+  if (wild) return marcaFaceHtml();
+  return `<span class="rank">${card.rank}</span><span class="emblem-wrap">${suitEmblem(card.suit)}</span>`;
+}
+function setDeckPreview(card, btn, on) {
+  card.classList.toggle('preview-open', on);
+  btn.setAttribute('aria-expanded', on ? 'true' : 'false');
+}
+function closeDeckPreviews() {
+  document.querySelectorAll('.shop-item.preview-open, .shop-item.preview-pinned').forEach((c) => {
+    c.classList.remove('preview-open', 'preview-pinned');
+    const b = c.querySelector('.deck-preview-btn');
+    if (b) b.setAttribute('aria-expanded', 'false');
+  });
+}
+// A tap pins the sample open; a tap anywhere else closes it.
+document.addEventListener('click', (e) => {
+  if (!(e.target.closest && e.target.closest('.deck-preview-btn'))) {
+    document.querySelectorAll('.shop-item.preview-pinned').forEach((c) => c.classList.remove('preview-pinned'));
+    document.querySelectorAll('.shop-item.preview-open').forEach((c) => {
+      if (c.matches(':hover') && c.querySelector('.deck-preview-btn:hover')) return;
+      c.classList.remove('preview-open');
+      const b = c.querySelector('.deck-preview-btn');
+      if (b) b.setAttribute('aria-expanded', 'false');
+    });
+  }
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.querySelector('.shop-item.preview-open')) { closeDeckPreviews(); e.stopPropagation(); } }, true);
+
 function shopItemCard(it, c, eq) {
   const card = shopEl('div', `shop-item shop-${it.kind}${it.owned || it.open ? ' owned' : ''}`);
   card.dataset.item = it.id;
   // Deck art is fetched only now, when the shop is open (never on page load).
   if (it.kind === 'deck') {
-    const th = shopEl('span', it.id === 'classic' ? 'deck-thumb deck-thumb-classic shop-thumb' : 'deck-thumb shop-thumb');
-    th.setAttribute('aria-hidden', 'true');
+    // R55 (Dec 13, 2026): the deck picture is a preview button. Hover (mouse),
+    // keyboard focus or a tap shows 4 sample cards in this deck's own art.
+    const th = shopEl('button', it.id === 'classic' ? 'deck-thumb deck-thumb-classic shop-thumb deck-preview-btn' : 'deck-thumb shop-thumb deck-preview-btn');
+    th.type = 'button';
+    th.setAttribute('aria-label', t('deckPreviewLabel'));
+    th.setAttribute('aria-expanded', 'false');
     if (it.id !== 'classic') {
       const img = document.createElement('img');
       img.alt = ''; img.width = 40; img.height = 66;
       img.src = `/decks/${it.id}/preview.webp`;
       th.appendChild(img);
     }
+    th.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation(); // never reaches Buy / Use
+      const open = card.classList.contains('preview-open');
+      closeDeckPreviews();
+      if (!open) { setDeckPreview(card, th, true); card.classList.add('preview-pinned'); }
+    });
+    th.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') setDeckPreview(card, th, true); });
+    th.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && !card.classList.contains('preview-pinned')) setDeckPreview(card, th, false); });
+    th.addEventListener('focus', () => { if (th.matches(':focus-visible')) setDeckPreview(card, th, true); });
+    th.addEventListener('blur', () => { if (!card.classList.contains('preview-pinned')) setDeckPreview(card, th, false); });
     card.appendChild(th);
+    const sample = shopEl('div', 'deck-sample');
+    sample.setAttribute('role', 'img');
+    sample.setAttribute('aria-label', t('deckPreviewLabel'));
+    sample.innerHTML = DECK_SAMPLE_CARDS.map((c) => `<span class="ds-card card ${deckFaceClass(it.id, c)}">${deckFaceHtml(it.id, c)}</span>`).join('');
+    card.appendChild(sample);
   }
   card.appendChild(shopEl('b', 'shop-name', shopName(it)));
   if (it.kind === 'unlock') card.appendChild(shopEl('span', 'dim shop-includes', t('shopUnlockNote')));
