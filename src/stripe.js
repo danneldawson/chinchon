@@ -99,4 +99,34 @@ async function createRefund({ key, paymentIntent, cents, idempotencyKey, metadat
   return call(key, 'POST', '/refunds', { payment_intent: paymentIntent, amount: cents, metadata }, idempotencyKey);
 }
 
-module.exports = { verifySignature, signPayload, isLiveKey, createCheckoutSession, createRefund, setFetch, form, TOLERANCE_S };
+// R59 (Dec 13, 2026): one subscription Checkout session for the yearly
+// All-access pass. Uses the Price id in CHINCHON_STRIPE_PASS_PRICE_ID when set,
+// otherwise sends the yearly price inline (USD 7.99 a year).
+async function createPassCheckoutSession({ key, pass, priceId, accountId, email, customerId, successUrl, cancelUrl }) {
+  const lineItem = priceId
+    ? { price: priceId, quantity: 1 }
+    : { quantity: 1, price_data: { currency: pass.currency, unit_amount: pass.cents, recurring: { interval: pass.interval }, product_data: { name: pass.en } } };
+  const metadata = { app: 'chinchon', account_id: accountId, product: pass.id };
+  return call(key, 'POST', '/checkout/sessions', {
+    mode: 'subscription',
+    'line_items[0]': lineItem,
+    client_reference_id: accountId,
+    customer: customerId || undefined,
+    customer_email: customerId ? undefined : (email || undefined),
+    metadata,
+    subscription_data: { metadata },
+    success_url: successUrl,
+    cancel_url: cancelUrl,
+  }, 'pass-checkout-' + accountId + '-' + crypto.randomBytes(8).toString('hex'));
+}
+
+async function retrieveSubscription({ key, subscriptionId }) {
+  return call(key, 'GET', '/subscriptions/' + encodeURIComponent(subscriptionId));
+}
+
+// Stripe's customer billing portal: the player cancels there.
+async function createPortalSession({ key, customerId, returnUrl }) {
+  return call(key, 'POST', '/billing_portal/sessions', { customer: customerId, return_url: returnUrl });
+}
+
+module.exports = { createPassCheckoutSession, retrieveSubscription, createPortalSession, verifySignature, signPayload, isLiveKey, createCheckoutSession, createRefund, setFetch, form, TOLERANCE_S };

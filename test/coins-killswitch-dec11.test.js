@@ -17,6 +17,9 @@ test('kill switch: no store, no shop, no checkout, no webhook, no buying', () =>
   const u = await H.signUp(base, _internals.mailer, 'off@x.co', 'Offy');
   assert.strictEqual((await H.api(base, 'POST', '/api/coins/checkout', { pack: 'coins-200' }, u.cookie)).status, 404);
   assert.strictEqual((await H.api(base, 'POST', '/api/shop/buy', { item: 'birra' }, u.cookie)).status, 404);
+  // R59: the pass routes are off too, and the Pass tab is hidden (shopTabsAvailable needs c.enabled).
+  assert.strictEqual((await H.api(base, 'POST', '/api/pass/checkout', {}, u.cookie)).status, 404);
+  assert.strictEqual((await H.api(base, 'POST', '/api/pass/portal', {}, u.cookie)).status, 404);
   assert.strictEqual((await H.api(base, 'POST', '/api/shop/equip', { kind: 'back', item: 'rosa' }, u.cookie)).status, 404);
   const wh = await H.sendEvent(base, H.paidSession(u.id), process.env.STRIPE_WEBHOOK_SECRET);
   assert.strictEqual(wh.status, 404);

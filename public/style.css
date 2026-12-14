@@ -2259,3 +2259,8 @@ body.shop-open { overflow: hidden; }
   .shop-item .deck-sample { gap: 6px; }
   .shop-item .ds-card { flex-basis: 58px; width: 58px; font-size: 13px; --face-w: 58px; }
 }
+
+/* R59: the Pass card has no thumbnail, so stack it instead of the item grid. */
+.shop-item.pass-card { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 10px 12px; }
+.shop-item.pass-card .shop-act { margin-left: 0; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; }
+.shop-item.pass-card .pass-status { align-self: flex-start; }

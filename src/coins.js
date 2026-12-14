@@ -87,6 +87,27 @@ CREATE TABLE IF NOT EXISTS stripe_events (
   received_at INTEGER NOT NULL,
   result TEXT
 );
+-- R59 (Dec 13, 2026): the yearly All-access pass (Stripe subscription).
+-- One row per account, written only from verified Stripe webhooks. Kept apart
+-- from the owned table, so when the pass lapses only bought items remain.
+CREATE TABLE IF NOT EXISTS passes (
+  account_id TEXT PRIMARY KEY,
+  customer_id TEXT,
+  subscription_id TEXT,
+  status TEXT NOT NULL DEFAULT 'none',
+  current_period_end INTEGER NOT NULL DEFAULT 0,
+  cancel_at_period_end INTEGER NOT NULL DEFAULT 0,
+  state_at INTEGER NOT NULL DEFAULT 0,
+  updated_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS passes_customer ON passes (customer_id);
+CREATE INDEX IF NOT EXISTS passes_subscription ON passes (subscription_id);
+-- Subscription Checkout sessions, to map a session back to its account.
+CREATE TABLE IF NOT EXISTS pass_checkouts (
+  session_id TEXT PRIMARY KEY,
+  account_id TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS checkout_sessions (
   session_id TEXT PRIMARY KEY,
   account_id TEXT NOT NULL,
@@ -190,6 +211,47 @@ function createCoinStore(opts = {}) {
     q.addCheckout.run(String(sessionId), String(accountId), String(packId), now());
   }
   function checkoutSession(sessionId) { return q.checkout.get(String(sessionId)) || null; }
+
+  // ---- R59 All-access pass --------------------------------------------
+  const passRow = (r) => r ? {
+    accountId: r.account_id, customerId: r.customer_id || null, subscriptionId: r.subscription_id || null,
+    status: r.status, currentPeriodEnd: Number(r.current_period_end) || 0, cancelAtPeriodEnd: !!r.cancel_at_period_end,
+    stateAt: Number(r.state_at) || 0, updatedAt: Number(r.updated_at) || 0,
+  } : null;
+  function passFor(accountId) { return accountId ? passRow(db.prepare('SELECT * FROM passes WHERE account_id = ?').get(String(accountId))) : null; }
+  function passByCustomer(customerId) { return customerId ? passRow(db.prepare('SELECT * FROM passes WHERE customer_id = ? ORDER BY updated_at DESC').get(String(customerId))) : null; }
+  function passBySubscription(subscriptionId) { return subscriptionId ? passRow(db.prepare('SELECT * FROM passes WHERE subscription_id = ? ORDER BY updated_at DESC').get(String(subscriptionId))) : null; }
+  function recordPassCheckout(sessionId, accountId) {
+    db.prepare('INSERT OR IGNORE INTO pass_checkouts (session_id, account_id, created_at) VALUES (?, ?, ?)').run(String(sessionId), String(accountId), now());
+  }
+  function passCheckout(sessionId) { return sessionId ? db.prepare('SELECT session_id, account_id FROM pass_checkouts WHERE session_id = ?').get(String(sessionId)) || null : null; }
+  // Store what Stripe says about the subscription. stateAt orders events: an
+  // older event never overwrites a newer state. Fields left undefined keep
+  // their stored value. Returns { ok, stale }.
+  function savePass(p) {
+    if (!p || !p.accountId) return { ok: false, error: 'no-account' };
+    return tx(() => {
+      const cur = passFor(p.accountId);
+      const at = Number(p.stateAt) || 0;
+      if (cur && at && cur.stateAt && at < cur.stateAt) return { ok: true, stale: true, pass: cur };
+      const pick = (v, old) => (v === undefined ? old : v);
+      const next = {
+        customerId: pick(p.customerId, cur ? cur.customerId : null),
+        subscriptionId: pick(p.subscriptionId, cur ? cur.subscriptionId : null),
+        status: pick(p.status, cur ? cur.status : 'none'),
+        currentPeriodEnd: pick(p.currentPeriodEnd, cur ? cur.currentPeriodEnd : 0) || 0,
+        cancelAtPeriodEnd: pick(p.cancelAtPeriodEnd, cur ? cur.cancelAtPeriodEnd : false) ? 1 : 0,
+        stateAt: Math.max(at, cur ? cur.stateAt : 0),
+      };
+      db.prepare('INSERT INTO passes (account_id, customer_id, subscription_id, status, current_period_end, cancel_at_period_end, state_at, updated_at)'
+        + ' VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+        + ' ON CONFLICT(account_id) DO UPDATE SET customer_id = excluded.customer_id, subscription_id = excluded.subscription_id,'
+        + ' status = excluded.status, current_period_end = excluded.current_period_end, cancel_at_period_end = excluded.cancel_at_period_end,'
+        + ' state_at = excluded.state_at, updated_at = excluded.updated_at')
+        .run(String(p.accountId), next.customerId, next.subscriptionId, String(next.status), Number(next.currentPeriodEnd), next.cancelAtPeriodEnd, next.stateAt, now());
+      return { ok: true, stale: false, pass: passFor(p.accountId) };
+    });
+  }
   function seenEvent(eventId) { return !!(eventId && q.event.get(String(eventId))); }
   function noteEvent(eventId, type, result) {
     if (eventId && !q.event.get(String(eventId))) q.addEvent.run(String(eventId), String(type || ''), now(), String(result || ''));
@@ -424,6 +486,7 @@ function createCoinStore(opts = {}) {
   return {
     file, db, balance, recordCheckout, checkoutSession, seenEvent, noteEvent, creditPurchase, spend, adjust,
     lots, lot, refundQuote, notePendingRefund, applyRefund, applyDispute, owned, owns, equipped, equip,
+    passFor, passByCustomer, passBySubscription, recordPassCheckout, passCheckout, savePass,
     history, flags, verify, backupTo, close,
   };
 }

@@ -18,6 +18,7 @@ const crypto = require('crypto');
 const shop = require('../public/deck-levels.js');
 const coinsMod = require('./coins');
 const stripeMod = require('./stripe');
+const passMod = require('./pass');
 
 const MAX_WEBHOOK_BYTES = 512 * 1024;
 
@@ -51,6 +52,17 @@ function createCoinRoutes(deps) {
   const webhookSecret = () => env.STRIPE_WEBHOOK_SECRET || '';
   const adminToken = () => env.CHINCHON_ADMIN_TOKEN || '';
   const liveKey = () => stripeMod.isLiveKey(key());
+  const passPriceId = () => env.CHINCHON_STRIPE_PASS_PRICE_ID || '';
+  // R59: the pass is sold in the Stripe sandbox (test mode) only, for now.
+  const passBuyEnabled = () => !!coins() && !!key() && !liveKey();
+
+  function passActiveFor(accountId) {
+    return !!(coins() && accountId && passMod.isPassActive(coins().passFor(accountId)));
+  }
+  // Full-access tester, or an active pass for this catalog kind.
+  function opensAll(a, kind) {
+    return fullAccess(a) || passMod.passCovers(kind, passActiveFor(a && a.id));
+  }
   const priceIdFor = (pack) => env[`STRIPE_PRICE_${pack.coins}`] || '';
 
   function fullAccess(a) { return !!(a && accounts.hasFullAccess(a.id)); }
@@ -58,13 +70,16 @@ function createCoinRoutes(deps) {
   // The catalog as this player sees it: price, owned, open (usable now).
   function catalogFor(a) {
     const owned = a && coins() ? coins().owned(a.id) : [];
-    const full = fullAccess(a);
+    const passOn = passActiveFor(a && a.id);
     return shop.CATALOG.map((x) => {
       if (x.kind === 'pack') {
         const price = shop.packPrice(x.id, owned);
         return { id: x.id, kind: x.kind, en: x.en, es: x.es, items: x.items, listPrice: x.price, price, owned: price === 0, open: false, dollars: shop.dollars(price) };
       }
-      return { id: x.id, kind: x.kind, en: x.en, es: x.es, price: x.price, free: x.price === 0, owned: owned.includes(x.id), open: shop.isOpen(x.id, owned, full), dollars: shop.dollars(x.price) };
+      const open = shop.isOpen(x.id, owned, fullAccess(a) || passMod.passCovers(x.kind, passOn));
+      const bought = owned.includes(x.id);
+      // viaPass: usable only thanks to the pass (not free, not bought).
+      return { id: x.id, kind: x.kind, en: x.en, es: x.es, price: x.price, free: x.price === 0, owned: bought, open, viaPass: open && !bought && x.price !== 0 && !fullAccess(a) && passMod.passCovers(x.kind, passOn), dollars: shop.dollars(x.price) };
     });
   }
 
@@ -75,9 +90,23 @@ function createCoinRoutes(deps) {
     const out = {};
     for (const kind of shop.KINDS) {
       const id = saved[kind];
-      out[kind] = id && shop.isOpen(id, owned, full) && shop.item(id).kind === kind ? id : shop.DEFAULTS[kind];
+      out[kind] = id && shop.isOpen(id, owned, full || passMod.passCovers(kind, passActiveFor(a && a.id))) && shop.item(id).kind === kind ? id : shop.DEFAULTS[kind];
     }
     return out;
+  }
+
+  // R59: the pass as the shop shows it.
+  function passSummary(a) {
+    const row = a && coins() ? coins().passFor(a.id) : null;
+    const st = passMod.passState(row);
+    return {
+      id: passMod.PASS.id, en: passMod.PASS.en, es: passMod.PASS.es,
+      price: '$' + (passMod.PASS.cents / 100).toFixed(2), interval: passMod.PASS.interval,
+      buyEnabled: passBuyEnabled(),
+      active: st.active, status: st.status, renewsAt: st.renewsAt, endsAt: st.endsAt,
+      cancelAtPeriodEnd: st.cancelAtPeriodEnd,
+      canManage: !!(row && row.customerId) && !!key(),
+    };
   }
 
   function summary(a) {
@@ -89,6 +118,7 @@ function createCoinRoutes(deps) {
       packs: coinsMod.PACKS.map((p) => ({ id: p.id, coins: p.coins, cents: p.cents, price: `$${(p.cents / 100).toFixed(2)}` })),
       catalog: catalogFor(a),
       defaults: shop.DEFAULTS,
+      pass: passSummary(a && coins() ? a : null),
     };
     if (!a || !coins()) return { ...base, balance: 0, owned: [], equipped: { ...shop.DEFAULTS }, history: [] };
     return {
@@ -119,6 +149,7 @@ function createCoinRoutes(deps) {
   function handleCheckoutPaid(event) {
     const s = event.data && event.data.object;
     if (!s || s.object !== 'checkout.session') return { status: 200, result: 'ignored: not a session' };
+    if (s.mode === 'subscription') return handlePassCheckout(event);
     if (s.mode && s.mode !== 'payment') return { status: 200, result: 'ignored: not a payment' };
     if (s.payment_status !== 'paid') return { status: 200, result: 'waiting: not paid yet' };
     if (!!event.livemode !== liveKey()) return { status: 200, result: 'ignored: live/test mode mismatch' };
@@ -161,6 +192,101 @@ function createCoinRoutes(deps) {
     return { status: 200, result: r.ok ? (r.duplicate ? 'duplicate' : 'dispute applied') : `ignored: ${r.error}` };
   }
 
+  // ---- R59 All-access pass webhooks -------------------------------------
+  const idOf = (v) => (typeof v === 'string' ? v : (v && v.id) || null);
+  function subPeriodEndMs(sub) {
+    if (!sub) return undefined;
+    if (sub.current_period_end) return Number(sub.current_period_end) * 1000;
+    const items = sub.items && Array.isArray(sub.items.data) ? sub.items.data : [];
+    const ends = items.map((i) => Number(i.current_period_end) || 0).filter(Boolean);
+    return ends.length ? Math.max(...ends) * 1000 : undefined;
+  }
+  function invoiceSubscriptionId(inv) {
+    return idOf(inv.subscription) || idOf(inv.parent && inv.parent.subscription_details && inv.parent.subscription_details.subscription);
+  }
+  function invoicePeriodEndMs(inv) {
+    const lines = inv && inv.lines && Array.isArray(inv.lines.data) ? inv.lines.data : [];
+    const ends = lines.map((l) => l && l.period && Number(l.period.end) || 0).filter(Boolean);
+    return ends.length ? Math.max(...ends) * 1000 : undefined;
+  }
+  function metaAccount(md) { return md && md.app === 'chinchon' && md.account_id ? String(md.account_id) : null; }
+  function accountForSubscription({ subscriptionId, customerId, metadata, sessionId, clientRef }) {
+    const known = coins().passCheckout(sessionId);
+    const bySub = coins().passBySubscription(subscriptionId);
+    const byCus = coins().passByCustomer(customerId);
+    const id = (known && known.account_id) || metaAccount(metadata) || clientRef || (bySub && bySub.accountId) || (byCus && byCus.accountId) || null;
+    return id && accounts.get(id) ? id : null;
+  }
+  async function fetchSubscription(id) {
+    if (!id || !key()) return null;
+    try { return await stripeMod.retrieveSubscription({ key: key(), subscriptionId: id }); } catch (e) { log.error('[pass] could not read subscription:', e.message); return null; }
+  }
+
+  async function handlePassCheckout(event) {
+    const s = event.data && event.data.object;
+    if (!s || s.object !== 'checkout.session') return { status: 200, result: 'ignored: not a session' };
+    if (coins().seenEvent(event.id)) return { status: 200, result: 'duplicate' };
+    if (s.payment_status && !['paid', 'no_payment_required'].includes(s.payment_status)) return { status: 200, result: 'waiting: not paid yet' };
+    const subId = idOf(s.subscription);
+    const accountId = accountForSubscription({ subscriptionId: subId, customerId: idOf(s.customer), metadata: s.metadata, sessionId: s.id, clientRef: s.client_reference_id });
+    if (!accountId) return { status: 200, result: 'ignored: unknown account' };
+    const sub = await fetchSubscription(subId);
+    const r = coins().savePass({
+      accountId, customerId: idOf(s.customer) || undefined, subscriptionId: subId || undefined,
+      status: sub ? sub.status : 'active',
+      currentPeriodEnd: subPeriodEndMs(sub),
+      cancelAtPeriodEnd: sub ? !!sub.cancel_at_period_end : undefined,
+      stateAt: (Number(event.created) || 0) * 1000,
+    });
+    coins().noteEvent(event.id, event.type, r.stale ? 'pass: stale' : 'pass: checkout');
+    return { status: 200, result: r.stale ? 'pass: stale event ignored' : 'pass: subscription recorded' };
+  }
+
+  async function handleSubscriptionEvent(event) {
+    const sub = event.data && event.data.object;
+    if (!sub || sub.object !== 'subscription') return { status: 200, result: 'ignored: not a subscription' };
+    if (coins().seenEvent(event.id)) return { status: 200, result: 'duplicate' };
+    const md = sub.metadata || {};
+    if (md.app && md.app !== 'chinchon') return { status: 200, result: 'ignored: not a chinchon subscription' };
+    const accountId = accountForSubscription({ subscriptionId: sub.id, customerId: idOf(sub.customer), metadata: md });
+    if (!accountId) return { status: 200, result: 'ignored: unknown subscription' };
+    const deleted = event.type === 'customer.subscription.deleted';
+    const r = coins().savePass({
+      accountId, customerId: idOf(sub.customer) || undefined, subscriptionId: sub.id,
+      status: deleted ? 'canceled' : sub.status,
+      currentPeriodEnd: subPeriodEndMs(sub),
+      cancelAtPeriodEnd: deleted ? undefined : !!sub.cancel_at_period_end,
+      stateAt: (Number(event.created) || 0) * 1000,
+    });
+    coins().noteEvent(event.id, event.type, r.stale ? 'pass: stale' : 'pass: ' + (deleted ? 'canceled' : sub.status));
+    return { status: 200, result: r.stale ? 'pass: stale event ignored' : 'pass: subscription updated' };
+  }
+
+  async function handleInvoicePaid(event) {
+    const inv = event.data && event.data.object;
+    if (!inv) return { status: 200, result: 'ignored' };
+    const subId = invoiceSubscriptionId(inv);
+    if (!subId) return { status: 200, result: 'ignored: not a subscription invoice' };
+    if (coins().seenEvent(event.id)) return { status: 200, result: 'duplicate' };
+    const md = (inv.subscription_details && inv.subscription_details.metadata)
+      || (inv.parent && inv.parent.subscription_details && inv.parent.subscription_details.metadata) || {};
+    const accountId = accountForSubscription({ subscriptionId: subId, customerId: idOf(inv.customer), metadata: md });
+    if (!accountId) return { status: 200, result: 'ignored: unknown subscription' };
+    const sub = await fetchSubscription(subId);
+    const cur = coins().passFor(accountId);
+    const end = subPeriodEndMs(sub) || invoicePeriodEndMs(inv);
+    const r = coins().savePass({
+      accountId, customerId: idOf(inv.customer) || undefined, subscriptionId: subId,
+      status: sub ? sub.status : 'active',
+      // A renewal moves the end forward; never backwards.
+      currentPeriodEnd: end ? Math.max(end, cur && cur.subscriptionId === subId ? cur.currentPeriodEnd : 0) : undefined,
+      cancelAtPeriodEnd: sub ? !!sub.cancel_at_period_end : undefined,
+      stateAt: (Number(event.created) || 0) * 1000,
+    });
+    coins().noteEvent(event.id, event.type, r.stale ? 'pass: stale' : 'pass: invoice paid');
+    return { status: 200, result: r.stale ? 'pass: stale event ignored' : 'pass: paid period recorded' };
+  }
+
   async function webhook(req, res) {
     const raw = await readRaw(req);
     if (!coins()) return sendJson(res, 404, { error: 'coins are off' });
@@ -173,11 +299,16 @@ function createCoinRoutes(deps) {
     switch (event.type) {
       case 'checkout.session.completed':
       case 'checkout.session.async_payment_succeeded':
-        out = handleCheckoutPaid(event); break;
+        out = await handleCheckoutPaid(event); break;
       case 'charge.refunded':
         out = handleChargeRefunded(event); break;
       case 'charge.dispute.created':
         out = handleDispute(event); break;
+      case 'customer.subscription.updated':
+      case 'customer.subscription.deleted':
+        out = !!event.livemode !== liveKey() ? { status: 200, result: 'ignored: live/test mode mismatch' } : await handleSubscriptionEvent(event); break;
+      case 'invoice.paid':
+        out = !!event.livemode !== liveKey() ? { status: 200, result: 'ignored: live/test mode mismatch' } : await handleInvoicePaid(event); break;
       default:
         out = { status: 200, result: 'ignored' };
     }
@@ -220,7 +351,7 @@ function createCoinRoutes(deps) {
   function handle(req, res, url) {
     const p = url.pathname;
     const method = req.method;
-    if (!/^\/api\/(coins|shop|stripe|admin)(\/|$)/.test(p)) return null;
+    if (!/^\/api\/(coins|shop|stripe|admin|pass)(\/|$)/.test(p)) return null;
     if (method === 'POST' && p === '/api/stripe/webhook') return webhook(req, res);
     if (method === 'GET' && p === '/api/coins') return sendJson(res, 200, summary(requestAccount(req)));
     if (!coins()) {
@@ -246,6 +377,45 @@ function createCoinRoutes(deps) {
         } catch (e) {
           log.error('[coins] checkout failed:', e.message);
           return sendJson(res, 502, { error: 'checkout-failed' });
+        }
+      });
+    }
+    if (method === 'POST' && p === '/api/pass/checkout') {
+      return readBody(req).then(async () => {
+        const a = requestAccount(req);
+        if (!a) return sendJson(res, 401, { error: 'not-signed-in' });
+        if (!passBuyEnabled()) return sendJson(res, 503, { error: liveKey() ? 'pass-sandbox-only' : 'buying-not-set-up' });
+        if (passActiveFor(a.id)) return sendJson(res, 409, { error: 'pass-already-active' });
+        const row = coins().passFor(a.id);
+        const base = baseUrl(req);
+        try {
+          const cs = await stripeMod.createPassCheckoutSession({
+            key: key(), pass: passMod.PASS, priceId: passPriceId(), accountId: a.id, email: a.email,
+            customerId: row && row.customerId, successUrl: base + '/coins-success.html?pass=1', cancelUrl: base + '/coins-cancel.html',
+          });
+          if (!cs || !cs.id || !cs.url) return sendJson(res, 502, { error: 'checkout-failed' });
+          coins().recordPassCheckout(cs.id, a.id);
+          return sendJson(res, 200, { ok: true, url: cs.url });
+        } catch (e) {
+          log.error('[pass] checkout failed:', e.message);
+          return sendJson(res, 502, { error: 'checkout-failed' });
+        }
+      });
+    }
+    if (method === 'POST' && p === '/api/pass/portal') {
+      return readBody(req).then(async () => {
+        const a = requestAccount(req);
+        if (!a) return sendJson(res, 401, { error: 'not-signed-in' });
+        const row = coins().passFor(a.id);
+        if (!row || !row.customerId) return sendJson(res, 400, { error: 'no-pass' });
+        if (!key()) return sendJson(res, 503, { error: 'buying-not-set-up' });
+        try {
+          const ps = await stripeMod.createPortalSession({ key: key(), customerId: row.customerId, returnUrl: baseUrl(req) + '/' });
+          if (!ps || !ps.url) return sendJson(res, 502, { error: 'portal-failed' });
+          return sendJson(res, 200, { ok: true, url: ps.url });
+        } catch (e) {
+          log.error('[pass] portal failed:', e.message);
+          return sendJson(res, 502, { error: 'portal-failed' });
         }
       });
     }
@@ -278,7 +448,7 @@ function createCoinRoutes(deps) {
         const it = shop.item(body.item);
         // Only cosmetics are equipped; packs and unlocks (R54) are not.
         if (!it || !shop.KINDS.includes(it.kind) || it.kind !== body.kind) return sendJson(res, 400, { error: 'unknown-item' });
-        if (!shop.isOpen(it.id, coins().owned(a.id), fullAccess(a))) return sendJson(res, 403, { error: 'not-owned' });
+        if (!shop.isOpen(it.id, coins().owned(a.id), opensAll(a, it.kind))) return sendJson(res, 403, { error: 'not-owned' });
         coins().equip(a.id, it.kind, it.id);
         return sendJson(res, 200, { ok: true, equipped: equippedFor(a) });
       });

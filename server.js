@@ -46,6 +46,7 @@ const coinsMod = require('./src/coins');
 const stripeMod = require('./src/stripe');
 const backupsMod = require('./src/backups');
 const shop = require('./public/deck-levels.js');
+const passRules = require('./src/pass');
 const COINS_ON = String(process.env.CHINCHON_COINS || '').toLowerCase() !== 'off';
 let coins = null;
 if (COINS_ON) {
@@ -454,6 +455,10 @@ function cardDeckOf(value) {
 function ownedItemsOf(accountId) {
   return coins && accountId ? coins.owned(accountId) : [];
 }
+// R59 (Dec 13, 2026): is this account's yearly All-access pass active now?
+function passActiveOf(accountId) {
+  return !!(coins && accountId && passRules.isPassActive(coins.passFor(accountId)));
+}
 
 // R54 (Dec 13, 2026): may this account host rooms over the free size and sit at
 // the 7, 6 and 5 seat tables? Guests (no account) may not while coins are on.
@@ -462,7 +467,7 @@ function canHostBigFor(accountId) {
   return hostLimits.canHostBig({
     coinsOn: coinsEnabled(),
     owned: ownedItemsOf(accountId),
-    full: !!(accountId && accounts.hasFullAccess(accountId)),
+    full: !!(accountId && accounts.hasFullAccess(accountId)) || passRules.passCovers('unlock', passActiveOf(accountId)),
   });
 }
 // Bilingual messages for the limit (the page shows message[lang]).
@@ -484,7 +489,7 @@ function lobbyAccountId(req, member) {
 function unlockedDecksFor(player) {
   const granted = Array.isArray(player && player.unlockedDecks) ? player.unlockedDecks : DEFAULT_UNLOCKED_DECKS;
   const accountId = player && player.accountId;
-  const full = !!(accountId && accounts.hasFullAccess(accountId));
+  const full = !!(accountId && accounts.hasFullAccess(accountId)) || passRules.passCovers('deck', passActiveOf(accountId));
   const allowed = new Set(shop.unlockedDecks(ownedItemsOf(accountId), full).filter(isCardDeck));
   for (const d of granted) {
     if (isCardDeck(d)) allowed.add(d);

@@ -158,6 +158,19 @@ const I18N = {
     shopTabTables: 'Tables',
     shopTabBundles: 'Bundles',
     shopTabLiveHost: 'Live Host',
+    shopTabPass: 'Pass',
+    passTitle: 'All-access pass',
+    passBlurb: 'Use every deck, card back and table, and host live tables up to 7 players, while your pass is active. Tournament entries are not included.',
+    passPriceLine: '{price} a year. Renews every year until you cancel.',
+    passGet: 'Get the pass',
+    passActiveRenews: 'Your pass is active. It renews on {date}.',
+    passActiveEnds: 'Your pass is cancelled and stays active until {date}.',
+    passEnded: 'Your pass has ended. Items you bought with coins are still yours.',
+    passManage: 'Manage or cancel',
+    passManageNote: 'Cancel any time in the billing page. Your pass stays active until the end of the paid year.',
+    passSignIn: 'Sign in with email to get the pass.',
+    passBuyOff: 'The pass is not on sale right now.',
+    passIncluded: 'Included in your pass',
     shopUnlockNote: 'One-time unlock. Host private rooms of 3 to 7 players and sit at the 7, 6 and 5 seat tables. Free: rooms and the table of 2.',
     tableLockedNote: 'Needs "Host live tables up to 7 players".',
     tableUnlock: 'Unlock in the shop',
@@ -394,6 +407,19 @@ const I18N = {
     shopTabTables: 'Mesas',
     shopTabBundles: 'Paquetes',
     shopTabLiveHost: 'Anfitrion en vivo',
+    shopTabPass: 'Pase',
+    passTitle: 'Pase de acceso total',
+    passBlurb: 'Usa todas las barajas, reversos y mesas, y organiza mesas en vivo de hasta 7 jugadores, mientras tu pase este activo. No incluye entradas a torneos.',
+    passPriceLine: '{price} al ano. Se renueva cada ano hasta que lo canceles.',
+    passGet: 'Obtener el pase',
+    passActiveRenews: 'Tu pase esta activo. Se renueva el {date}.',
+    passActiveEnds: 'Tu pase esta cancelado y sigue activo hasta el {date}.',
+    passEnded: 'Tu pase termino. Los articulos que compraste con monedas siguen siendo tuyos.',
+    passManage: 'Administrar o cancelar',
+    passManageNote: 'Cancela cuando quieras en la pagina de pagos. Tu pase sigue activo hasta el final del ano pagado.',
+    passSignIn: 'Inicia sesion con tu correo para obtener el pase.',
+    passBuyOff: 'El pase no esta a la venta ahora.',
+    passIncluded: 'Incluido en tu pase',
     shopUnlockNote: 'Se desbloquea una vez. Organiza salas privadas de 3 a 7 jugadores y sientate en las mesas de 7, 6 y 5. Gratis: salas y la mesa de 2.',
     tableLockedNote: 'Necesita "Organiza mesas en vivo de hasta 7 jugadores".',
     tableUnlock: 'Desbloquear en la tienda',
@@ -1518,8 +1544,11 @@ const BACK_KEY = 'chinchon-card-back';
 const TABLE_KEY = 'chinchon-table';
 const BACK_CLASS = { horizonte: 'back-alt', negro: 'back-negro', rosa: 'back-rosa' };
 function fullAccess() { return !!(state.account && state.account.fullAccess); }
+// R59: an active All-access pass opens every deck, back and table.
+function passActive() { return !!(state.account && state.coins && state.coins.pass && state.coins.pass.active); }
+function allLooksOpen() { return fullAccess() || passActive(); }
 function ownedItems() { return state.account && state.coins && Array.isArray(state.coins.owned) ? state.coins.owned : []; }
-function openBacks() { return window.ChinchonShop.unlockedCardBacks(ownedItems(), fullAccess()); }
+function openBacks() { return window.ChinchonShop.unlockedCardBacks(ownedItems(), allLooksOpen()); }
 function savedBack() {
   const eq = state.account && state.coins && state.coins.equipped;
   if (eq && eq.back) return eq.back;
@@ -1544,7 +1573,7 @@ function savedTable() {
   try { return localStorage.getItem(TABLE_KEY) || 'blue'; } catch (_) { return 'blue'; }
 }
 function applyTable(saved) {
-  const open = window.ChinchonShop.openItems('table', ownedItems(), fullAccess());
+  const open = window.ChinchonShop.openItems('table', ownedItems(), allLooksOpen());
   const id = window.ChinchonShop.resolveTable(saved, open);
   document.body.classList.toggle('table-green-felt', id === 'green-felt');
 }
@@ -3901,6 +3930,8 @@ const SHOP_TABS = [
   { id: 'back', key: 'shopTabBacks' },
   { id: 'table', key: 'shopTabTables' },
   { id: 'unlock', key: 'shopTabLiveHost' },
+  // R59: the yearly All-access pass, after Live Host. Bundles are off sale (R58).
+  { id: 'pass', key: 'shopTabPass' },
   { id: 'pack', key: 'shopTabBundles' },
 ];
 // The tabs that have something to show, in order. A tab with no items is hidden.
@@ -3908,7 +3939,9 @@ function shopTabsAvailable(c) {
   if (!c) return [];
   return SHOP_TABS.filter((tb) => tb.id === 'coins'
     ? Array.isArray(c.packs) && c.packs.length > 0
-    : (c.catalog || []).some((it) => it.kind === tb.id)).map((tb) => tb.id);
+    // The Pass tab shows whenever coins are on (the shop is hidden when coins are off).
+    : tb.id === 'pass' ? !!c.enabled
+      : (c.catalog || []).some((it) => it.kind === tb.id)).map((tb) => tb.id);
 }
 // Which tab a freshly opened shop shows: Coins from "Get more coins", the
 // context's kind (e.g. card backs from the back button), otherwise Decks or
@@ -3974,7 +4007,9 @@ function renderShop() {
   panel.setAttribute('role', 'tabpanel');
   if (active) panel.setAttribute('aria-labelledby', `shop-tab-${active}`);
 
-  if (active === 'coins') {
+  if (active === 'pass') {
+    renderPassTab(panel, c);
+  } else if (active === 'coins') {
     // Coin packs.
     panel.appendChild(shopEl('h4', '', t('shopPacks')));
     if (!c.signedIn) panel.appendChild(shopEl('p', 'dim', t('shopSignIn')));
@@ -4109,7 +4144,7 @@ function shopItemCard(it, c, eq) {
   const act = shopEl('div', 'shop-act');
   if (it.kind === 'unlock' && it.open) {
     // An unlock is owned for good; there is nothing to "use".
-    act.appendChild(shopEl('span', 'shop-inuse', t('shopOwned')));
+    act.appendChild(shopEl('span', 'shop-inuse', it.viaPass ? t('passIncluded') : t('shopOwned')));
   } else if (it.kind !== 'pack' && it.open) {
     if (eq[it.kind] === it.id) act.appendChild(shopEl('span', 'shop-inuse', t('shopInUse')));
     else if (state.account || it.free) {
@@ -4118,7 +4153,7 @@ function shopItemCard(it, c, eq) {
       b.addEventListener('click', () => useItem(it));
       act.appendChild(b);
     }
-    act.appendChild(shopEl('span', 'dim', it.free ? t('shopFree') : t('shopOwned')));
+    act.appendChild(shopEl('span', 'dim', it.free ? t('shopFree') : it.viaPass ? t('passIncluded') : t('shopOwned')));
   } else if (it.kind === 'pack' && it.owned) {
     act.appendChild(shopEl('span', 'dim', t('shopOwned')));
   } else {
@@ -4134,6 +4169,54 @@ function shopItemCard(it, c, eq) {
   card.appendChild(act);
   return card;
 }
+// R59: the Pass tab. Status and renewal/end date, buy, or manage/cancel in
+// Stripe's billing portal.
+function passDate(ms) {
+  return new Date(Number(ms)).toLocaleDateString(lang === 'es' ? 'es' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+}
+function renderPassTab(panel, c) {
+  const ps = c.pass || {};
+  panel.appendChild(shopEl('h4', '', t('passTitle')));
+  panel.appendChild(shopEl('p', 'dim', t('passBlurb')));
+  const card = shopEl('div', 'shop-item pass-card');
+  card.appendChild(shopEl('b', 'shop-name', t('passTitle')));
+  card.appendChild(shopEl('span', 'dim', t('passPriceLine').replace('{price}', ps.price || '$7.99')));
+  const act = shopEl('div', 'shop-act');
+  if (ps.active) {
+    const date = passDate(ps.status === 'ending' ? ps.endsAt : ps.renewsAt);
+    card.appendChild(shopEl('span', 'shop-inuse pass-status', t(ps.status === 'ending' ? 'passActiveEnds' : 'passActiveRenews').replace('{date}', date)));
+  } else if (c.signedIn && ps.status === 'ended') {
+    card.appendChild(shopEl('span', 'dim pass-status', t('passEnded')));
+  }
+  if (!ps.active) {
+    const b = shopEl('button', 'small primary', t('passGet'));
+    b.type = 'button';
+    b.disabled = !c.signedIn || !ps.buyEnabled;
+    b.addEventListener('click', () => passGo('/api/pass/checkout', b));
+    act.appendChild(b);
+  }
+  if (c.signedIn && ps.canManage && (ps.active || ps.status === 'ended')) {
+    const m = shopEl('button', 'small', t('passManage'));
+    m.type = 'button';
+    m.addEventListener('click', () => passGo('/api/pass/portal', m));
+    act.appendChild(m);
+  }
+  card.appendChild(act);
+  panel.appendChild(card);
+  if (ps.canManage && ps.active) panel.appendChild(shopEl('p', 'dim', t('passManageNote')));
+  if (!c.signedIn) panel.appendChild(shopEl('p', 'dim', t('passSignIn')));
+  else if (!ps.active && !ps.buyEnabled) panel.appendChild(shopEl('p', 'dim', t('passBuyOff')));
+  else if (c.testMode && !ps.active) panel.appendChild(shopEl('p', 'dim shop-test', t('shopTestMode')));
+}
+async function passGo(url, btn) {
+  shopMsg('');
+  btn.disabled = true;
+  const res = await postJson(url, {}).then((r) => r.json()).catch(() => null);
+  btn.disabled = false;
+  if (res && res.ok && res.url) { window.location.href = res.url; return; }
+  shopMsg(res && res.error === 'not-signed-in' ? 'passSignIn' : res && (res.error === 'buying-not-set-up' || res.error === 'pass-sandbox-only') ? 'passBuyOff' : 'shopError');
+}
+
 async function buyPack(pack, btn) {
   shopMsg('');
   btn.disabled = true;

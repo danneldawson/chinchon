@@ -31,7 +31,7 @@ function load(state = {}) {
   const code = `${constSrc('SHOP_TABS')}\n${src('function shopTabsAvailable(')}\n${src('function shopDefaultTab(')}\nreturn { SHOP_TABS, shopTabsAvailable, shopDefaultTab };`;
   return new Function('state', code)(state);
 }
-const full = () => ({
+const full = () => ({ enabled: true,
   signedIn: true, buyEnabled: true,
   packs: [{ id: 'coins-200' }, { id: 'coins-500' }, { id: 'coins-1000' }],
   catalog: shop.CATALOG.map((x) => ({ id: x.id, kind: x.kind })),
@@ -39,10 +39,11 @@ const full = () => ({
 
 test('tab list and order: Coins, Decks, Card backs, Tables, Live Host, Bundles', () => {
   const { SHOP_TABS, shopTabsAvailable } = load();
-  assert.deepStrictEqual(SHOP_TABS.map((x) => x.id), ['coins', 'deck', 'back', 'table', 'unlock', 'pack']);
-  assert.deepStrictEqual(SHOP_TABS.map((x) => x.key), ['shopTabCoins', 'shopTabDecks', 'shopTabBacks', 'shopTabTables', 'shopTabLiveHost', 'shopTabBundles']);
+  assert.deepStrictEqual(SHOP_TABS.map((x) => x.id), ['coins', 'deck', 'back', 'table', 'unlock', 'pass', 'pack']);
+  assert.deepStrictEqual(SHOP_TABS.map((x) => x.key), ['shopTabCoins', 'shopTabDecks', 'shopTabBacks', 'shopTabTables', 'shopTabLiveHost', 'shopTabPass', 'shopTabBundles']);
   // R58 (Dec 13, 2026): no bundles for now, so the Bundles tab is hidden.
-  assert.deepStrictEqual(shopTabsAvailable(full()), ['coins', 'deck', 'back', 'table', 'unlock']);
+  // R59: the Pass tab comes after Live Host.
+  assert.deepStrictEqual(shopTabsAvailable(full()), ['coins', 'deck', 'back', 'table', 'unlock', 'pass']);
   // Every catalog kind has a tab.
   for (const x of shop.CATALOG) assert.ok(SHOP_TABS.some((tb) => tb.id === x.kind), x.kind);
 });
@@ -59,14 +60,17 @@ test('items land in the right tab: each item tab lists only its own kind', () =>
 test('a tab with zero items is hidden', () => {
   const { shopTabsAvailable } = load();
   const noPacks = full(); noPacks.catalog = noPacks.catalog.filter((x) => x.kind !== 'pack');
-  assert.deepStrictEqual(shopTabsAvailable(noPacks), ['coins', 'deck', 'back', 'table', 'unlock']);
+  assert.deepStrictEqual(shopTabsAvailable(noPacks), ['coins', 'deck', 'back', 'table', 'unlock', 'pass']);
   const noUnlock = full(); noUnlock.catalog = noUnlock.catalog.filter((x) => x.kind !== 'unlock');
-  assert.deepStrictEqual(shopTabsAvailable(noUnlock), ['coins', 'deck', 'back', 'table']);
+  assert.deepStrictEqual(shopTabsAvailable(noUnlock), ['coins', 'deck', 'back', 'table', 'pass']);
   const noTables = full(); noTables.catalog = noTables.catalog.filter((x) => x.kind !== 'table');
   assert.ok(!shopTabsAvailable(noTables).includes('table'));
   const noCoinPacks = full(); noCoinPacks.packs = [];
   assert.ok(!shopTabsAvailable(noCoinPacks).includes('coins'));
   assert.deepStrictEqual(shopTabsAvailable(null), []);
+  // R59: coins off hides the Pass tab.
+  const off = full(); off.enabled = false;
+  assert.ok(!shopTabsAvailable(off).includes('pass'));
 });
 
 test('default tab: Get more coins opens Coins, the back button opens Card backs, otherwise Decks', () => {

@@ -34,6 +34,17 @@ auto-deploys `main`, so nothing here is live until Dannel says so.
   is open (tables are shown 2, 7, 6 and 5, free table first). With it: rooms of 3 to 7 and every table. Only
   the host needs it. Nothing is gated with coins off.
 - No loot boxes, betting, prize pools or tournaments.
+- **All-access pass (R59, Dec 13, 2026):** "All-access pass" / "Pase de acceso total",
+  **USD 7.99 a year**, a Stripe subscription that **auto-renews yearly until cancelled**.
+  While it is active the account can use every published deck, card back and table and the
+  Live Host unlock without buying them. Tournament entries are not included. Cancel in
+  Stripe's customer billing portal (`POST /api/pass/portal`); access lasts until the paid
+  period ends. When it lapses, only items bought with coins remain. Sold in the **Stripe
+  sandbox only** for now. Optional env `CHINCHON_STRIPE_PASS_PRICE_ID` (a yearly Price id);
+  without it the yearly price is sent inline. Checkout: `POST /api/pass/checkout`. Stored in
+  the `passes` and `pass_checkouts` tables of coins.db. The webhook endpoint must also
+  receive `invoice.paid`, `customer.subscription.updated` and `customer.subscription.deleted`,
+  and the billing portal must be turned on in the Stripe sandbox settings.
 
 ## How it works
 

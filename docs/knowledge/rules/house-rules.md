@@ -22,6 +22,7 @@ test that asserted the wrong behaviour.
 - Dannel's ruling of Dec 13, 2026 (R55, locked decks only in the shop; 4-card deck preview).
 - Dannel's refund rulings of Dec 13, 2026 (R56, buyer covers the processing fee; R57, whole unused packs only, no partial refunds).
 - Dannel's shop pricing ruling of Dec 13, 2026 (R58, decks 200, backs 100, tables 50, no bundles).
+- Dannel's yearly pass ruling of Dec 13, 2026 (R59, All-access pass, USD 7.99 a year, auto-renews until cancelled).
 
 **When sources disagree,** the newest statement from Dannel wins, and the disagreement
 is listed under [Open questions & resolved conflicts](#open-questions--resolved-conflicts).
@@ -632,15 +633,33 @@ keeps its items (buying a pack stored its items one by one); if an account ever 
 **Supersedes** the shop prices of R52 (decks 500, backs 200, tables 200, theme pack 800) and the
 backs price of 200 in R53 (Negro and Rosa now 100). Items already bought keep what was paid; no
 coins are refunded or charged for the change.
-**Pending, not built here:** the yearly pass, "access to all features published except
-tournament entries, USD 7.99 a year". At the time of this ruling Dannel was still choosing
-between auto-renew and a one-time year.
+**The yearly pass** ("access to all features published except tournament entries, USD 7.99 a
+year") was left pending here; Dannel then chose auto-renew yearly until cancelled, built as R59.
 **Status: In code on coins-with-lobby, not on main, not deployed.**
 Test: `test/repricing-r58-dec13.test.js` (plus updated price checks in
 `test/coins-shop-dec11.test.js`, `test/free-items-dec13.test.js`, `test/shop-tabs-dec13.test.js`).
 Code: `public/deck-levels.js`, `src/coins.js`.
 
-**Total: 58 numbered house rules (R1–R58).** Presentation rules (suit emblems, colours, Presentation rules (suit emblems, colours,
+**R59. Yearly All-access pass, auto-renews until cancelled (Dec 13, 2026).**
+Dannel: "access to all features published except tournaments entries USD 7.99 a year", then
+chose "Auto-renew yearly until cancelled". Product name **"All-access pass"** / **"Pase de
+acceso total"**, **USD 7.99 a year**, sold as a Stripe subscription (Checkout Session in
+subscription mode), **Stripe sandbox only** for now (a live key refuses pass checkout). The
+price is sent inline unless `CHINCHON_STRIPE_PASS_PRICE_ID` is set. While the subscription is
+active, the account can use every published deck, card back, table and the Live Host unlock
+without buying them. **Tournament entries are excluded** (there are no tournaments yet; the
+entitlement hook `tournamentEntryIncluded()` always says no). The pass is kept apart from
+bought items, so when it lapses only items actually bought with coins (plus the free ones)
+remain. Cancelling happens in Stripe's customer billing portal; access continues until the
+paid period ends. Webhooks handled, idempotently and in order: `checkout.session.completed`
+(subscription mode), `invoice.paid`, `customer.subscription.updated` and
+`customer.subscription.deleted`. Shop tab **Pass** / **Pase**, after Live Host, hidden when
+coins are off; it shows the active status and the renewal or end date.
+**Status: In code on coins-with-lobby, not on main, not deployed.**
+Tests: `test/pass-entitlement-r59-dec13.test.js`, `test/pass-r59-dec13.test.js`.
+Code: `src/pass.js`, `src/coins.js`, `src/stripe.js`, `src/coin-routes.js`, `server.js`, `public/app.js`.
+
+**Total: 59 numbered house rules (R1–R59).** Presentation rules (suit emblems, colours, Presentation rules (suit emblems, colours,
 card faces) aren't game rules and live in `../preferences/ui-and-design.md`. Lobby,
 room and session behaviour is in `lobby-and-session.md`.
 
