@@ -33,10 +33,10 @@ test('refund within 14 days of a pack with coins used is refused (R57); Stripe i
   });
   try {
     const u = await H.signUp(base, _internals.mailer, 'r@x.co', 'Reembolso');
-    await H.sendEvent(base, H.paidSession(u.id, { pack: 'coins-500', cents: 499, pi: 'pi_admin' }), SECRET);
+    await H.sendEvent(base, H.paidSession(u.id, { pack: 'coins-600', cents: 499, pi: 'pi_admin' }), SECRET);
     const lots = (await H.api(base, 'GET', `/api/admin/coins?account=${u.id}`, null, null, AUTH)).json.lots;
     assert.strictEqual(lots.length, 1);
-    assert.strictEqual(lots[0].refundableNow, 500);
+    assert.strictEqual(lots[0].refundableNow, 600);
     // R60: new accounts hold 200 welcome coins, spent first; 300 uses them and 100 of the pack.
     await H.api(base, 'POST', '/api/shop/buy', { item: 'stained-glass' }, u.cookie);
     await H.api(base, 'POST', '/api/shop/buy', { item: 'horizonte' }, u.cookie);
@@ -46,7 +46,7 @@ test('refund within 14 days of a pack with coins used is refused (R57); Stripe i
     assert.deepStrictEqual([refused.status, refused.json.error], [400, 'pack-not-wholly-unused']);
     assert.match(refused.json.message, /no partial refunds/);
     assert.strictEqual(calls.length, 0);
-    assert.strictEqual(coins().balance(u.id), 400); // 200 welcome + 500 pack - 200 - 100
+    assert.strictEqual(coins().balance(u.id), 500); // 200 welcome + 600 pack - 200 - 100
   } finally {
     stripe.setFetch(null);
   }
@@ -60,15 +60,15 @@ test('refund of a wholly unused pack: Stripe gets 455 cents for $4.99; webhook i
   });
   try {
     const u = await H.signUp(base, _internals.mailer, 'whole@x.co', 'Entero');
-    await H.sendEvent(base, H.paidSession(u.id, { pack: 'coins-500', cents: 499, pi: 'pi_whole' }), SECRET);
+    await H.sendEvent(base, H.paidSession(u.id, { pack: 'coins-600', cents: 499, pi: 'pi_whole' }), SECRET);
     const lot = coins().lots(u.id)[0];
     const r = await H.api(base, 'POST', '/api/admin/refund', { lotId: lot.id }, null, AUTH);
     assert.strictEqual(r.status, 200, JSON.stringify(r.json));
-    assert.deepStrictEqual([r.json.cents, r.json.coins, r.json.refundId], [455, 500, 're_fake_2']);
+    assert.deepStrictEqual([r.json.cents, r.json.coins, r.json.refundId], [455, 600, 're_fake_2']);
     assert.strictEqual(calls.length, 1);
     const form = new URLSearchParams(calls[0].init.body);
     assert.deepStrictEqual([form.get('payment_intent'), form.get('amount')], ['pi_whole', '455']);
-    assert.match(calls[0].init.headers['Idempotency-Key'], /^chinchon-refund-lot\d+-500-455$/);
+    assert.match(calls[0].init.headers['Idempotency-Key'], /^chinchon-refund-lot\d+-600-455$/);
     assert.strictEqual(coins().balance(u.id), 200); // R60: the 200 welcome coins are not refunded and stay
     assert.strictEqual(coins().history(u.id)[0].type, 'refunded');
     const wh = await H.sendEvent(base, H.chargeRefunded('pi_whole', 455), SECRET);

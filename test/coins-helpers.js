@@ -53,7 +53,7 @@ function sendEvent(base, event, secret, { t, badSig } = {}) {
 }
 
 let n = 0;
-function paidSession(accountId, { pack = 'coins-500', cents = 499, session, pi, eventId, livemode = false, paid = true, currency = 'usd', type = 'checkout.session.completed' } = {}) {
+function paidSession(accountId, { pack = 'coins-600', cents = 499, session, pi, eventId, livemode = false, paid = true, currency = 'usd', type = 'checkout.session.completed' } = {}) {
   n += 1;
   return {
     id: eventId || `evt_test_${n}`,

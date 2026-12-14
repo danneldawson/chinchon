@@ -16,9 +16,9 @@ const shop = require('../public/deck-levels.js');
 const H = require('./coins-helpers');
 const coins = () => _internals.coinsRef();
 let k = 0;
-function give(accountId, packId = 'coins-1000') {
+function give(accountId, packId = 'coins-600') {
   k += 1;
-  const cents = { 'coins-200': 199, 'coins-500': 499, 'coins-1000': 999 }[packId];
+  const cents = { 'coins-200': 199, 'coins-600': 499 }[packId];
   return coins().creditPurchase({ eventId: `evt_shop_${k}`, sessionId: `cs_shop_${k}`, paymentIntent: `pi_shop_${k}`, accountId, packId, amountCents: cents });
 }
 
@@ -63,26 +63,26 @@ test('buying spends coins atomically on the server and refuses what you cannot a
   // R60: a new account starts with 200 welcome coins, so the refusal is checked on a 500-coin item.
   const poor = await buy('bigger-rooms');
   assert.deepStrictEqual([poor.status, poor.json.error, poor.json.need], [402, 'not-enough-coins', 500]);
-  give(u.id, 'coins-500');
+  give(u.id, 'coins-600');
   const ok = await buy('horizonte');
   assert.strictEqual(ok.status, 200);
-  assert.strictEqual(ok.json.balance, 600); // 200 welcome (R60) + 500 - 100
+  assert.strictEqual(ok.json.balance, 700); // 200 welcome (R60) + 600 - 100
   assert.ok(ok.json.owned.includes('horizonte'));
   assert.deepStrictEqual([(await buy('horizonte')).status, (await buy('horizonte')).json.error], [409, 'already-owned']);
   assert.strictEqual((await buy('classic')).json.error, 'free-item');
   assert.strictEqual((await buy('nope')).status, 400);
   assert.strictEqual((await buy('stained-glass')).status, 200, 'a deck is 200 (R58)');
   assert.strictEqual((await buy('birra')).status, 200, 'a deck is 200 (R58)');
-  assert.strictEqual(coins().balance(u.id), 200); // the welcome coins, not yet spent
+  assert.strictEqual(coins().balance(u.id), 300);
   assert.strictEqual((await buy('negro')).status, 200);
   assert.strictEqual((await buy('rosa')).status, 200);
-  assert.strictEqual(coins().balance(u.id), 0);
-  assert.deepStrictEqual([(await buy('green-felt')).status, (await buy('green-felt')).json.need], [402, 50], '0 < 50');
+  assert.strictEqual(coins().balance(u.id), 100);
+  assert.deepStrictEqual([(await buy('bigger-rooms')).status, (await buy('bigger-rooms')).json.need], [402, 500], '100 < 500');
   // R58: the retired bundle can no longer be bought; nothing is charged.
-  give(u.id, 'coins-500');
+  give(u.id, 'coins-600');
   const pack = await buy('pack-birra');
   assert.deepStrictEqual([pack.status, pack.json.error], [400, 'unknown-item']);
-  assert.strictEqual(coins().balance(u.id), 500);
+  assert.strictEqual(coins().balance(u.id), 700);
   assert.deepStrictEqual([...coins().owned(u.id)].sort(), ['birra', 'horizonte', 'negro', 'rosa', 'stained-glass']);
   assert.ok(coins().verify().ok);
 }));
@@ -96,7 +96,7 @@ test('ownership opens a deck for the host; levels open nothing', () => H.withSer
   const host = rooms.get(code).players[0];
   const pick = (deck) => H.api(base, 'POST', '/api/room/deck', { code, seat: host.id, deck });
   assert.strictEqual((await pick('birra')).json.error, 'deck not unlocked', 'level 50 opens nothing');
-  give(u.id, 'coins-500');
+  give(u.id, 'coins-600');
   assert.strictEqual((await H.api(base, 'POST', '/api/shop/buy', { item: 'birra' }, u.cookie)).status, 200);
   assert.strictEqual((await pick('birra')).status, 200);
   assert.strictEqual((await pick('stained-glass')).json.error, 'deck not unlocked');

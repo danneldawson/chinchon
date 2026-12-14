@@ -33,9 +33,8 @@ test('R56 fee constants: Stripe standard US card pricing 2.9% + 30 cents, env ca
 // R57 (Dec 13, 2026) replaced R56's proportional partial refunds: only a wholly
 // unused pack can be refunded, for the price minus the whole fee.
 const CASES = [
-  ['$4.99 pack, all 500 unused', 'coins-500', 500, 499, 44, 455],
+  ['$4.99 pack, all 600 unused', 'coins-600', 600, 499, 44, 455],
   ['$1.99 pack, all 200 unused', 'coins-200', 200, 199, 36, 163],
-  ['$9.99 pack, all 1000 unused', 'coins-1000', 1000, 999, 59, 940],
 ];
 
 for (const [name, pack, coins, cents, fee, refund] of CASES) {
@@ -68,10 +67,10 @@ for (const [name, pack, coins, cents, fee, refund] of CASES) {
   });
 }
 
-for (const [spent, unused] of [[300, 200], [200, 300]]) {
-  test(`R57 replaces the partial refund: $4.99 pack with ${unused} of 500 unused is refused`, () => {
+for (const [spent, unused] of [[400, 200], [200, 400]]) {
+  test(`R57 replaces the partial refund: $4.99 pack with ${unused} of 600 unused is refused`, () => {
     const s = store();
-    const b = buy(s, 'u1', 'coins-500', 500, 499);
+    const b = buy(s, 'u1', 'coins-600', 600, 499);
     s.spend('u1', spent, ['x'], 'test');
     const q = s.refundQuote(b.lotId);
     assert.deepStrictEqual([q.ok, q.error, q.usedCoins], [false, 'pack-not-wholly-unused', spent]);
@@ -80,16 +79,16 @@ for (const [spent, unused] of [[300, 200], [200, 300]]) {
 
 test('R56 dashboard refund of the whole price still takes the whole pack', () => {
   const s = store();
-  const b = buy(s, 'u1', 'coins-500', 500, 499);
+  const b = buy(s, 'u1', 'coins-600', 600, 499);
   const r = s.applyRefund({ paymentIntent: b.pi, cumulativeCents: 499 });
-  assert.strictEqual(r.coinsTaken, 500);
+  assert.strictEqual(r.coinsTaken, 600);
   assert.strictEqual(s.lot(b.lotId).status, 'refunded');
 });
 
 test('R56 a dispute is unchanged: it takes back every unused coin of the purchase', () => {
   const s = store();
-  const b = buy(s, 'u1', 'coins-500', 500, 499);
+  const b = buy(s, 'u1', 'coins-600', 600, 499);
   s.spend('u1', 200, ['x'], 'test');
   const r = s.applyDispute({ paymentIntent: b.pi });
-  assert.strictEqual(r.coinsTaken, 300);
+  assert.strictEqual(r.coinsTaken, 400);
 });

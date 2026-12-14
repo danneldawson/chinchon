@@ -4,7 +4,7 @@
 // environment and are never logged:
 //   STRIPE_SECRET_KEY       sk_test_... (or sk_live_... later, Dannel's call)
 //   STRIPE_WEBHOOK_SECRET   whsec_... for /api/stripe/webhook
-//   STRIPE_PRICE_200 / STRIPE_PRICE_500 / STRIPE_PRICE_1000  optional Price ids;
+//   STRIPE_PRICE_200 / STRIPE_PRICE_600  optional Price ids;
 //                           without them the pack price in code is sent inline.
 //   CHINCHON_STRIPE_MANAGED=on  Stripe Managed Payments: Stripe is the seller of
 //                           record (sales tax, receipts, disputes). Dec 14, 2026.

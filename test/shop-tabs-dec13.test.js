@@ -33,7 +33,7 @@ function load(state = {}) {
 }
 const full = () => ({ enabled: true,
   signedIn: true, buyEnabled: true,
-  packs: [{ id: 'coins-200' }, { id: 'coins-500' }, { id: 'coins-1000' }],
+  packs: [{ id: 'coins-200' }, { id: 'coins-600' }, { id: 'coins-1000' }],
   catalog: shop.CATALOG.map((x) => ({ id: x.id, kind: x.kind })),
 });
 

@@ -20,7 +20,7 @@ function store() {
 let k = 0;
 function buy(s, accountId, packId) {
   k += 1;
-  const packs = { 'coins-200': [200, 199], 'coins-500': [500, 499], 'coins-1000': [1000, 999] };
+  const packs = { 'coins-200': [200, 199], 'coins-600': [600, 499] };
   return s.creditPurchase({ eventId: `evt_b${k}`, sessionId: `cs_b${k}`, paymentIntent: `pi_b${k}`, accountId, packId, amountCents: packs[packId][1], currency: 'usd' });
 }
 
@@ -49,10 +49,10 @@ test('R60: sign-up grants 200 welcome coins once; retries and the same email nev
 
 test('R60: no backfill: an account that existed before gets nothing unless it is granted at creation', () => {
   const { s } = store();
-  buy(s, 'old', 'coins-500');
+  buy(s, 'old', 'coins-600');
   assert.strictEqual(s.bonusRemaining('old'), 0);
-  assert.strictEqual(s.balance('old'), 500);
-  assert.deepStrictEqual(s.coinKinds('old'), { balance: 500, bonus: 0, paid: 500, adjust: 0 });
+  assert.strictEqual(s.balance('old'), 600);
+  assert.deepStrictEqual(s.coinKinds('old'), { balance: 600, bonus: 0, paid: 600, adjust: 0 });
 });
 
 test('R60: shop spending uses welcome coins first, then adjust credits, then the oldest paid pack', () => {
@@ -60,21 +60,21 @@ test('R60: shop spending uses welcome coins first, then adjust credits, then the
   s.grantSignupBonus('u', 'u@example.com');
   const a = buy(s, 'u', 'coins-200');
   clock.t += DAY;
-  const b = buy(s, 'u', 'coins-500');
+  const b = buy(s, 'u', 'coins-600');
   s.adjust('u', 50, 'goodwill');
-  assert.deepStrictEqual(s.coinKinds('u'), { balance: 950, bonus: 200, paid: 700, adjust: 50 });
+  assert.deepStrictEqual(s.coinKinds('u'), { balance: 1050, bonus: 200, paid: 800, adjust: 50 });
   // 150: all from welcome coins; both packs untouched.
   const sp = s.spend('u', 150, ['green-felt'], 'shop');
   assert.deepStrictEqual([sp.ok, sp.fromBonus], [true, 150]);
   assert.strictEqual(s.bonusRemaining('u'), 50);
   assert.strictEqual(s.lot(a.lotId).remaining, 200);
-  assert.strictEqual(s.lot(b.lotId).remaining, 500);
+  assert.strictEqual(s.lot(b.lotId).remaining, 600);
   assert.ok(s.refundQuote(a.lotId).ok, 'paid pack still wholly unused');
   // 120 more: 50 welcome + 50 adjust + 20 from the oldest pack.
   s.spend('u', 120, ['x2'], 'shop');
   assert.strictEqual(s.bonusRemaining('u'), 0);
   assert.strictEqual(s.lot(a.lotId).remaining, 180);
-  assert.strictEqual(s.lot(b.lotId).remaining, 500);
+  assert.strictEqual(s.lot(b.lotId).remaining, 600);
   assert.strictEqual(s.refundQuote(a.lotId).error, 'pack-not-wholly-unused');
   assert.ok(s.refundQuote(b.lotId).ok, 'newer pack still wholly unused');
   assert.ok(s.verify().ok);
@@ -83,12 +83,12 @@ test('R60: shop spending uses welcome coins first, then adjust credits, then the
 test('R60: R57 refund still works with welcome coins present, and welcome coins are never part of a refund', () => {
   const { s } = store();
   s.grantSignupBonus('u', 'u@example.com');
-  const a = buy(s, 'u', 'coins-500');
-  assert.strictEqual(s.balance('u'), 700);
+  const a = buy(s, 'u', 'coins-600');
+  assert.strictEqual(s.balance('u'), 800);
   const q = s.refundQuote(a.lotId);
-  assert.deepStrictEqual([q.ok, q.coins, q.cents], [true, 500, 455], 'quote is the pack only, welcome coins not counted');
+  assert.deepStrictEqual([q.ok, q.coins, q.cents], [true, 600, 455], 'quote is the pack only, welcome coins not counted');
   const r = s.applyRefund({ lotId: a.lotId, cumulativeCents: q.cents, coins: q.coins, ref: 're_1' });
-  assert.strictEqual(r.coinsTaken, 500);
+  assert.strictEqual(r.coinsTaken, 600);
   assert.strictEqual(s.balance('u'), 200, 'welcome coins stay');
   assert.strictEqual(s.bonusRemaining('u'), 200);
   assert.ok(s.verify().ok);

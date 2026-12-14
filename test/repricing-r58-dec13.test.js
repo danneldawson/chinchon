@@ -13,9 +13,9 @@ const shop = require('../public/deck-levels.js');
 const H = require('./coins-helpers');
 const coins = () => _internals.coinsRef();
 let k = 0;
-function give(accountId, packId = 'coins-1000') {
+function give(accountId, packId = 'coins-600') {
   k += 1;
-  const cents = { 'coins-200': 199, 'coins-500': 499, 'coins-1000': 999 }[packId];
+  const cents = { 'coins-200': 199, 'coins-600': 499 }[packId];
   return coins().creditPurchase({ eventId: `evt_r58_${k}`, sessionId: `cs_r58_${k}`, paymentIntent: `pi_r58_${k}`, accountId, packId, amountCents: cents });
 }
 
@@ -55,15 +55,15 @@ test('R58: an account holding the retired bundle id still owns birra, horizonte 
 test('R58 server: buying at the new prices; the bundle cannot be bought; a stored bundle id keeps its items', () => H.withServer(createServer, async (base) => {
   const u = await H.signUp(base, mailer, 'r58@x.co', 'Repriced');
   const buy = (item) => H.api(base, 'POST', '/api/shop/buy', { item }, u.cookie);
-  give(u.id, 'coins-1000');
-  for (const [id, left] of [['birra', 1000], ['rosa', 900], ['green-felt', 850]]) {
+  give(u.id, 'coins-600');
+  for (const [id, left] of [['birra', 600], ['rosa', 500], ['green-felt', 450]]) {
     const r = await buy(id);
     assert.strictEqual(r.status, 200, id);
     assert.strictEqual(r.json.balance, left, id);
   }
   const gone = await buy('pack-birra');
   assert.deepStrictEqual([gone.status, gone.json.error], [400, 'unknown-item']);
-  assert.strictEqual(coins().balance(u.id), 850); // includes 200 welcome coins (R60)
+  assert.strictEqual(coins().balance(u.id), 450); // includes 200 welcome coins (R60)
 
   // Simulate an old row that stored the bundle id itself.
   const v = await H.signUp(base, mailer, 'r58pack@x.co', 'Packed');

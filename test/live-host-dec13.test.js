@@ -24,7 +24,7 @@ const APP = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf
 let k = 0;
 function give(accountId) {
   k += 1;
-  return coins().creditPurchase({ eventId: 'evt_lh_' + k, sessionId: 'cs_lh_' + k, paymentIntent: 'pi_lh_' + k, accountId, packId: 'coins-1000', amountCents: 999 });
+  return coins().creditPurchase({ eventId: 'evt_lh_' + k, sessionId: 'cs_lh_' + k, paymentIntent: 'pi_lh_' + k, accountId, packId: 'coins-600', amountCents: 499 });
 }
 function reset() {
   rooms.clear();

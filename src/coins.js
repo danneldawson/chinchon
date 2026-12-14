@@ -41,8 +41,7 @@ const TYPES = ['bought', 'spent', 'refunded', 'adjust', 'bonus'];
 const SIGNUP_BONUS = 200;
 const PACKS = Object.freeze([
   Object.freeze({ id: 'coins-200', coins: 200, cents: 199 }),
-  Object.freeze({ id: 'coins-500', coins: 500, cents: 499 }),
-  Object.freeze({ id: 'coins-1000', coins: 1000, cents: 999 }),
+  Object.freeze({ id: 'coins-600', coins: 600, cents: 499 }),
 ]);
 function packById(id) { return PACKS.find((p) => p.id === id) || null; }
 

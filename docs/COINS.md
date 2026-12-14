@@ -7,8 +7,8 @@ auto-deploys `main`, so nothing here is live until Dannel says so.
 
 - **Coins are bought only.** Finished games give **XP only, never coins** (legal
   safety). There is no earning code or setting anywhere.
-- **Packs** (Stripe Checkout, test mode first): **200 coins $1.99**, **500 coins
-  $4.99**, **1,000 coins $9.99**. 1 coin is about $0.01, and every shop price shows
+- **Packs** (Stripe Checkout, test mode first): **200 coins $1.99** and **600 coins
+  $4.99** (Dec 14, 2026: was 500 for $4.99 plus 1,000 for $9.99). 1 coin is about $0.01, and every shop price shows
   that next to it.
 - **No cash-out, selling or sending coins** to other players. Bought coins **never
   expire**. **Unused** bought coins are refundable **within 14 days** of the
@@ -126,9 +126,8 @@ balance to change.
 
   | Purchase | Pack | Stripe fee | Refund |
   |---|---|---|---|
-  | $4.99 | 500 coins, all unused | 14 + 30 = 44 | $4.55 |
+  | $4.99 | 600 coins, all unused | 14 + 30 = 44 | $4.55 |
   | $1.99 | 200 coins, all unused | 6 + 30 = 36 | $1.63 |
-  | $9.99 | 1,000 coins, all unused | 29 + 30 = 59 | $9.40 |
 
   Any coin of the pack used: refused.
 - The admin refund takes back the whole pack (`quote.coins`), held as the pending refund,
@@ -175,7 +174,7 @@ Dannel enters any keys himself. Nothing is ever printed or committed.
 |---|---|---|
 | `STRIPE_SECRET_KEY` | `sk_test_...` for test mode. Without it the shop shows but coin packs can't be bought. | unset |
 | `STRIPE_WEBHOOK_SECRET` | `whsec_...` for `/api/stripe/webhook`. Without it every webhook is refused. | unset |
-| `STRIPE_PRICE_200`, `STRIPE_PRICE_500`, `STRIPE_PRICE_1000` | Optional Stripe Price ids. Without them the price in code is sent inline. | unset |
+| `STRIPE_PRICE_200`, `STRIPE_PRICE_600` | Optional Stripe Price ids. Without them the price in code is sent inline. | unset |
 | `CHINCHON_STRIPE_MANAGED` | `on` turns on Stripe Managed Payments (Dec 14, 2026): Stripe is the seller of record and handles sales tax, receipts and disputes. Checkout then sends `managed_payments[enabled]`, API version `2025-03-31.basil`, and tax codes `txcd_10201003` (coin packs) and `txcd_10201004` (pass) on inline prices. Managed Payments must be activated in the Stripe Dashboard first. | unset (off) |
 | `CHINCHON_COINS` | `off` is the kill switch: no shop, no buy routes, no webhook. Free items and the game keep working. | on |
 | `CHINCHON_COINS_DB` | Path to coins.db. | beside `CHINCHON_STATE_FILE`, else in memory |
@@ -223,7 +222,7 @@ You need Node 24, a Stripe account in **test mode**, and the Stripe CLI.
 5. Open http://localhost:3000 and choose **Sign in with email**. With no mail
    provider set, the 6-digit code is printed in the server log. Pick a name.
 6. Under your level you'll see **0 coins** and **Shop**. Open the shop and tap
-   **500 coins · $4.99**.
+   **600 coins · $4.99**.
 7. On Stripe's page, pay with card **4242 4242 4242 4242**, any future date, any CVC
    and any postcode.
 8. You land on "Thank you!". Within a few seconds it shows your new balance. The

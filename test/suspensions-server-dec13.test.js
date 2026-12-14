@@ -268,7 +268,7 @@ test('a suspended account cannot buy coins, the pass, or spend coins (coin route
     getCoins: () => ({ balance: () => 500, owned: () => [], passFor: () => null }),
     accounts: { hasFullAccess: () => false, suspensionForAccount: () => entry },
     requestAccount: () => account,
-    readBody: async () => ({ pack: 'coins-500', item: 'horizonte' }),
+    readBody: async () => ({ pack: 'coins-600', item: 'horizonte' }),
     sendJson: (res, status, body) => { replies.push([status, body]); },
     env: { STRIPE_SECRET_KEY: 'sk_test_FAKE', CHINCHON_ADMIN_TOKEN: 'x' },
     log: { error() {} },
@@ -286,7 +286,7 @@ test('the old session of a suspended account cannot reach checkout either (401, 
   const email = `${uniq('buy')}@x.co`;
   const u = await H.signUp(base, _internals.mailer, email, 'Comprador');
   await suspend(base, { email, reason: 'abuse' });
-  assert.strictEqual((await post(base, '/api/coins/checkout', { pack: 'coins-500' }, u.cookie)).status, 401);
+  assert.strictEqual((await post(base, '/api/coins/checkout', { pack: 'coins-600' }, u.cookie)).status, 401);
   assert.strictEqual((await post(base, '/api/pass/checkout', {}, u.cookie)).status, 401);
   assert.strictEqual((await post(base, '/api/shop/buy', { item: 'negro' }, u.cookie)).status, 401);
 }));
