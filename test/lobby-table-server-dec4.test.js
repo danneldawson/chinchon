@@ -55,7 +55,7 @@ async function signUp(base, email, name) {
   await api(base, 'POST', '/api/auth/name', { name, confirm: true }, cookie);
   return cookie;
 }
-const tableOf = async (base, token) => (await api(base, 'GET', `/api/lobby/state?token=${token}`)).json.tables[0];
+const tableOf = async (base, token) => (await api(base, 'GET', `/api/lobby/state?token=${token}`)).json.tables.find((t) => t.id === 7);
 const tap = (base, token, cookie) => api(base, 'POST', '/api/lobby/table/join', { token }, cookie);
 const untap = (base, token) => api(base, 'POST', '/api/lobby/table/leave', { token });
 const start = (base, token, extra) => api(base, 'POST', '/api/lobby/table/start', { token, ...(extra || {}) });
@@ -70,11 +70,11 @@ test('one tap puts the existing lobby name on the table; one tap takes it off', 
   const a = await enter(base, 'Anita');
   const r = await tap(base, a.token);
   assert.strictEqual(r.status, 200);
-  assert.deepStrictEqual(r.json.tables[0].names, [{ name: 'Anita', isHost: true, isYou: true }]);
-  assert.strictEqual((await tap(base, a.token)).json.tables[0].count, 1, 'a second tap never doubles the name');
+  assert.deepStrictEqual(r.json.tables.find((t) => t.id === 7).names, [{ name: 'Anita', isHost: true, isYou: true }]);
+  assert.strictEqual((await tap(base, a.token)).json.tables.find((t) => t.id === 7).count, 1, 'a second tap never doubles the name');
   const off = await untap(base, a.token);
-  assert.strictEqual(off.json.tables[0].count, 0);
-  assert.strictEqual(off.json.tables[0].youOn, false);
+  assert.strictEqual(off.json.tables.find((t) => t.id === 7).count, 0);
+  assert.strictEqual(off.json.tables.find((t) => t.id === 7).youOn, false);
 }));
 
 test('a guest with no lobby name yet cannot sit down (403), and nothing is added', () => withServer(async (base) => {

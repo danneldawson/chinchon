@@ -1933,7 +1933,7 @@ function handleApi(req, res, url) {
       if (inLiveRoom(member.token)) return sendJson(res, 409, { error: 'already in a room', code: 'in-room' });
       const me = requestAccount(req);
       const accountId = me && me.name.toLowerCase() === member.name.toLowerCase() ? me.id : null;
-      const cap = body.table === undefined || body.table === null ? lobbyTable.TABLE_CAPS[0] : body.table;
+      const cap = body.table === undefined || body.table === null ? lobbyTable.DEFAULT_TABLE : body.table; // no table named: the 7-table
       const deck = typeof body.deck === 'string' && body.deck.length <= 24 ? body.deck : null;
       const canBig = canHostBigFor(accountId);
       const r = lobbyTable.boardJoin(lobby.board, cap, member.token, accountId, deck, { canBig });

@@ -20,7 +20,11 @@
 
 const MAX_SEATS = 7;           // R9: 2 to 7 players
 const MIN_TO_START = 2;        // the host cannot start alone
-const TABLE_CAPS = [7, 6, 5, 2]; // R50 (7, 6, 5, 4), then R54 (Dec 13): the free table seats 2
+// R50 (7, 6, 5, 4), then R54 (Dec 13): the free table seats 2; later on Dec 13 Dannel put the
+// free 2-seat table first: 2, 7, 6, 5. Tables are found by their size (their id), never by position.
+const TABLE_CAPS = [2, 7, 6, 5];
+// The table a join with no table named goes to (R49 behaviour: the 7-table), whatever the order.
+const DEFAULT_TABLE = 7;
 const { tableNeedsUnlock } = require('./host-limits');
 // How often the lobby page polls (milliseconds). The page uses the same
 // numbers (public/app.js; a test keeps them equal). A seated player polls
@@ -196,7 +200,7 @@ function boardSignature(board) {
 }
 
 module.exports = {
-  MAX_SEATS, MIN_TO_START, STALE_MS, TABLE_CAPS, POLL_SEATED_MS, POLL_IDLE_MS, POLL_HIDDEN_MS,
+  MAX_SEATS, MIN_TO_START, STALE_MS, TABLE_CAPS, DEFAULT_TABLE, POLL_SEATED_MS, POLL_IDLE_MS, POLL_HIDDEN_MS,
   createTable, join, leave, prune, hostToken, canStart, view, takeAll,
   createBoard, tableByCap, tableOf, boardJoin, boardLeave, boardPrune, boardCanStart, boardView, boardSignature,
 };

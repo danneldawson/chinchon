@@ -9,10 +9,11 @@ const T = require('../src/lobby-table');
 const members = (names, now = 1000) => new Map(names.map((n) => [n, { token: n, name: n.toUpperCase(), lastSeen: now, at: now }]));
 const total = (b) => b.tables.reduce((n, t) => n + t.entries.length, 0);
 
-test('four tables: 7, 6, 5 and 2 seats, in that order (R54)', () => {
-  assert.deepStrictEqual(T.TABLE_CAPS, [7, 6, 5, 2]);
+test('four tables: 2, 7, 6 and 5 seats, in that order (R54, free table first)', () => {
+  assert.deepStrictEqual(T.TABLE_CAPS, [2, 7, 6, 5]);
   const b = T.createBoard();
-  assert.deepStrictEqual(b.tables.map((t) => t.cap), [7, 6, 5, 2]);
+  assert.deepStrictEqual(b.tables.map((t) => t.cap), [2, 7, 6, 5]);
+  assert.strictEqual(T.DEFAULT_TABLE, 7, 'a join with no table named still means the 7-table');
   assert.ok(b.tables.every((t) => t.entries.length === 0));
   assert.strictEqual(T.MAX_SEATS, 7, 'R9 is unchanged: never more than 7');
 });
@@ -25,7 +26,7 @@ test('sitting is idempotent, and a player sits at ONE table at a time (moving fr
   const r = T.boardJoin(b, 5, 'a');
   assert.strictEqual(r.ok, true);
   assert.strictEqual(r.moved, true);
-  assert.strictEqual(b.tables[0].entries.length, 0, 'the 7-table seat is free again');
+  assert.strictEqual(T.tableByCap(b, 7).entries.length, 0, 'the 7-table seat is free again');
   assert.strictEqual(T.tableByCap(b, 5).entries.length, 1);
   assert.strictEqual(T.tableOf(b, 'a').cap, 5);
   assert.strictEqual(total(b), 1);
@@ -146,10 +147,10 @@ test('the board view carries all four totals and which table you are at', () => 
   const b = T.createBoard();
   T.boardJoin(b, 7, 'a'); T.boardJoin(b, 7, 'b'); T.boardJoin(b, 5, 'c');
   const v = T.boardView(b, members(['a', 'b', 'c']), 'c');
-  assert.deepStrictEqual(v.tables.map((t) => [t.id, t.max, t.count]), [[7, 7, 2], [6, 6, 0], [5, 5, 1], [2, 2, 0]]);
+  assert.deepStrictEqual(v.tables.map((t) => [t.id, t.max, t.count]), [[2, 2, 0], [7, 7, 2], [6, 6, 0], [5, 5, 1]]);
   assert.strictEqual(v.youTable, 5);
-  assert.deepStrictEqual(v.tables.map((t) => t.youOn), [false, false, true, false]);
-  assert.strictEqual(v.tables[2].youHost, true);
+  assert.deepStrictEqual(v.tables.map((t) => t.youOn), [false, false, false, true]);
+  assert.strictEqual(v.tables.find((t) => t.id === 5).youHost, true);
   assert.strictEqual(T.boardView(b, members(['a', 'b', 'c']), 'zzz').youTable, null);
 });
 
@@ -172,4 +173,22 @@ test('poll timing (R50 load fix): seated polls fast, others slow; the stale time
   assert.ok(T.POLL_IDLE_MS <= 5000, 'an idle visible player still polls within 5s');
   // Only seated names are pruned, and they poll every POLL_SEATED_MS.
   assert.ok(T.STALE_MS >= 10 * T.POLL_SEATED_MS, 'at least 10 missed seated polls before a name drops');
+});
+
+test('order change (Dec 13): tables are found by size, so seats stay on their own table', () => {
+  // A board built in the old order keeps every seat on the table it was taken at.
+  const old = T.createBoard([7, 6, 5, 2]);
+  T.boardJoin(old, 6, 'a'); T.boardJoin(old, 2, 'b'); T.boardJoin(old, 7, 'c');
+  assert.strictEqual(T.tableOf(old, 'a').cap, 6);
+  assert.strictEqual(T.tableOf(old, 'b').cap, 2);
+  const b = T.createBoard();
+  T.boardJoin(b, 6, 'a'); T.boardJoin(b, 2, 'b'); T.boardJoin(b, 5, 'c');
+  const v = T.boardView(b, members(['a', 'b', 'c']), 'b');
+  assert.deepStrictEqual(v.tables.map((t) => [t.id, t.count]), [[2, 1], [7, 0], [6, 1], [5, 1]]);
+  assert.strictEqual(v.youTable, 2);
+  // Moving names the target table by size: from the 2-table to the 5-table.
+  const r = T.boardJoin(b, 5, 'b');
+  assert.strictEqual(r.moved, true);
+  assert.strictEqual(T.tableOf(b, 'b').cap, 5);
+  assert.strictEqual(T.tableByCap(b, 2).entries.length, 0);
 });

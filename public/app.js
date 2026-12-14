@@ -3271,7 +3271,7 @@ async function enterLobby() {
 // the host can press Start sooner with 2+ names.
 var tableView = null; // var: applyLang() may call renderTable() before this line runs
 let tableBusy = false;
-var LT_CAPS = [7, 6, 5, 2]; // keep equal to TABLE_CAPS in src/lobby-table.js (R54: free table of 2)
+var LT_CAPS = [2, 7, 6, 5]; // keep equal to TABLE_CAPS in src/lobby-table.js (R54: free table of 2 first)
 // R54: tables over 2 seats need the live host unlock. The server marks them
 // locked for this viewer; a purchase made since the last full poll clears it here.
 function ownsLiveHost() {

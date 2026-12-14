@@ -2201,6 +2201,10 @@ body.shop-open { overflow: hidden; }
   #lobby-chat { min-height: 120px; }
 }
 
+/* Dec 13, 2026: on the 6 and 2 seat tables the bottom chair hung into the
+   "Empty" / names line under the felt. A little more room below each felt. */
+#lobby-table .lt-card .lt-board { padding-bottom: 26px; }
+
 /* R54 (Dec 13, 2026): tables over 2 seats without the live host unlock. */
 #lobby-table .lt-card.locked .lt-board, #lobby-table .lt-card.locked .lt-names, #lobby-table .lt-card.locked .lt-head { opacity: 0.45; filter: grayscale(0.7); }
 #lobby-table .lt-card.locked .lt-note { color: var(--accent, #f5c542); }

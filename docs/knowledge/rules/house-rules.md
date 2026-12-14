@@ -485,7 +485,7 @@ Railway deployment `8281007748` (divine-fascination / production) succeeded at
 Amends R49. Dannel: "Fix the railway load, set to auto start after 7 and add 3 more tables one
 for 7 players one for 6 max players another with 5 max and another with 4 and make the tables note
 that players total and auto start each once the players have met". The lobby now has **four
-"Up for a game" / "Me apunto" tables, for 7, 6, 5 and 4 players**, in that order (R54, Dec 13, 2026, later made the 4-seat table a free 2-seat table: 7, 6, 5 and 2). Each shows its
+"Up for a game" / "Me apunto" tables, for 7, 6, 5 and 4 players**, in that order (R54, Dec 13, 2026, later made the 4-seat table a free 2-seat table and put it first: 2, 7, 6 and 5). Each shows its
 total ("3/7") and "Starts by itself at N". A player sits at **one table at a time**; tapping
 another table moves them. A table **deals by itself the moment its last seat is taken** (no
 countdown), as one private, humans-only multi room, and that table clears for a new group. The
@@ -551,7 +551,7 @@ shop, the server messages and the lock hint on greyed tables; the internal id st
 llena"), and only the **2-seat lobby table** is open; the 7, 6 and 5 seat tables show greyed with
 "Unlock in the shop", which opens the Live Host tab. With it (or for full-access testers): rooms of
 up to 7 (the default) and every table. Only the host needs it; people who join a room play free.
-The lobby tables are now **7, 6, 5 and 2** (amends R50's 4-seat table); the 2-seat table follows
+The lobby tables are now **7, 6, 5 and 2** (amends R50's 4-seat table). Later on Dec 13 Dannel put the free table first: the lobby shows **2, 7, 6 and 5**, in that order. A join that names no table still means the 7-table. The 2-seat table the 2-seat table follows
 R50 exactly: it deals itself the moment its 2nd seat is taken, no countdown, and the host's manual
 Start works as before. With coins off (`CHINCHON_COINS=off`) nothing is gated. Rooms dealt from a
 lobby table and rooms saved before this ruling keep R9's cap of 7. **Status: In code on branch

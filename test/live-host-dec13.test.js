@@ -55,7 +55,7 @@ test('engine: the free limit is 2, the unlock allows 3 to 7, coins off gates not
   }
   assert.deepStrictEqual(HL.checkRoomSize(undefined, true), { ok: true, max: 7 });
   for (const bad of [1, 8, 'x', 0]) assert.strictEqual(HL.checkRoomSize(bad, true).code, 'bad-size', String(bad));
-  assert.deepStrictEqual(T.TABLE_CAPS.map(HL.tableNeedsUnlock), [true, true, true, false]);
+  assert.deepStrictEqual(T.TABLE_CAPS.map(HL.tableNeedsUnlock), [false, true, true, true]);
 });
 
 test('engine: the 7, 6 and 5 tables refuse a player without the unlock; the 2-table takes them and deals on seat 2', () => {
@@ -67,7 +67,7 @@ test('engine: the 7, 6 and 5 tables refuse a player without the unlock; the 2-ta
   const r = T.boardJoin(b, 2, 'c', null, null, { canBig: false });
   assert.deepStrictEqual(r.filled.map((e) => e.token), ['b', 'c'], 'the 2nd seat deals the table');
   const v = T.boardView(b, new Map(), 'x', { canBig: false });
-  assert.deepStrictEqual(v.tables.map((t) => !!t.locked), [true, true, true, false]);
+  assert.deepStrictEqual(v.tables.map((t) => !!t.locked), [false, true, true, true]);
   assert.ok(T.boardView(b, new Map(), 'x', { canBig: true }).tables.every((t) => !t.locked));
 });
 
@@ -127,7 +127,7 @@ test('server: lobby tables are 7, 6, 5 and 2; a guest is locked out of 7, 6, 5 a
   const a = await enter(base, 'Plax');
   const b = await enter(base, 'Plbx');
   const st = (await H.api(base, 'GET', '/api/lobby/state?token=' + a.token)).json;
-  assert.deepStrictEqual(st.tables.map((t) => [t.id, !!t.locked]), [[7, true], [6, true], [5, true], [2, false]]);
+  assert.deepStrictEqual(st.tables.map((t) => [t.id, !!t.locked]), [[2, false], [7, true], [6, true], [5, true]]);
   for (const cap of [7, 6, 5]) {
     const r = await sit(base, a.token, cap);
     assert.strictEqual(r.status, 403, String(cap));
@@ -180,7 +180,7 @@ test('client: Live Host tab, the unlock card has a note and no Use button, locke
   assert.match(ES.get('tableLockedNote'), /Organiza mesas en vivo de hasta 7 jugadores/);
   assert.match(APP, /\{ id: 'unlock', key: 'shopTabLiveHost' \}/);
   assert.match(APP, /if \(it\.kind === 'unlock' && it\.open\) \{/);
-  assert.match(APP, /var LT_CAPS = \[7, 6, 5, 2\];/);
+  assert.match(APP, /var LT_CAPS = \[2, 7, 6, 5\];/);
   assert.match(APP, /if \(act === 'shop'\) \{ setShopOpen\(true, 'unlock'\); return; \}/);
   assert.match(APP, /res\.code === 'needs-live-host'\) return t\('tableLockedMsg'\)/);
 });

@@ -26,7 +26,7 @@ auto-deploys `main`, so nothing here is live until Dannel says so.
   en vivo de hasta 7 jugadores", a one-time 500-coin unlock (catalog id
   `bigger-rooms`, kind `unlock`, shop tab Live Host). Free live play is 2 players:
   without it a host's private rooms hold at most 2 and only the 2-seat lobby table
-  is open (tables are 7, 6, 5 and 2). With it: rooms of 3 to 7 and every table. Only
+  is open (tables are shown 2, 7, 6 and 5, free table first). With it: rooms of 3 to 7 and every table. Only
   the host needs it. Nothing is gated with coins off.
 - No loot boxes, betting, prize pools or tournaments.
 
