@@ -283,3 +283,8 @@ What it needs:
 - The refund policy text (14 days, unused coins) is shown on the site. Stripe account
   details (business name, support email) are filled in.
 - Off-volume backups if wanted (the daily ones share the volume).
+
+
+## Solo bots unlock (Dec 14, 2026)
+
+Free solo is 1 bot. The unlock `more-bots` ("Play solo with up to 6 bots" / "Juega solo con hasta 6 bots", 300 coins, about USD 2.99, shop tab Extras, formerly Live Host) lets the player pick 1 to 6 bots. Sold for coins, not a separate Stripe product. Checked on the server; an old client gets 1 bot.

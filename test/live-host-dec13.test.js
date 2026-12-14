@@ -169,8 +169,8 @@ test('client: Live Host tab, the unlock card has a note and no Use button, locke
   };
   const EN = strings('en');
   const ES = strings('es');
-  assert.strictEqual(EN.get('shopTabLiveHost'), 'Live Host');
-  assert.strictEqual(ES.get('shopTabLiveHost'), 'Anfitrion en vivo');
+  assert.strictEqual(EN.get('shopTabLiveHost'), 'Extras');
+  assert.strictEqual(ES.get('shopTabLiveHost'), 'Extras');
   for (const key of ['shopUnlockNote', 'tableLockedNote', 'tableUnlock', 'tableLockedMsg']) {
     assert.ok(EN.get(key), key);
     assert.ok(ES.get(key), key);

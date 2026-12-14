@@ -8,6 +8,9 @@ const assert = require('node:assert');
 const { spawn } = require('child_process');
 const path = require('path');
 const { createServer, rooms, _internals } = require('../server');
+// These games are 3-player solo games: allow 2 bots (Dec 14, 2026: solo is 1 bot
+// unless the player has the 'more-bots' unlock).
+require('../src/host-limits').canMoreBots = () => true;
 const { createCoinRoutes } = require('../src/coin-routes');
 const H = require('./coins-helpers');
 const sus = require('../src/suspensions');

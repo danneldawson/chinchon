@@ -11,6 +11,11 @@
 const FREE_ROOM_MAX = 2;
 const BIG_ROOM_MAX = 7; // R9: 2 to 7 players
 const UNLOCK_ID = 'bigger-rooms';
+// Solo bots (Dec 14, 2026, Dannel): 1 bot free; the 'more-bots' unlock lets a
+// player pick 1 to SOLO_MAX_BOTS (R9: at most 7 players, so 6 bots and you).
+const SOLO_FREE_BOTS = 1;
+const SOLO_MAX_BOTS = BIG_ROOM_MAX - 1;
+const MORE_BOTS_ID = 'more-bots';
 
 // coinsOn: the coin system is running. owned: item ids the account owns.
 // full: a full-access (tester) account.
@@ -48,4 +53,22 @@ function roomHasSpace(room) {
   return room.players.length < max;
 }
 
-module.exports = { FREE_ROOM_MAX, BIG_ROOM_MAX, UNLOCK_ID, canHostBig, roomMaxFor, checkRoomSize, tableNeedsUnlock, roomHasSpace };
+// May this player pick more than one solo bot? Same gate as Live Host: coins
+// off, a full-access account (or the pass), or the unlock bought.
+function canMoreBots({ coinsOn, owned, full } = {}) {
+  if (!coinsOn) return true;
+  if (full) return true;
+  return Array.isArray(owned) && owned.includes(MORE_BOTS_ID);
+}
+
+// Bots for a new solo game: the request clamped to what this player may have
+// (1 free, up to SOLO_MAX_BOTS with the unlock). Missing or bad means 1. Never
+// refuses, so an older page that still asks for 2 gets a game with 1.
+function soloBotsFor(requested, canMore) {
+  const limit = canMore ? SOLO_MAX_BOTS : SOLO_FREE_BOTS;
+  const n = parseInt(requested, 10);
+  if (!Number.isFinite(n) || n < 1) return SOLO_FREE_BOTS;
+  return Math.min(n, limit);
+}
+
+module.exports = { FREE_ROOM_MAX, BIG_ROOM_MAX, UNLOCK_ID, SOLO_FREE_BOTS, SOLO_MAX_BOTS, MORE_BOTS_ID, canMoreBots, soloBotsFor, canHostBig, roomMaxFor, checkRoomSize, tableNeedsUnlock, roomHasSpace };

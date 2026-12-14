@@ -9,6 +9,9 @@ const test = require('node:test');
 const assert = require('node:assert');
 const turn = require('../src/turn');
 const { rooms, _internals } = require('../server');
+// These games are 3-player solo games: allow 2 bots (Dec 14, 2026: solo is 1 bot
+// unless the player has the 'more-bots' unlock).
+require('../src/host-limits').canMoreBots = () => true;
 
 test('startNextRound passes the deal (and the first turn) one seat to the left', () => {
   let r = turn.startRound(4, Math.random);
@@ -32,7 +35,7 @@ test('startNextRound skips eliminated seats for both dealer and first player', (
 
 test('the server deals the next round with the next dealer', () => {
   rooms.clear();
-  const room = _internals.createRoom({ mode: 'solo', name: 'Dannel' });
+  const room = _internals.createRoom({ mode: 'solo', bots: 2, name: 'Dannel' });
   assert.strictEqual(room.state.dealer, 2);
   assert.strictEqual(room.state.turn, 0);
   room.state.phase = 'over';

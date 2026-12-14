@@ -502,6 +502,14 @@ function canHostBigFor(accountId) {
     full: !!(accountId && accounts.hasFullAccess(accountId)) || passRules.passCovers('unlock', passActiveOf(accountId)),
   });
 }
+// Solo with more than one bot needs the 'more-bots' unlock (Dec 14, 2026).
+function canMoreBotsFor(accountId) {
+  return hostLimits.canMoreBots({
+    coinsOn: coinsEnabled(),
+    owned: ownedItemsOf(accountId),
+    full: !!(accountId && accounts.hasFullAccess(accountId)) || passRules.passCovers('unlock', passActiveOf(accountId)),
+  });
+}
 // Bilingual messages for the limit (the page shows message[lang]).
 const LIVE_HOST_MSG = Object.freeze({
   en: 'Rooms over 2 players and the 7, 6 and 5 seat tables need "Host live tables up to 7 players" (in the shop, Live Host).',
@@ -570,8 +578,9 @@ function createRoom({ mode, name, bots, lobbyToken, visibility, countdownMs, dec
   const players = [];
 
   if (mode === 'solo') {
-    // Solo = human + exactly 2 random family bots. Always starts immediately.
-    const nBots = 2;
+    // Solo = human + random family bots: 1 by default; 1 to 6 with the
+    // 'more-bots' unlock (Dec 14, 2026; checked in /api/room/new). Starts at once.
+    const nBots = Math.max(1, Math.min(hostLimits.SOLO_MAX_BOTS, parseInt(bots, 10) || 1));
     players.push({ id: newSeatId(), name: name || 'You', seat: 0, isBot: false, connected: true, lastSeen: Date.now(), lastActive: Date.now(), lobbyToken: lobbyToken || null, sessionToken: newSessionToken() });
     const fam = pickFamilyBots(nBots);
     fam.forEach((fb, i) => {
@@ -2292,7 +2301,8 @@ function handleApi(req, res, url) {
       const deck = requestedDeckForNewHost(body.deck, me ? { accountId: me.id } : null);
       const stampHost = (room) => { if (me) room.players[0].accountId = me.id; return room; };
       if (mode === 'solo') {
-        const room = stampHost(createRoom({ mode, name: body.name, bots, lobbyToken: body.lobbyToken, deck }));
+        const nBots = hostLimits.soloBotsFor(body.bots, canMoreBotsFor(me ? me.id : null));
+        const room = stampHost(createRoom({ mode, name: body.name, bots: nBots, lobbyToken: body.lobbyToken, deck }));
         runBotTurns(room);
         return sendJson(res, 200, { code: room.code, seatId: room.players[0].id, shareUrl: `${publicBase(req)}/?code=${room.code}` });
       }

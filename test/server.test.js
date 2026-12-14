@@ -8,6 +8,9 @@
 
 process.env.CHINCHON_COINS = 'off'; // R54: these rooms and tables seat 3+ guests; the live host limit has its own tests (live-host-dec13)
 const { createServer, rooms, _internals } = require('../server');
+// These games are 3-player solo games: allow 2 bots (Dec 14, 2026: solo is 1 bot
+// unless the player has the 'more-bots' unlock).
+require('../src/host-limits').canMoreBots = () => true;
 const { AddressInfo } = require('net');
 
 let server;
@@ -177,13 +180,13 @@ test('a client asking for a public room still gets the single private multi room
   assert.equal(lobby.players.length, 1, 'only the host, no bots yet');
 });
 
-test('solo with bots:0 does not crash — always uses 2 family bots', async () => {
-  // Solo mode always uses 2 random family bots, even if the caller passes bots:0.
+test('solo with bots:0 does not crash — falls back to 1 family bot (Dec 14, 2026)', async () => {
+  // Solo uses 1 random family bot by default, even if the caller passes bots:0.
   const { json: created, status } = await api('POST', '/api/room/new', { mode: 'solo', name: 'You', bots: 0 });
   assert.equal(status, 200, 'solo room with bots:0 still created (no crash)');
   const { json: lobby } = await api('GET', `/api/room/players?code=${created.code}`);
-  assert.equal(lobby.players.length, 3, '1 human + 2 family bots');
-  assert.equal(lobby.players.filter((p) => p.isBot).length, 2, 'exactly two bots for solo');
+  assert.equal(lobby.players.length, 2, '1 human + 1 family bot');
+  assert.equal(lobby.players.filter((p) => p.isBot).length, 1, 'one bot for solo');
 });
 
 test('rematch enters a 90s pending window; host can hold (toggle), no start-now', async () => {
@@ -261,7 +264,7 @@ test('host can kick a player back to the lobby, and they cannot rejoin by code',
   const { status: ok } = await api('POST', '/api/room/join', { code, name: 'P4', lobbyToken: 'p4-token' });
   assert.equal(ok, 200, 'a new player can still join');
   // A bot host is never allowed to kick.
-  const { json: solo } = await api('POST', '/api/room/new', { mode: 'solo', name: 'Solo', lobbyToken: 'solo-token' });
+  const { json: solo } = await api('POST', '/api/room/new', { mode: 'solo', bots: 2, name: 'Solo', lobbyToken: 'solo-token' });
   const botSeat = solo.seatId; // the human; bots are seats 1..n
   const botId = (await api('GET', `/api/state?code=${solo.code}&seat=${botSeat}`)).json.scoreboard[1].seat;
   const botKick = await api('POST', '/api/room/kick', { code: solo.code, seat: botId, target: botSeat });

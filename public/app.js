@@ -157,7 +157,10 @@ const I18N = {
     shopTabBacks: 'Card backs',
     shopTabTables: 'Tables',
     shopTabBundles: 'Bundles',
-    shopTabLiveHost: 'Live Host',
+    shopTabLiveHost: 'Extras',
+    soloBotsLabel: 'Bots',
+    soloBotsMore: 'More bots in the shop',
+    shopMoreBotsNote: 'One-time unlock. Play solo against 1 to 6 bots. Free: solo with 1 bot.',
     shopTabPass: 'Pass',
     passTitle: 'All-access pass',
     passBlurb: 'Use every deck, card back and table, and host live tables up to 7 players, while your pass is active. Tournament entries are not included.',
@@ -411,7 +414,10 @@ const I18N = {
     shopTabBacks: 'Reversos',
     shopTabTables: 'Mesas',
     shopTabBundles: 'Paquetes',
-    shopTabLiveHost: 'Anfitrion en vivo',
+    shopTabLiveHost: 'Extras',
+    soloBotsLabel: 'Bots',
+    soloBotsMore: 'Mas bots en la tienda',
+    shopMoreBotsNote: 'Se desbloquea una vez. Juega solo contra 1 a 6 bots. Gratis: solo con 1 bot.',
     shopTabPass: 'Pase',
     passTitle: 'Pase de acceso total',
     passBlurb: 'Usa todas las barajas, reversos y mesas, y organiza mesas en vivo de hasta 7 jugadores, mientras tu pase este activo. No incluye entradas a torneos.',
@@ -777,6 +783,30 @@ function showSoloPane() {
   $('join-pane').classList.add('hidden');
   $('room-info').classList.add('hidden');
   updateDeckLines();
+  fillSoloBots();
+}
+// Solo bots (Dec 14, 2026): 1 is free; 2 to 6 need the 'more-bots' unlock
+// (or coins off, full access, the pass). The server checks again.
+function canMoreBots() {
+  const c = state.coins;
+  if (!c || !c.enabled) return true;
+  const it = Array.isArray(c.catalog) ? c.catalog.find((x) => x.id === 'more-bots') : null;
+  return !!(it && it.open);
+}
+function fillSoloBots() {
+  const sel = $('solo-bots');
+  if (!sel) return;
+  const more = canMoreBots();
+  const keep = parseInt(sel.value, 10) || 1;
+  sel.innerHTML = '';
+  for (let n = 1; n <= (more ? 6 : 1); n++) {
+    const o = document.createElement('option');
+    o.value = String(n); o.textContent = String(n);
+    sel.appendChild(o);
+  }
+  sel.value = String(more ? keep : 1);
+  sel.disabled = !more;
+  $('solo-bots-shop').classList.toggle('hidden', more);
 }
 function showWaitingView() {
   $('create-pane').classList.add('hidden');
@@ -3775,7 +3805,7 @@ $('btn-solo-start').onclick = () => {
   const deck = applyDeckChoice(currentDeckPref(), true);
   const btn = $('btn-solo-start');
   btn.disabled = true;
-  createRoom('private', 2, 'solo', deck).finally(() => {
+  createRoom('private', parseInt(($('solo-bots') || {}).value, 10) || 1, 'solo', deck).finally(() => {
     creatingRoom = false;
     btn.disabled = false;
   });
@@ -4039,6 +4069,7 @@ function shopName(it) { return (it && (lang === 'es' ? it.es : it.en)) || ''; }
 async function refreshCoins() {
   const c = await fetch('/api/coins').then((r) => r.json()).catch(() => null);
   state.coins = c && typeof c === 'object' ? c : null;
+  if ($('solo-pane') && !$('solo-pane').classList.contains('hidden')) fillSoloBots();
   if (state.coins && state.coins.enabled && state.account) {
     noteUnlockedDecks(state.coins.catalog.filter((x) => x.kind === 'deck' && x.open).map((x) => x.id));
   }
@@ -4311,7 +4342,7 @@ function shopItemCard(it, c, eq) {
     card.appendChild(sample);
   }
   card.appendChild(shopEl('b', 'shop-name', shopName(it)));
-  if (it.kind === 'unlock') card.appendChild(shopEl('span', 'dim shop-includes', t('shopUnlockNote')));
+  if (it.kind === 'unlock') card.appendChild(shopEl('span', 'dim shop-includes', t(it.id === 'more-bots' ? 'shopMoreBotsNote' : 'shopUnlockNote')));
   if (it.kind === 'pack') {
     const names = it.items.map((i) => shopName(c.catalog.find((x) => x.id === i))).join(', ');
     card.appendChild(shopEl('span', 'dim shop-includes', t('shopPackIncludes').replace('{items}', names)));
@@ -4446,7 +4477,7 @@ function setShopOpen(open, want) {
 }
 // Every "Open shop" / "Shop" / "Get more coins" button opens the same dialog.
 document.querySelectorAll('[data-open-shop]').forEach((b) => {
-  if (b.id !== 'btn-back') b.addEventListener('click', () => setShopOpen(true, b.id === 'btn-more-coins' ? 'coins' : null));
+  if (b.id !== 'btn-back') b.addEventListener('click', () => setShopOpen(true, b.id === 'btn-more-coins' ? 'coins' : b.id === 'solo-bots-shop' ? 'unlock' : null));
 });
 if ($('btn-shop-close')) $('btn-shop-close').addEventListener('click', () => setShopOpen(false));
 if ($('shop-panel')) $('shop-panel').addEventListener('click', (e) => { if (e.target === $('shop-panel')) setShopOpen(false); });

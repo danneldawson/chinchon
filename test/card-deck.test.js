@@ -124,7 +124,7 @@ test('the shop is the one place to choose a deck: solo and the waiting room only
   assert.match(solo, /id="solo-deck-name"/);
   assert.match(solo, /data-open-shop/);
   assert.match(APP, /\$\('btn-gameplay'\)\.onclick = \(\) => \{[^}]*showSoloPane\(\)/);
-  assert.match(APP, /createRoom\('private', 2, 'solo', deck\)/);
+  assert.match(APP, /createRoom\('private', parseInt\(\(\$\('solo-bots'\) \|\| \{\}\)\.value, 10\) \|\| 1, 'solo', deck\)/);
 });
 
 test('the last deck choice is remembered locally and Classic is the first-time default', () => {

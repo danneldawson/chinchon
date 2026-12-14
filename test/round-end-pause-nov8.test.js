@@ -6,6 +6,9 @@ const assert = require('node:assert');
 const { test } = require('node:test');
 const L = require('../src/layoff-interactive');
 const { rooms, _internals } = require('../server');
+// These games are 3-player solo games: allow 2 bots (Dec 14, 2026: solo is 1 bot
+// unless the player has the 'more-bots' unlock).
+require('../src/host-limits').canMoreBots = () => true;
 const { createRoom, serialize, continueRound, finishLayoff } = _internals;
 const c = (r, s) => ({ rank: r, suit: s, deckId: 0, id: `${r}-${s}-0` });
 const closer = [c(1, 'Oros'), c(2, 'Oros'), c(3, 'Oros'), c(5, 'Copas'), c(5, 'Espadas'), c(5, 'Oros'), c(4, 'Bastos')];
@@ -28,7 +31,7 @@ test('engine: closer leftover attaches to a meld a bot laid after the close', ()
 });
 
 test('server: finished round pauses on roundEnd with the melds shown; Next round deals', () => {
-  const room = createRoom({ mode: 'solo', name: 'DAN' });
+  const room = createRoom({ mode: 'solo', bots: 2, name: 'DAN' });
   room.layoff = closedRound();
   room.state.phase = 'layoff';
   const before = room.match.round;
@@ -47,7 +50,7 @@ test('server: finished round pauses on roundEnd with the melds shown; Next round
 });
 
 test('server: no pause when no human is still in (eliminated solo human)', () => {
-  const room = createRoom({ mode: 'solo', name: 'DAN' });
+  const room = createRoom({ mode: 'solo', bots: 2, name: 'DAN' });
   room.match.players[0].out = true; room.match.players[0].total = 110;
   const lo = L.beginLayoff([[], bot, bot2], 1, [1, 2]);
   room.layoff = lo; room.state.phase = 'layoff';

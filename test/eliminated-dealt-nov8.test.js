@@ -5,6 +5,9 @@
 const assert = require('node:assert');
 const { test } = require('node:test');
 const { rooms, _internals } = require('../server');
+// These games are 3-player solo games: allow 2 bots (Dec 14, 2026: solo is 1 bot
+// unless the player has the 'more-bots' unlock).
+require('../src/host-limits').canMoreBots = () => true;
 const { createRoom, maybeRedeal, serialize } = _internals;
 
 function knockOut(room, seat, total = 119) {
@@ -17,7 +20,7 @@ function cleanup(room) { rooms.delete(room.code); }
 
 for (const prevDealer of [0, 1, 2]) {
   test(`solo: eliminated human gets no cards and no turn (prev dealer ${prevDealer})`, () => {
-    const room = createRoom({ mode: 'solo', name: 'DAN' });
+    const room = createRoom({ mode: 'solo', bots: 2, name: 'DAN' });
     knockOut(room, 0);
     room.state.dealer = prevDealer; // covers human as would-be dealer and first to play
     maybeRedeal(room);
@@ -53,7 +56,7 @@ test('multiplayer: eliminated human seat skipped as dealer and first player', ()
 });
 
 test('game ends when only one player remains (no redeal)', () => {
-  const room = createRoom({ mode: 'solo', name: 'DAN' });
+  const room = createRoom({ mode: 'solo', bots: 2, name: 'DAN' });
   room.state.phase = 'over';
   const matchMod = require('../src/match');
   room.match.players[0].total = 95; room.match.players[2].total = 99;

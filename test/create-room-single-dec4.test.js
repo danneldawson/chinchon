@@ -87,11 +87,11 @@ test('countdown running out with a lone host closes the room and never fills bot
   assert.strictEqual(rooms.has(r.code), false);
 });
 
-test('Play solo is untouched: one human and two family bots, started at once', async () => {
+test('Play solo: one human and one family bot (Dec 14, 2026), started at once', async () => {
   const r = (await api('POST', '/api/room/new', { mode: 'solo', name: 'Soloist' })).json;
   const room = rooms.get(r.code);
   assert.strictEqual(room.started, true);
-  assert.strictEqual(room.players.filter((p) => p.isBot).length, 2);
+  assert.strictEqual(room.players.filter((p) => p.isBot).length, 1);
 });
 
 test('a learning/tutorial flag no longer makes a practice room: a lone host cannot start', async () => {

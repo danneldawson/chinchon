@@ -99,6 +99,9 @@ test('the old practice match is gone from the client and the server', () => {
 });
 
 const { createServer, rooms } = require('../server');
+// These games are 3-player solo games: allow 2 bots (Dec 14, 2026: solo is 1 bot
+// unless the player has the 'more-bots' unlock).
+require('../src/host-limits').canMoreBots = () => true;
 let server; let port;
 function post(p, body) {
   return new Promise((resolve, reject) => {

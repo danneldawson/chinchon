@@ -35,7 +35,7 @@ test('lobby offers Play solo, Multiplayer room and Join room', () => {
   assert.match(js, /\$\('btn-join'\)\.onclick = \(\) => \{[\s\S]{0,200}joinByCode\(code\)/);
   // Play solo opens a deck picker, then Start begins the solo game.
   assert.match(js, /\$\('btn-gameplay'\)\.onclick = \(\) => \{[^}]*showSoloPane\(\)/);
-  assert.match(js, /createRoom\('private', 2, 'solo', deck\)/);
+  assert.match(js, /createRoom\('private', parseInt\(\(\$\('solo-bots'\) \|\| \{\}\)\.value, 10\) \|\| 1, 'solo', deck\)/);
   assert.ok(html.includes('id="deck-picker-solo"'), 'solo pane has a deck picker');
   assert.ok(html.includes('id="btn-solo-start"'), 'solo pane has a start button');
 });

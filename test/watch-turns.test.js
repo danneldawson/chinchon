@@ -8,6 +8,9 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
 const { createServer, rooms, _internals } = require('../server');
+// These games are 3-player solo games: allow 2 bots (Dec 14, 2026: solo is 1 bot
+// unless the player has the 'more-bots' unlock).
+require('../src/host-limits').canMoreBots = () => true;
 const { pushStep, stepsFor } = require('../src/steps');
 
 const pub = (c) => ({ id: c.id, suit: c.suit, rank: c.rank, deckId: c.deckId });
@@ -74,7 +77,7 @@ test.after(() => { delete process.env.CHINCHON_TEST_HOOKS; if (server) server.cl
 const CLEAN = ['1-Copas-0', '2-Copas-0', '3-Copas-0', '4-Copas-0', '10-Oros-0', '10-Copas-0', '10-Espadas-0'];
 
 test('HTTP solo: both bots are draw-then-discard, and a stock card is hidden', async () => {
-  const { json: room } = await api('POST', '/api/room/new', { mode: 'solo', name: 'Dan' });
+  const { json: room } = await api('POST', '/api/room/new', { mode: 'solo', bots: 2, name: 'Dan' });
   const code = room.code;
   const seat = room.seatId;
   const first = await state(code, seat);
@@ -154,7 +157,7 @@ test('HTTP: the other human sees a face-down stock draw, a face-up taken discard
 });
 
 test('HTTP: a bot close records the melds, then one lay-off step per lay and Ready', async () => {
-  const { json: room } = await api('POST', '/api/room/new', { mode: 'solo', name: 'Dan' });
+  const { json: room } = await api('POST', '/api/room/new', { mode: 'solo', bots: 2, name: 'Dan' });
   const code = room.code;
   const seat = room.seatId;
   let v = await state(code, seat);
@@ -185,7 +188,7 @@ test('HTTP: a bot close records the melds, then one lay-off step per lay and Rea
 });
 
 test('the step log round-trips through the room snapshot', async () => {
-  const { json: room } = await api('POST', '/api/room/new', { mode: 'solo', name: 'Dan' });
+  const { json: room } = await api('POST', '/api/room/new', { mode: 'solo', bots: 2, name: 'Dan' });
   const v = await state(room.code, room.seatId);
   if (v.phase === 'draw') await api('POST', '/api/draw', { code: room.code, seat: room.seatId, from: 'stock' });
   const snap = JSON.parse(JSON.stringify(_internals.snapshot()));

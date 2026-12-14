@@ -20,6 +20,9 @@
     // Live Host (R54, Dec 13, 2026): a one-time unlock, owned for good. The host
     // may open private rooms of 3 to 7 and sit at the 7, 6 and 5 seat tables.
     { id: 'bigger-rooms', kind: 'unlock', price: 500, en: 'Host live tables up to 7 players', es: 'Organiza mesas en vivo de hasta 7 jugadores' },
+    // Dec 14, 2026 (Dannel): solo is 1 bot for free; this one-time unlock lets
+    // you pick 1 to 6 bots (R9 caps a table at 7 players). 300 coins, about $2.99.
+    { id: 'more-bots', kind: 'unlock', price: 300, en: 'Play solo with up to 6 bots', es: 'Juega solo con hasta 6 bots' },
     // R58 (Dec 13, 2026): no bundles for now. The Birra theme pack (pack-birra,
     // birra + horizonte + green-felt) is no longer sold; see RETIRED_PACKS.
   ].map((x) => Object.freeze(x)));

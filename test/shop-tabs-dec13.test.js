@@ -81,7 +81,7 @@ test('default tab: Get more coins opens Coins, the back button opens Card backs,
   assert.strictEqual(shopDefaultTab(null, tabs), 'deck');
   assert.strictEqual(shopDefaultTab(null, ['coins', 'back', 'table']), 'back', 'first item tab if there are no decks');
   assert.strictEqual(shopDefaultTab('coins', ['deck', 'back']), 'deck', 'wanted tab hidden: fall back');
-  assert.match(APP, /b\.id === 'btn-more-coins' \? 'coins' : null/);
+  assert.match(APP, /b\.id === 'btn-more-coins' \? 'coins' : b\.id === 'solo-bots-shop' \? 'unlock' : null/);
   assert.match(APP, /setShopOpen\(true, 'back'\)/);
   assert.match(src('function setShopOpen('), /state\.shopTab = shopDefaultTab\(want \|\| null, shopTabsAvailable\(state\.coins\)\)/);
 });
@@ -108,7 +108,7 @@ test('accessible tabs: tablist, tab, tabpanel, aria-selected, arrow keys', () =>
 });
 
 test('tab labels exist in English and Spanish, Spanish without accents', () => {
-  const want = { shopTabCoins: ['Coins', 'Monedas'], shopTabDecks: ['Decks', 'Barajas'], shopTabBacks: ['Card backs', 'Reversos'], shopTabTables: ['Tables', 'Mesas'], shopTabBundles: ['Bundles', 'Paquetes'], shopTabLiveHost: ['Live Host', 'Anfitrion en vivo'], shopTabsLabel: ['Shop sections', 'Secciones de la tienda'] };
+  const want = { shopTabCoins: ['Coins', 'Monedas'], shopTabDecks: ['Decks', 'Barajas'], shopTabBacks: ['Card backs', 'Reversos'], shopTabTables: ['Tables', 'Mesas'], shopTabBundles: ['Bundles', 'Paquetes'], shopTabLiveHost: ['Extras', 'Extras'], shopTabsLabel: ['Shop sections', 'Secciones de la tienda'] };
   for (const [k, [en, es]] of Object.entries(want)) {
     const hits = [...APP.matchAll(new RegExp(`\\b${k}: '([^']*)'`, 'g'))].map((m) => m[1]);
     assert.deepStrictEqual(hits, [en, es], k);

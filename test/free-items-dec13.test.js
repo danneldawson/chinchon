@@ -19,7 +19,7 @@ test('Negro and Rosa cost the backs price (100 since R58); every paid item uses 
   assert.strictEqual(shop.item('negro').price, 100);
   assert.strictEqual(shop.item('rosa').price, 100);
   const tier = { deck: 200, back: 100, table: 50, unlock: 500 }; // R58 prices; unlock: R54 live host // unlock: R54 live host
-  for (const x of shop.CATALOG) if (x.price !== 0 && x.kind !== 'pack') assert.strictEqual(x.price, tier[x.kind], x.id);
+  for (const x of shop.CATALOG) if (x.price !== 0 && x.kind !== 'pack') assert.strictEqual(x.price, x.id === 'more-bots' ? 300 : tier[x.kind], x.id); // more-bots: 300 (Dec 14)
 });
 
 test('a player who owns nothing can use only the free items; the defaults are all free', () => {

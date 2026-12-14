@@ -86,7 +86,7 @@ test('the coin button stands where Rules used to be, in the lobby header', () =>
   assert.match(header, /<span class="coin-dot" aria-hidden="true"><\/span><span id="lobby-coin-balance">/);
   assert.ok(header.indexOf('id="lobby-title"') < header.indexOf('id="btn-lobby-coins"'), 'right side of the LOBBY row');
   // Opens the same shop on its default tab (not the Coins tab: only Get more coins does that).
-  assert.match(APP, /querySelectorAll\('\[data-open-shop\]'\)\.forEach\(\(b\) => \{\s*if \(b\.id !== 'btn-back'\) b\.addEventListener\('click', \(\) => setShopOpen\(true, b\.id === 'btn-more-coins' \? 'coins' : null\)\)/);
+  assert.match(APP, /querySelectorAll\('\[data-open-shop\]'\)\.forEach\(\(b\) => \{\s*if \(b\.id !== 'btn-back'\) b\.addEventListener\('click', \(\) => setShopOpen\(true, b\.id === 'btn-more-coins' \? 'coins' : b\.id === 'solo-bots-shop' \? 'unlock' : null\)\)/);
 });
 
 test('the old lobby coin line and its Shop buttons are gone; no Get more coins in the lobby', () => {
