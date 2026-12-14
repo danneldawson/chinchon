@@ -1980,6 +1980,10 @@ body.table-green-felt #table {
     radial-gradient(ellipse at 50% 42%, #2f8a52 0%, #1f6b3d 55%, #134a29 100%);
 }
 .coin-line { margin: 6px 0 2px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+/* Lobby coin line (Dec 13, 2026): compact, under the Multiplayer / Join room /
+   Play solo row, inside the Players here panel. */
+.lobby-coin-line { margin: 8px 0 0; font-size: 0.95em; }
+@media (max-width: 420px) { .lobby-coin-line { margin-top: 6px; gap: 5px; } }
 .coin-dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ffe38a, #d9a425 70%, #9c7212); box-shadow: 0 0 0 1px rgba(0,0,0,.25); }
 
 .shop-sheet h3 { margin: 0 0 4px; font-size: 1rem; }

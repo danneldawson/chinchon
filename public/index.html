@@ -108,6 +108,11 @@
             <button id="btn-go-join" class="primary" data-i18n="joinRoom">Join room</button>
             <button id="btn-gameplay" class="primary" data-i18n="soloVsBots">Play solo</button>
           </div>
+          <!-- Dec 13, 2026 (Dannel: "The shop should be in the lobby"): the coin
+               line lives here too. Signed in: balance + Shop. Guests: Open shop.
+               It sits inside this panel so the lobby grid keeps its rows. -->
+          <p id="lobby-coin-line" class="coin-line lobby-coin-line hidden"><span class="coin-dot" aria-hidden="true"></span> <b id="lobby-coin-balance">0 coins</b> <button id="btn-lobby-shop" class="link-btn" type="button" data-open-shop data-i18n="shopOpen">Shop</button></p>
+          <p id="lobby-coin-guest" class="coin-line lobby-coin-line hidden"><button id="btn-lobby-shop-guest" class="link-btn" type="button" data-open-shop data-i18n="openShop">Open shop</button></p>
         </section>
 
         <!-- "Up for a game" table (R49, Dec 4, 2026): one tap to put your existing

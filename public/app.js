@@ -3732,7 +3732,12 @@ function renderCoins() {
   const on = !!(c && c.enabled);
   const line = $('coin-line');
   if (line) line.classList.toggle('hidden', !on || !state.account);
-  if ($('coin-balance')) $('coin-balance').textContent = t('coinsBalance').replace('{n}', Number((c && c.balance) || 0).toLocaleString());
+  // The same balance in both places: the landing line and the lobby line.
+  const balanceText = t('coinsBalance').replace('{n}', Number((c && c.balance) || 0).toLocaleString());
+  for (const id of ['coin-balance', 'lobby-coin-balance']) if ($(id)) $(id).textContent = balanceText;
+  // Lobby coin line (Dec 13, 2026): same rules as the landing page.
+  if ($('lobby-coin-line')) $('lobby-coin-line').classList.toggle('hidden', !on || !state.account);
+  if ($('lobby-coin-guest')) $('lobby-coin-guest').classList.toggle('hidden', !on || !!state.account);
   if (!on) setShopOpen(false);
   document.querySelectorAll('[data-open-shop]').forEach((b) => { if (b.id !== 'btn-back') b.disabled = !on; });
   applyCardBack(savedBack());
