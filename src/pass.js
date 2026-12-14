@@ -1,6 +1,6 @@
 'use strict';
 // Dec 13, 2026, 9:52 PM PT (Dannel), R59: the yearly "All-access pass" /
-// "Pase de acceso total", USD 7.99 a year, auto-renews yearly until cancelled.
+// "Pase de acceso total", USD 8.99 a year, auto-renews yearly until cancelled.
 // Pure entitlement rules, no I/O.
 //
 // While the pass is active the account can use every published deck, card back
@@ -10,7 +10,7 @@
 // coins (plus the free ones) remain: the pass never writes to the owned table.
 
 const PASS = Object.freeze({
-  id: 'all-access-pass', cents: 799, currency: 'usd', interval: 'year',
+  id: 'all-access-pass', cents: 899, currency: 'usd', interval: 'year',
   en: 'All-access pass', es: 'Pase de acceso total',
 });
 

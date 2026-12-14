@@ -9,8 +9,8 @@ const DAY = 24 * 60 * 60 * 1000;
 const NOW = Date.UTC(2026, 11, 14);
 const YEAR = 365 * DAY;
 
-test('R59 product: All-access pass / Pase de acceso total, USD 7.99 a year', () => {
-  assert.deepStrictEqual([pass.PASS.en, pass.PASS.es, pass.PASS.cents, pass.PASS.currency, pass.PASS.interval], ['All-access pass', 'Pase de acceso total', 799, 'usd', 'year']);
+test('R59 product: All-access pass / Pase de acceso total, USD 8.99 a year', () => {
+  assert.deepStrictEqual([pass.PASS.en, pass.PASS.es, pass.PASS.cents, pass.PASS.currency, pass.PASS.interval], ['All-access pass', 'Pase de acceso total', 899, 'usd', 'year']);
   assert.doesNotMatch(pass.PASS.es, /[áéíóúü]/);
 });
 

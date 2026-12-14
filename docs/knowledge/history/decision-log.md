@@ -567,3 +567,6 @@ that **have not been made yet** (see "Pending code changes" in `../README.md`).
 
 ### Sun Dec 13, 2026: coins not transferable; after 14 days non-refundable (R61)
 - **D (R61):** "coins are not transferable and after 14 days non refundable". No transfer path existed; regression tests added. The 14-day limit was already in place and tested. Shop rules text adds the no-transfer line in EN and ES. Status: in code on coins-with-lobby, not on main, not deployed.
+
+### Sun Dec 13, 2026: All-access pass price USD 8.99 a year (price change to R59)
+- **D:** the all-access pass ("Pase de acceso total") goes from $7.99 to $8.99 a year (899 cents). Inline Checkout price, Pass tab text and tests updated. A Stripe Price set in `CHINCHON_STRIPE_PASS_PRICE_ID` overrides the inline price. Status: in code on coins-with-lobby, not on main, not deployed.

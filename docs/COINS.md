@@ -35,7 +35,7 @@ auto-deploys `main`, so nothing here is live until Dannel says so.
   the host needs it. Nothing is gated with coins off.
 - No loot boxes, betting, prize pools or tournaments.
 - **All-access pass (R59, Dec 13, 2026):** "All-access pass" / "Pase de acceso total",
-  **USD 7.99 a year**, a Stripe subscription that **auto-renews yearly until cancelled**.
+  **USD 8.99 a year** (was 7.99 until Dec 13, 2026), a Stripe subscription that **auto-renews yearly until cancelled**.
   While it is active the account can use every published deck, card back and table and the
   Live Host unlock without buying them. Tournament entries are not included. Cancel in
   Stripe's customer billing portal (`POST /api/pass/portal`); access lasts until the paid

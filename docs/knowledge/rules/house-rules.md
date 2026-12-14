@@ -661,6 +661,11 @@ coins are off; it shows the active status and the renewal or end date.
 Tests: `test/pass-entitlement-r59-dec13.test.js`, `test/pass-r59-dec13.test.js`.
 Code: `src/pass.js`, `src/coins.js`, `src/stripe.js`, `src/coin-routes.js`, `server.js`, `public/app.js`.
 
+**R59 price change (Dec 13, 2026): All-access pass USD 8.99 a year.**
+Dannel: the all-access pass ("Pase de acceso total") price goes from $7.99 a year to **$8.99 a year (899 cents)**. Logged as a price change to R59, not a new ruling. The inline Stripe Checkout price, the Pass tab price (EN "$8.99 a year", ES "$8.99 al ano") and the tests use 899. If `CHINCHON_STRIPE_PASS_PRICE_ID` is set, Stripe charges whatever that Stripe Price says instead of the inline price, so that Price must be 8.99 too. Everything else in R59 is unchanged.
+**Status: In code on coins-with-lobby, not on main, not deployed.**
+Tests: `test/pass-r59-dec13.test.js`, `test/pass-entitlement-r59-dec13.test.js`.
+
 **R60. 200 welcome coins for every new sign-up account, not for tournaments (Dec 13, 2026).**
 Dannel (10:07 PM PT): "start every sign up account with a 200 coin in their account, the free 200 cannot be used towards tournaments." Later confirmed: "one name one email one bonus".
 - Every account **created** at sign-up (the moment the permanent name is chosen after the email code) gets **200 welcome coins**, once.

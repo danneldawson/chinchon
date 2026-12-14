@@ -101,7 +101,7 @@ async function createRefund({ key, paymentIntent, cents, idempotencyKey, metadat
 
 // R59 (Dec 13, 2026): one subscription Checkout session for the yearly
 // All-access pass. Uses the Price id in CHINCHON_STRIPE_PASS_PRICE_ID when set,
-// otherwise sends the yearly price inline (USD 7.99 a year).
+// otherwise sends the yearly price inline (USD 8.99 a year).
 async function createPassCheckoutSession({ key, pass, priceId, accountId, email, customerId, successUrl, cancelUrl }) {
   const lineItem = priceId
     ? { price: priceId, quantity: 1 }

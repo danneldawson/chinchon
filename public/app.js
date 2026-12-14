@@ -4203,7 +4203,7 @@ function renderPassTab(panel, c) {
   panel.appendChild(shopEl('p', 'dim', t('passBlurb')));
   const card = shopEl('div', 'shop-item pass-card');
   card.appendChild(shopEl('b', 'shop-name', t('passTitle')));
-  card.appendChild(shopEl('span', 'dim', t('passPriceLine').replace('{price}', ps.price || '$7.99')));
+  card.appendChild(shopEl('span', 'dim', t('passPriceLine').replace('{price}', ps.price || '$8.99')));
   const act = shopEl('div', 'shop-act');
   if (ps.active) {
     const date = passDate(ps.status === 'ending' ? ps.endsAt : ps.renewsAt);
