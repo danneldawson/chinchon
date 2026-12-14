@@ -830,6 +830,9 @@ function applySeatClaim(room, seat, via, now = Date.now()) {
   if (back) noteBack(room, seat, now);
   return seat;
 }
+// Join refusals (Dec 14, 2026): EN/ES, no accents in the Spanish UI.
+const SOLO_PRIVATE_MSG = Object.freeze({ en: 'This is a private solo game. You cannot join it.', es: 'Esta es una partida privada en solitario. No puedes unirte.' });
+const GAME_STARTED_MSG = Object.freeze({ en: 'This game has already started.', es: 'Esta partida ya ha empezado.' });
 const SEAT_LIVE_MSG = {
   en: 'That player is still at the table. You can take the seat back only once it has dropped.',
   es: 'Ese jugador sigue en la mesa. Solo puedes recuperar el asiento cuando se haya desconectado.',
@@ -2381,7 +2384,10 @@ function handleApi(req, res, url) {
 
       // A kicked player (by lobby token) cannot rejoin this room by code.
       if (room.banned.includes(body.lobbyToken)) return sendJson(res, 403, { error: 'you have been removed from this room' });
-      if (room.started) return sendJson(res, 400, { error: 'game already started' });
+      // Dec 14, 2026 (Dannel): say why in the player's language. A solo game
+      // starts at once, so its code never lets anyone else in.
+      if (room.started && room.mode === 'solo') return sendJson(res, 400, { error: 'private solo game', code: 'solo-private', message: SOLO_PRIVATE_MSG });
+      if (room.started) return sendJson(res, 400, { error: 'game already started', code: 'game-started', message: GAME_STARTED_MSG });
       // A new guest seat: the typed name must pass the name rules (letters and
       // digits only, 3-14, not a bot's). Rejoin paths above are not affected.
       if (!me && body.name != null && body.name !== '') {
