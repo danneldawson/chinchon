@@ -18,6 +18,7 @@ test that asserted the wrong behaviour.
 - Dannel's rulings of Dec 4, 2026 (R48, R49).
 - Dannel's ruling of Dec 13, 2026 (R50, amends R49).
 - Dannel's coin rulings of Dec 11 and 13, 2026 (R51, R52, R53; first numbered R50 to R52 on the coins branch).
+- Dannel's ruling of Dec 13, 2026 (R54, live host limit; amends R50's 4-seat table to 2).
 
 **When sources disagree,** the newest statement from Dannel wins, and the disagreement
 is listed under [Open questions & resolved conflicts](#open-questions--resolved-conflicts).
@@ -484,7 +485,7 @@ Railway deployment `8281007748` (divine-fascination / production) succeeded at
 Amends R49. Dannel: "Fix the railway load, set to auto start after 7 and add 3 more tables one
 for 7 players one for 6 max players another with 5 max and another with 4 and make the tables note
 that players total and auto start each once the players have met". The lobby now has **four
-"Up for a game" / "Me apunto" tables, for 7, 6, 5 and 4 players**, in that order. Each shows its
+"Up for a game" / "Me apunto" tables, for 7, 6, 5 and 4 players**, in that order (R54, Dec 13, 2026, later made the 4-seat table a free 2-seat table: 7, 6, 5 and 2). Each shows its
 total ("3/7") and "Starts by itself at N". A player sits at **one table at a time**; tapping
 another table moves them. A table **deals by itself the moment its last seat is taken** (no
 countdown), as one private, humans-only multi room, and that table clears for a new group. The
@@ -535,7 +536,31 @@ main was merged in (Dec 13). **Status: In code
 on branch coins-with-lobby (coins work plus main), not merged to main, not deployed.**
 Test: test/free-items-dec13.test.js.
 
-**Total: 53 numbered house rules (R1–R53).** Presentation rules (suit emblems, colours,
+**R54. Free live play is 2 players; "Host live tables up to 7 players" unlocks 3 to 7 (Dec 13, 2026).**
+Dannel: "the free version is now 2 players live, not 3. Without the unlock, a host can
+make private rooms of at most 2, and the free lobby table becomes 2 seats, so the lobby
+tables are 7, 6, 5 and 2. The unlock 'Host live tables up to 7 players' is needed to host
+3 to 7 and to sit at the 7, 6 and 5 tables." (Earlier the same evening the free size had
+been 3, with the unlock for 4 to 7; this replaces it.) The unlock is a **one-time 500-coin
+purchase**, owned for good, sold in its own shop tab **Live Host** / **Anfitrion en vivo**
+(tab order: Coins, Decks, Card backs, Tables, Live Host, Bundles). Player-facing name: **"Host
+live tables up to 7 players"** / **"Organiza mesas en vivo de hasta 7 jugadores"**, used in the
+shop, the server messages and the lock hint on greyed tables; the internal id stays
+`bigger-rooms`. Without it: a private multiplayer room holds at most 2 (asking for more gets
+"needs the live host unlock"; a 3rd person joining gets "This room is full" / "Esta sala esta
+llena"), and only the **2-seat lobby table** is open; the 7, 6 and 5 seat tables show greyed with
+"Unlock in the shop", which opens the Live Host tab. With it (or for full-access testers): rooms of
+up to 7 (the default) and every table. Only the host needs it; people who join a room play free.
+The lobby tables are now **7, 6, 5 and 2** (amends R50's 4-seat table); the 2-seat table follows
+R50 exactly: it deals itself the moment its 2nd seat is taken, no countdown, and the host's manual
+Start works as before. With coins off (`CHINCHON_COINS=off`) nothing is gated. Rooms dealt from a
+lobby table and rooms saved before this ruling keep R9's cap of 7. **Status: In code on branch
+coins-with-lobby, not merged to main, not deployed.** Tests: `test/live-host-dec13.test.js`,
+`test/lobby-tables-engine-dec13.test.js`, `test/lobby-tables-server-dec13.test.js`,
+`test/lobby-tables-ui-dec13.test.js`, `test/shop-tabs-dec13.test.js`. Code: `src/host-limits.js`,
+`src/lobby-table.js`, `server.js`, `public/deck-levels.js`, `public/app.js`.
+
+**Total: 54 numbered house rules (R1–R54).** Presentation rules (suit emblems, colours,
 card faces) aren't game rules and live in `../preferences/ui-and-design.md`. Lobby,
 room and session behaviour is in `lobby-and-session.md`.
 

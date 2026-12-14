@@ -6,6 +6,7 @@
 //     live seat is refused (EN/ES), so nobody can grab a player's cards.
 //  3. A dropped player on turn is waited on ~60s, then a stand-in bot plays
 //     for them (same engine, same rulings) until they come back.
+process.env.CHINCHON_COINS = 'off'; // R54: these rooms and tables seat 3+ guests; the live host limit has its own tests (live-host-dec13)
 const { test } = require('node:test');
 const assert = require('node:assert');
 const http = require('http');

@@ -42,7 +42,7 @@ test('a new design is one catalog entry (data-driven)', () => {
   const ids = new Set(shop.CATALOG.map((x) => x.id));
   assert.strictEqual(ids.size, shop.CATALOG.length, 'ids are unique');
   for (const x of shop.CATALOG) {
-    assert.ok(['deck', 'back', 'table', 'pack'].includes(x.kind));
+    assert.ok(['deck', 'back', 'table', 'unlock', 'pack'].includes(x.kind)); // unlock: R54 live host
     assert.ok(Number.isInteger(x.price) && x.price >= 0);
     if (x.kind === 'pack') x.items.forEach((i) => assert.ok(ids.has(i), i));
   }

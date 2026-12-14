@@ -49,7 +49,8 @@ noted alongside.
      room / Join room / Play solo buttons.
   2. **The tables** ("Up for a game" / "Me apunto"; R49 Dec 4, 2026, then four tables and auto-start
      R50, Dec 13, 2026, deployed; see sections 3b and 3c): four small round felts
-     (7, 6, 5 and 4 seats) with their totals, visually distinct from Players here.
+     (7, 6, 5 and 4 seats; R54 on the coins branch: 7, 6, 5 and 2, with 7, 6 and 5 needing the
+     "Host live tables up to 7 players" unlock) with their totals, visually distinct from Players here.
   3. General chat.
   - **Nov 29, 2026 (Dannel): the Active matches box was removed entirely.** The
     lobby state no longer carries a `matches` feed; `/api/activity` (deploy safety)
@@ -148,7 +149,11 @@ no simultaneity (clients poll every 1.2-2s, there is no WebSocket) and is easy o
 
 *Status:* **Deployed** 13 Dec 2026, 1:28 PM PT (America/Los_Angeles), on Dannel's "Push". Live on `main` as `53213e3` (fast-forward from `8771fdc`). Railway deployment `a217a6a8-3d9e-46c5-a4dc-587e486ee6b9` (divine-fascination / production) succeeded at 1:28:54 PM PT. Tests: 743/743 on the merged result; 0 active games at push time. Amends R49 (section 3b).
 
-- **Four tables:** capacities **7, 6, 5 and 4** (R9's 7 is still the most). One table is shown as a
+- **Four tables:** capacities **7, 6, 5 and 4** (R9's 7 is still the most). **R54 (Dec 13, 2026, coins
+  branch, not deployed):** the 4-seat table became a free **2-seat** table (7, 6, 5 and 2); the 7, 6 and
+  5 seat tables need the "Host live tables up to 7 players" unlock and show greyed with "Unlock in the
+  shop" without it. The 2-seat table deals itself on its 2nd seat, same as the others. Private rooms
+  without the unlock hold at most 2. See house-rules R54. One table is shown as a
   card with its title ("Table of 7" / "Mesa de 7"), a total badge ("3/7"), a small felt, the names
   seated, "Starts by itself at N" / "Empieza sola con N" and one button.
 - **One seat per player.** The button says "Up for a game" (not seated), "Move here" (seated elsewhere)

@@ -6,6 +6,7 @@
 //   2. NO bot seat was ever created in that multi room (the hard requirement).
 //   3. A SOLO + 2-bot room auto-plays the bots' turns.
 
+process.env.CHINCHON_COINS = 'off'; // R54: these rooms and tables seat 3+ guests; the live host limit has its own tests (live-host-dec13)
 const { createServer, rooms, _internals } = require('../server');
 const { AddressInfo } = require('net');
 

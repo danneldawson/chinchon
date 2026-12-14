@@ -25,6 +25,7 @@ const layoffInteractive = require('./src/layoff-interactive');
 const steps = require('./src/steps');
 const visitorsMod = require('./src/visitors');
 const lobbyRoom = require('./src/lobby-room'); // waiting-room seat cards, ready-up, reactions (Nov 29, 2026)
+const hostLimits = require('./src/host-limits'); // Live Host unlock: room and table sizes (R54, Dec 13, 2026)
 const lobbyTable = require('./src/lobby-table'); // "Up for a game" sign-up tables (R49, Dec 4, 2026; four tables + auto-start R50, Dec 13, 2026)
 const xpMod = require('./src/xp');
 const accountsMod = require('./src/accounts');
@@ -237,7 +238,7 @@ function lobbyNames(token) {
   if (me && !shown.includes(me)) shown[shown.length - 1] = me;
   return shown.map((m) => ({ name: m.name }));
 }
-function lobbyState(token) {
+function lobbyState(token, canBig) {
   pruneTable();
   return {
     build: assetVersion(),
@@ -246,7 +247,7 @@ function lobbyState(token) {
     total: lobby.members.size,
     youIn: !!(token && lobby.members.has(token)),
     chat: lobby.chat,
-    ...lobbyTable.boardView(lobby.board, lobby.members, token),
+    ...lobbyTable.boardView(lobby.board, lobby.members, token, { canBig }),
     // Nov 29, 2026 (Dannel): the Active matches section is gone from the
     // lobby, so the lobby state no longer carries a matches feed.
   };
@@ -454,6 +455,29 @@ function ownedItemsOf(accountId) {
   return coins && accountId ? coins.owned(accountId) : [];
 }
 
+// R54 (Dec 13, 2026): may this account host rooms over the free size and sit at
+// the 7, 6 and 5 seat tables? Guests (no account) may not while coins are on.
+// With coins off nothing is gated.
+function canHostBigFor(accountId) {
+  return hostLimits.canHostBig({
+    coinsOn: coinsEnabled(),
+    owned: ownedItemsOf(accountId),
+    full: !!(accountId && accounts.hasFullAccess(accountId)),
+  });
+}
+// Bilingual messages for the limit (the page shows message[lang]).
+const LIVE_HOST_MSG = Object.freeze({
+  en: 'Rooms over 2 players and the 7, 6 and 5 seat tables need "Host live tables up to 7 players" (in the shop, Live Host).',
+  es: 'Las salas de mas de 2 jugadores y las mesas de 7, 6 y 5 necesitan "Organiza mesas en vivo de hasta 7 jugadores" (en la tienda, Anfitrion en vivo).',
+});
+const ROOM_FULL_MSG = Object.freeze({ en: 'This room is full.', es: 'Esta sala esta llena.' });
+// The lobby account behind a lobby token: the signed-in account when its name
+// matches the lobby name (the same rule the table join uses), else none.
+function lobbyAccountId(req, member) {
+  const me = requestAccount(req);
+  return me && member && me.name.toLowerCase() === member.name.toLowerCase() ? me.id : null;
+}
+
 // Which decks a player may pick (Dec 11, 2026: levels unlock nothing). Free
 // decks, decks the account bought with coins, every deck for a full-access
 // account, plus any explicit unlockedDecks grant on the seat.
@@ -476,7 +500,7 @@ function requestedDeckForNewHost(deck, player) {
   return unlockedDecksFor(player).includes(value) ? value : 'classic';
 }
 
-function createRoom({ mode, name, bots, lobbyToken, visibility, countdownMs, deck }) {
+function createRoom({ mode, name, bots, lobbyToken, visibility, countdownMs, deck, maxPlayers }) {
   const cardDeck = cardDeckOf(deck);
   const code = makeCode();
   const players = [];
@@ -514,6 +538,9 @@ function createRoom({ mode, name, bots, lobbyToken, visibility, countdownMs, dec
   pending = { until, hold: false, hostName: host.name, startedBy: host.id, type: 'fresh', visibility: vis };
 
   const room = { code, mode, players, match, state, started, startedAt, hostId: host.id, chat: [], pending, banned: [], visibility: vis, cardDeck };
+  // R54: the most players this room takes (set by /api/room/new from the host's
+  // live host unlock). Rooms without it (tables, older saves) keep the cap of 7.
+  if (maxPlayers) room.maxPlayers = maxPlayers;
   rooms.set(code, room);
   return room;
 }
@@ -1908,8 +1935,10 @@ function handleApi(req, res, url) {
       const accountId = me && me.name.toLowerCase() === member.name.toLowerCase() ? me.id : null;
       const cap = body.table === undefined || body.table === null ? lobbyTable.TABLE_CAPS[0] : body.table;
       const deck = typeof body.deck === 'string' && body.deck.length <= 24 ? body.deck : null;
-      const r = lobbyTable.boardJoin(lobby.board, cap, member.token, accountId, deck);
+      const canBig = canHostBigFor(accountId);
+      const r = lobbyTable.boardJoin(lobby.board, cap, member.token, accountId, deck, { canBig });
       if (r.error === 'full') return sendJson(res, 409, { error: 'that table is full', code: 'full' });
+      if (r.code === 'needs-live-host') return sendJson(res, 403, { error: r.error, code: r.code, message: LIVE_HOST_MSG });
       if (r.error) return sendJson(res, r.status, { error: r.error, code: r.code });
       const out = { ok: true, moved: !!r.moved };
       if (r.filled) {
@@ -1921,7 +1950,7 @@ function handleApi(req, res, url) {
         }
       }
       lobby.rev++;
-      return sendJson(res, 200, { ...out, ...lobbyTable.boardView(lobby.board, lobby.members, member.token) });
+      return sendJson(res, 200, { ...out, ...lobbyTable.boardView(lobby.board, lobby.members, member.token, { canBig }) });
     });
   }
   if (method === 'POST' && p === '/api/lobby/table/leave') {
@@ -1930,7 +1959,7 @@ function handleApi(req, res, url) {
       if (member) { member.lastSeen = Date.now(); member.lastActive = member.lastSeen; }
       lobbyTable.boardLeave(lobby.board, body.token);
       lobby.rev++;
-      return sendJson(res, 200, { ok: true, ...lobbyTable.boardView(lobby.board, lobby.members, body.token) });
+      return sendJson(res, 200, { ok: true, ...lobbyTable.boardView(lobby.board, lobby.members, body.token, { canBig: canHostBigFor(lobbyAccountId(req, lobby.members.get(body.token))) }) });
     });
   }
   if (method === 'POST' && p === '/api/lobby/table/start') {
@@ -1967,7 +1996,7 @@ function handleApi(req, res, url) {
         member.lastSeen = Date.now();
         if (url.searchParams.get('act') === '1') member.lastActive = member.lastSeen;
       } else if (lobby.idleRemoved.has(token)) {
-        return sendJson(res, 200, { ...lobbyState(token), removed: 'idle' });
+        return sendJson(res, 200, { ...lobbyState(token, canHostBigFor(null)), removed: 'idle' });
       }
     }
     // R50: nothing changed since the poller's last full reply (same fingerprint)
@@ -1979,7 +2008,7 @@ function handleApi(req, res, url) {
       const v = lobbyRevision();
       if (v === seenV) return sendJson(res, 200, { same: true, v, build: assetVersion() });
     }
-    const out = lobbyState(token);
+    const out = lobbyState(token, canHostBigFor(lobbyAccountId(req, token ? lobby.members.get(token) : null)));
     // A table Start seated this player: hand over the room once, then forget it.
     if (token && lobby.placed.has(token)) {
       const placed = lobby.placed.get(token);
@@ -2029,10 +2058,14 @@ function handleApi(req, res, url) {
         runBotTurns(room);
         return sendJson(res, 200, { code: room.code, seatId: room.players[0].id, shareUrl: `${publicBase(req)}/?code=${room.code}` });
       }
-      const room = stampHost(createRoom({ mode, name: body.name, bots, lobbyToken: body.lobbyToken, visibility, countdownMs: body.countdownMs, deck }));
+      // R54 (Dec 13, 2026): without the live host unlock a private room holds at
+      // most 2 players; with it (or with coins off) up to 7. Only the host needs it.
+      const size = hostLimits.checkRoomSize(body.maxPlayers, canHostBigFor(me ? me.id : null));
+      if (size.error) return sendJson(res, size.status, { error: size.error, code: size.code, limit: size.limit, message: LIVE_HOST_MSG });
+      const room = stampHost(createRoom({ mode, name: body.name, bots, lobbyToken: body.lobbyToken, visibility, countdownMs: body.countdownMs, deck, maxPlayers: size.max }));
       // Private + bots starts immediately (no pending); others wait for the countdown.
       if (!room.pending) runBotTurns(room);
-      return sendJson(res, 200, { code: room.code, seatId: room.players[0].id, shareUrl: `${publicBase(req)}/?code=${room.code}`, pending: room.pending ? pendingView(room) : null, visibility: room.visibility });
+      return sendJson(res, 200, { code: room.code, seatId: room.players[0].id, shareUrl: `${publicBase(req)}/?code=${room.code}`, pending: room.pending ? pendingView(room) : null, visibility: room.visibility, maxPlayers: room.maxPlayers });
     });
   }
 
@@ -2123,6 +2156,8 @@ function handleApi(req, res, url) {
       const humans = room.players.filter((pl) => !pl.isBot).length;
       const humanCap = 7;
       if (humans >= humanCap) return sendJson(res, 400, { error: `room full (${humanCap} humans)` });
+      // R54: the room's own size (2 for a host without the live host unlock).
+      if (!hostLimits.roomHasSpace(room)) return sendJson(res, 400, { error: 'room full', code: 'room-full', max: room.maxPlayers, message: ROOM_FULL_MSG });
       const seat = room.players.length;
       const id = newSeatId();
       room.players.push({ id, name: body.name || `Player ${seat + 1}`, seat, isBot: false, connected: true, lastSeen: Date.now(), lastActive: Date.now(), lobbyToken: body.lobbyToken || null, sessionToken: newSessionToken(), accountId: me ? me.id : null });
@@ -2198,6 +2233,7 @@ function handleApi(req, res, url) {
     return withRoom((body, room) => {
       if (!room.pending) return sendJson(res, 403, { error: 'no rematch pending' });
       if (room.players.filter((pl) => !pl.isBot).length >= 7) return sendJson(res, 400, { error: 'room full (7 humans)' });
+      if (!hostLimits.roomHasSpace(room)) return sendJson(res, 400, { error: 'room full', code: 'room-full', max: room.maxPlayers, message: ROOM_FULL_MSG });
       const seat = room.players.length;
       const id = newSeatId();
       const reclaim = newSessionToken();
@@ -2769,4 +2805,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { createServer, rooms, _internals: { guidedSessions, guidedSweep, GUIDED_TTL_MS, continueRound, finishLayoff, beginLayoffForRoom, seatHandCount, roomChatEnabled, createRoom, runBotTurns, maybeRedeal, serialize, sweepRooms, sweepLobby, sweepLobbyChat, runCleanup, CLEANUP, humanSeats, verifySeatClaim, applySeatClaim, evaluateStandIn, evaluateWaiting, DROPPED_MS, STANDIN_WAIT_MS, lobbyRef: lobby, lobbyTable, pruneTable, saveRooms, loadRooms, snapshot, activitySummary, visitors, cardDeckOf, isCardDeck, unlockedDecksFor, requestedDeckForNewHost, CARD_DECKS, DEFAULT_UNLOCKED_DECKS, accounts, coinsRef: () => coins, coinsEnabled, buyEnabled, coinRoutes, mailer, awardMatchXp, SESSION_COOKIE, isReservedName, FAMILY_BOTS } };
+module.exports = { createServer, rooms, _internals: { guidedSessions, guidedSweep, GUIDED_TTL_MS, continueRound, finishLayoff, beginLayoffForRoom, seatHandCount, roomChatEnabled, createRoom, runBotTurns, maybeRedeal, serialize, sweepRooms, sweepLobby, sweepLobbyChat, runCleanup, CLEANUP, humanSeats, verifySeatClaim, applySeatClaim, evaluateStandIn, evaluateWaiting, DROPPED_MS, STANDIN_WAIT_MS, lobbyRef: lobby, lobbyTable, pruneTable, saveRooms, loadRooms, snapshot, activitySummary, visitors, cardDeckOf, isCardDeck, unlockedDecksFor, requestedDeckForNewHost, CARD_DECKS, DEFAULT_UNLOCKED_DECKS, accounts, coinsRef: () => coins, coinsEnabled, canHostBigFor, hostLimits, buyEnabled, coinRoutes, mailer, awardMatchXp, SESSION_COOKIE, isReservedName, FAMILY_BOTS } };

@@ -275,7 +275,8 @@ function createCoinRoutes(deps) {
         const a = requestAccount(req);
         if (!a) return sendJson(res, 401, { error: 'not-signed-in' });
         const it = shop.item(body.item);
-        if (!it || it.kind === 'pack' || it.kind !== body.kind) return sendJson(res, 400, { error: 'unknown-item' });
+        // Only cosmetics are equipped; packs and unlocks (R54) are not.
+        if (!it || !shop.KINDS.includes(it.kind) || it.kind !== body.kind) return sendJson(res, 400, { error: 'unknown-item' });
         if (!shop.isOpen(it.id, coins().owned(a.id), fullAccess(a))) return sendJson(res, 403, { error: 'not-owned' });
         coins().equip(a.id, it.kind, it.id);
         return sendJson(res, 200, { ok: true, equipped: equippedFor(a) });

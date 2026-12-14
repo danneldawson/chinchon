@@ -63,11 +63,11 @@ const view = (cap, names, youIdx) => ({
 });
 const cardOf = (el, cap) => el('lt-grid').querySelector('.lt-card[data-cap="' + cap + '"]');
 
-test('renderTable: before the first poll it still draws four tables (7, 6, 5, 4) with 0/N totals and one seat per chair', () => {
+test('renderTable: before the first poll it still draws four tables (7, 6, 5, 2) with 0/N totals and one seat per chair', () => {
   const { ctx, el } = load();
   ctx.renderTable();
   const cards = el('lt-grid').querySelectorAll('.lt-card');
-  assert.deepStrictEqual(cards.map((c) => c.dataset.cap), ['7', '6', '5', '4']);
+  assert.deepStrictEqual(cards.map((c) => c.dataset.cap), ['7', '6', '5', '2']);
   for (const c of cards) {
     const cap = Number(c.dataset.cap);
     assert.strictEqual(c.querySelector('.lt-title').textContent, 'Table of ' + cap);

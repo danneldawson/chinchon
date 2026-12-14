@@ -61,8 +61,9 @@ test('the host still chooses the deck for the table: using a deck while hosting 
 
 test('no pushy pop-ups: the shop opens only when the player asks, and the coin nudge is a small link', () => {
   const opens = APP.match(/setShopOpen\(true[,)]/g) || [];
-  // Only the back-button handler and the generic data-open-shop click handler open it.
-  assert.strictEqual(opens.length, 2);
+  // Only the back-button handler, the generic data-open-shop click handler and a
+  // tap on a locked table's "Unlock in the shop" button (R54) open it.
+  assert.strictEqual(opens.length, 3);
   assert.match(HTML, /id="btn-more-coins" class="link-btn dim-link"/);
   assert.doesNotMatch(APP, /setTimeout\([^)]*setShopOpen/);
 });

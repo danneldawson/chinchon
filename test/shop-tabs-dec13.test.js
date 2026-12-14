@@ -1,7 +1,7 @@
 'use strict';
 // Dec 13, 2026 (Dannel): the shop is split into tabs, one section at a time:
-// Coins, Decks, Card backs, Tables, Bundles. Catalog kinds in
-// public/deck-levels.js: 'deck', 'back', 'table', 'pack' (bundles).
+// Coins, Decks, Card backs, Tables, Live Host, Bundles. Catalog kinds in
+// public/deck-levels.js: 'deck', 'back', 'table', 'unlock' (Live Host), 'pack' (bundles).
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
@@ -37,11 +37,11 @@ const full = () => ({
   catalog: shop.CATALOG.map((x) => ({ id: x.id, kind: x.kind })),
 });
 
-test('tab list and order: Coins, Decks, Card backs, Tables, Bundles', () => {
+test('tab list and order: Coins, Decks, Card backs, Tables, Live Host, Bundles', () => {
   const { SHOP_TABS, shopTabsAvailable } = load();
-  assert.deepStrictEqual(SHOP_TABS.map((x) => x.id), ['coins', 'deck', 'back', 'table', 'pack']);
-  assert.deepStrictEqual(SHOP_TABS.map((x) => x.key), ['shopTabCoins', 'shopTabDecks', 'shopTabBacks', 'shopTabTables', 'shopTabBundles']);
-  assert.deepStrictEqual(shopTabsAvailable(full()), ['coins', 'deck', 'back', 'table', 'pack']);
+  assert.deepStrictEqual(SHOP_TABS.map((x) => x.id), ['coins', 'deck', 'back', 'table', 'unlock', 'pack']);
+  assert.deepStrictEqual(SHOP_TABS.map((x) => x.key), ['shopTabCoins', 'shopTabDecks', 'shopTabBacks', 'shopTabTables', 'shopTabLiveHost', 'shopTabBundles']);
+  assert.deepStrictEqual(shopTabsAvailable(full()), ['coins', 'deck', 'back', 'table', 'unlock', 'pack']);
   // Every catalog kind has a tab.
   for (const x of shop.CATALOG) assert.ok(SHOP_TABS.some((tb) => tb.id === x.kind), x.kind);
 });
@@ -58,7 +58,9 @@ test('items land in the right tab: each item tab lists only its own kind', () =>
 test('a tab with zero items is hidden', () => {
   const { shopTabsAvailable } = load();
   const noPacks = full(); noPacks.catalog = noPacks.catalog.filter((x) => x.kind !== 'pack');
-  assert.deepStrictEqual(shopTabsAvailable(noPacks), ['coins', 'deck', 'back', 'table']);
+  assert.deepStrictEqual(shopTabsAvailable(noPacks), ['coins', 'deck', 'back', 'table', 'unlock']);
+  const noUnlock = full(); noUnlock.catalog = noUnlock.catalog.filter((x) => x.kind !== 'unlock');
+  assert.deepStrictEqual(shopTabsAvailable(noUnlock), ['coins', 'deck', 'back', 'table', 'pack']);
   const noTables = full(); noTables.catalog = noTables.catalog.filter((x) => x.kind !== 'table');
   assert.ok(!shopTabsAvailable(noTables).includes('table'));
   const noCoinPacks = full(); noCoinPacks.packs = [];
@@ -101,7 +103,7 @@ test('accessible tabs: tablist, tab, tabpanel, aria-selected, arrow keys', () =>
 });
 
 test('tab labels exist in English and Spanish, Spanish without accents', () => {
-  const want = { shopTabCoins: ['Coins', 'Monedas'], shopTabDecks: ['Decks', 'Barajas'], shopTabBacks: ['Card backs', 'Reversos'], shopTabTables: ['Tables', 'Mesas'], shopTabBundles: ['Bundles', 'Paquetes'], shopTabsLabel: ['Shop sections', 'Secciones de la tienda'] };
+  const want = { shopTabCoins: ['Coins', 'Monedas'], shopTabDecks: ['Decks', 'Barajas'], shopTabBacks: ['Card backs', 'Reversos'], shopTabTables: ['Tables', 'Mesas'], shopTabBundles: ['Bundles', 'Paquetes'], shopTabLiveHost: ['Live Host', 'Anfitrion en vivo'], shopTabsLabel: ['Shop sections', 'Secciones de la tienda'] };
   for (const [k, [en, es]] of Object.entries(want)) {
     const hits = [...APP.matchAll(new RegExp(`\\b${k}: '([^']*)'`, 'g'))].map((m) => m[1]);
     assert.deepStrictEqual(hits, [en, es], k);

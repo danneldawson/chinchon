@@ -155,6 +155,11 @@ const I18N = {
     shopTabBacks: 'Card backs',
     shopTabTables: 'Tables',
     shopTabBundles: 'Bundles',
+    shopTabLiveHost: 'Live Host',
+    shopUnlockNote: 'One-time unlock. Host private rooms of 3 to 7 players and sit at the 7, 6 and 5 seat tables. Free: rooms and the table of 2.',
+    tableLockedNote: 'Needs "Host live tables up to 7 players".',
+    tableUnlock: 'Unlock in the shop',
+    tableLockedMsg: 'This table needs "Host live tables up to 7 players" (shop, Live Host). The table of 2 is free.',
     shopTabsLabel: 'Shop sections',
     shopKind_deck: 'Deck',
     shopKind_back: 'Card back',
@@ -384,6 +389,11 @@ const I18N = {
     shopTabBacks: 'Reversos',
     shopTabTables: 'Mesas',
     shopTabBundles: 'Paquetes',
+    shopTabLiveHost: 'Anfitrion en vivo',
+    shopUnlockNote: 'Se desbloquea una vez. Organiza salas privadas de 3 a 7 jugadores y sientate en las mesas de 7, 6 y 5. Gratis: salas y la mesa de 2.',
+    tableLockedNote: 'Necesita "Organiza mesas en vivo de hasta 7 jugadores".',
+    tableUnlock: 'Desbloquear en la tienda',
+    tableLockedMsg: 'Esta mesa necesita "Organiza mesas en vivo de hasta 7 jugadores" (tienda, Anfitrion en vivo). La mesa de 2 es gratis.',
     shopTabsLabel: 'Secciones de la tienda',
     shopKind_deck: 'Baraja',
     shopKind_back: 'Reverso',
@@ -3261,7 +3271,15 @@ async function enterLobby() {
 // the host can press Start sooner with 2+ names.
 var tableView = null; // var: applyLang() may call renderTable() before this line runs
 let tableBusy = false;
-var LT_CAPS = [7, 6, 5, 4]; // keep equal to TABLE_CAPS in src/lobby-table.js
+var LT_CAPS = [7, 6, 5, 2]; // keep equal to TABLE_CAPS in src/lobby-table.js (R54: free table of 2)
+// R54: tables over 2 seats need the live host unlock. The server marks them
+// locked for this viewer; a purchase made since the last full poll clears it here.
+function ownsLiveHost() {
+  const c = state.coins;
+  const it = c && Array.isArray(c.catalog) ? c.catalog.find((x) => x.id === 'bigger-rooms') : null;
+  return !!(it && it.open);
+}
+function ltLocked(v) { return !!v.locked && !v.youOn && !ownsLiveHost(); }
 const LT_AVATAR = ['#8b3a2a', '#1f4e79', '#2d5a3a', '#5a2d5a', '#8b6a1f', '#1f3d4a', '#5a3220'];
 function ltColour(name) {
   const s = String(name || '');
@@ -3309,17 +3327,20 @@ function ltMakeCard(cap) {
 }
 function ltFillCard(card, v, youTable) {
   const max = v.max || v.id;
+  const locked = ltLocked(v);
+  card.classList.toggle('locked', locked);
   card.classList.toggle('mine', !!v.youOn);
   card.classList.toggle('full', !!v.full);
   card.querySelector('.lt-title').textContent = t('tableOfN').replace('{n}', max);
   card.querySelector('.lt-total').textContent = `${v.count}/${max}`;
   card.querySelector('.lt-names').textContent = v.names.length ? v.names.map((n) => n.name).join(', ') : t('tableNoOne');
-  card.querySelector('.lt-note').textContent = t('tableAutoNote').replace('{n}', max);
+  card.querySelector('.lt-note').textContent = locked ? t('tableLockedNote') : t('tableAutoNote').replace('{n}', max);
   card.querySelector('.lt-center').textContent = v.youOn ? t('tableYouIn') : t('tableTapToSit');
   const sit = card.querySelector('.lt-sit');
   sit.dataset.lt = v.youOn ? 'leave' : 'join';
   sit.textContent = v.youOn ? t('upTableLeave') : youTable ? t('upTableMove') : t('upTableJoin');
   sit.disabled = !!v.full && !v.youOn;
+  if (locked) { sit.dataset.lt = 'shop'; sit.textContent = t('tableUnlock'); sit.disabled = false; }
   const felt = card.querySelector('.lt-felt');
   // Drop previous seats; keep the centre label.
   [...felt.querySelectorAll('.lt-seat')].forEach((el) => el.remove());
@@ -3347,7 +3368,7 @@ function ltFillCard(card, v, youTable) {
       }
       btn.appendChild(av);
     } else {
-      const canSit = !v.youOn && !v.full;
+      const canSit = !v.youOn && !v.full && !locked;
       btn.dataset.lt = canSit ? 'join' : 'none';
       btn.disabled = !canSit;
       btn.setAttribute('aria-label', t('upTableEmpty'));
@@ -3387,6 +3408,7 @@ function renderTable(tv) {
 function tableMessage(res) {
   if (res && res.code === 'full') return t('upTableFull');
   if (res && res.code === 'in-room') return t('upTableInRoom');
+  if (res && res.code === 'needs-live-host') return t('tableLockedMsg');
   return t('upTableFail');
 }
 // One tap sits you at that table (moving you if you were at another); a tap on
@@ -3425,6 +3447,7 @@ $('lt-grid').addEventListener('click', (e) => {
   const cap = Number(card.dataset.cap);
   const act = target.dataset.lt;
   const onThis = !!(tableView && tableView.youTable === cap);
+  if (act === 'shop') { setShopOpen(true, 'unlock'); return; }
   if (act === 'join' && !onThis) tableTap(cap);
   else if (act === 'leave' && onThis) tableTap(cap);
 });
@@ -3860,12 +3883,14 @@ function shopEl(tag, cls, text) {
   return e;
 }
 // Shop tabs (Dec 13, 2026, Dannel): one section at a time. Catalog kinds in
-// public/deck-levels.js are 'deck', 'back', 'table' and 'pack' (bundles).
+// public/deck-levels.js are 'deck', 'back', 'table', 'unlock' (Live Host: the
+// "Host live tables up to 7 players" unlock, R54) and 'pack' (bundles).
 const SHOP_TABS = [
   { id: 'coins', key: 'shopTabCoins' },
   { id: 'deck', key: 'shopTabDecks' },
   { id: 'back', key: 'shopTabBacks' },
   { id: 'table', key: 'shopTabTables' },
+  { id: 'unlock', key: 'shopTabLiveHost' },
   { id: 'pack', key: 'shopTabBundles' },
 ];
 // The tabs that have something to show, in order. A tab with no items is hidden.
@@ -3996,12 +4021,16 @@ function shopItemCard(it, c, eq) {
     card.appendChild(th);
   }
   card.appendChild(shopEl('b', 'shop-name', shopName(it)));
+  if (it.kind === 'unlock') card.appendChild(shopEl('span', 'dim shop-includes', t('shopUnlockNote')));
   if (it.kind === 'pack') {
     const names = it.items.map((i) => shopName(c.catalog.find((x) => x.id === i))).join(', ');
     card.appendChild(shopEl('span', 'dim shop-includes', t('shopPackIncludes').replace('{items}', names)));
   }
   const act = shopEl('div', 'shop-act');
-  if (it.kind !== 'pack' && it.open) {
+  if (it.kind === 'unlock' && it.open) {
+    // An unlock is owned for good; there is nothing to "use".
+    act.appendChild(shopEl('span', 'shop-inuse', t('shopOwned')));
+  } else if (it.kind !== 'pack' && it.open) {
     if (eq[it.kind] === it.id) act.appendChild(shopEl('span', 'shop-inuse', t('shopInUse')));
     else if (state.account || it.free) {
       const b = shopEl('button', 'small', t('shopUse'));
@@ -4042,6 +4071,7 @@ async function buyItem(item, btn) {
   state.coins = res;
   noteUnlockedDecks(res.catalog.filter((x) => x.kind === 'deck' && x.open).map((x) => x.id));
   renderCoins();
+  if (tableView) renderTable(); // R54: a live host unlock opens the big tables at once
   playSound('tap');
 }
 async function useItem(it) {

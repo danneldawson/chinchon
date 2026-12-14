@@ -6,6 +6,7 @@
 // needs 2+ names, seats everyone in one multi room, deals at once and clears
 // the table so a new group can sign up straight away.
 
+process.env.CHINCHON_COINS = 'off'; // R54: these rooms and tables seat 3+ guests; the live host limit has its own tests (live-host-dec13)
 const test = require('node:test');
 const assert = require('node:assert');
 const http = require('http');

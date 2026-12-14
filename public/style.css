@@ -2200,3 +2200,7 @@ body.shop-open { overflow: hidden; }
   #lobby-table { min-height: auto; }
   #lobby-chat { min-height: 120px; }
 }
+
+/* R54 (Dec 13, 2026): tables over 2 seats without the live host unlock. */
+#lobby-table .lt-card.locked .lt-board, #lobby-table .lt-card.locked .lt-names, #lobby-table .lt-card.locked .lt-head { opacity: 0.45; filter: grayscale(0.7); }
+#lobby-table .lt-card.locked .lt-note { color: var(--accent, #f5c542); }

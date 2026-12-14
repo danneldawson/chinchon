@@ -1,6 +1,6 @@
 'use strict';
-// R50 (Dec 13, 2026, Dannel): four lobby tables (7, 6, 5 and 4 seats) that deal
-// by themselves when full. Engine layer: pure helpers, no I/O.
+// R50 (Dec 13, 2026, Dannel): four lobby tables that deal by themselves when
+// full. R54 (same day) made the last one a free 2-seat table: 7, 6, 5 and 2. Engine layer: pure helpers, no I/O.
 
 const test = require('node:test');
 const assert = require('node:assert');
@@ -9,10 +9,10 @@ const T = require('../src/lobby-table');
 const members = (names, now = 1000) => new Map(names.map((n) => [n, { token: n, name: n.toUpperCase(), lastSeen: now, at: now }]));
 const total = (b) => b.tables.reduce((n, t) => n + t.entries.length, 0);
 
-test('four tables: 7, 6, 5 and 4 seats, in that order', () => {
-  assert.deepStrictEqual(T.TABLE_CAPS, [7, 6, 5, 4]);
+test('four tables: 7, 6, 5 and 2 seats, in that order (R54)', () => {
+  assert.deepStrictEqual(T.TABLE_CAPS, [7, 6, 5, 2]);
   const b = T.createBoard();
-  assert.deepStrictEqual(b.tables.map((t) => t.cap), [7, 6, 5, 4]);
+  assert.deepStrictEqual(b.tables.map((t) => t.cap), [7, 6, 5, 2]);
   assert.ok(b.tables.every((t) => t.entries.length === 0));
   assert.strictEqual(T.MAX_SEATS, 7, 'R9 is unchanged: never more than 7');
 });
@@ -22,19 +22,19 @@ test('sitting is idempotent, and a player sits at ONE table at a time (moving fr
   assert.strictEqual(T.boardJoin(b, 7, 'a').already, false);
   assert.strictEqual(T.boardJoin(b, 7, 'a').already, true);
   assert.strictEqual(total(b), 1);
-  const r = T.boardJoin(b, 4, 'a');
+  const r = T.boardJoin(b, 5, 'a');
   assert.strictEqual(r.ok, true);
   assert.strictEqual(r.moved, true);
   assert.strictEqual(b.tables[0].entries.length, 0, 'the 7-table seat is free again');
-  assert.strictEqual(T.tableByCap(b, 4).entries.length, 1);
-  assert.strictEqual(T.tableOf(b, 'a').cap, 4);
+  assert.strictEqual(T.tableByCap(b, 5).entries.length, 1);
+  assert.strictEqual(T.tableOf(b, 'a').cap, 5);
   assert.strictEqual(total(b), 1);
 });
 
 test('an unknown table is refused and nothing changes', () => {
   const b = T.createBoard();
   T.boardJoin(b, 7, 'a');
-  for (const bad of [3, 8, 0, 'x', null, -1]) {
+  for (const bad of [3, 4, 8, 0, 'x', null, -1]) {
     const r = T.boardJoin(b, bad, 'a');
     assert.strictEqual(r.status, 400, String(bad));
   }
@@ -62,10 +62,11 @@ test('the last seat fills the table: it is handed back in tap order and clears f
 
 test('the deck pick rides along with the seat (host deck is read from the first name)', () => {
   const b = T.createBoard();
-  T.boardJoin(b, 4, 'a', null, 'birra');
-  T.boardJoin(b, 4, 'b');
-  T.boardJoin(b, 4, 'c');
-  const r = T.boardJoin(b, 4, 'd');
+  T.boardJoin(b, 5, 'a', null, 'birra');
+  T.boardJoin(b, 5, 'b');
+  T.boardJoin(b, 5, 'c');
+  T.boardJoin(b, 5, 'd');
+  const r = T.boardJoin(b, 5, 'e');
   assert.strictEqual(r.filled[0].deck, 'birra');
   assert.strictEqual(r.filled[1].deck, undefined);
 });
@@ -73,22 +74,22 @@ test('the deck pick rides along with the seat (host deck is read from the first 
 test('moving into the last seat of another table deals that table and frees the seat you left', () => {
   const b = T.createBoard();
   T.boardJoin(b, 7, 'm');          // m sits at the 7-table
-  ['a', 'b', 'c'].forEach((k) => T.boardJoin(b, 4, k));
-  const r = T.boardJoin(b, 4, 'm'); // m moves to the 4-table: its 4th seat
+  T.boardJoin(b, 2, 'a');
+  const r = T.boardJoin(b, 2, 'm'); // m moves to the 2-table: its 2nd seat
   assert.ok(r.moved);
-  assert.deepStrictEqual(r.filled.map((e) => e.token), ['a', 'b', 'c', 'm']);
+  assert.deepStrictEqual(r.filled.map((e) => e.token), ['a', 'm']);
   assert.strictEqual(total(b), 0, 'both tables are empty: nobody is left half-seated');
 });
 
 test('a full table never displaces anyone and never over-fills (defensive: it cannot normally exist)', () => {
   const b = T.createBoard();
-  const t4 = T.tableByCap(b, 4);
-  ['a', 'b', 'c', 'd'].forEach((k) => t4.entries.push({ token: k, accountId: null })); // forced, as a race would
+  const t2 = T.tableByCap(b, 2);
+  ['a', 'b'].forEach((k) => t2.entries.push({ token: k, accountId: null })); // forced, as a race would
   T.boardJoin(b, 7, 'x');
-  const r = T.boardJoin(b, 4, 'x');
+  const r = T.boardJoin(b, 2, 'x');
   assert.strictEqual(r.error, 'full');
   assert.strictEqual(r.status, 409);
-  assert.strictEqual(t4.entries.length, 4, 'not over-filled');
+  assert.strictEqual(t2.entries.length, 2, 'not over-filled');
   assert.strictEqual(T.tableOf(b, 'x').cap, 7, 'the refused player stays where they were');
 });
 
@@ -132,7 +133,7 @@ test('manual Start still works: the host of the table they sit at, with 2+ names
 
 test('prune works across all four tables (stale, gone, or now in a room)', () => {
   const b = T.createBoard();
-  T.boardJoin(b, 7, 'fresh'); T.boardJoin(b, 6, 'stale'); T.boardJoin(b, 5, 'gone'); T.boardJoin(b, 4, 'busy');
+  T.boardJoin(b, 7, 'fresh'); T.boardJoin(b, 6, 'stale'); T.boardJoin(b, 5, 'gone'); T.boardJoin(b, 2, 'busy');
   const m = members(['fresh', 'stale', 'busy'], 100000);
   m.get('stale').lastSeen = 100000 - T.STALE_MS - 1;
   const gone = T.boardPrune(b, m, 100000, (tok) => tok === 'busy');
@@ -145,7 +146,7 @@ test('the board view carries all four totals and which table you are at', () => 
   const b = T.createBoard();
   T.boardJoin(b, 7, 'a'); T.boardJoin(b, 7, 'b'); T.boardJoin(b, 5, 'c');
   const v = T.boardView(b, members(['a', 'b', 'c']), 'c');
-  assert.deepStrictEqual(v.tables.map((t) => [t.id, t.max, t.count]), [[7, 7, 2], [6, 6, 0], [5, 5, 1], [4, 4, 0]]);
+  assert.deepStrictEqual(v.tables.map((t) => [t.id, t.max, t.count]), [[7, 7, 2], [6, 6, 0], [5, 5, 1], [2, 2, 0]]);
   assert.strictEqual(v.youTable, 5);
   assert.deepStrictEqual(v.tables.map((t) => t.youOn), [false, false, true, false]);
   assert.strictEqual(v.tables[2].youHost, true);

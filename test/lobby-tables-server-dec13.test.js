@@ -1,8 +1,9 @@
 'use strict';
 // R50 (Dec 13, 2026, Dannel): four lobby tables over HTTP. Tables of 7, 6, 5 and
-// 4; one seat per player; a full table deals by itself; and the lobby poll gets
+// 2 (R54 made the last one a free 2-seat table); one seat per player; a full table deals by itself; and the lobby poll gets
 // a tiny "nothing changed" reply (the Railway load fix).
 
+process.env.CHINCHON_COINS = 'off'; // R54: these rooms and tables seat 3+ guests; the live host limit has its own tests (live-host-dec13)
 const test = require('node:test');
 const assert = require('node:assert');
 const http = require('http');
@@ -53,10 +54,10 @@ const stand = (base, token) => api(base, 'POST', '/api/lobby/table/leave', { tok
 const start = (base, token) => api(base, 'POST', '/api/lobby/table/start', { token });
 const counts = (st) => st.json.tables.map((t) => t.count);
 
-test('the lobby state lists four tables: 7, 6, 5 and 4, empty to begin with', () => withServer(async (base) => {
+test('the lobby state lists four tables: 7, 6, 5 and 2, empty to begin with (R54)', () => withServer(async (base) => {
   const [a] = await people(base, 1);
   const st = await state(base, a.token);
-  assert.deepStrictEqual(st.json.tables.map((t) => [t.id, t.max, t.count, t.full]), [[7, 7, 0, false], [6, 6, 0, false], [5, 5, 0, false], [4, 4, 0, false]]);
+  assert.deepStrictEqual(st.json.tables.map((t) => [t.id, t.max, t.count, t.full]), [[7, 7, 0, false], [6, 6, 0, false], [5, 5, 0, false], [2, 2, 0, false]]);
   assert.strictEqual(st.json.youTable, null);
 }));
 
@@ -67,12 +68,12 @@ test('a player sits at one table at a time; tapping another table moves them', (
   assert.strictEqual(r1.json.youTable, 6);
   assert.strictEqual(r1.json.moved, false);
   await sit(base, b.token, 6);
-  const r2 = await sit(base, a.token, 4);
+  const r2 = await sit(base, a.token, 2);
   assert.strictEqual(r2.json.moved, true);
-  assert.strictEqual(r2.json.youTable, 4);
-  assert.deepStrictEqual(counts(r2), [0, 1, 0, 1], 'one seat freed at the 6-table, one taken at the 4-table');
+  assert.strictEqual(r2.json.youTable, 2);
+  assert.deepStrictEqual(counts(r2), [0, 1, 0, 1], 'one seat freed at the 6-table, one taken at the 2-table');
   // The name is not doubled by tapping the same table again.
-  assert.deepStrictEqual(counts(await sit(base, a.token, 4)), [0, 1, 0, 1]);
+  assert.deepStrictEqual(counts(await sit(base, a.token, 2)), [0, 1, 0, 1]);
   // Standing up takes you off whichever table you are at.
   const off = await stand(base, a.token);
   assert.deepStrictEqual(counts(off), [0, 1, 0, 0]);
@@ -89,7 +90,7 @@ test('no table named: the 7-table (R49 behaviour); a made-up table is refused an
   assert.strictEqual((await sit(base, 'nobody', 7)).status, 403);
 }));
 
-for (const cap of [7, 6, 5, 4]) {
+for (const cap of [7, 6, 5, 2]) { // R54: the free table of 2 deals itself on its 2nd seat, same rules
   test('table of ' + cap + ': the last seat deals the game by itself, humans only, host first, and the table clears', () => withServer(async (base) => {
     const ps = await people(base, cap + 1);
     for (let i = 0; i < cap - 1; i++) assert.strictEqual((await sit(base, ps[i].token, cap)).json.started, undefined);
@@ -114,41 +115,54 @@ for (const cap of [7, 6, 5, 4]) {
 }
 
 test('everyone else collects their seat from their next lobby poll, exactly once; the filler is not also placed', () => withServer(async (base) => {
-  const ps = await people(base, 4);
-  for (const p of ps.slice(0, 3)) await sit(base, p.token, 4);
-  const done = await sit(base, ps[3].token, 4);
+  const ps = await people(base, 5);
+  for (const p of ps.slice(0, 4)) await sit(base, p.token, 5);
+  const done = await sit(base, ps[4].token, 5);
   const code = done.json.started.code;
   const room = rooms.get(code);
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 4; i++) {
     const st = (await state(base, ps[i].token)).json;
     assert.deepStrictEqual(st.placed, { code, seatId: room.players[i].id }, 'player ' + i);
     assert.strictEqual((await state(base, ps[i].token)).json.placed, undefined, 'once only');
   }
-  assert.strictEqual((await state(base, ps[3].token)).json.placed, undefined, 'the filler already has the room');
+  assert.strictEqual((await state(base, ps[4].token)).json.placed, undefined, 'the filler already has the room');
 }));
 
 test('moving into the last seat of another table deals it, and leaves the old table a seat short', () => withServer(async (base) => {
-  const ps = await people(base, 6);
+  const ps = await people(base, 3);
   await sit(base, ps[0].token, 7);                // the mover starts at the 7-table
-  await sit(base, ps[5].token, 7);                // someone else stays there
-  for (const p of ps.slice(1, 4)) await sit(base, p.token, 4);
-  const r = await sit(base, ps[0].token, 4);      // the mover takes the 4th seat of the 4-table
+  await sit(base, ps[2].token, 7);                // someone else stays there
+  await sit(base, ps[1].token, 2);
+  const r = await sit(base, ps[0].token, 2);      // the mover takes the 2nd seat of the 2-table
   assert.ok(r.json.started);
-  assert.strictEqual(rooms.get(r.json.started.code).players.length, 4);
+  assert.strictEqual(rooms.get(r.json.started.code).players.length, 2);
   assert.deepStrictEqual(counts(r), [1, 0, 0, 0], 'only the person who stayed is left at the 7-table');
 }));
 
-test('race: six taps at once on the 4-table start exactly ONE game of 4; the other two simply wait', () => withServer(async (base) => {
-  const ps = await people(base, 6);
-  const results = await Promise.all(ps.map((p) => sit(base, p.token, 4)));
+test('race: seven taps at once on the 5-table start exactly ONE game of 5; the other two simply wait', () => withServer(async (base) => {
+  const ps = await people(base, 7);
+  const results = await Promise.all(ps.map((p) => sit(base, p.token, 5)));
   assert.ok(results.every((r) => r.status === 200), 'nobody is told off');
   assert.strictEqual(results.filter((r) => r.json.started).length, 1, 'one start');
   assert.strictEqual(rooms.size, 1);
-  assert.strictEqual([...rooms.values()][0].players.length, 4);
-  const t4 = lobbyRef.board.tables.find((t) => t.cap === 4);
-  assert.strictEqual(t4.entries.length, 2, 'the other two are seated at the table, waiting');
+  assert.strictEqual([...rooms.values()][0].players.length, 5);
+  const t5 = lobbyRef.board.tables.find((t) => t.cap === 5);
+  assert.strictEqual(t5.entries.length, 2, 'the other two are seated at the table, waiting');
   const seatedInRoom = new Set([...rooms.values()][0].players.map((p) => p.lobbyToken));
-  assert.ok(t4.entries.every((e) => !seatedInRoom.has(e.token)), 'nobody is in a room AND on the table');
+  assert.ok(t5.entries.every((e) => !seatedInRoom.has(e.token)), 'nobody is in a room AND on the table');
+}));
+
+test('race: five taps at once on the free 2-table make two games of 2; the fifth waits (R54)', () => withServer(async (base) => {
+  const ps = await people(base, 5);
+  const results = await Promise.all(ps.map((p) => sit(base, p.token, 2)));
+  assert.ok(results.every((r) => r.status === 200));
+  assert.strictEqual(results.filter((r) => r.json.started).length, 2);
+  assert.strictEqual(rooms.size, 2);
+  for (const room of rooms.values()) {
+    assert.strictEqual(room.players.length, 2);
+    assert.strictEqual(room.started, true, 'dealt at once');
+  }
+  assert.strictEqual(lobbyRef.board.tables.find((t) => t.cap === 2).entries.length, 1);
 }));
 
 test('race: fourteen taps at once on the 7-table make two games of 7 and nobody is lost', () => withServer(async (base) => {
@@ -177,7 +191,7 @@ test('manual Start still works on any table (host, 2+ names) and clears only tha
 test('a player already in a room cannot sit at any table', () => withServer(async (base) => {
   const [a] = await people(base, 1);
   await api(base, 'POST', '/api/room/new', { mode: 'multi', name: 'Anita', lobbyToken: a.token });
-  for (const cap of [7, 4]) {
+  for (const cap of [7, 2]) {
     const r = await sit(base, a.token, cap);
     assert.strictEqual(r.status, 409);
     assert.strictEqual(r.json.code, 'in-room');
@@ -191,10 +205,9 @@ test('a signed-in player keeps their account on the seat when a table auto-start
   const cookie = v.setCookie[0].split(';')[0];
   await api(base, 'POST', '/api/auth/name', { name: 'Mesacuatro', confirm: true }, cookie);
   const acc = await enter(base, 'ignored', cookie);
-  const others = await people(base, 3);
-  await sit(base, acc.token, 4, null, cookie);
-  for (const p of others.slice(0, 2)) await sit(base, p.token, 4);
-  const done = await sit(base, others[2].token, 4);
+  const others = await people(base, 1);
+  await sit(base, acc.token, 2, null, cookie);
+  const done = await sit(base, others[0].token, 2);
   const room = rooms.get(done.json.started.code);
   assert.strictEqual(room.players[0].name, 'Mesacuatro');
   assert.ok(room.players[0].accountId, 'the account rides along');
@@ -244,10 +257,10 @@ test('a poll that finds nothing new gets a tiny "same" reply; any change brings 
 }));
 
 test('the short reply never hides a hand-off, an idle removal or an unknown player', () => withServer(async (base) => {
-  const ps = await people(base, 4);
-  for (const p of ps.slice(0, 3)) await sit(base, p.token, 4);
+  const ps = await people(base, 2);
+  await sit(base, ps[0].token, 2);
   const v = (await state(base, ps[0].token)).json.v;
-  await sit(base, ps[3].token, 4); // fills the table: ps[0..2] are now placed
+  await sit(base, ps[1].token, 2); // fills the 2-table: ps[0] is now placed
   const r = await state(base, ps[0].token, v);
   assert.strictEqual(r.json.same, undefined);
   assert.ok(r.json.placed && r.json.placed.code, 'the hand-off arrives');
