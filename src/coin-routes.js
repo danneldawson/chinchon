@@ -373,6 +373,7 @@ function createCoinRoutes(deps) {
           const s = await stripeMod.createCheckoutSession({
             key: key(), pack, priceId: priceIdFor(pack), accountId: a.id, email: a.email,
             successUrl: `${base}/coins-success.html?session_id={CHECKOUT_SESSION_ID}`, cancelUrl: `${base}/coins-cancel.html`,
+            managed: stripeMod.managedOn(env),
           });
           if (!s || !s.id || !s.url) return sendJson(res, 502, { error: 'checkout-failed' });
           coins().recordCheckout(s.id, a.id, pack.id);
@@ -397,6 +398,7 @@ function createCoinRoutes(deps) {
           const cs = await stripeMod.createPassCheckoutSession({
             key: key(), pass: passMod.PASS, priceId: passPriceId(), accountId: a.id, email: a.email,
             customerId: row && row.customerId, successUrl: base + '/coins-success.html?pass=1', cancelUrl: base + '/coins-cancel.html',
+            managed: stripeMod.managedOn(env),
           });
           if (!cs || !cs.id || !cs.url) return sendJson(res, 502, { error: 'checkout-failed' });
           coins().recordPassCheckout(cs.id, a.id);

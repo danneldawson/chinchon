@@ -176,6 +176,7 @@ Dannel enters any keys himself. Nothing is ever printed or committed.
 | `STRIPE_SECRET_KEY` | `sk_test_...` for test mode. Without it the shop shows but coin packs can't be bought. | unset |
 | `STRIPE_WEBHOOK_SECRET` | `whsec_...` for `/api/stripe/webhook`. Without it every webhook is refused. | unset |
 | `STRIPE_PRICE_200`, `STRIPE_PRICE_500`, `STRIPE_PRICE_1000` | Optional Stripe Price ids. Without them the price in code is sent inline. | unset |
+| `CHINCHON_STRIPE_MANAGED` | `on` turns on Stripe Managed Payments (Dec 14, 2026): Stripe is the seller of record and handles sales tax, receipts and disputes. Checkout then sends `managed_payments[enabled]`, API version `2025-03-31.basil`, and tax codes `txcd_10201003` (coin packs) and `txcd_10201004` (pass) on inline prices. Managed Payments must be activated in the Stripe Dashboard first. | unset (off) |
 | `CHINCHON_COINS` | `off` is the kill switch: no shop, no buy routes, no webhook. Free items and the game keep working. | on |
 | `CHINCHON_COINS_DB` | Path to coins.db. | beside `CHINCHON_STATE_FILE`, else in memory |
 | `CHINCHON_ADMIN_TOKEN` | Long random string for `/api/admin/*`. Without it the admin routes are off. | unset |
