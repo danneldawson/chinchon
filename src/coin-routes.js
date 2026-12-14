@@ -9,7 +9,7 @@
 //   POST /api/shop/buy              { item } spend coins on an item or pack (signed in)
 //   POST /api/shop/equip            { kind, item } save the choice (signed in; free or owned only)
 //   GET  /api/admin/coins?account=  lots, history, flags (Bearer CHINCHON_ADMIN_TOKEN)
-//   POST /api/admin/refund          { lotId } refund the unused coins of one purchase (Bearer token)
+//   POST /api/admin/refund          { lotId } refund one purchase, only if wholly unused and within 14 days (Bearer token)
 //
 // Coins are credited ONLY from a verified checkout.session.completed (or
 // async_payment_succeeded) webhook, once per event, session and payment.
@@ -146,8 +146,9 @@ function createCoinRoutes(deps) {
     if (!pi) return { status: 200, result: 'ignored: no payment id' };
     if (coins().seenEvent(event.id)) return { status: 200, result: 'duplicate' };
     const r = coins().applyRefund({ paymentIntent: pi, cumulativeCents: Number(ch.amount_refunded) || 0, ref: ch.id });
-    coins().noteEvent(event.id, event.type, r.ok ? (r.duplicate ? 'duplicate' : `took ${r.coinsTaken}, short ${r.coinsShort}`) : r.error);
-    return { status: 200, result: r.ok ? (r.duplicate ? 'duplicate' : 'refund applied') : `ignored: ${r.error}` };
+    if (r.ok && r.partialRefund) log.error(`[coins] partial refund in Stripe for purchase ${r.lotId}: account flagged for review (R57: no partial refunds)`);
+    coins().noteEvent(event.id, event.type, r.ok ? (r.duplicate ? 'duplicate' : `took ${r.coinsTaken}, short ${r.coinsShort}${r.partialRefund ? ', partial refund flagged' : ''}`) : r.error);
+    return { status: 200, result: r.ok ? (r.duplicate ? 'duplicate' : (r.partialRefund ? 'refund applied; partial refund flagged' : 'refund applied')) : `ignored: ${r.error}` };
   }
 
   function handleDispute(event) {
@@ -192,7 +193,7 @@ function createCoinRoutes(deps) {
   async function adminRefund(req, res) {
     const body = await readBody(req);
     const quote = coins().refundQuote(body.lotId);
-    if (!quote.ok) return sendJson(res, 400, { error: quote.error });
+    if (!quote.ok) return sendJson(res, 400, quote.message ? { error: quote.error, message: quote.message } : { error: quote.error });
     if (!key()) return sendJson(res, 503, { error: 'stripe-not-configured' });
     coins().notePendingRefund(quote.lotId, quote.cents, quote.coins);
     let refund;

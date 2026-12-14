@@ -2,8 +2,9 @@
 
 // Coins (Dec 11, 2026, Dannel). Coins are BOUGHT ONLY: finished games give XP,
 // never coins. They are spent on shop items, never cashed out, sold or sent to
-// another player, and never expire. Unused bought coins can be refunded
-// within 14 days of the purchase.
+// another player, and never expire. A bought pack can be refunded within
+// 14 days of the purchase only if none of its coins have been used; there are
+// no partial refunds (R57, Dec 13, 2026).
 //
 // Storage: one SQLite file (node:sqlite, built into Node 24) beside
 // accounts.json on the Railway volume, in WAL mode.
@@ -282,7 +283,8 @@ function createCoinStore(opts = {}) {
     if (!l) return null;
     const ageMs = now() - Number(l.created_at);
     const inWindow = ageMs <= REFUND_WINDOW_MS;
-    const refundable = l.status === 'active' || l.status === 'partly-refunded' ? Number(l.remaining) : 0;
+    // R57: only a whole, untouched pack is refundable, and nothing of it refunded yet.
+    const refundable = l.status === 'active' && Number(l.remaining) === Number(l.coins) && Number(l.refunded_cents) === 0 ? Number(l.coins) : 0;
     return {
       id: Number(l.id), accountId: l.account_id, createdAt: Number(l.created_at), packId: l.pack_id,
       coins: Number(l.coins), remaining: Number(l.remaining), amountCents: Number(l.amount_cents), currency: l.currency,
@@ -295,22 +297,31 @@ function createCoinStore(opts = {}) {
   function lots(accountId) { return q.lotsOf.all(String(accountId)).map(lotView); }
   function lot(lotId) { return lotView(q.lot.get(Number(lotId))); }
 
-  // What a refund of a lot's unused coins would be right now.
+  // What a refund of a purchase would be right now.
+  // R57 (Dec 13, 2026): a pack is refundable only if it is wholly unused (none of
+  // its coins spent) and within 14 days; no partial refunds. The refund is the
+  // pack price minus the buyer's share of Stripe's fee (R56).
+  // Which coins count as "used" from a pack: spending takes adjust credits first,
+  // then the oldest pack first, so a newer pack can be wholly unused while an
+  // older one is partly spent. A pack counts as used if any of its coins were
+  // spent, or if some of its money was already refunded.
   function refundQuote(lotId) {
     const l = lot(lotId);
-    if (!l) return { ok: false, error: 'no-such-purchase' };
-    if (l.status === 'refunded' || l.status === 'disputed') return { ok: false, error: 'already-' + l.status };
-    if (now() - l.createdAt > REFUND_WINDOW_MS) return { ok: false, error: 'outside-14-days' };
-    if (!l.paymentIntent) return { ok: false, error: 'no-payment-id' };
-    if (l.remaining <= 0) return { ok: false, error: 'nothing-unused' };
-    // R56: the unused share of the price, minus the unused share of Stripe's fee.
-    const grossCents = Math.floor((l.amountCents * l.remaining) / l.coins);
+    if (!l) return { ok: false, error: 'no-such-purchase', message: 'No purchase with that id.' };
+    if (l.status === 'refunded' || l.status === 'disputed') return { ok: false, error: 'already-' + l.status, message: `This purchase is already ${l.status}.` };
+    if (l.status === 'partly-refunded' || l.refundedCents > 0) return { ok: false, error: 'already-partly-refunded', message: 'Part of this purchase was already refunded, so it cannot be refunded again.' };
+    if (now() - l.createdAt > REFUND_WINDOW_MS) return { ok: false, error: 'outside-14-days', message: 'This purchase is more than 14 days old, so it can no longer be refunded.' };
+    if (!l.paymentIntent) return { ok: false, error: 'no-payment-id', message: 'This purchase has no Stripe payment id.' };
+    if (l.remaining < l.coins) {
+      return { ok: false, error: 'pack-not-wholly-unused', message: `${l.coins - l.remaining} of this pack's ${l.coins} coins have been used. A pack can be refunded only if none of its coins have been used; there are no partial refunds.`, usedCoins: l.coins - l.remaining, coins: l.coins };
+    }
+    if (l.remaining <= 0) return { ok: false, error: 'nothing-unused', message: 'Nothing is left of this purchase.' };
     const feeCents = refundFee.stripeFeeCents(l.amountCents);
-    const cents = refundFee.refundCents(l.amountCents, l.remaining, l.coins);
-    if (cents <= 0) return { ok: false, error: 'too-small' };
+    const cents = refundFee.netCents(l.amountCents);
+    if (cents <= 0) return { ok: false, error: 'too-small', message: 'The refund would be zero after the fee.' };
     return {
-      ok: true, lotId: l.id, coins: l.remaining, cents,
-      paidCents: l.amountCents, grossCents, feeCents, feeDeductedCents: grossCents - cents,
+      ok: true, lotId: l.id, coins: l.coins, cents,
+      paidCents: l.amountCents, grossCents: l.amountCents, feeCents, feeDeductedCents: feeCents,
       paymentIntent: l.paymentIntent, accountId: l.accountId,
     };
   }
@@ -332,25 +343,31 @@ function createCoinStore(opts = {}) {
       const extraCents = total - l.refundedCents;
       if (extraCents <= 0) return { ok: true, duplicate: true, lotId: l.id };
       let want;
+      let partial = false;
       if (Number.isInteger(exactCoins)) want = exactCoins;
       else if (raw.pending_cents > 0 && Number(raw.pending_cents) === extraCents) want = Number(raw.pending_coins);
       else {
-        // R56: a refund made directly in Stripe. Our quotes are fee-reduced, so
-        // map the cumulative money back to coins at the fee-adjusted rate, then
-        // take only what earlier refunds of this purchase have not taken yet.
-        // A refund of the whole price still means the whole pack.
-        const target = refundFee.coinsForRefundedCents(l.amountCents, total, l.coins);
-        want = target - l.refundedCoins - l.unrecoveredCoins;
+        // R57: a refund made directly in the Stripe dashboard. Money already
+        // went back, so take back this pack's coins that are still unspent.
+        // A dashboard refund of our fee-adjusted whole-pack amount (price minus
+        // fee) or of the whole price is the expected case. Any other amount is a
+        // partial refund, which the policy no longer offers: the pack's unspent
+        // coins are still removed so the ledger follows the money, and the
+        // account is flagged for the owner to check.
+        want = l.coins - l.refundedCoins - l.unrecoveredCoins;
+        const expected = refundFee.netCents(l.amountCents);
+        partial = total !== expected && total < l.amountCents;
       }
       want = Math.max(0, Math.min(want, l.coins - l.refundedCoins - l.unrecoveredCoins));
       const take = Math.min(want, l.remaining, balance(l.accountId));
       const short = want - take;
       if (take > 0) post(l.accountId, 'refunded', -take, { lotId: l.id, ref: ref || l.paymentIntent, note: `refund ${extraCents} cents` });
       if (short > 0) q.addFlag.run(l.accountId, now(), `refund: ${short} coins already spent`, ref || l.paymentIntent);
+      if (partial) q.addFlag.run(l.accountId, now(), `partial refund in Stripe: ${total} of ${l.amountCents} cents returned; unspent coins of the pack removed (no partial refunds, R57)`, ref || l.paymentIntent);
       const refundedCoins = l.refundedCoins + take;
       const status = total >= l.amountCents ? 'refunded' : 'partly-refunded';
       q.lotRefund.run(l.remaining - take, total, refundedCoins, l.unrecoveredCoins + short, status, l.id);
-      return { ok: true, lotId: l.id, coinsTaken: take, coinsShort: short, balance: balance(l.accountId), flagged: short > 0 };
+      return { ok: true, lotId: l.id, coinsTaken: take, coinsShort: short, balance: balance(l.accountId), flagged: short > 0 || partial, partialRefund: partial };
     });
   }
 

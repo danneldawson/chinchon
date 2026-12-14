@@ -25,7 +25,7 @@ test('admin routes need the token', () => H.withServer(createServer, async (base
   assert.ok(ok.json.verify.ok);
 }));
 
-test('refund within 14 days: Stripe gets the prorated amount once; ledger written; webhook is a duplicate', () => H.withServer(createServer, async (base) => {
+test('refund within 14 days of a pack with coins used is refused (R57); Stripe is not called', () => H.withServer(createServer, async (base) => {
   const calls = [];
   stripe.setFetch(async (url, init) => {
     calls.push({ url, init });
@@ -34,26 +34,45 @@ test('refund within 14 days: Stripe gets the prorated amount once; ledger writte
   try {
     const u = await H.signUp(base, _internals.mailer, 'r@x.co', 'Reembolso');
     await H.sendEvent(base, H.paidSession(u.id, { pack: 'coins-500', cents: 499, pi: 'pi_admin' }), SECRET);
-    await H.api(base, 'POST', '/api/shop/buy', { item: 'horizonte' }, u.cookie);
     const lots = (await H.api(base, 'GET', `/api/admin/coins?account=${u.id}`, null, null, AUTH)).json.lots;
     assert.strictEqual(lots.length, 1);
-    assert.strictEqual(lots[0].refundableNow, 300);
-    const r = await H.api(base, 'POST', '/api/admin/refund', { lotId: lots[0].id }, null, AUTH);
+    assert.strictEqual(lots[0].refundableNow, 500);
+    await H.api(base, 'POST', '/api/shop/buy', { item: 'horizonte' }, u.cookie);
+    const after = (await H.api(base, 'GET', `/api/admin/coins?account=${u.id}`, null, null, AUTH)).json.lots;
+    assert.strictEqual(after[0].refundableNow, 0);
+    const refused = await H.api(base, 'POST', '/api/admin/refund', { lotId: lots[0].id }, null, AUTH);
+    assert.deepStrictEqual([refused.status, refused.json.error], [400, 'pack-not-wholly-unused']);
+    assert.match(refused.json.message, /no partial refunds/);
+    assert.strictEqual(calls.length, 0);
+    assert.strictEqual(coins().balance(u.id), 300);
+  } finally {
+    stripe.setFetch(null);
+  }
+}));
+
+test('refund of a wholly unused pack: Stripe gets 455 cents for $4.99; webhook is a duplicate', () => H.withServer(createServer, async (base) => {
+  const calls = [];
+  stripe.setFetch(async (url, init) => {
+    calls.push({ url, init });
+    return { ok: true, status: 200, json: async () => ({ id: 're_fake_2', status: 'succeeded' }) };
+  });
+  try {
+    const u = await H.signUp(base, _internals.mailer, 'whole@x.co', 'Entero');
+    await H.sendEvent(base, H.paidSession(u.id, { pack: 'coins-500', cents: 499, pi: 'pi_whole' }), SECRET);
+    const lot = coins().lots(u.id)[0];
+    const r = await H.api(base, 'POST', '/api/admin/refund', { lotId: lot.id }, null, AUTH);
     assert.strictEqual(r.status, 200, JSON.stringify(r.json));
-    assert.deepStrictEqual([r.json.cents, r.json.coins, r.json.refundId], [273, 300, 're_fake_1']);
+    assert.deepStrictEqual([r.json.cents, r.json.coins, r.json.refundId], [455, 500, 're_fake_2']);
     assert.strictEqual(calls.length, 1);
-    assert.strictEqual(calls[0].url, 'https://api.stripe.com/v1/refunds');
     const form = new URLSearchParams(calls[0].init.body);
-    assert.deepStrictEqual([form.get('payment_intent'), form.get('amount')], ['pi_admin', '273']);
-    assert.match(calls[0].init.headers['Idempotency-Key'], /^chinchon-refund-lot\d+-300-273$/);
+    assert.deepStrictEqual([form.get('payment_intent'), form.get('amount')], ['pi_whole', '455']);
+    assert.match(calls[0].init.headers['Idempotency-Key'], /^chinchon-refund-lot\d+-500-455$/);
     assert.strictEqual(coins().balance(u.id), 0);
     assert.strictEqual(coins().history(u.id)[0].type, 'refunded');
-    // Stripe then sends charge.refunded with the same total: no second claw.
-    const wh = await H.sendEvent(base, H.chargeRefunded('pi_admin', 273), SECRET);
+    const wh = await H.sendEvent(base, H.chargeRefunded('pi_whole', 455), SECRET);
     assert.strictEqual(wh.json.result, 'duplicate');
-    assert.strictEqual(coins().history(u.id).length, 3);
-    // Nothing left to refund.
-    assert.strictEqual((await H.api(base, 'POST', '/api/admin/refund', { lotId: lots[0].id }, null, AUTH)).json.error, 'nothing-unused');
+    assert.strictEqual(coins().history(u.id).length, 2);
+    assert.strictEqual((await H.api(base, 'POST', '/api/admin/refund', { lotId: lot.id }, null, AUTH)).status, 400);
     assert.ok(coins().verify().ok);
   } finally {
     stripe.setFetch(null);

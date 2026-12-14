@@ -90,37 +90,44 @@ test('spending takes adjust credits first, then the oldest purchase, so newer on
   assert.strictEqual(s.balance('u1'), 450);
 });
 
-test('refund quote: only unused coins, only within 14 days, prorated in cents', () => {
+test('refund quote: only a wholly unused pack, only within 14 days, price minus fee', () => {
   const { s, clock } = store();
   const r = buy(s, 'u1', 'coins-500');
-  s.spend('u1', 200, ['horizonte'], 'x');
-  const q = s.refundQuote(r.lotId);
-  // R56 (Dec 13): 300 unused of 500: fee 44, floor(455 * 300 / 500) = 273.
-  assert.deepStrictEqual([q.ok, q.coins, q.cents], [true, 300, 273]);
+  // R57 (Dec 13): the whole unused $4.99 pack: 499 - 44 = 455.
+  assert.deepStrictEqual(((q) => [q.ok, q.coins, q.cents])(s.refundQuote(r.lotId)), [true, 500, 455]);
   clock.t += REFUND_WINDOW_MS;
   assert.ok(s.refundQuote(r.lotId).ok, 'day 14 exactly is still inside');
   clock.t += 1;
   assert.strictEqual(s.refundQuote(r.lotId).error, 'outside-14-days');
   assert.strictEqual(REFUND_WINDOW_MS, 14 * DAY);
+  const { s: s3 } = store();
+  const r3 = buy(s3, 'u3', 'coins-500');
+  s3.spend('u3', 200, ['horizonte'], 'x');
+  // R57: any coin used means no refund (was a partial refund of 300 coins).
+  assert.strictEqual(s3.refundQuote(r3.lotId).error, 'pack-not-wholly-unused');
   const { s: s2 } = store();
   const r2 = buy(s2, 'u2', 'coins-200');
   s2.spend('u2', 200, ['horizonte'], 'x');
-  assert.strictEqual(s2.refundQuote(r2.lotId).error, 'nothing-unused');
+  assert.strictEqual(s2.refundQuote(r2.lotId).error, 'pack-not-wholly-unused');
 });
 
 test('applyRefund is idempotent on the cumulative refunded amount and never goes below zero', () => {
   const { s } = store();
   const r = buy(s, 'u1', 'coins-500', { paymentIntent: 'pi_r' });
   s.spend('u1', 200, ['horizonte'], 'x');
+  // R57: a dashboard refund removes the pack's unspent coins; 273 cents is a
+  // partial amount, so the account is flagged for review.
   const a = s.applyRefund({ paymentIntent: 'pi_r', cumulativeCents: 273 });
-  assert.deepStrictEqual([a.coinsTaken, a.coinsShort, a.balance], [300, 0, 0]);
+  // The 200 spent coins cannot be taken back, so they are counted as short.
+  assert.deepStrictEqual([a.coinsTaken, a.coinsShort, a.balance, a.partialRefund], [300, 200, 0, true]);
   assert.ok(s.applyRefund({ paymentIntent: 'pi_r', cumulativeCents: 273 }).duplicate, 'same total again');
-  // The rest of the money goes back later: the coins were spent, so the
-  // account is flagged instead of going negative.
+  // The rest of the money goes back later: the spent coins were already
+  // counted as short above, so nothing more is taken and the balance stays 0.
   const b = s.applyRefund({ paymentIntent: 'pi_r', cumulativeCents: 499 });
-  assert.deepStrictEqual([b.coinsTaken, b.coinsShort, b.flagged, b.balance], [0, 200, true, 0]);
+  assert.deepStrictEqual([b.coinsTaken, b.coinsShort, b.balance], [0, 0, 0]);
   assert.strictEqual(s.lot(r.lotId).status, 'refunded');
-  assert.strictEqual(s.flags('u1').length, 1);
+  // R57: flagged once for the spent coins and once for the partial amount.
+  assert.strictEqual(s.flags('u1').length, 2);
   assert.ok(s.verify().ok);
   assert.deepStrictEqual(s.history('u1').map((h) => h.type), ['refunded', 'spent', 'bought']);
 });

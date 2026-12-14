@@ -344,7 +344,8 @@ variables and the self-test: `docs/COINS.md`.
 - **Bought only (R51).** Games give XP only, never coins. Packs: 200 coins $1.99, 500 $4.99,
   1,000 $9.99 (Stripe Checkout, test mode first). Credited only by the verified webhook, once per
   payment. No cash-out, selling or sending. Coins never expire. Unused coins are refundable within
-  14 days (admin refund through Stripe). A refund or chargeback takes back unused coins, never
+  14 days (admin refund through Stripe); since R57 (Dec 13, 2026) only a pack that is wholly
+  unused can be refunded, with no partial refunds. A refund or chargeback takes back unused coins, never
   below zero, and flags the account if they were already spent.
 - **Shop (R52).** Catalog in `public/deck-levels.js` (one entry per design). Decks 500, backs 200,
   tables 200, theme pack 800. Free: Classic, Dos esquinas, Negro, Rosa, blue table. For coins:

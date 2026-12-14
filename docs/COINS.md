@@ -13,8 +13,9 @@ auto-deploys `main`, so nothing here is live until Dannel says so.
 - **No cash-out, selling or sending coins** to other players. Bought coins **never
   expire**. **Unused** bought coins are refundable **within 14 days** of the
   purchase. Since **R56** (Dec 13, 2026) the buyer covers the payment
-  processing fee: the refund is the unused share of the price minus the unused
-  share of Stripe's fee (2.9% + 30 cents per purchase).
+  processing fee, and since **R57** (Dec 13, 2026) a pack is refundable only
+  if it is wholly unused, with no partial refunds: the refund is the pack price
+  minus Stripe's fee (2.9% + 30 cents per purchase).
 - **Shop prices:** card backs 200, tables 200, decks 500, theme pack 800 (deck +
   back + table).
 - **Free for everyone:** Classic deck, Dos esquinas back, and (defaults, see below)
@@ -80,35 +81,36 @@ balance to change.
 - `charge.refunded` takes back the coins for the money returned. It counts in cents,
   using Stripe's running total of the amount refunded, so a repeated event does
   nothing.
-- **R56 refund amount.** `refundQuote` returns
-  `cents = floor((amountCents - feeCents) * remaining / coins)`, where
-  `feeCents = round(amountCents * 2.9%) + 30`. The percent and the fixed cents are
-  `CHINCHON_STRIPE_FEE_PERCENT` (default 2.9) and `CHINCHON_STRIPE_FEE_FIXED_CENTS`
-  (default 30), so they can change if Stripe's pricing changes. The quote and the
-  admin refund reply also show `paidCents`, `grossCents` (the unused share before
-  the fee), `feeCents` (Stripe's fee on the whole purchase) and `feeDeductedCents`
-  (the part of the fee taken off this refund). `scripts/refund-coins.js` prints
-  that reply as JSON.
+- **R57 whole packs only (Dec 13, 2026).** A pack can be refunded only if it is wholly
+  unused (none of its coins spent) and within 14 days; otherwise `refundQuote` refuses with
+  `pack-not-wholly-unused` (or `outside-14-days`, `already-refunded`, `already-disputed`,
+  `already-partly-refunded`) and a plain `message`. There are no partial refunds. Spending
+  uses adjust credits first, then the oldest pack first, so a newer pack can be wholly
+  unused while an older one is partly spent; each pack is judged on its own coins.
+- **R56 refund amount.** For a wholly unused pack the refund is the price minus the fee:
+  `cents = amountCents - feeCents`, where `feeCents = round(amountCents * 2.9%) + 30`. The
+  percent and the fixed cents are `CHINCHON_STRIPE_FEE_PERCENT` (default 2.9) and
+  `CHINCHON_STRIPE_FEE_FIXED_CENTS` (default 30). The quote and the admin refund reply also
+  show `paidCents`, `grossCents`, `feeCents` and `feeDeductedCents`.
+  `scripts/refund-coins.js` prints that reply as JSON.
 
-  | Purchase | Unused coins | Stripe fee | Refund |
+  | Purchase | Pack | Stripe fee | Refund |
   |---|---|---|---|
-  | $4.99, 500 coins | 200 | 14 + 30 = 44 | $1.82 |
-  | $4.99, 500 coins | 500 | 44 | $4.55 |
-  | $1.99, 200 coins | 200 | 6 + 30 = 36 | $1.63 |
-  | $9.99, 1,000 coins | 1,000 | 29 + 30 = 59 | $9.40 |
-  | $4.99, 500 coins | 300 | 44 | $2.73 |
+  | $4.99 | 500 coins, all unused | 14 + 30 = 44 | $4.55 |
+  | $1.99 | 200 coins, all unused | 6 + 30 = 36 | $1.63 |
+  | $9.99 | 1,000 coins, all unused | 29 + 30 = 59 | $9.40 |
 
-- The coins taken back are always the unused coins quoted (`quote.coins`), held as
-  the pending refund, so the lower cents do not lower the coin count.
-- A refund made directly in the Stripe dashboard has no pending refund. The
-  webhook maps the money returned back to coins at the fee-adjusted rate (the
-  fewest coins whose own quote reaches that amount), so a dashboard refund of one
-  of our quoted amounts takes back the same coins the quote did. A refund of the
-  whole price still takes the whole pack. Some neighbouring coin counts share one
-  quote, so an arbitrary dashboard amount can be off by a coin; the admin refund
-  is exact.
-- After a fee-reduced refund of every unused coin, the purchase shows
-  `partly-refunded` (less than the full price went back), with 0 coins left to refund.
+  Any coin of the pack used: refused.
+- The admin refund takes back the whole pack (`quote.coins`), held as the pending refund,
+  so the lower cents do not lower the coin count.
+- A refund made directly in the Stripe dashboard has no pending refund. It removes that
+  pack's unspent coins (spent coins of the pack are flagged, never taken below zero). A
+  dashboard amount equal to the fee-adjusted whole-pack refund or to the full price is the
+  expected case. Any other amount is a partial refund: it is handled without failing, the
+  pack's unspent coins are removed, the account gets a `partial refund in Stripe` flag and
+  the server logs it.
+- After a fee-reduced refund of a whole pack, the purchase shows `partly-refunded` (less
+  than the full price went back, because the fee is kept), with 0 coins left.
 - `charge.dispute.created` takes back every unused coin from that purchase.
 - A balance never goes below zero. If the coins were already spent, the account is
   flagged and the bought item is kept.

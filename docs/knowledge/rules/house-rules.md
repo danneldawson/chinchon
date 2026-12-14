@@ -20,6 +20,7 @@ test that asserted the wrong behaviour.
 - Dannel's coin rulings of Dec 11 and 13, 2026 (R51, R52, R53; first numbered R50 to R52 on the coins branch).
 - Dannel's ruling of Dec 13, 2026 (R54, live host limit; amends R50's 4-seat table to 2).
 - Dannel's ruling of Dec 13, 2026 (R55, locked decks only in the shop; 4-card deck preview).
+- Dannel's refund rulings of Dec 13, 2026 (R56, buyer covers the processing fee; R57, whole unused packs only, no partial refunds).
 
 **When sources disagree,** the newest statement from Dannel wins, and the disagreement
 is listed under [Open questions & resolved conflicts](#open-questions--resolved-conflicts).
@@ -584,6 +585,8 @@ not merged to main, not deployed.** Test: `test/deck-preview-dec13.test.js`. Cod
 `public/style.css`.
 
 **R56. The buyer covers the payment processing fee on coin refunds (Dec 13, 2026).**
+*(The partial-refund part, refunding the unused share of a pack, was superseded by R57 the same
+evening: only a wholly unused pack can be refunded. The fee deduction itself stays.)*
 Dannel: "Make the percentage of the refund to be cover by the guest and put it in the policy."
 A refund of unused coins within 14 days returns the unused share of what was paid, minus the
 unused share of Stripe's fee. The fee is Stripe's standard US card pricing, 2.9% of the pack
@@ -598,7 +601,25 @@ dashboard is mapped back to coins at the fee-adjusted rate; chargebacks are unch
 Test: `test/coins-refund-fee-dec13.test.js`. Code: `src/refund-fee.js`, `src/coins.js`,
 `src/coin-routes.js`.
 
-**Total: 56 numbered house rules (R1–R56).** Presentation rules (suit emblems, colours, Presentation rules (suit emblems, colours,
+**R57. A coin pack is refundable only if it is wholly unused; no partial refunds (Dec 13, 2026).**
+Dannel: "Put that the coins are refundable if the pack the shop is wholly unused, no partial
+refunds." A pack bought in the shop can be refunded within **14 days** of the purchase only if
+**none of its coins have been used**. If any coin of that pack has been used, the refund is
+refused; the proportional partial refunds of unused coins (oldest purchase first) are removed.
+The refund is the pack price minus the buyer's share of Stripe's fee, as in R56:
+$4.99 / 500 coins gives $4.55, $1.99 / 200 gives $1.63, $9.99 / 1,000 gives $9.40.
+**Which coins count as used from a pack:** spending uses adjust credits first, then the oldest
+pack first, so a newer pack can be wholly unused while an older one is partly spent; each pack
+is judged on its own coins. A pack that has already had some money refunded cannot be refunded
+again. A refund made directly in the Stripe dashboard (money already returned) removes that
+pack's unspent coins; a dashboard amount other than the fee-adjusted whole-pack refund or the
+full price is treated as a partial refund: it does not fail, the pack's unspent coins are
+removed and the account is flagged for review. Chargebacks are unchanged.
+**Status: In code on branch coins-with-lobby, not merged to main, not deployed.**
+Test: `test/coins-whole-pack-refund-dec13.test.js`. Code: `src/coins.js`, `src/coin-routes.js`,
+`scripts/refund-coins.js`.
+
+**Total: 57 numbered house rules (R1–R57).** Presentation rules (suit emblems, colours, Presentation rules (suit emblems, colours,
 card faces) aren't game rules and live in `../preferences/ui-and-design.md`. Lobby,
 room and session behaviour is in `lobby-and-session.md`.
 

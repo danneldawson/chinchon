@@ -30,45 +30,51 @@ test('R56 fee constants: Stripe standard US card pricing 2.9% + 30 cents, env ca
   assert.deepStrictEqual([F.stripeFeeCents(499), F.stripeFeeCents(199), F.stripeFeeCents(999)], [44, 36, 59]);
 });
 
+// R57 (Dec 13, 2026) replaced R56's proportional partial refunds: only a wholly
+// unused pack can be refunded, for the price minus the whole fee.
 const CASES = [
-  ['$4.99 pack, 200 of 500 unused', 'coins-500', 500, 499, 300, 200, 44, 182],
-  ['$4.99 pack, all 500 unused', 'coins-500', 500, 499, 0, 500, 44, 455],
-  ['$1.99 pack, all 200 unused', 'coins-200', 200, 199, 0, 200, 36, 163],
-  ['$9.99 pack, all 1000 unused', 'coins-1000', 1000, 999, 0, 1000, 59, 940],
-  ['$4.99 pack, 300 of 500 unused (old policy example)', 'coins-500', 500, 499, 200, 300, 44, 273],
+  ['$4.99 pack, all 500 unused', 'coins-500', 500, 499, 44, 455],
+  ['$1.99 pack, all 200 unused', 'coins-200', 200, 199, 36, 163],
+  ['$9.99 pack, all 1000 unused', 'coins-1000', 1000, 999, 59, 940],
 ];
 
-for (const [name, pack, coins, cents, spend, unused, fee, refund] of CASES) {
+for (const [name, pack, coins, cents, fee, refund] of CASES) {
   test(`R56 quote: ${name} gives ${refund} cents and shows the fee`, () => {
     const s = store();
     const b = buy(s, 'u1', pack, coins, cents);
-    if (spend) s.spend('u1', spend, ['x'], 'test');
     const q = s.refundQuote(b.lotId);
     assert.deepStrictEqual(
-      [q.ok, q.coins, q.cents, q.paidCents, q.feeCents],
-      [true, unused, refund, cents, fee],
+      [q.ok, q.coins, q.cents, q.paidCents, q.feeCents, q.feeDeductedCents],
+      [true, coins, refund, cents, fee, fee],
     );
-    assert.strictEqual(q.grossCents - q.feeDeductedCents, q.cents);
   });
 
-  test(`R56 pending path: ${name} still takes all ${unused} unused coins`, () => {
+  test(`R56 pending path: ${name} still takes all ${coins} coins`, () => {
     const s = store();
     const b = buy(s, 'u1', pack, coins, cents);
-    if (spend) s.spend('u1', spend, ['x'], 'test');
     const q = s.refundQuote(b.lotId);
     // The script/admin flow notes the pending refund, then the webhook may land first.
     s.notePendingRefund(q.lotId, q.cents, q.coins);
     const r = s.applyRefund({ paymentIntent: b.pi, cumulativeCents: q.cents });
-    assert.deepStrictEqual([r.coinsTaken, r.coinsShort, s.balance('u1'), s.lot(b.lotId).remaining], [unused, 0, 0, 0]);
+    assert.deepStrictEqual([r.coinsTaken, r.coinsShort, s.balance('u1'), s.lot(b.lotId).remaining], [coins, 0, 0, 0]);
   });
 
-  test(`R56 dashboard refund: ${name} refunded directly in Stripe takes all ${unused} unused coins`, () => {
+  test(`R56 dashboard refund: ${name} refunded directly in Stripe takes all ${coins} coins`, () => {
     const s = store();
     const b = buy(s, 'u1', pack, coins, cents);
-    if (spend) s.spend('u1', spend, ['x'], 'test');
     const q = s.refundQuote(b.lotId);
     const r = s.applyRefund({ paymentIntent: b.pi, cumulativeCents: q.cents });
-    assert.deepStrictEqual([r.coinsTaken, s.lot(b.lotId).remaining], [unused, 0]);
+    assert.deepStrictEqual([r.coinsTaken, r.partialRefund, s.lot(b.lotId).remaining], [coins, false, 0]);
+  });
+}
+
+for (const [spent, unused] of [[300, 200], [200, 300]]) {
+  test(`R57 replaces the partial refund: $4.99 pack with ${unused} of 500 unused is refused`, () => {
+    const s = store();
+    const b = buy(s, 'u1', 'coins-500', 500, 499);
+    s.spend('u1', spent, ['x'], 'test');
+    const q = s.refundQuote(b.lotId);
+    assert.deepStrictEqual([q.ok, q.error, q.usedCoins], [false, 'pack-not-wholly-unused', spent]);
   });
 }
 

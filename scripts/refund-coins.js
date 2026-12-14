@@ -1,13 +1,15 @@
 #!/usr/bin/env node
 'use strict';
-// Refund the unused coins of one purchase (Dec 11, 2026), within 14 days.
+// Refund one purchase (Dec 11, 2026), only if the whole pack is unused and it
+// is within 14 days; there are no partial refunds (R57, Dec 13, 2026). The
+// refund is the pack price minus the processing fee (R56).
 // The server works out the amount, asks Stripe for the refund, and writes the
 // ledger entry. The admin token is read from the environment only.
 //
 //   CHINCHON_ADMIN_TOKEN=... node scripts/refund-coins.js --url https://host --account <accountId>
-//       lists that account's purchases (lots) and what each can refund now
+//       lists that account's purchases (lots) and what each can refund now (refundableNow is the pack size only for a wholly unused pack)
 //   CHINCHON_ADMIN_TOKEN=... node scripts/refund-coins.js --url https://host --lot <lotId>
-//       refunds the unused coins of that purchase
+//       refunds that purchase if wholly unused
 //   (no --account/--lot: lists flagged accounts and the ledger check)
 
 const args = process.argv.slice(2);
