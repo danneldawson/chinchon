@@ -24,8 +24,8 @@ test('rainbow felt opens only once owned (or for full access), like the green fe
 test('the table gets its own class and a pure-CSS rainbow felt with the dark vignette', () => {
   assert.match(read('app.js'), /classList\.toggle\('table-rainbow-felt', id === 'rainbow-felt'\)/);
   const css = read('style.css');
-  const rule = css.slice(css.indexOf('body.table-rainbow-felt #table {'));
-  assert.ok(css.includes('body.table-rainbow-felt #table {'));
+  const rule = css.slice(css.indexOf('body.table-rainbow-felt #game > #table::before {'));
+  assert.ok(css.includes('body.table-rainbow-felt #game > #table::before {'));
   assert.match(rule.slice(0, 500), /linear-gradient\(115deg/);
   assert.match(rule.slice(0, 500), /rgba\(0,0,0,\.38\)/);
   assert.doesNotMatch(rule.slice(0, 500), /url\(/, 'no image to download');

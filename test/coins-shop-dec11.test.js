@@ -145,7 +145,7 @@ test('the page: locked labels are coin prices, a balance line and shop panel, Sp
   assert.match(app, /postJson\('\/api\/shop\/buy'/);
   assert.match(app, /postJson\('\/api\/shop\/equip'/);
   assert.match(app, /postJson\('\/api\/coins\/checkout'/);
-  assert.match(css, /body\.table-green-felt #table \{/);
+  assert.match(css, /body\.table-green-felt #game > #table::before \{/);
   const es = app.slice(app.indexOf("buyForCoins: 'Comprar"), app.indexOf("shopPackIncludes: 'Incluye"));
   assert.doesNotMatch(es, /[áéíóúÁÉÍÓÚüÜ¿¡]/);
   assert.doesNotMatch(app, /Unlocks at level|deckUnlocksAt/);

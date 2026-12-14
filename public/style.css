@@ -1975,18 +1975,24 @@ html, body { line-height: 1.15; }
 /* ---- Coins and shop (Dec 11, 2026) ---- */
 /* Green felt table skin (a shop item). Simple CSS felt: a soft radial
    gradient plus a faint woven grain; the rim stays the same. */
-body.table-green-felt #table {
+/* Shop felts paint the round felt layer (#game > #table::before), the same
+   layer as the free blue felt, so the circle, rim and shadows stay as they are.
+   Dec 14, 2026: fixed - these rules used to paint #table itself, which the
+   round table hides, so a bought felt never showed. The blue brand mark is
+   left off the shop felts (it is tinted for the blue felt). */
+/* Green felt: a soft radial gradient plus a faint woven grain. */
+body.table-green-felt #game > #table::before {
   background:
     repeating-linear-gradient(45deg, rgba(255,255,255,.018) 0 2px, rgba(0,0,0,.018) 2px 4px),
-    radial-gradient(ellipse at 50% 42%, #2f8a52 0%, #1f6b3d 55%, #134a29 100%);
+    radial-gradient(circle at 50% 42%, #2f8a52 0%, #1f6b3d 55%, #134a29 100%);
 }
 /* Rainbow felt (Dec 14, 2026, Dannel): a shop table at 50 coins. Muted jewel
    tones, not neon, under a dark vignette so cards and melds stay readable;
-   same woven grain as the green felt, rim unchanged. Pure CSS, no image. */
-body.table-rainbow-felt #table {
+   same woven grain as the green felt. Pure CSS, no image. */
+body.table-rainbow-felt #game > #table::before {
   background:
     repeating-linear-gradient(45deg, rgba(255,255,255,.018) 0 2px, rgba(0,0,0,.018) 2px 4px),
-    radial-gradient(ellipse at 50% 42%, rgba(0,0,0,0) 35%, rgba(0,0,0,.38) 100%),
+    radial-gradient(circle at 50% 45%, rgba(0,0,0,0) 30%, rgba(0,0,0,.38) 100%),
     linear-gradient(115deg, #93393b 0%, #a0622c 17%, #9c8a31 33%, #3d8450 50%, #2d6b8a 67%, #484d94 83%, #743d84 100%);
 }
 .coin-line { margin: 6px 0 2px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
