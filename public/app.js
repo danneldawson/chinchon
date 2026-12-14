@@ -145,6 +145,7 @@ const I18N = {
     shopHostDeck: 'Using it picks the deck for this table.',
     coinsBalance: '{n} coins',
     shopOpen: 'Shop',
+    coinsOpenShop: 'Coins: {n}, open shop',
     shopClose: 'Close shop',
     shopTitle: 'Coin shop',
     shopPacks: 'Buy coins',
@@ -379,6 +380,7 @@ const I18N = {
     shopHostDeck: 'Al usarla eliges la baraja de esta mesa.',
     coinsBalance: '{n} monedas',
     shopOpen: 'Tienda',
+    coinsOpenShop: 'Monedas: {n}, abrir tienda',
     shopClose: 'Cerrar tienda',
     shopTitle: 'Tienda de monedas',
     shopPacks: 'Comprar monedas',
@@ -3859,12 +3861,18 @@ function renderCoins() {
   const on = !!(c && c.enabled);
   const line = $('coin-line');
   if (line) line.classList.toggle('hidden', !on || !state.account);
-  // The same balance in both places: the landing line and the lobby line.
-  const balanceText = t('coinsBalance').replace('{n}', Number((c && c.balance) || 0).toLocaleString());
-  for (const id of ['coin-balance', 'lobby-coin-balance']) if ($(id)) $(id).textContent = balanceText;
-  // Lobby coin line (Dec 13, 2026): same rules as the landing page.
-  if ($('lobby-coin-line')) $('lobby-coin-line').classList.toggle('hidden', !on || !state.account);
-  if ($('lobby-coin-guest')) $('lobby-coin-guest').classList.toggle('hidden', !on || !!state.account);
+  const n = Number((c && c.balance) || 0).toLocaleString();
+  if ($('coin-balance')) $('coin-balance').textContent = t('coinsBalance').replace('{n}', n);
+  // Lobby coin button (Dec 13, 2026, Dannel): where Rules used to be. Signed in:
+  // coin icon + live balance; guests: "Shop" / "Tienda". Hidden with coins off.
+  const cb = $('btn-lobby-coins');
+  if (cb) {
+    const signed = !!state.account;
+    cb.classList.toggle('hidden', !on);
+    cb.classList.toggle('guest', !signed);
+    if ($('lobby-coin-balance')) $('lobby-coin-balance').textContent = signed ? n : t('shopOpen');
+    cb.setAttribute('aria-label', signed ? t('coinsOpenShop').replace('{n}', n) : t('shopOpen'));
+  }
   if (!on) setShopOpen(false);
   document.querySelectorAll('[data-open-shop]').forEach((b) => { if (b.id !== 'btn-back') b.disabled = !on; });
   applyCardBack(savedBack());
