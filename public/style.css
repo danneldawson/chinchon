@@ -1429,8 +1429,6 @@ button, .card, .pile, input { touch-action: manipulation; }
 body.back-alt { --card-back: url("/card-back-horizonte.webp?v=20261209"); }
 body.back-negro { --card-back: url("/card-back-negro.webp?v=20261210"); }
 body.back-rosa { --card-back: url("/card-back-rosa.webp?v=20261210"); }
-.back-toggle { order: 4; align-self: flex-start; margin: 2px 0 0; padding: 3px 8px; min-height: 26px; }
-.back-toggle .back-swatch { display: block; width: 12px; height: 19px; border-radius: 2px; background: var(--card-back) center/cover; }
 .board-top-row > .sound-toggle { order: 4; align-self: flex-start; margin: 2px 0 0; padding: 2px 10px; min-width: 36px; min-height: 26px; line-height: 1.3; font-size: .85em; }
 .shuffle-fx { position: absolute; inset: 0; z-index: 25; pointer-events: none; }
 .shuffle-card {
@@ -1835,7 +1833,6 @@ ul#lobby-players.seat-cards { padding: 0; }
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
 }
-.back-toggle.locked { opacity: .45; cursor: default; }
 
 /* ---- Art review, Dec 9, 2026 (Game Art Director, approved by Dannel) ---- */
 
@@ -1865,9 +1862,9 @@ button.outline:hover { background: rgba(255,207,77,.10); }
 /* R7: 44px tap targets on touch screens, with no visual change: an invisible
    hit area centred on each small control. */
 @media (pointer: coarse) {
-  #btn-sound, #btn-back, #btn-leave-match, #btn-lobby-chat-send, #btn-chat-send,
+  #btn-sound, #btn-leave-match, #btn-lobby-chat-send, #btn-chat-send,
   #btn-back-lobby, #btn-gameplay-close, .top-pill { position: relative; }
-  #btn-sound::after, #btn-back::after, #btn-leave-match::after, #btn-lobby-chat-send::after,
+  #btn-sound::after, #btn-leave-match::after, #btn-lobby-chat-send::after,
   #btn-chat-send::after, #btn-back-lobby::after, #btn-gameplay-close::after, .top-pill::after {
     content: ""; position: absolute; left: 50%; top: 50%;
     width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%);

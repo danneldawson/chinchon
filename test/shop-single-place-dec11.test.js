@@ -17,8 +17,8 @@ test('no deck, back or table picker is left outside the shop', () => {
   assert.doesNotMatch(HTML, /type="radio"[^>]*deck/);
   assert.doesNotMatch(HTML, /data-unlock-deck/);
   assert.doesNotMatch(APP, /input\[data-deck-choice\]|input\[data-room-deck-choice\]|function chosenCardDeck/);
-  // The solo screen, the waiting room (host), the lobby (guests and signed in) and the game's back button all open the shop.
-  for (const id of ['btn-shop', 'btn-more-coins', 'btn-shop-guest', 'btn-room-shop', 'btn-back']) {
+  // The solo screen, the waiting room (host), the lobby (guests and signed in) all open the shop (the table's back button was removed Dec 14, 2026).
+  for (const id of ['btn-shop', 'btn-more-coins', 'btn-shop-guest', 'btn-room-shop']) {
     assert.match(HTML, new RegExp(`id="${id}"[^>]*data-open-shop`), id);
   }
   const solo = HTML.slice(HTML.indexOf('id="solo-pane"'), HTML.indexOf('id="join-pane"'));
@@ -61,16 +61,16 @@ test('the host still chooses the deck for the table: using a deck while hosting 
 
 test('no pushy pop-ups: the shop opens only when the player asks, and the coin nudge is a small link', () => {
   const opens = APP.match(/setShopOpen\(true[,)]/g) || [];
-  // Only the back-button handler, the generic data-open-shop click handler and a
-  // tap on a locked table's "Unlock in the shop" button (R54) open it.
-  assert.strictEqual(opens.length, 3);
+  // Only the generic data-open-shop click handler and a tap on a locked table's
+  // "Unlock in the shop" button (R54) open it (the table's back button is gone, Dec 14).
+  assert.strictEqual(opens.length, 2);
   assert.match(HTML, /id="btn-more-coins" class="link-btn dim-link"/);
   assert.doesNotMatch(APP, /setTimeout\([^)]*setShopOpen/);
 });
 
-test('with coins off the back button still steps through the free backs', () => {
-  assert.match(APP, /Only with the shop switched off/);
-  assert.match(APP, /window\.ChinchonShop\.nextCardBack\(savedBack\(\), open\)/);
+test('the table has no card-back button (Dec 14, 2026): backs are chosen in the shop', () => {
+  assert.doesNotMatch(HTML, /id="btn-back"/);
+  assert.doesNotMatch(APP, /\$\('btn-back'\)/);
 });
 
 test('Spanish shop text has no accents (n with tilde is kept)', () => {

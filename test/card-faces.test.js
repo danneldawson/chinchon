@@ -75,6 +75,6 @@ test('Dos esquinas is everyone\u2019s back; Horizonte is a shop item (Dec 11)', 
   const shop = require('../public/deck-levels.js');
   assert.strictEqual(shop.item('dos-esquinas').price, 0);
   assert.strictEqual(shop.item('horizonte').price, 100); // R58: card backs 100
-  // The back button in the game opens the shop (it only cycles when coins are off).
-  assert.match(APP, /if \(state\.coins && state\.coins\.enabled\) \{ setShopOpen\(true, 'back'\); return; \}/);
+  // The table's back button was removed (Dec 14, 2026): backs are chosen in the shop.
+  assert.doesNotMatch(APP, /\$\('btn-back'\)/);
 });

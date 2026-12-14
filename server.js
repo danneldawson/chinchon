@@ -732,6 +732,9 @@ function startStandIn(room, seat, now = Date.now()) {
   const p = room.players[seat];
   p.standIn = true;
   p.standInSince = now;
+  markStandInRound(room, seat);
+  // Dec 14, 2026 (Dannel): the table is told the player dropped and a bot plays.
+  noteBack(room, p, now, 'standin');
   if (room.waiting && room.waiting.seat === seat) room.waiting = null;
 }
 function playStandIns(room) {
@@ -771,15 +774,41 @@ function wasAwayFromGame(room, p, now = Date.now()) {
   if (!p || p.isBot || !room.started || !room.match || room.match.gameOver) return false;
   return !!p.standIn || isDropped(p, now);
 }
-function noteBack(room, p, now = Date.now()) {
+function noteBack(room, p, now = Date.now(), kind = 'back') {
   if (!Array.isArray(room.backNotices)) room.backNotices = [];
   room.backSeq = (room.backSeq || 0) + 1;
-  room.backNotices.push({ seq: room.backSeq, seat: room.players.indexOf(p), name: p.name, at: now }); // guest flag added when served (R59)
+  room.backNotices.push({ seq: room.backSeq, kind, seat: room.players.indexOf(p), name: p.name, at: now }); // guest flag added when served (R59)
   if (room.backNotices.length > BACK_NOTICE_CAP) room.backNotices.splice(0, room.backNotices.length - BACK_NOTICE_CAP);
 }
 function backNoticesFor(room, now = Date.now()) {
-  return (room.backNotices || []).filter((n) => now - n.at < BACK_NOTICE_MS).map((n) => ({ seq: n.seq, seat: n.seat, name: n.name, ...G(guestOfSeat(room, n.seat)) }));
+  return (room.backNotices || []).filter((n) => now - n.at < BACK_NOTICE_MS).map((n) => ({ seq: n.seq, kind: n.kind || 'back', seat: n.seat, name: n.name, ...G(guestOfSeat(room, n.seat)) }));
 }
+// Dec 14, 2026 (Dannel: "put a limit because people could leave their bots just
+// to gain XP all the time"): once a stand-in has played STANDIN_XP_ROUNDS rounds
+// of a match for a seat (counted at each round's end, back or not), the bot still
+// plays on but that seat earns no XP for the match, even if the player returns.
+const STANDIN_XP_ROUNDS = 3;
+function markStandInRound(room, seat) {
+  const m = room.match;
+  if (!m) return;
+  m.standInThisRound = m.standInThisRound || {};
+  m.standInThisRound[seat] = true;
+}
+function countStandInRounds(room) {
+  const m = room.match;
+  if (!m) return;
+  const now = m.standInThisRound || {};
+  m.standInRounds = m.standInRounds || {};
+  room.players.forEach((p, i) => {
+    if (!p || p.isBot || !(now[i] || p.standIn)) return;
+    m.standInRounds[i] = (m.standInRounds[i] || 0) + 1;
+  });
+  m.standInThisRound = {};
+}
+function lostXpToStandIn(match, seat) {
+  return !!(match && match.standInRounds && (match.standInRounds[seat] || 0) >= STANDIN_XP_ROUNDS);
+}
+
 // The owner is back: control returns at once (the next poll sees their turn).
 function endStandIn(p) {
   if (p && p.standIn) { p.standIn = false; p.standInSince = null; }
@@ -1287,6 +1316,7 @@ function finishLayoff(room) {
   // seat's cards still in hand once the lay-off is over, with the points they
   // score this round. Only ever served on roundEnd or game over.
   room.lastRound = roundReveal(room, lo, scores);
+  countStandInRounds(room);
   matchMod.applyRound(match, {
     valid: true,
     chinchon: lo.chinchon,
@@ -1323,8 +1353,9 @@ function finishLayoff(room) {
 function awardMatchXp(room) {
   const match = room.match;
   if (!match || !match.gameOver || match.xp) return match && match.xp;
-  // A suspended player's seat earns no XP.
-  const awards = xpMod.matchAwards(match, room.players.map((pl) => (pl.suspended ? { ...pl, accountId: null } : pl)));
+  // A suspended player's seat earns no XP; nor does a seat a stand-in bot
+  // played STANDIN_XP_ROUNDS rounds for (Dec 14, 2026).
+  const awards = xpMod.matchAwards(match, room.players.map((pl, i) => (pl.suspended || lostXpToStandIn(match, i) ? { ...pl, accountId: null } : pl)));
   const key = `${room.code}:${room.startedAt || 0}`;
   match.xp = awards.map((a) => {
     const r = accounts.addXp(a.accountId, a.xp, key) || {};
@@ -3043,4 +3074,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { createServer, rooms, _internals: { guidedSessions, guidedSweep, GUIDED_TTL_MS, continueRound, finishLayoff, beginLayoffForRoom, seatHandCount, roomChatEnabled, createRoom, runBotTurns, maybeRedeal, serialize, sweepRooms, sweepLobby, sweepLobbyChat, runCleanup, CLEANUP, humanSeats, verifySeatClaim, applySeatClaim, evaluateStandIn, evaluateWaiting, DROPPED_MS, STANDIN_WAIT_MS, lobbyRef: lobby, lobbyTable, pruneTable, saveRooms, loadRooms, snapshot, activitySummary, visitors, cardDeckOf, isCardDeck, unlockedDecksFor, requestedDeckForNewHost, CARD_DECKS, DEFAULT_UNLOCKED_DECKS, accounts, suspensions, enforceSuspension, suspensionRoutes, coinsRef: () => coins, coinsEnabled, canHostBigFor, hostLimits, buyEnabled, coinRoutes, mailer, awardMatchXp, SESSION_COOKIE, isReservedName, FAMILY_BOTS } };
+module.exports = { createServer, rooms, _internals: { guidedSessions, guidedSweep, GUIDED_TTL_MS, continueRound, finishLayoff, beginLayoffForRoom, seatHandCount, roomChatEnabled, createRoom, runBotTurns, maybeRedeal, serialize, sweepRooms, sweepLobby, sweepLobbyChat, runCleanup, CLEANUP, humanSeats, verifySeatClaim, applySeatClaim, evaluateStandIn, evaluateWaiting, DROPPED_MS, STANDIN_WAIT_MS, lobbyRef: lobby, lobbyTable, pruneTable, saveRooms, loadRooms, snapshot, activitySummary, visitors, cardDeckOf, isCardDeck, unlockedDecksFor, requestedDeckForNewHost, CARD_DECKS, DEFAULT_UNLOCKED_DECKS, accounts, suspensions, enforceSuspension, suspensionRoutes, coinsRef: () => coins, coinsEnabled, canHostBigFor, hostLimits, buyEnabled, coinRoutes, mailer, awardMatchXp, STANDIN_XP_ROUNDS, countStandInRounds, lostXpToStandIn, startStandIn, SESSION_COOKIE, isReservedName, FAMILY_BOTS } };

@@ -271,6 +271,7 @@ const I18N = {
     standInNow: 'Let a bot play now',
     waitLonger: 'Wait longer',
     playerBack: '{name} is back',
+    playerStandIn: '{name} dropped. A bot is playing for them.',
     makeANewGame: 'Start a new game',
     shareCodeNote: 'Send this code to the other players so they can join.',
     playersJoined: 'Players joined:',
@@ -279,7 +280,6 @@ const I18N = {
     nextRound: 'Next round',
     soundOn: 'Sound on (tap to mute)',
     soundOff: 'Sound off (tap to turn on)',
-    backLabel: 'Card back: {name} (open shop)',
     'backName_dos-esquinas': 'Dos esquinas',
     backName_horizonte: 'Horizonte Glow',
     backName_negro: 'Negro',
@@ -549,12 +549,12 @@ const I18N = {
     standInNow: 'Que juegue un bot ya',
     waitLonger: 'Esperar mas',
     playerBack: '{name} ha vuelto',
+    playerStandIn: '{name} se desconecto. Un bot juega en su lugar.',
     makeANewGame: 'Crear una partida nueva',
     roundOverTitle: 'Fin de la ronda',
     nextRound: 'Siguiente ronda',
     soundOn: 'Sonido activado (toca para silenciar)',
     soundOff: 'Sonido desactivado (toca para activarlo)',
-    backLabel: 'Reverso: {name} (abrir tienda)',
     'backName_dos-esquinas': 'Dos esquinas',
     backName_horizonte: 'Horizonte Glow',
     backName_negro: 'Negro',
@@ -1511,7 +1511,7 @@ function showBackNotices(v) {
     el.setAttribute('role', 'status');
     table.appendChild(el);
   }
-  el.textContent = shown.map((n) => t('playerBack').replace('{name}', dn(n))).join(' · ');
+  el.textContent = shown.map((n) => t(n.kind === 'standin' ? 'playerStandIn' : 'playerBack').replace('{name}', dn(n))).join(' · ');
   el.classList.add('show');
   clearTimeout(state.backToastTimer);
   state.backToastTimer = setTimeout(() => el.classList.remove('show'), BACK_TOAST_MS);
@@ -1626,11 +1626,6 @@ function applyCardBack(saved) {
   document.body.classList.toggle('back-alt', id === 'horizonte');
   document.body.classList.toggle('back-negro', id === 'negro');
   document.body.classList.toggle('back-rosa', id === 'rosa');
-  const b = $('btn-back');
-  if (!b) return;
-  const label = t('backLabel').replace('{name}', t('backName_' + id));
-  b.setAttribute('aria-label', label);
-  b.title = label;
 }
 // Table skin (Dec 11, 2026): blue felt is free; green felt is a shop item.
 // Each player sees their own table skin.
@@ -1666,18 +1661,8 @@ function equipItem(kind, id) {
 }
 applyCardBack(savedBack());
 applyTable(savedTable());
-// The back button in the game header opens the shop, where backs are chosen.
-// Only with the shop switched off (CHINCHON_COINS=off) does it step through
-// the free backs as before.
-if ($('btn-back')) $('btn-back').addEventListener('click', () => {
-  if (state.coins && state.coins.enabled) { setShopOpen(true, 'back'); return; }
-  const open = openBacks();
-  if (open.length < 2) return;
-  const next = window.ChinchonShop.nextCardBack(savedBack(), open);
-  equipItem('back', next);
-  applyCardBack(next);
-  playSound('tap');
-});
+// Dec 14, 2026 (Dannel): the card-back button next to the sound button on the
+// table is gone; backs are chosen in the shop only.
 // Mute toggle in the game header (remembered in localStorage by sound.js).
 function renderSoundToggle() {
   applyCardBack(savedBack());
@@ -4104,7 +4089,7 @@ function renderCoins() {
   }
   if (cb && bonusText) cb.setAttribute('aria-label', `${cb.getAttribute('aria-label')}. ${bonusText}`);
   if (!on) setShopOpen(false);
-  document.querySelectorAll('[data-open-shop]').forEach((b) => { if (b.id !== 'btn-back') b.disabled = !on; });
+  document.querySelectorAll('[data-open-shop]').forEach((b) => { b.disabled = !on; });
   applyCardBack(savedBack());
   applyTable(savedTable());
   // Signed in: the deck saved on the account wins (and is remembered here).
@@ -4477,7 +4462,7 @@ function setShopOpen(open, want) {
 }
 // Every "Open shop" / "Shop" / "Get more coins" button opens the same dialog.
 document.querySelectorAll('[data-open-shop]').forEach((b) => {
-  if (b.id !== 'btn-back') b.addEventListener('click', () => setShopOpen(true, b.id === 'btn-more-coins' ? 'coins' : b.id === 'solo-bots-shop' ? 'unlock' : null));
+  b.addEventListener('click', () => setShopOpen(true, b.id === 'btn-more-coins' ? 'coins' : b.id === 'solo-bots-shop' ? 'unlock' : null));
 });
 if ($('btn-shop-close')) $('btn-shop-close').addEventListener('click', () => setShopOpen(false));
 if ($('shop-panel')) $('shop-panel').addEventListener('click', (e) => { if (e.target === $('shop-panel')) setShopOpen(false); });

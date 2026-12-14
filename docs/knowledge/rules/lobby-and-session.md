@@ -268,8 +268,16 @@ no simultaneity (clients poll every 1.2-2s, there is no WebSocket) and is easy o
     turns through the same engine calls as every bot, so every ruling applies (R23, R41, R47...).
     It also finishes a committed close (arrange) and their lay-off turns. Control returns on their
     next poll. The seat shows "Away · bot playing". Only plays while another human is present.
+  - **Stand-in limit (Dec 14, 2026, Dannel; sandbox only):** once a stand-in has covered a seat
+    for **3 rounds** of a match (any round it played at least one turn), the bot keeps playing but
+    that player gets **no win XP, no XP and nothing else** for the match, even if they come back
+    (`STANDIN_XP_ROUNDS`, `countStandInRounds`, `lostXpToStandIn` in server.js). Stops people
+    leaving a bot to farm XP. A new match starts the count again. Test: `test/standin-xp-limit-dec14.test.js`.
   - The host's **Wait longer** holds the stand-in another 60s; **Let a bot play now** starts it at
     once. Nobody is ever made a spectator by being away.
+  - **Bot-takeover notice (Dec 14, 2026, Dannel; sandbox only):** when the stand-in starts, everyone
+    else at the table sees a toast, "NAME dropped. A bot is playing for them." / "NAME se desconecto.
+    Un bot juega en su lugar." (`backNotices` entry with `kind: 'standin'`).
   - **Return notice:** when an away player comes back mid-game, everyone else at the table sees a
     short toast on the felt, "NAME is back" / "NAME ha vuelto", once per return (`backNotices`).
   - The waiting banner floats over the reserved action slot and the toast over the felt, so

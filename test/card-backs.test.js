@@ -43,9 +43,8 @@ test('favicon links point at files that exist', () => {
 });
 
 test('alternate back toggle is remembered per device and labelled in both languages', () => {
-  assert.match(html, /id="btn-back"/);
+  assert.doesNotMatch(html, /id="btn-back"/, 'removed from the table Dec 14, 2026; backs are chosen in the shop');
   assert.match(js, /localStorage\.setItem\(BACK_KEY/);
   assert.match(js, /classList\.toggle\('back-alt'/);
-  assert.strictEqual((js.match(/backLabel:/g) || []).length, 2);
   assert.strictEqual((js.match(/backName_rosa:/g) || []).length, 2);
 });

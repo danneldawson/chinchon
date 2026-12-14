@@ -73,7 +73,7 @@ test('a tab with zero items is hidden', () => {
   assert.ok(!shopTabsAvailable(off).includes('pass'));
 });
 
-test('default tab: Get more coins opens Coins, the back button opens Card backs, otherwise Decks', () => {
+test('default tab: Get more coins opens Coins, the Card backs tab when asked, otherwise Decks', () => {
   const { shopDefaultTab, shopTabsAvailable } = load();
   const tabs = shopTabsAvailable(full());
   assert.strictEqual(shopDefaultTab('coins', tabs), 'coins');
@@ -82,7 +82,6 @@ test('default tab: Get more coins opens Coins, the back button opens Card backs,
   assert.strictEqual(shopDefaultTab(null, ['coins', 'back', 'table']), 'back', 'first item tab if there are no decks');
   assert.strictEqual(shopDefaultTab('coins', ['deck', 'back']), 'deck', 'wanted tab hidden: fall back');
   assert.match(APP, /b\.id === 'btn-more-coins' \? 'coins' : b\.id === 'solo-bots-shop' \? 'unlock' : null/);
-  assert.match(APP, /setShopOpen\(true, 'back'\)/);
   assert.match(src('function setShopOpen('), /state\.shopTab = shopDefaultTab\(want \|\| null, shopTabsAvailable\(state\.coins\)\)/);
 });
 
