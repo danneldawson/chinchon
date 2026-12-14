@@ -1980,6 +1980,15 @@ body.table-green-felt #table {
     repeating-linear-gradient(45deg, rgba(255,255,255,.018) 0 2px, rgba(0,0,0,.018) 2px 4px),
     radial-gradient(ellipse at 50% 42%, #2f8a52 0%, #1f6b3d 55%, #134a29 100%);
 }
+/* Rainbow felt (Dec 14, 2026, Dannel): a shop table at 50 coins. Muted jewel
+   tones, not neon, under a dark vignette so cards and melds stay readable;
+   same woven grain as the green felt, rim unchanged. Pure CSS, no image. */
+body.table-rainbow-felt #table {
+  background:
+    repeating-linear-gradient(45deg, rgba(255,255,255,.018) 0 2px, rgba(0,0,0,.018) 2px 4px),
+    radial-gradient(ellipse at 50% 42%, rgba(0,0,0,0) 35%, rgba(0,0,0,.38) 100%),
+    linear-gradient(115deg, #93393b 0%, #a0622c 17%, #9c8a31 33%, #3d8450 50%, #2d6b8a 67%, #484d94 83%, #743d84 100%);
+}
 .coin-line { margin: 6px 0 2px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 /* Lobby coin line (Dec 13, 2026): compact, under the Multiplayer / Join room /
    Play solo row, inside the Players here panel. */

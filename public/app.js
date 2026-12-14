@@ -1613,6 +1613,7 @@ function applyTable(saved) {
   const open = window.ChinchonShop.openItems('table', ownedItems(), allLooksOpen());
   const id = window.ChinchonShop.resolveTable(saved, open);
   document.body.classList.toggle('table-green-felt', id === 'green-felt');
+  document.body.classList.toggle('table-rainbow-felt', id === 'rainbow-felt');
 }
 // Save a choice: on the server when signed in (it checks ownership), and on
 // this device as the guest fallback (free items only).

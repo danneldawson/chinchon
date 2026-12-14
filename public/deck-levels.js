@@ -16,6 +16,7 @@
     { id: 'rosa', kind: 'back', price: 100, en: 'Rosa', es: 'Rosa' },
     { id: 'blue', kind: 'table', price: 0, en: 'Blue felt', es: 'Paño azul' },
     { id: 'green-felt', kind: 'table', price: 50, en: 'Green felt', es: 'Paño verde' },
+    { id: 'rainbow-felt', kind: 'table', price: 50, en: 'Rainbow felt', es: 'Paño arcoiris' },
     // Live Host (R54, Dec 13, 2026): a one-time unlock, owned for good. The host
     // may open private rooms of 3 to 7 and sit at the 7, 6 and 5 seat tables.
     { id: 'bigger-rooms', kind: 'unlock', price: 500, en: 'Host live tables up to 7 players', es: 'Organiza mesas en vivo de hasta 7 jugadores' },
