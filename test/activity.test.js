@@ -43,7 +43,7 @@ test('solo, multi (countdown and started) and a legacy saved public room all cou
   const solo = await api('POST', '/api/room/new', { mode: 'solo', name: 'Solo' });
   const privPend = await api('POST', '/api/room/new', { mode: 'multi', name: 'PrivHost', visibility: 'private', bots: 0 });
   const privLive = await api('POST', '/api/room/new', { mode: 'multi', name: 'PrivLive', visibility: 'private', bots: 0 });
-  await api('POST', '/api/room/join', { code: privLive.json.code, name: 'Guest' });
+  await api('POST', '/api/room/join', { code: privLive.json.code, name: 'Juana' });
   await api('POST', '/api/room/start', { code: privLive.json.code, seat: privLive.json.seatId });
   // R48 (Dec 4, 2026): a client asking for 'public' still gets a private room.
   const pub = await api('POST', '/api/room/new', { mode: 'multi', name: 'PubHost', visibility: 'public', bots: 0 });
@@ -63,7 +63,7 @@ test('solo, multi (countdown and started) and a legacy saved public room all cou
   assert.deepStrictEqual(phases, ['multi/private/countdown', 'multi/private/draw', 'multi/public/countdown', 'solo/private/draw'].sort());
   // Public room codes are already public; private codes, seat ids, tokens, names and cards never appear.
   assert.ok(a.json.rooms.some((r) => r.code === pub.json.code));
-  for (const secret of [solo.json.code, privPend.json.code, privLive.json.code, solo.json.seatId, privLive.json.seatId, 'Guest', 'PrivHost', 'sessionToken', 'hand']) {
+  for (const secret of [solo.json.code, privPend.json.code, privLive.json.code, solo.json.seatId, privLive.json.seatId, 'Juana', 'PrivHost', 'sessionToken', 'hand']) {
     assert.ok(!a.raw.includes(secret), `activity leaks ${secret}`);
   }
 });

@@ -49,6 +49,7 @@ function seatCards(room, viewerId) {
     const card = {
       seat: p.seat,
       name: p.name,
+      ...(!p.isBot && !p.accountId ? { guest: true } : {}), // R59
       isBot: !!p.isBot,
       isHost: p.id === room.hostId,
       isYou: p.id === viewerId,
@@ -104,7 +105,10 @@ function waitingRoomView(room, viewerId, now = Date.now()) {
     readyCount: humans.filter((p) => p.ready).length,
     humanCount: humans.length,
     allReady: allHumansReady(room),
-    joinNotices: prune(room.joinNotices, JOIN_NOTICE_MS, now).map(({ seq, seat, name }) => ({ seq, seat, name })),
+    joinNotices: prune(room.joinNotices, JOIN_NOTICE_MS, now).map(({ seq, seat, name }) => {
+      const p = (room.players || [])[seat];
+      return { seq, seat, name, ...(p && !p.isBot && !p.accountId ? { guest: true } : {}) };
+    }),
     reactions: prune(room.reactions, REACTION_SHOW_MS, now).map(({ seq, seat, id }) => ({ seq, seat, id })),
   };
 }

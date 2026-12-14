@@ -2270,3 +2270,9 @@ body.shop-open { overflow: hidden; }
 .coin-bonus-note.hidden { display: none; }
 #lobby-main .lobby-header { flex-wrap: wrap; }
 #lobby-coin-bonus { flex-basis: 100%; text-align: right; margin-top: 0; }
+/* R62 (Dec 13, 2026): guest label + landing name preview/confirm. Font unchanged. */
+.name-preview { margin: 6px 0 2px; font-weight: 700; overflow-wrap: anywhere; }
+.name-preview.error { color: #b3261e; font-weight: 600; }
+.name-confirm { display: flex; gap: 8px; justify-content: center; margin-top: 6px; }
+.name-confirm.hidden, .name-preview.hidden { display: none; }
+#lobby-members li, .lt-names, .go-name, .chat-name, .seat-name, .sc-name, .re-name { overflow: hidden; text-overflow: ellipsis; max-width: 100%; }

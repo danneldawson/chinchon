@@ -99,7 +99,8 @@ function view(table, members, viewerToken, opts = {}) {
   const cap = capOf(table);
   const names = table.entries.map((e, i) => {
     const m = members.get(e.token);
-    return { name: m ? m.name : '?', isHost: i === 0, isYou: e.token === viewerToken };
+    // R59: guests carry a flag; the client adds "Guest"/"Invitado".
+    return { name: m ? m.name : '?', isHost: i === 0, isYou: e.token === viewerToken, ...(m && !m.accountId && m.guest !== false ? { guest: true } : {}) };
   });
   const onTable = indexOf(table, viewerToken) >= 0;
   return {

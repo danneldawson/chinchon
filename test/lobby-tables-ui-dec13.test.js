@@ -51,7 +51,7 @@ function load(lang = 'en') {
   const el = (id) => { if (!els.has(id)) els.set(id, makeEl(id)); return els.get(id); };
   const dict = lang === 'es' ? ES : EN;
   const src = APP.slice(APP.indexOf('var tableView = null;'), APP.indexOf('function tableMessage('));
-  const ctx = { $: el, t: (k) => (dict.has(k) ? dict.get(k) : k), document: { createElement: () => makeEl('') }, Math, String, Number };
+  const ctx = { $: el, t: (k) => (dict.has(k) ? dict.get(k) : k), document: { createElement: () => makeEl('') }, Math, String, Number, window: { ChinchonNames: require('../public/player-names.js') }, lang, dn: (o) => (o ? require('../public/player-names.js').displayName(o.name, !!o.guest, lang) : '') };
   vm.createContext(ctx);
   vm.runInContext(src, ctx);
   return { ctx, el };

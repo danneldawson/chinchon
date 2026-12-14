@@ -49,5 +49,5 @@ test('the page loads no cross-origin script', () => {
   // Same-origin only: the shared deck unlock levels (Nov 29, 2026) and the
   // synthesised card sounds (Nov 23, 2026) load first; the guided tutorial's
   // text and screen (Dec 13, 2026) load after app.js, whose helpers they use.
-  assert.deepStrictEqual(srcs, ['/deck-levels.js', '/sound.js', '/app.js', '/guided-tutorial-text.js', '/guided-tutorial.js']);
+  assert.deepStrictEqual(srcs, ['/player-names.js', '/deck-levels.js', '/sound.js', '/app.js', '/guided-tutorial-text.js', '/guided-tutorial.js']);
 });

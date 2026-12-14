@@ -70,7 +70,7 @@ test('one tap puts the existing lobby name on the table; one tap takes it off', 
   const a = await enter(base, 'Anita');
   const r = await tap(base, a.token);
   assert.strictEqual(r.status, 200);
-  assert.deepStrictEqual(r.json.tables.find((t) => t.id === 7).names, [{ name: 'Anita', isHost: true, isYou: true }]);
+  assert.deepStrictEqual(r.json.tables.find((t) => t.id === 7).names, [{ name: 'Anita', isHost: true, isYou: true, guest: true }] /* R59: a guest carries the flag */);
   assert.strictEqual((await tap(base, a.token)).json.tables.find((t) => t.id === 7).count, 1, 'a second tap never doubles the name');
   const off = await untap(base, a.token);
   assert.strictEqual(off.json.tables.find((t) => t.id === 7).count, 0);

@@ -39,6 +39,13 @@
                   <button class="lang-btn" data-lang="es">Español</button>
                 </div>
                 <input id="lobby-name" type="text" data-i18n-placeholder="yourName" placeholder="Your name" minlength="3" maxlength="14" autocapitalize="off" autocorrect="off" spellcheck="false" />
+                <!-- R59 (Dec 13, 2026, Dannel): live preview of the final name and a
+                     confirm step before continuing. -->
+                <p id="name-preview" class="name-preview hidden" aria-live="polite"></p>
+                <div id="name-confirm" class="name-confirm hidden">
+                  <button id="btn-name-continue" class="primary" type="button" data-i18n="continueBtn">Continue</button>
+                  <button id="btn-name-edit" class="small" type="button" data-i18n="editBtn">Edit</button>
+                </div>
                 <div class="landing-buttons">
                   <button id="btn-go-lobby" class="primary" data-i18n="joinLobby">Join lobby</button>
                 </div>
@@ -85,14 +92,21 @@
           <h2 data-i18n="pickNameTitle">Pick your player name</h2>
           <p data-i18n="pickNameHelp">This is the name everyone sees at the table. 3 to 14 letters or numbers, no spaces.</p>
           <input id="auth-name-input" type="text" autocomplete="nickname" maxlength="14" data-i18n-placeholder="yourName" placeholder="Your name" />
+          <p id="auth-name-preview" class="name-preview hidden" aria-live="polite"></p>
           <button id="btn-auth-name" class="primary" type="button" data-i18n="continueBtn">Continue</button>
         </div>
         <div id="auth-confirm" class="auth-step hidden">
           <h2 data-i18n="confirmNameTitle">Is this your name?</h2>
           <p id="auth-confirm-name" class="auth-big-name"></p>
           <p class="auth-warning" data-i18n="nameForever">You can never change this name. It stays with this email and your XP for good.</p>
-          <button id="btn-auth-confirm" class="primary" type="button" data-i18n="confirmName">Yes, that's my name</button>
-          <button id="btn-auth-rename" class="small" type="button" data-i18n="changeIt">Change it</button>
+          <p id="auth-appear" class="name-preview" aria-live="polite"></p>
+          <button id="btn-auth-confirm" class="primary" type="button" data-i18n="continueBtn">Continue</button>
+          <button id="btn-auth-rename" class="small" type="button" data-i18n="editBtn">Edit</button>
+        </div>
+        <!-- R59: an existing account sees its locked name and presses Continue. -->
+        <div id="auth-appear-step" class="auth-step hidden">
+          <p id="auth-appear-existing" class="name-preview auth-big-name" aria-live="polite"></p>
+          <button id="btn-auth-appear-continue" class="primary" type="button" data-i18n="continueBtn">Continue</button>
         </div>
         <p id="auth-msg" class="msg"></p>
         <button id="btn-auth-back" class="small" type="button" data-i18n="back">Back</button>
@@ -514,6 +528,7 @@
     </div>
   </section>
 
+  <script src="/player-names.js"></script>
   <script src="/deck-levels.js"></script>
   <script src="/sound.js"></script>
   <script src="/app.js"></script>

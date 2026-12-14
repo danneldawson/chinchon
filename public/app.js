@@ -218,6 +218,8 @@ const I18N = {
     pickNameTitle: 'Pick your player name',
     pickNameHelp: 'This is the name everyone sees at the table. 3 to 14 letters or numbers, no spaces.',
     continueBtn: 'Continue',
+    editBtn: 'Edit',
+    appearAs: 'You will appear as:',
     confirmNameTitle: 'Is this your name?',
     nameForever: 'You can never change this name. It stays with this email and your XP for good.',
     confirmName: 'Yes, that\'s my name',
@@ -469,7 +471,9 @@ const I18N = {
     sendNewCode: 'Enviar otro codigo',
     pickNameTitle: 'Elige tu nombre de jugador',
     pickNameHelp: 'Es el nombre que todos ven en la mesa. 3 a 14 letras o numeros, sin espacios.',
-    continueBtn: 'Seguir',
+    continueBtn: 'Continuar',
+    editBtn: 'Editar',
+    appearAs: 'Apareceras como:',
     confirmNameTitle: 'Es este tu nombre?',
     nameForever: 'Nunca podras cambiar este nombre. Queda unido a este correo y a tu XP para siempre.',
     confirmName: 'Si, ese es mi nombre',
@@ -816,6 +820,8 @@ function applyLang() {
   });
   if (state.coins) renderCoins();
   updateDeckLines();
+  if ($('name-preview') && !$('lobby-enter').classList.contains('hidden')) updateNamePreview();
+  updateAuthAppear();
   document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
     const key = el.dataset.i18nPlaceholder;
     if (key) el.placeholder = t(key);
@@ -823,6 +829,28 @@ function applyLang() {
   renderTable(); // the lobby table's own labels follow the language too
   // Re-render game if we're already in it (so labels update live).
   if (state.view) render();
+}
+
+// R59: re-draw names already on screen when the viewer switches language.
+function redrawNamesForLang() {
+  try {
+    if (state.view && typeof render === 'function') {
+      const log = $('chat-log');
+      if (log) log.innerHTML = '';
+      _animState.chatSeen = 0;
+      if (state.view.started) render(state.view);
+      else poll();
+    }
+  } catch (_) { /* not at a table */ }
+  try {
+    if (state.lobbyToken && !$('lobby-main').classList.contains('hidden')) {
+      lobbyV = null;
+      const log = $('lobby-chat-log');
+      if (log) log.innerHTML = '';
+      lobbyChatSeen = 0;
+      lobbyPoll();
+    }
+  } catch (_) { /* not in the lobby */ }
 }
 
 // Language selector. One function for every .lang-btn (landing and the Rules
@@ -835,6 +863,7 @@ function setLang(l) {
   applyLang();
   const rules = $('gameplay');
   if (rules && !rules.classList.contains('hidden')) renderGameplayRules();
+  if (typeof redrawNamesForLang === 'function') redrawNamesForLang(); // R59: guest labels follow the viewer's language
 }
 document.querySelectorAll('.lang-btn').forEach((b) => {
   b.onclick = () => setLang(b.dataset.lang);
@@ -1215,7 +1244,7 @@ function applyWatchStep(sh, step) {
       closerIndex: step.seat,
     };
   } else if (step.type === 'falseClose') {
-    sh.falseClose = { seat: step.seat, name: opp ? opp.name : '', hand: step.hand || [] };
+    sh.falseClose = { seat: step.seat, name: opp ? opp.name : '', guest: !!(opp && opp.guest), hand: step.hand || [] };
   } else if (step.type === 'lay') {
     if (!sh.layoff) sh.layoff = { phase: 'layoff', table: [], owners: [], currentSeat: step.seat, isYourTurn: false, yourRemaining: [] };
     sh.layoff.table = [...(sh.layoff.table || []), step.cards || []];
@@ -1450,7 +1479,7 @@ function showBackNotices(v) {
     el.setAttribute('role', 'status');
     table.appendChild(el);
   }
-  el.textContent = shown.map((n) => t('playerBack').replace('{name}', n.name)).join(' · ');
+  el.textContent = shown.map((n) => t('playerBack').replace('{name}', dn(n))).join(' · ');
   el.classList.add('show');
   clearTimeout(state.backToastTimer);
   state.backToastTimer = setTimeout(() => el.classList.remove('show'), BACK_TOAST_MS);
@@ -1884,13 +1913,13 @@ function render() {
       const kick = (v.isHost && !anyBots && p.kickSeatId && p.kickSeatId !== state.seatId)
         ? ` <button class="kick" data-kick="${p.kickSeatId}" title="Send back to the lobby">✕</button>`
         : '';
-      return `<div class="row ${p.out ? 'out' : ''}">${dotEl}${escapeHtml(p.name)} ${scoreBadge(score)}${p.out ? ' · ' + t('out') : ''}${awayTagHtml(p)}${kick}</div>`;
+      return `<div class="row ${p.out ? 'out' : ''}">${dotEl}${escapeHtml(dn(p))} ${scoreBadge(score)}${p.out ? ' · ' + t('out') : ''}${awayTagHtml(p)}${kick}</div>`;
     })
     .join('');
 
   // Turn banner: include phase context so players know what to do next.
   if (v.gameOver) {
-    $('turn-banner').textContent = `🏆 ${v.winner} ${t('gameOver')}`;
+    $('turn-banner').textContent = `🏆 ${winnerShown(v)} ${t('gameOver')}`;
   } else if (mineShown) {
     const phaseLabel = phase === 'draw'
       ? (lang === 'es' ? '— Roba' : '— Draw')
@@ -1899,7 +1928,7 @@ function render() {
         : '';
     $('turn-banner').textContent = `${t('yourTurn')} ${phaseLabel}`.trim();
   } else {
-    const wattee = (v.waiting && v.waiting.name) || (replaying ? seatName(v.turnSeat) : '');
+    const wattee = (v.waiting && dn(v.waiting)) || (replaying ? seatName(v.turnSeat) : '');
     const text = wattee
       ? (lang === 'es' ? `Esperando a ${wattee}…` : `Waiting for ${wattee}…`)
       : t('waiting');
@@ -1949,7 +1978,7 @@ function render() {
       row.className = 'go-row' + (p.name === v.winner ? ' winner' : '') + (p.out ? ' out' : '');
       const name = document.createElement('span');
       name.className = 'go-name';
-      name.textContent = (p.name === v.winner ? '🏆 ' : '') + p.name;
+      name.textContent = (p.name === v.winner ? '🏆 ' : '') + dn(p);
       const score = document.createElement('span');
       // Chinchon winner: no points shown (already in the header). Others: their
       // total, as a black number on a white badge (Nov 3, 2026).
@@ -1962,7 +1991,7 @@ function render() {
     }
 
     renderReveal($('go-reveal'), v.roundReveal);
-    const outNames = (v.scoreboard || []).filter((p) => p.out).map((p) => p.name);
+    const outNames = (v.scoreboard || []).filter((p) => p.out).map((p) => dn(p));
     $('go-eliminated').textContent = outNames.length
       ? `${t('eliminated')}: ${outNames.join(', ')}`
       : '';
@@ -1975,7 +2004,7 @@ function render() {
     if (v.pending) {
       pendingEl.classList.remove('hidden');
       pendingEl.textContent = v.pending.hold
-        ? `On hold by the host, ${v.pending.hostName} — waiting to start`
+        ? `On hold by the host, ${dn({ name: v.pending.hostName, guest: v.pending.guest })} — waiting to start`
         : `Next game starts in ${v.pending.secondsLeft}s (room ${v.pending.code})`;
       const isStarter = v.pending.isStarter;
       holdBtn.classList.toggle('hidden', !isStarter);
@@ -2271,7 +2300,7 @@ function renderReveal(box, reveal) {
     row.className = 're-row';
     const name = document.createElement('span');
     name.className = 're-name';
-    name.textContent = r.name;
+    name.textContent = dn(r);
     const cards = document.createElement('span');
     cards.className = 're-cards';
     for (const c of r.cards || []) cards.appendChild(renderCardEl(c));
@@ -2601,7 +2630,7 @@ function renderFelt(v, cm, lo) {
     const name = owner ? owner.name : '';
     const who = document.createElement('div');
     who.className = 'fm-owner';
-    who.textContent = `${g.locked ? '🔒 ' : ''}${g.owner === mySeat ? '★ ' : ''}${name}`;
+    who.textContent = `${g.locked ? '🔒 ' : ''}${g.owner === mySeat ? '★ ' : ''}${(owner ? dn(owner) : '')}`;
     const cards = document.createElement('div');
     cards.className = 'fm-cards';
     for (const c of g.cards) {
@@ -2665,7 +2694,7 @@ function renderFalseClose(v) {
   const key = lang + '|' + fc.seat + '|' + fc.hand.map((c) => c.id).join(',');
   if (el.dataset.key === key) return;
   el.dataset.key = key;
-  el.innerHTML = `<span class="fc-text">${escapeHtml(fc.name)} — ${t('falseClose')}: ${t('handShown')}</span>` +
+  el.innerHTML = `<span class="fc-text">${escapeHtml(dn(fc))} — ${t('falseClose')}: ${t('handShown')}</span>` +
     `<span class="fc-cards">${fc.hand.map(feltCard).join('')}</span>`;
 }
 
@@ -2684,7 +2713,7 @@ function renderStatusBanner(v) {
     el.classList.remove('hidden');
     el.className = 'banner waiting';
     const secs = v.waiting.secondsLeft;
-    el.textContent = t('waitingStandIn').replace('{name}', v.waiting.name).replace('{s}', String(secs));
+    el.textContent = t('waitingStandIn').replace('{name}', dn(v.waiting)).replace('{s}', String(secs));
     if (v.isHost) {
       const wait = document.createElement('button');
       wait.className = 'small';
@@ -2730,7 +2759,7 @@ function renderChat(v) {
     const row = document.createElement('div');
     row.className = 'chat-msg';
     row.innerHTML = `<span class="chat-name"></span><span class="chat-text"></span>`;
-    row.querySelector('.chat-name').textContent = m.name + ': ';
+    row.querySelector('.chat-name').textContent = dn(m) + ': ';
     row.querySelector('.chat-text').textContent = m.text;
     log.appendChild(row);
     if (fresh && !chatIsOpen() && m.name !== myName) _chatUnread++;
@@ -2791,7 +2820,13 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && chatIsOp
 function seatName(seat) {
   const l = state.view && state.view.lobby;
   if (!l || seat == null || !l[seat]) return '';
-  return l[seat].name || '';
+  return l[seat] ? dn(l[seat]) : '';
+}
+
+// The winner is a raw name; show it as others see that player (R59).
+function winnerShown(v) {
+  const p = (v.scoreboard || []).find((x) => x.name === v.winner) || (v.opponents || []).find((x) => x.name === v.winner);
+  return p ? dn(p) : (v.winner || '');
 }
 
 // Phones in portrait (narrow) or landscape (short): compact seat arc.
@@ -2885,7 +2920,7 @@ function renderTableSeats(v) {
     el.innerHTML =
       (closing ? `<div class="closing-badge">${t('closingBadge')}</div>` : '') +
       `<div class="seat-fan">${fan}</div>` +
-      `<div class="seat-name">${avatar}${escapeHtml(o.name)}</div>` +
+      `<div class="seat-name">${avatar}${escapeHtml(dn(o))}</div>` +
       seatLevelHtml(o, 'div') +
       (o.out ? `<div class="seat-count">${t('out')}</div>` : '') +
       awayTagHtml(o);
@@ -2898,7 +2933,7 @@ function renderTableSeats(v) {
     meEl.classList.toggle('turn', myTurn);
     meEl.classList.toggle('mid-move', myTurn && midMove);
     const nm = $('me-seat-name');
-    if (nm) nm.textContent = me ? `★ ${me.name}` : '';
+    if (nm) nm.textContent = me ? `★ ${dn(me)}` : '';
     const lv = $('me-seat-level');
     if (lv) { lv.textContent = me && me.level != null ? t('levelTag').replace('{n}', String(me.level)) : ''; lv.classList.toggle('hidden', !(me && me.level != null)); }
     const area = $('your-area');
@@ -2971,7 +3006,7 @@ function renderTurnMarker(v, mineShown, replaying) {
     return;
   }
   const name = (lo ? seatName(lo.currentSeat)
-    : ((v.waiting && v.waiting.name) || (replaying ? seatName(v.turnSeat) : ''))) || '';
+    : ((v.waiting && dn(v.waiting)) || (replaying ? seatName(v.turnSeat) : ''))) || '';
   el.textContent = name
     ? (lang === 'es' ? `Esperando a ${name}…` : `Waiting for ${name}…`)
     : t('waiting');
@@ -3175,7 +3210,7 @@ function roundsTableHtml(v) {
   const players = v.scoreboard || [];
   const hist = Array.isArray(v.roundHistory) ? v.roundHistory : [];
   if (!hist.length) return `<div class="rounds-empty">${escapeHtml(t('roundsEmpty'))}</div>`;
-  const head = `<tr><th>${escapeHtml(t('roundsCol'))}</th>${players.map((p) => `<th>${escapeHtml(p.name)}</th>`).join('')}</tr>`;
+  const head = `<tr><th>${escapeHtml(t('roundsCol'))}</th>${players.map((p) => `<th>${escapeHtml(dn(p))}</th>`).join('')}</tr>`;
   const rows = hist.map((h) => `<tr><td>${h.round}</td>${players.map((p, i) => {
     const pts = h.scores ? h.scores[i] : null;
     const closer = h.closer === i;
@@ -3372,7 +3407,7 @@ function ltFillCard(card, v, youTable) {
   card.classList.toggle('full', !!v.full);
   card.querySelector('.lt-title').textContent = t('tableOfN').replace('{n}', max);
   card.querySelector('.lt-total').textContent = `${v.count}/${max}`;
-  card.querySelector('.lt-names').textContent = v.names.length ? v.names.map((n) => n.name).join(', ') : t('tableNoOne');
+  card.querySelector('.lt-names').textContent = v.names.length ? v.names.map((n) => dn(n)).join(', ') : t('tableNoOne');
   card.querySelector('.lt-note').textContent = locked ? t('tableLockedNote') : t('tableAutoNote').replace('{n}', max);
   card.querySelector('.lt-center').textContent = v.youOn ? t('tableYouIn') : t('tableTapToSit');
   const sit = card.querySelector('.lt-sit');
@@ -3393,7 +3428,7 @@ function ltFillCard(card, v, youTable) {
     btn.style.top = `calc(50% + ${Math.sin(angle) * 50}%)`;
     if (n) {
       btn.dataset.lt = n.isYou ? 'leave' : 'none';
-      btn.setAttribute('aria-label', n.isHost ? `${n.name}, ${t('hostTag')}` : n.name);
+      btn.setAttribute('aria-label', n.isHost ? `${dn(n)}, ${t('hostTag')}` : dn(n));
       const av = document.createElement('span');
       av.className = 'lt-avatar';
       av.style.background = ltColour(n.name);
@@ -3587,7 +3622,7 @@ async function lobbyPoll() {
   ul.innerHTML = '';
   for (const m of res.members) {
     const li = document.createElement('li');
-    li.textContent = (m.name === state.lobbyName ? '★ ' : '') + m.name;
+    li.textContent = (m.name === state.lobbyName ? '★ ' : '') + dn(m);
     ul.appendChild(li);
   }
   // The server lists up to 60 names (R50); the rest are counted, not listed.
@@ -3606,7 +3641,7 @@ async function lobbyPoll() {
     const m = msgs[i];
     const div = document.createElement('div');
     div.className = 'chat-msg' + (m.system ? ' system' : '');
-    div.innerHTML = `<b>${escapeHtml(m.name)}:</b> ${escapeHtml(m.text)}`;
+    div.innerHTML = `<b>${escapeHtml(m.system ? m.name : dn(m))}:</b> ${escapeHtml(m.text)}`;
     log.appendChild(div);
   }
   lobbyChatSeen = msgs.length;
@@ -3628,12 +3663,19 @@ function scoreBadge(n) {
   return `<span class="score-badge">${escapeHtml(String(n))}</span>`;
 }
 
+// R59 (Dec 13, 2026): a guest is shown as "Guest <name>" / "Invitado <name>"
+// in THIS viewer's language. The server sends the raw name plus guest: true.
+function dn(o) {
+  if (!o) return '';
+  const N = window.ChinchonNames;
+  return N ? N.displayName(o.name, !!o.guest, lang) : String(o.name || '');
+}
 function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
 $('btn-lobby-enter').onclick = enterLobby;
-$('lobby-name').addEventListener('keydown', (e) => { if (e.key === 'Enter') enterLobby(); });
+$('lobby-name').addEventListener('keydown', (e) => { if (e.key === 'Enter') landingGo(); });
 $('btn-lobby-chat-send').onclick = async () => {
   const input = $('lobby-chat-input');
   const text = input.value.trim();
@@ -3783,14 +3825,19 @@ function backToLanding(msg) {
   $('lobby-enter').classList.remove('hidden');
   $('lobby-name').value = state.account ? state.account.name : '';
   $('lobby-msg').textContent = msg || '';
+  hideNameConfirm(false);
+  updateNamePreview();
 }
 
 // ----------------------------------------------------------- names
-// Nov 29, 2026 (Dannel): names are plain letters and digits only (no spaces,
-// accents, dots or symbols), 3-14, and never a bot's name. The fields drop
-// anything else as you type (José -> Jose); the server checks again.
+// Nov 29, 2026 (Dannel): names 3-14, never a bot's name.
+// Dec 13, 2026 (R59): letters, n-tilde, digits and spaces; accents on vowels
+// fold as you type (Jose -> Jose). Symbols stay in the field so the check can
+// refuse them with "Use only letters, numbers and spaces." The rules live in
+// public/player-names.js, shared with the server.
+const Names = window.ChinchonNames;
 function filterNameValue(raw) {
-  return String(raw || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]/g, '').slice(0, 14);
+  return Names.filterNameInput(raw);
 }
 function filterNameField(e) {
   const el = e.target;
@@ -3800,6 +3847,16 @@ function filterNameField(e) {
 }
 $('lobby-name').addEventListener('input', filterNameField);
 $('auth-name-input').addEventListener('input', filterNameField);
+$('auth-name-input').addEventListener('input', () => {
+  const raw = $('auth-name-input').value;
+  const box = $('auth-name-preview');
+  if (!box) return;
+  if (!raw.trim()) { box.classList.add('hidden'); return; }
+  const pv = previewFor(raw, 'new-account');
+  box.classList.remove('hidden');
+  box.classList.toggle('error', !pv.ok);
+  box.textContent = pv.ok ? appearText(pv.display) : (pv.message[lang] || pv.message.en);
+});
 // A server error in the player's language: name errors carry { message: { en, es } }.
 function serverMsg(res) {
   if (!res) return '';
@@ -3807,8 +3864,83 @@ function serverMsg(res) {
   return res.error || '';
 }
 function savedNameOk(name) {
-  return filterNameValue(name) === String(name || '') && String(name || '').length >= 3;
+  const c = Names.checkPlayerName(name);
+  return !!c.name && c.name === String(name || '');
 }
+
+// ------------------------------------------------ R59 name preview + confirm
+// Landing page: after a name is typed, show the final display name exactly as
+// others will see it, and require Continue before entering. Signed-in players
+// see their locked name with Continue only.
+let nameConfirming = false;      // the confirm step is on screen
+let signedInNameConfirmed = false; // an existing account pressed Continue
+function previewFor(raw, kind) {
+  return Names.previewName(raw, kind, lang);
+}
+function appearText(display) {
+  return t('appearAs') + ' ' + display;
+}
+function landingKind() {
+  return state.account ? 'account' : 'guest';
+}
+function updateNamePreview() {
+  const box = $('name-preview');
+  const input = $('lobby-name');
+  if (state.account) {
+    box.textContent = appearText(state.account.name);
+    box.classList.remove('hidden', 'error');
+    return true;
+  }
+  const raw = input.value;
+  if (!raw.trim()) {
+    box.classList.add('hidden');
+    box.textContent = '';
+    return false;
+  }
+  const pv = previewFor(raw, 'guest');
+  box.classList.remove('hidden');
+  if (!pv.ok) {
+    box.textContent = pv.message[lang] || pv.message.en;
+    box.classList.add('error');
+    $('btn-name-continue').disabled = true;
+    return false;
+  }
+  box.textContent = appearText(pv.display);
+  box.classList.remove('error');
+  $('btn-name-continue').disabled = false;
+  return true;
+}
+function showNameConfirm() {
+  const ok = updateNamePreview();
+  if (!state.account && !$('lobby-name').value.trim()) { $('lobby-name').focus(); return; }
+  nameConfirming = true;
+  $('name-confirm').classList.remove('hidden');
+  $('btn-go-lobby').classList.add('hidden');
+  $('btn-name-edit').classList.toggle('hidden', !!state.account);
+  $('btn-name-continue').disabled = !ok;
+  $('lobby-name').readOnly = true;
+  if (ok) $('btn-name-continue').focus();
+}
+function hideNameConfirm(edit) {
+  nameConfirming = false;
+  $('name-confirm').classList.add('hidden');
+  $('btn-go-lobby').classList.remove('hidden');
+  if (!state.account) $('lobby-name').readOnly = false;
+  if (edit && !state.account) { $('lobby-name').focus(); }
+}
+function landingGo() {
+  if (state.account && signedInNameConfirmed) return enterLobby();
+  if (!nameConfirming) return showNameConfirm();
+  return undefined;
+}
+$('lobby-name').addEventListener('input', () => { if (!state.account) updateNamePreview(); });
+$('btn-name-continue').onclick = () => {
+  if (!updateNamePreview()) return;
+  if (state.account) signedInNameConfirmed = true;
+  hideNameConfirm(false);
+  enterLobby();
+};
+$('btn-name-edit').onclick = () => hideNameConfirm(true);
 
 // ----------------------------------------------------------- accounts
 // Nov 29, 2026: optional email sign-in (a 6-digit code, no password), one
@@ -3825,7 +3957,7 @@ function authErrorText(res) {
 }
 const authState = { email: '', name: '' };
 function authStep(id) {
-  ['auth-email', 'auth-code', 'auth-name', 'auth-confirm'].forEach((x) => $(x).classList.toggle('hidden', x !== id));
+  ['auth-email', 'auth-code', 'auth-name', 'auth-confirm', 'auth-appear-step'].forEach((x) => $(x).classList.toggle('hidden', x !== id));
   $('auth-msg').textContent = '';
   const input = $(id).querySelector('input');
   if (input) setTimeout(() => input.focus(), 0);
@@ -3857,6 +3989,7 @@ function renderAccount(me) {
     nameInput.value = a.name;
     nameInput.readOnly = true;
     if (me.unlockedDecks) noteUnlockedDecks(me.unlockedDecks);
+    updateNamePreview(); // R59: signed-in players see their locked name
   } else {
     if (nameInput.readOnly) nameInput.value = '';
     nameInput.readOnly = false;
@@ -4324,8 +4457,31 @@ async function authVerify() {
   $('btn-auth-verify').disabled = false;
   if (!res || !res.ok) { $('auth-msg').textContent = authErrorText(res); return; }
   if (res.needsName) { $('auth-name-input').value = ''; authStep('auth-name'); return; }
+  // R59: an existing account must see "You will appear as: <locked name>" and
+  // press Continue before it can reach the lobby or a table.
+  await refreshAccount();
+  showExistingAppear();
+}
+
+function showExistingAppear() {
+  $('lobby-enter').classList.add('hidden');
+  $('auth-box').classList.remove('hidden');
+  $('btn-auth-back').classList.add('hidden');
+  authStep('auth-appear-step');
+  signedInNameConfirmed = false;
+  updateAuthAppear();
+}
+function updateAuthAppear() {
+  const a = state.account;
+  if ($('auth-appear-existing') && a) $('auth-appear-existing').textContent = appearText(a.name);
+  if ($('auth-appear') && authState.name) $('auth-appear').textContent = appearText(authState.name);
+}
+async function authAppearContinue() {
+  signedInNameConfirmed = true;
+  $('btn-auth-back').classList.remove('hidden');
   closeAuth();
   await refreshAccount();
+  updateNamePreview();
 }
 async function authCheckName() {
   const name = $('auth-name-input').value.trim();
@@ -4333,6 +4489,7 @@ async function authCheckName() {
   if (!res || !res.ok) { $('auth-msg').textContent = authErrorText(res); return; }
   authState.name = res.name;
   $('auth-confirm-name').textContent = res.name;
+  $('auth-appear').textContent = appearText(res.name);
   authStep('auth-confirm');
 }
 async function authConfirmName() {
@@ -4345,6 +4502,7 @@ async function authConfirmName() {
     return;
   }
   closeAuth();
+  signedInNameConfirmed = true; // the new name was just confirmed on the appear step
   await refreshAccount();
 }
 $('btn-signin').onclick = () => openAuth('auth-email');
@@ -4354,12 +4512,14 @@ $('btn-auth-verify').onclick = authVerify;
 $('btn-auth-name').onclick = authCheckName;
 $('btn-auth-confirm').onclick = authConfirmName;
 $('btn-auth-rename').onclick = () => authStep('auth-name');
+$('btn-auth-appear-continue').onclick = authAppearContinue;
 $('btn-auth-back').onclick = closeAuth;
 $('auth-email-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') authSend(); });
 $('auth-code-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') authVerify(); });
 $('auth-name-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') authCheckName(); });
 $('btn-signout').onclick = async () => {
   await postJson('/api/auth/signout', {}).catch(() => null);
+  signedInNameConfirmed = false;
   renderAccount(null);
   refreshCoins();
 };
@@ -4398,14 +4558,14 @@ function seatCardHtml(c) {
   const xp = typeof c.xpPct === 'number'
     ? `<span class="sc-xp" title="${escapeHtml(String(c.xp))} XP"><span class="sc-xp-fill" style="width:${Math.max(0, Math.min(100, c.xpPct))}%"></span></span>` : '';
   return `<span class="sc-dot" aria-hidden="true"></span>` +
-    `<span class="sc-main"><span class="sc-name">${c.isBot ? '🤖 ' : ''}${escapeHtml(c.name)}</span>${level}${tags.join('')}</span>` +
+    `<span class="sc-main"><span class="sc-name">${c.isBot ? '🤖 ' : ''}${escapeHtml(dn(c))}</span>${level}${tags.join('')}</span>` +
     xp + `<span class="sc-pop" aria-hidden="true"></span>`;
 }
 function renderSeatCards(res) {
   const ul = $('lobby-players');
   if (!ul) return;
   const cards = Array.isArray(res.seatCards) ? res.seatCards
-    : (res.lobby || []).map((p, i) => ({ seat: i, name: p.name, isBot: p.isBot, ready: !!p.isBot }));
+    : (res.lobby || []).map((p, i) => ({ seat: i, name: p.name, guest: !!p.guest, isBot: p.isBot, ready: !!p.isBot }));
   // Rebuild only what changed, so a reaction bubble in flight is not wiped.
   const want = cards.map((c) => String(c.seat));
   [...ul.children].forEach((li) => { if (!want.includes(li.dataset.seat)) li.remove(); });
@@ -4454,7 +4614,7 @@ function renderWaitingRoom(res) {
   joins.forEach((n) => state.wrSeen.add('j' + n.seq));
   const others = joins.filter((n) => !mine || n.seat !== mine.seat);
   if (others.length) {
-    showLobbyToast(others.map((n) => t('playerJoined').replace('{name}', n.name)).join(' · '));
+    showLobbyToast(others.map((n) => t('playerJoined').replace('{name}', dn(n))).join(' · '));
     playSound('chime');
   }
   for (const r of (res.reactions || [])) {
@@ -4650,7 +4810,7 @@ $('tip-card').onclick = () => {
 
 // Landing page: the single "Join lobby" button saves the name and opens the
 // lobby, where the player picks Play solo / Multiplayer room / Join room.
-$('btn-go-lobby').onclick = enterLobby;
+$('btn-go-lobby').onclick = landingGo;
 
 // Light the saved language's buttons, then translate the page.
 document.querySelectorAll('.lang-btn').forEach((x) => x.classList.toggle('active', x.dataset.lang === lang));

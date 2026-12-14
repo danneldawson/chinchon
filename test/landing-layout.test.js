@@ -23,7 +23,7 @@ test('landing has only the Join lobby button (no Solo button), plus the guided t
   assert.ok(!js.includes('btn-solo-play'), 'no JS reference to btn-solo-play');
   assert.match(js, /joinLobby: 'Join lobby'/);
   assert.match(js, /joinLobby: 'Entrar al lobby'/);
-  assert.match(js, /\$\('btn-go-lobby'\)\.onclick = enterLobby;/);
+  assert.match(js, /\$\('btn-go-lobby'\)\.onclick = landingGo;/);
 });
 
 test('lobby offers Play solo, Multiplayer room and Join room', () => {

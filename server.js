@@ -119,7 +119,8 @@ function lobbyEnter(name, priorToken, accountId) {
   // An idle-removed tab must not mint a fresh member. A person who types
   // their name again sends no prior token, so they can come back.
   if (priorToken && lobby.idleRemoved.has(priorToken)) return { removed: 'idle', error: 'idle' };
-  const checked = checkPlayerName(name);
+  // Registered names are locked to their email: never re-validated (Dec 13, 2026).
+  const checked = accountId ? { name: String(name == null ? '' : name).trim() } : checkPlayerName(name);
   if (checked.error) return { error: checked.error, nameError: true };
   const clean = checked.name;
   // Dec 9, 2026 (Dannel): a signed-in player always shows their own name, never
@@ -141,7 +142,7 @@ function lobbyEnter(name, priorToken, accountId) {
   const token = newSessionToken();
   const lobbyCode = String(Math.floor(100 + Math.random() * 900)); // 3-digit unique-ish code
   lobby.rev++;
-  lobby.members.set(token, { token, name: finalName, at: Date.now(), lastSeen: Date.now(), lastActive: Date.now(), lobbyCode, ...(accountId ? { accountId } : {}) });
+  lobby.members.set(token, { token, name: finalName, at: Date.now(), lastSeen: Date.now(), lastActive: Date.now(), lobbyCode, ...(accountId ? { accountId } : { guest: true }) });
   lobby.idleRemoved.delete(token);
   return { token, name: finalName, lobbyCode };
 }
@@ -153,10 +154,12 @@ function findMemberByLobbyCode(lobbyCode) {
   return null;
 }
 
-function lobbyChatPush(name, text) {
+function lobbyChatPush(name, text, member) {
   const t = String(text || '').trim().slice(0, 160);
   if (!t) return;
-  lobby.chat.push({ name, text: t, at: Date.now(), system: false });
+  // R59: keep the sender's lobby token so the guest label follows their
+  // current state (it goes once they sign in).
+  lobby.chat.push({ name, text: t, at: Date.now(), system: false, ...(member ? { token: member.token, guest: isGuestMember(member) } : {}) });
   if (lobby.chat.length > LOBBY_CHAT_CAP) lobby.chat = lobby.chat.slice(-LOBBY_CHAT_CAP);
 }
 
@@ -233,11 +236,29 @@ function lobbyRevision() {
 }
 function lobbyNames(token) {
   const all = [...lobby.members.values()];
-  if (all.length <= LOBBY_NAMES_SHOWN) return all.map((m) => ({ name: m.name }));
+  if (all.length <= LOBBY_NAMES_SHOWN) return all.map((m) => ({ name: m.name, ...G(isGuestMember(m)) }));
   const shown = all.slice(0, LOBBY_NAMES_SHOWN);
   const me = token && lobby.members.get(token);
   if (me && !shown.includes(me)) shown[shown.length - 1] = me;
-  return shown.map((m) => ({ name: m.name }));
+  return shown.map((m) => ({ name: m.name, ...G(isGuestMember(m)) }));
+}
+function isGuestMember(m) {
+  return !!m && !m.accountId && m.guest !== false;
+}
+function roomChatOut(room) {
+  return (room.chat || []).map((c) => {
+    const { seatId, guest, ...rest } = c;
+    const p = seatId ? room.players.find((x) => x.id === seatId) : null;
+    const g = p ? isGuestSeat(p) : !!guest;
+    return { ...rest, ...(g ? { guest: true } : {}) };
+  });
+}
+function lobbyChatOut(c) {
+  if (!c || c.system) { const { token, ...rest } = c || {}; return rest; }
+  const { token, guest, ...rest } = c;
+  const m = token ? lobby.members.get(token) : null;
+  const g = m ? isGuestMember(m) : !!guest;
+  return { ...rest, ...(g ? { guest: true } : {}) };
 }
 function lobbyState(token, canBig) {
   pruneTable();
@@ -247,7 +268,7 @@ function lobbyState(token, canBig) {
     members: lobbyNames(token),
     total: lobby.members.size,
     youIn: !!(token && lobby.members.has(token)),
-    chat: lobby.chat,
+    chat: lobby.chat.map(lobbyChatOut),
     ...lobbyTable.boardView(lobby.board, lobby.members, token, { canBig }),
     // Nov 29, 2026 (Dannel): the Active matches section is gone from the
     // lobby, so the lobby state no longer carries a matches feed.
@@ -301,6 +322,7 @@ function pendingView(room) {
     secondsLeft: pending.hold ? null : Math.max(0, Math.ceil((pending.until - Date.now()) / 1000)),
     hold: !!pending.hold,
     hostName: pending.hostName,
+    ...G(guestOfSeat(room, room.players.findIndex((p) => p.id === pending.startedBy))),
   };
 }
 
@@ -478,6 +500,33 @@ const LIVE_HOST_MSG = Object.freeze({
 const ROOM_FULL_MSG = Object.freeze({ en: 'This room is full.', es: 'Esta sala esta llena.' });
 // The lobby account behind a lobby token: the signed-in account when its name
 // matches the lobby name (the same rule the table join uses), else none.
+// R59: a guest who signs in (same lobby entry, same name as the locked
+// account name) stops being a guest: the prefix goes. Only the entry's own
+// name matching the account counts, so nobody else's entry is relabelled.
+// R59: same for a seat in a room, when the signed-in account's locked name is
+// the seat's name (a guest who signed in, or a seat made before signing in).
+function linkSignedInSeat(req, room, seatId) {
+  const p = room.players.find((x) => x.id === seatId);
+  if (!p || p.isBot || p.accountId) return;
+  const me = requestAccount(req);
+  if (!me || me.name.toLowerCase() !== String(p.name).toLowerCase()) return;
+  p.accountId = me.id;
+  const m = p.lobbyToken ? lobby.members.get(p.lobbyToken) : null;
+  if (m && !m.accountId && String(m.name).toLowerCase() === me.name.toLowerCase()) { m.accountId = me.id; delete m.guest; lobby.rev++; }
+}
+function linkSignedIn(req, member) {
+  if (!member || member.accountId) return;
+  const me = requestAccount(req);
+  if (!me || me.name.toLowerCase() !== String(member.name).toLowerCase()) return;
+  member.accountId = me.id;
+  delete member.guest;
+  for (const room of rooms.values()) {
+    for (const p of room.players) {
+      if (!p.isBot && !p.accountId && p.lobbyToken === member.token) p.accountId = me.id;
+    }
+  }
+  lobby.rev++;
+}
 function lobbyAccountId(req, member) {
   const me = requestAccount(req);
   return me && member && me.name.toLowerCase() === member.name.toLowerCase() ? me.id : null;
@@ -706,11 +755,11 @@ function wasAwayFromGame(room, p, now = Date.now()) {
 function noteBack(room, p, now = Date.now()) {
   if (!Array.isArray(room.backNotices)) room.backNotices = [];
   room.backSeq = (room.backSeq || 0) + 1;
-  room.backNotices.push({ seq: room.backSeq, seat: room.players.indexOf(p), name: p.name, at: now });
+  room.backNotices.push({ seq: room.backSeq, seat: room.players.indexOf(p), name: p.name, at: now }); // guest flag added when served (R59)
   if (room.backNotices.length > BACK_NOTICE_CAP) room.backNotices.splice(0, room.backNotices.length - BACK_NOTICE_CAP);
 }
 function backNoticesFor(room, now = Date.now()) {
-  return (room.backNotices || []).filter((n) => now - n.at < BACK_NOTICE_MS).map((n) => ({ seq: n.seq, seat: n.seat, name: n.name }));
+  return (room.backNotices || []).filter((n) => now - n.at < BACK_NOTICE_MS).map((n) => ({ seq: n.seq, seat: n.seat, name: n.name, ...G(guestOfSeat(room, n.seat)) }));
 }
 // The owner is back: control returns at once (the next poll sees their turn).
 function endStandIn(p) {
@@ -816,6 +865,7 @@ function waitingView(room, now = Date.now()) {
   return {
     seat: w.seat,
     name: room.players[w.seat].name,
+    ...G(isGuestSeat(room.players[w.seat])),
     canContinue: canContinue(room),
     secondsLeft: Math.max(0, Math.ceil((standInDueAt(room, w.seat) - now) / 1000)),
   };
@@ -1269,12 +1319,12 @@ function viewerXp(match, viewer) {
 function roundReveal(room, lo, scores) {
   return room.players.map((p, i) => {
     const playing = lo.order ? lo.order.includes(i) : true;
-    if (!playing) return { seat: i, name: p.name, playing: false, cards: [], points: null };
+    if (!playing) return { seat: i, name: p.name, ...G(isGuestSeat(p)), playing: false, cards: [], points: null };
     let cards = (lo.remaining && lo.remaining[i]) || [];
     // A closer who never acted keeps the pre-close hand in remaining; what
     // they hold is the declared leftover.
     if (i === lo.closerIndex && cards.length === 7 && Array.isArray(lo.closerLeftovers)) cards = lo.closerLeftovers;
-    return { seat: i, name: p.name, playing: true, closer: i === lo.closerIndex, cards: cards.slice(), points: scores[i] };
+    return { seat: i, name: p.name, ...G(isGuestSeat(p)), playing: true, closer: i === lo.closerIndex, cards: cards.slice(), points: scores[i] };
   });
 }
 
@@ -1416,6 +1466,7 @@ function serialize(room, seatId, since) {
       const opponents = players.map((p, i) => ({
               seat: p.seat,
               name: p.name,
+              ...G(isGuestSeat(p)),
               isBot: p.isBot,
               botEmoji: p.bot ? p.bot.emoji : (/\\.Bot$/i.test(p.name || '') ? '🤖' : ''),
               botColor: p.bot ? p.bot.color : (/\\.Bot$/i.test(p.name || '') ? '#7c4dff' : ''),
@@ -1434,6 +1485,7 @@ function serialize(room, seatId, since) {
         return {
           id: pc.id,
           name: p.name,
+          ...G(isGuestSeat(pc)),
           total: 0,
           out: false,
           isBot: pc.isBot,
@@ -1477,9 +1529,9 @@ function serialize(room, seatId, since) {
         falseClose: null,
         opponents,
         scoreboard,
-        chat: room.chat || [],
+        chat: roomChatOut(room),
         chatEnabled: roomChatEnabled(room),
-        lobby: players.map((p) => ({ name: p.name, isBot: p.isBot })),
+        lobby: players.map((p) => ({ name: p.name, isBot: p.isBot, ...G(isGuestSeat(p)) })),
         aloneNotice: !!room.aloneNotice,
         sessionToken: viewer && viewer.sessionToken ? viewer.sessionToken : null,
         backNotices: backNoticesFor(room),
@@ -1497,6 +1549,7 @@ function serialize(room, seatId, since) {
   const opponents = players.map((p, i) => ({
     seat: i,
     name: p.name,
+    ...G(isGuestSeat(p)),
     isBot: p.isBot,
     botEmoji: p.bot ? p.bot.emoji : (/\.Bot$/i.test(p.name || '') ? '🤖' : ''),
     botColor: p.bot ? p.bot.color : (/\.Bot$/i.test(p.name || '') ? '#7c4dff' : ''),
@@ -1594,7 +1647,7 @@ function serialize(room, seatId, since) {
     // R24: a false close shows that player's hand to everyone until their next
     // discard (or the end of the round).
     falseClose: state.falseClose
-      ? { seat: state.falseClose.seat, name: players[state.falseClose.seat] ? players[state.falseClose.seat].name : '', hand: state.falseClose.hand }
+      ? { seat: state.falseClose.seat, name: players[state.falseClose.seat] ? players[state.falseClose.seat].name : '', ...G(guestOfSeat(room, state.falseClose.seat)), hand: state.falseClose.hand }
       : null,
     opponents,
     // Dec 9, 2026: what each round added, oldest first (public: totals are).
@@ -1605,6 +1658,7 @@ function serialize(room, seatId, since) {
       return {
         id: pc.id, // client uses this to verify it's still in the game (polls)
         name: p.name,
+        ...G(isGuestSeat(pc)),
         total: p.total,
         out: p.out,
         isBot: pc.isBot, // used by the client to hide Kick in bot games
@@ -1617,7 +1671,7 @@ function serialize(room, seatId, since) {
         spectator: !!pc.spectator,
       };
     }),
-    chat: room.chat || [],
+    chat: roomChatOut(room),
     chatEnabled: roomChatEnabled(room),
     aloneNotice: !!room.aloneNotice,
     sessionToken: viewer && viewer.sessionToken ? viewer.sessionToken : null,
@@ -1636,6 +1690,26 @@ function serialize(room, seatId, since) {
 function guestNameError(name) {
   const c = checkPlayerName(name, { length: false });
   return c.error ? { error: NAME_MSGS[c.error].en, code: c.error, message: NAME_MSGS[c.error] } : null;
+}
+// A guest's typed name for a new seat, cleaned by the same rules (accents
+// folded, spaces collapsed, a leading Guest/Invitado removed). The raw text
+// when it does not pass (the caller has already refused those).
+// R59 (Dec 13, 2026, Dannel): a player who is not signed in is a guest and is
+// shown to others as "Guest <name>" / "Invitado <name>" in each viewer's
+// language. The server stores the raw name and sends a guest flag; bots and
+// signed-in players (seat/member with an accountId) are never guests.
+function isGuestSeat(p) {
+  return !!p && !p.isBot && !p.accountId;
+}
+function guestOfSeat(room, seat) {
+  const p = room && room.players ? room.players[seat] : null;
+  return isGuestSeat(p);
+}
+const G = (flag) => (flag ? { guest: true } : {});
+function cleanGuestName(name) {
+  if (name == null || name === '') return name;
+  const c = checkPlayerName(name, { length: false });
+  return c.error ? name : c.name;
 }
 function isReservedName(name) {
   return typeof name === 'string' && (/\.Bot$/i.test(name.trim()) || isBotName(name));
@@ -1902,7 +1976,8 @@ function handleApi(req, res, url) {
       if (!member) return sendJson(res, 403, { error: 'not in lobby' });
       member.lastSeen = Date.now();
       member.lastActive = member.lastSeen;
-      lobbyChatPush(member.name, body.text);
+      linkSignedIn(req, member);
+      lobbyChatPush(member.name, body.text, member);
       return sendJson(res, 200, { ok: true });
     });
   }
@@ -2013,6 +2088,7 @@ function handleApi(req, res, url) {
       if (member) {
         member.lastSeen = Date.now();
         if (url.searchParams.get('act') === '1') member.lastActive = member.lastSeen;
+        linkSignedIn(req, member);
       } else if (lobby.idleRemoved.has(token)) {
         return sendJson(res, 200, { ...lobbyState(token, canHostBigFor(null)), removed: 'idle' });
       }
@@ -2042,6 +2118,7 @@ function handleApi(req, res, url) {
     const room = rooms.get(code);
     if (!room) return sendJson(res, 404, { error: 'no such room' });
     if (seat) stampSeen(room, seat, url.searchParams.get('act') === '1');
+    if (seat) linkSignedInSeat(req, room, seat);
     evaluateWaiting(room);
     const out = serialize(room, seat, url.searchParams.get('since'));
     if (out && out.gone) return sendJson(res, 410, { error: 'room expired', gone: true, code });
@@ -2052,7 +2129,7 @@ function handleApi(req, res, url) {
     const code = url.searchParams.get('code');
     const room = rooms.get(code);
     if (!room) return sendJson(res, 404, { error: 'no such room' });
-    return sendJson(res, 200, { code, started: room.started, players: room.players.map((pl) => ({ name: pl.name, isBot: pl.isBot })) });
+    return sendJson(res, 200, { code, started: room.started, players: room.players.map((pl) => ({ name: pl.name, isBot: pl.isBot, ...G(isGuestSeat(pl)) })) });
   }
 
   if (method === 'POST' && p === '/api/room/new') {
@@ -2066,6 +2143,7 @@ function handleApi(req, res, url) {
       if (!me && body.name != null && body.name !== '') {
         const bad = guestNameError(body.name);
         if (bad) return sendJson(res, 400, bad);
+        body.name = cleanGuestName(body.name);
       }
       if (!me && guestNameTaken(req, body.name)) return sendJson(res, 400, { error: 'name-registered', message: NAME_REGISTERED_MSG });
       if (me) body.name = me.name; // a signed-in player always plays as their account name
@@ -2170,6 +2248,7 @@ function handleApi(req, res, url) {
       if (!me && body.name != null && body.name !== '') {
         const bad = guestNameError(body.name);
         if (bad) return sendJson(res, 400, bad);
+        body.name = cleanGuestName(body.name);
       }
       const humans = room.players.filter((pl) => !pl.isBot).length;
       const humanCap = 7;
@@ -2259,6 +2338,7 @@ function handleApi(req, res, url) {
       if (!me && body.name != null && body.name !== '') {
         const bad = guestNameError(body.name);
         if (bad) return sendJson(res, 400, bad);
+        body.name = cleanGuestName(body.name);
       }
       if (me) body.name = me.name;
       else if (guestNameTaken(req, body.name)) return sendJson(res, 400, { error: 'name-registered', message: NAME_REGISTERED_MSG });
@@ -2452,7 +2532,7 @@ function handleApi(req, res, url) {
       if (!viewer || viewer.isBot) return sendJson(res, 403, { error: 'only players can chat' });
       const text = String(body.text || '').trim().slice(0, 160);
       if (!text) return sendJson(res, 400, { error: 'empty message' });
-      room.chat.push({ name: viewer.name, text, at: Date.now() });
+      room.chat.push({ name: viewer.name, text, at: Date.now(), seatId: viewer.id, guest: isGuestSeat(viewer) });
       if (room.chat.length > 10) room.chat = room.chat.slice(-10);
       return sendJson(res, 200, { ok: true });
     });
