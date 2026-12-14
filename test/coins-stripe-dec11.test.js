@@ -41,10 +41,10 @@ test('webhook credits a paid session once, however often Stripe retries', () => 
   const again = { ...ev, id: 'evt_other_id', type: 'checkout.session.async_payment_succeeded' };
   assert.strictEqual((await H.sendEvent(base, again, SECRET)).json.result, 'duplicate', 'same session, another event');
   const me = await H.api(base, 'GET', '/api/coins', null, u.cookie);
-  assert.strictEqual(me.json.balance, 500);
-  assert.strictEqual(me.json.history.length, 1);
+  assert.strictEqual(me.json.balance, 700); // 200 welcome (R60) + 500
+  assert.strictEqual(me.json.history.length, 2); // the R60 welcome coins row and the purchase
   assert.strictEqual(me.json.history[0].type, 'bought');
-  assert.strictEqual((await H.api(base, 'GET', '/api/auth/me', null, u.cookie)).json.coins, 500);
+  assert.strictEqual((await H.api(base, 'GET', '/api/auth/me', null, u.cookie)).json.coins, 700); // 200 welcome (R60) + 500
 }));
 
 test('webhook refuses bad signatures and ignores anything that is not a paid, matching coin pack', () => H.withServer(createServer, async (base) => {
@@ -65,19 +65,21 @@ test('webhook refuses bad signatures and ignores anything that is not a paid, ma
   assert.strictEqual(await res(H.paidSession(u.id, { pack: 'coins-9999' })), 'ignored: not a chinchon coin pack');
   assert.strictEqual(await res(H.paidSession('acct-nobody')), 'ignored: unknown account');
   assert.strictEqual(await res({ id: 'evt_misc', type: 'customer.created', data: { object: {} } }), 'ignored');
-  assert.strictEqual((await H.api(base, 'GET', '/api/coins', null, u.cookie)).json.balance, 0, 'nothing credited');
+  assert.strictEqual((await H.api(base, 'GET', '/api/coins', null, u.cookie)).json.balance, 200, 'nothing credited (only the 200 R60 welcome coins)');
 }));
 
 test('charge.refunded takes back unused coins once; spent coins are flagged, never negative', () => H.withServer(createServer, async (base) => {
   const u = await H.signUp(base, mailer, 'refund@x.co', 'Refundy');
   await H.sendEvent(base, H.paidSession(u.id, { pack: 'coins-500', cents: 499, pi: 'pi_ref' }), SECRET);
+  // R60: welcome coins are spent first, so spend 300 to use 100 of the pack.
+  assert.strictEqual((await H.api(base, 'POST', '/api/shop/buy', { item: 'stained-glass' }, u.cookie)).status, 200);
   assert.strictEqual((await H.api(base, 'POST', '/api/shop/buy', { item: 'horizonte' }, u.cookie)).status, 200);
   const full = H.chargeRefunded('pi_ref', 499, 'evt_ref_1');
   assert.strictEqual((await H.sendEvent(base, full, SECRET)).json.result, 'refund applied');
   assert.strictEqual((await H.sendEvent(base, full, SECRET)).json.result, 'duplicate');
   assert.strictEqual((await H.sendEvent(base, H.chargeRefunded('pi_ref', 499), SECRET)).json.result, 'duplicate', 'same total, new event');
   const c = (await H.api(base, 'GET', '/api/coins', null, u.cookie)).json;
-  assert.strictEqual(c.balance, 0);
+  assert.strictEqual(c.balance, 0); // welcome coins spent; the pack's coins were already spent
   assert.ok(c.owned.includes('horizonte'), 'a bought item is kept; the account is flagged instead');
   assert.strictEqual(coins().flags(u.id).length, 1);
   assert.match(coins().flags(u.id)[0].reason, /100 coins already spent/);
@@ -90,7 +92,7 @@ test('charge.dispute.created claws back unused coins and flags the account', () 
   const ev = H.disputeCreated('pi_dis', 'evt_dis_1');
   assert.strictEqual((await H.sendEvent(base, ev, SECRET)).json.result, 'dispute applied');
   assert.strictEqual((await H.sendEvent(base, ev, SECRET)).json.result, 'duplicate');
-  assert.strictEqual((await H.api(base, 'GET', '/api/coins', null, u.cookie)).json.balance, 0);
+  assert.strictEqual((await H.api(base, 'GET', '/api/coins', null, u.cookie)).json.balance, 200); // R60 welcome coins stay after the dispute
   assert.strictEqual(coins().flags(u.id).length, 1);
 }));
 
@@ -125,7 +127,7 @@ test('checkout: signed-in only; sends the pack, account and return pages to Stri
     // The webhook for that session credits the account it was opened for.
     const ev = H.paidSession('someone-else', { session: 'cs_test_fake', pack: 'coins-200', cents: 199 });
     assert.strictEqual((await H.sendEvent(base, ev, SECRET)).json.result, 'credited 200');
-    assert.strictEqual(coins().balance(u.id), 200);
+    assert.strictEqual(coins().balance(u.id), 400); // 200 welcome (R60) + 200 bought
     // A Stripe Price id from the env is used instead of the inline price.
     process.env.STRIPE_PRICE_500 = 'price_FAKE500';
     await H.api(base, 'POST', '/api/coins/checkout', { pack: 'coins-500' }, u.cookie);

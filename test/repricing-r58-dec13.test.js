@@ -56,14 +56,14 @@ test('R58 server: buying at the new prices; the bundle cannot be bought; a store
   const u = await H.signUp(base, mailer, 'r58@x.co', 'Repriced');
   const buy = (item) => H.api(base, 'POST', '/api/shop/buy', { item }, u.cookie);
   give(u.id, 'coins-1000');
-  for (const [id, left] of [['birra', 800], ['rosa', 700], ['green-felt', 650]]) {
+  for (const [id, left] of [['birra', 1000], ['rosa', 900], ['green-felt', 850]]) {
     const r = await buy(id);
     assert.strictEqual(r.status, 200, id);
     assert.strictEqual(r.json.balance, left, id);
   }
   const gone = await buy('pack-birra');
   assert.deepStrictEqual([gone.status, gone.json.error], [400, 'unknown-item']);
-  assert.strictEqual(coins().balance(u.id), 650);
+  assert.strictEqual(coins().balance(u.id), 850); // includes 200 welcome coins (R60)
 
   // Simulate an old row that stored the bundle id itself.
   const v = await H.signUp(base, mailer, 'r58pack@x.co', 'Packed');
@@ -74,7 +74,7 @@ test('R58 server: buying at the new prices; the bundle cannot be bought; a store
   assert.strictEqual((await H.api(base, 'POST', '/api/shop/equip', { kind: 'deck', item: 'birra' }, v.cookie)).status, 200);
   give(v.id, 'coins-200');
   assert.deepStrictEqual([(await H.api(base, 'POST', '/api/shop/buy', { item: 'birra' }, v.cookie)).json.error], ['already-owned'], 'not charged again');
-  assert.strictEqual(coins().balance(v.id), 200);
+  assert.strictEqual(coins().balance(v.id), 400); // 200 welcome (R60) + 200 bought, not charged again
 }));
 
 test('R58 server: an account that bought the bundle (its items stored one by one) keeps them', () => H.withServer(createServer, async (base) => {

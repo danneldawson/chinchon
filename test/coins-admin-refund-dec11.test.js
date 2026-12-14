@@ -37,6 +37,8 @@ test('refund within 14 days of a pack with coins used is refused (R57); Stripe i
     const lots = (await H.api(base, 'GET', `/api/admin/coins?account=${u.id}`, null, null, AUTH)).json.lots;
     assert.strictEqual(lots.length, 1);
     assert.strictEqual(lots[0].refundableNow, 500);
+    // R60: new accounts hold 200 welcome coins, spent first; 300 uses them and 100 of the pack.
+    await H.api(base, 'POST', '/api/shop/buy', { item: 'stained-glass' }, u.cookie);
     await H.api(base, 'POST', '/api/shop/buy', { item: 'horizonte' }, u.cookie);
     const after = (await H.api(base, 'GET', `/api/admin/coins?account=${u.id}`, null, null, AUTH)).json.lots;
     assert.strictEqual(after[0].refundableNow, 0);
@@ -44,7 +46,7 @@ test('refund within 14 days of a pack with coins used is refused (R57); Stripe i
     assert.deepStrictEqual([refused.status, refused.json.error], [400, 'pack-not-wholly-unused']);
     assert.match(refused.json.message, /no partial refunds/);
     assert.strictEqual(calls.length, 0);
-    assert.strictEqual(coins().balance(u.id), 400); // R58: Horizonte 100
+    assert.strictEqual(coins().balance(u.id), 400); // 200 welcome + 500 pack - 200 - 100
   } finally {
     stripe.setFetch(null);
   }
@@ -67,11 +69,11 @@ test('refund of a wholly unused pack: Stripe gets 455 cents for $4.99; webhook i
     const form = new URLSearchParams(calls[0].init.body);
     assert.deepStrictEqual([form.get('payment_intent'), form.get('amount')], ['pi_whole', '455']);
     assert.match(calls[0].init.headers['Idempotency-Key'], /^chinchon-refund-lot\d+-500-455$/);
-    assert.strictEqual(coins().balance(u.id), 0);
+    assert.strictEqual(coins().balance(u.id), 200); // R60: the 200 welcome coins are not refunded and stay
     assert.strictEqual(coins().history(u.id)[0].type, 'refunded');
     const wh = await H.sendEvent(base, H.chargeRefunded('pi_whole', 455), SECRET);
     assert.strictEqual(wh.json.result, 'duplicate');
-    assert.strictEqual(coins().history(u.id).length, 2);
+    assert.strictEqual(coins().history(u.id).length, 3); // welcome (R60), bought, refunded
     assert.strictEqual((await H.api(base, 'POST', '/api/admin/refund', { lotId: lot.id }, null, AUTH)).status, 400);
     assert.ok(coins().verify().ok);
   } finally {
@@ -91,7 +93,7 @@ test('after 14 days the refund is refused and Stripe is not called', () => H.wit
     const r = await H.api(base, 'POST', '/api/admin/refund', { lotId: lot.id }, null, AUTH);
     assert.deepStrictEqual([r.status, r.json.error], [400, 'outside-14-days']);
     assert.strictEqual(called, 0);
-    assert.strictEqual(coins().balance(u.id), 200);
+    assert.strictEqual(coins().balance(u.id), 400); // 200 welcome (R60) + the 200 pack, not refunded
   } finally {
     stripe.setFetch(null);
   }

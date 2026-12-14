@@ -561,3 +561,9 @@ that **have not been made yet** (see "Pending code changes" in `../README.md`).
 
 ### Sun Dec 13, 2026: yearly All-access pass, auto-renews until cancelled (R59)
 - **D (R59):** "access to all features published except tournaments entries USD 7.99 a year"; renewal: "Auto-renew yearly until cancelled". "All-access pass" / "Pase de acceso total", USD 7.99 a year, Stripe subscription, sandbox only. While active: every published deck, card back, table and the Live Host unlock; tournament entries excluded. Cancel in Stripe's billing portal; access until the paid period ends; after it lapses only items bought with coins remain. Shop tab Pass / Pase after Live Host. Status: in code on coins-with-lobby, not on main, not deployed. Tests: test/pass-entitlement-r59-dec13.test.js, test/pass-r59-dec13.test.js.
+
+### Sun Dec 13, 2026: 200 welcome coins for new sign-up accounts (R60)
+- **D (R60, 10:07 PM PT):** "start every sign up account with a 200 coin in their account, the free 200 cannot be used towards tournaments"; confirmed "one name one email one bonus". 200 welcome coins once per normalised email, forever (no re-grant after casing changes or account deletion and re-creation); no backfill; nothing granted while coins are off. Distinct ledger kind bonus, non-refundable. Shop spending: welcome, then adjust, then oldest paid pack. Tournament spend hook never uses welcome coins. Note by the coin button and in the Coins tab. Status: in code on coins-with-lobby, not on main, not deployed. Possible renumbering if guest names take R60.
+
+### Sun Dec 13, 2026: coins not transferable; after 14 days non-refundable (R61)
+- **D (R61):** "coins are not transferable and after 14 days non refundable". No transfer path existed; regression tests added. The 14-day limit was already in place and tested. Shop rules text adds the no-transfer line in EN and ES. Status: in code on coins-with-lobby, not on main, not deployed.

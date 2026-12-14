@@ -1769,7 +1769,20 @@ function handleAuth(req, res, p, method) {
     return readBody(req).then((body) => {
       const r = accounts.claimName(sessionTokenOf(req), body.name, body.confirm === true);
       if (r.error) return sendJson(res, r.error === 'not-signed-in' ? 401 : 400, { error: r.error });
-      return sendJson(res, 200, { ok: true, account: r.account, unlockedDecks: unlockedDecksFor({ accountId: r.account.id }) });
+      // R60 (Dec 13, 2026): a newly created account gets 200 welcome coins,
+      // once. Only here, at account creation, and only while coins are on;
+      // existing accounts are never backfilled. A failure never blocks sign-up.
+      let welcomeCoins = 0;
+      if (coinsEnabled()) {
+        try {
+          const full = accounts.get(r.account.id);
+          const g = coins.grantSignupBonus(r.account.id, full && full.email);
+          welcomeCoins = g.granted || 0;
+        } catch (e) {
+          console.error('[coins] welcome coins not granted:', e && e.message);
+        }
+      }
+      return sendJson(res, 200, { ok: true, account: r.account, unlockedDecks: unlockedDecksFor({ accountId: r.account.id }), welcomeCoins, coins: coinsEnabled() ? coins.balance(r.account.id) : null });
     });
   }
   if (method === 'POST' && p === '/api/auth/signout') {

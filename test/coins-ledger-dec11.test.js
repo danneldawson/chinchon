@@ -22,9 +22,9 @@ function buy(s, accountId, packId = 'coins-500', extra = {}) {
   return s.creditPurchase({ eventId: `evt_${k}`, sessionId: `cs_${k}`, paymentIntent: `pi_${k}`, accountId, packId, amountCents: pack.cents, currency: 'usd', ...extra });
 }
 
-test('packs are 200/$1.99, 500/$4.99, 1000/$9.99 and the ledger has only bought, spent, refunded, adjust', () => {
+test('packs are 200/$1.99, 500/$4.99, 1000/$9.99 and the ledger has only bought, spent, refunded, adjust, bonus (R60)', () => {
   assert.deepStrictEqual(PACKS.map((p) => [p.coins, p.cents]), [[200, 199], [500, 499], [1000, 999]]);
-  assert.deepStrictEqual(TYPES, ['bought', 'spent', 'refunded', 'adjust']);
+  assert.deepStrictEqual(TYPES, ['bought', 'spent', 'refunded', 'adjust', 'bonus']);
   const { s } = store();
   assert.throws(() => s.db.prepare("INSERT INTO ledger (account_id, at, type, amount, balance_after) VALUES ('a', 1, 'earned', 10, 10)").run(), /CHECK/);
 });

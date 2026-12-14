@@ -60,6 +60,7 @@
                     <div class="xp-bar" aria-hidden="true"><div id="account-xp-fill" class="xp-fill"></div></div>
                     <p class="dim"><span id="account-xp">0</span> XP · <span id="account-next"></span></p>
                     <p id="coin-line" class="coin-line hidden"><span class="coin-dot" aria-hidden="true"></span> <b id="coin-balance">0 coins</b> <button id="btn-shop" class="link-btn" type="button" data-open-shop data-i18n="shopOpen">Shop</button> <button id="btn-more-coins" class="link-btn dim-link" type="button" data-open-shop data-i18n="getMoreCoins">Get more coins</button></p>
+                    <p id="coin-bonus-note" class="coin-bonus-note hidden"></p>
                     <button id="btn-signout" class="link-btn" type="button" data-i18n="signOut">Sign out</button>
                   </div>
                 </div>
@@ -112,6 +113,8 @@
                  Signed in: coin icon + live balance. Guests: "Shop". It opens the shop. -->
             <button id="btn-lobby-coins" class="top-pill lobby-coin-btn hidden" type="button" data-open-shop aria-label="Shop"><span class="coin-dot" aria-hidden="true"></span><span id="lobby-coin-balance">Shop</span></button>
           </div>
+          <!-- R60: welcome coins note, shown only while the account holds some. -->
+          <span id="lobby-coin-bonus" class="coin-bonus-note hidden"></span>
         </div>
 
         <section id="lobby-players-panel" class="lobby-panel">

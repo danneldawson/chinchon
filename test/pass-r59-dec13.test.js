@@ -93,7 +93,7 @@ test('R59 active: the pass opens every deck, back, table and the Live Host unloc
     assert.strictEqual(cat(c, id).viaPass, true, id + ' via pass');
   }
   assert.deepStrictEqual(c.owned, [], 'the pass never writes ownership');
-  assert.strictEqual(c.balance, 0);
+  assert.strictEqual(c.balance, 200); // R60 welcome coins; the pass adds none
   assert.strictEqual((await H.api(base, 'POST', '/api/shop/equip', { kind: 'deck', item: 'birra' }, u.cookie)).status, 200);
   assert.strictEqual((await H.api(base, 'POST', '/api/shop/equip', { kind: 'table', item: 'green-felt' }, u.cookie)).json.equipped.table, 'green-felt');
   assert.deepStrictEqual((await H.api(base, 'GET', '/api/auth/me', null, u.cookie)).json.unlockedDecks, ['classic', 'stained-glass', 'birra']);

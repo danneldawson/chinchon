@@ -191,11 +191,14 @@ const I18N = {
     shopTestMode: 'Test mode: no real money is taken (card 4242 4242 4242 4242).',
     shopError: 'Something went wrong. Please try again.',
     shopHistory: 'Recent coin activity',
-    shopRules: 'Coins are bought only, never expire and cannot be cashed out or sent to other players. A coin pack can be refunded within 14 days only if none of its coins have been used. No partial refunds.',
+    shopRules: "Coins are bought only, never expire and cannot be cashed out or sent to other players. A coin pack can be refunded within 14 days only if none of its coins have been used. No partial refunds. Coins can't be transferred to another account.",
     'shopType_bought': 'Bought',
     'shopType_spent': 'Spent',
     'shopType_refunded': 'Refunded',
     'shopType_adjust': 'Adjusted',
+    'shopType_bonus': 'Welcome coins',
+    welcomeCoinsNote: 'Includes {n} welcome coins (not for tournaments)',
+    welcomeCoinNote: 'Includes 1 welcome coin (not for tournaments)',
     shopPackIncludes: 'Includes: {items}',
     signInForXp: 'Sign in with email to earn XP',
     guestsNoXp: 'Guests can play without XP.',
@@ -440,11 +443,14 @@ const I18N = {
     shopTestMode: 'Modo de prueba: no se cobra dinero real (tarjeta 4242 4242 4242 4242).',
     shopError: 'Algo salio mal. Intentalo de nuevo.',
     shopHistory: 'Movimientos recientes',
-    shopRules: 'Las monedas solo se compran, no caducan y no se pueden cobrar ni enviar a otros jugadores. Un paquete de monedas se puede reembolsar dentro de 14 dias solo si no se ha usado ninguna moneda. No hay reembolsos parciales.',
+    shopRules: 'Las monedas solo se compran, no caducan y no se pueden cobrar ni enviar a otros jugadores. Un paquete de monedas se puede reembolsar dentro de 14 dias solo si no se ha usado ninguna moneda. No hay reembolsos parciales. Las monedas no se pueden transferir a otra cuenta.',
     'shopType_bought': 'Compra',
     'shopType_spent': 'Gasto',
     'shopType_refunded': 'Reembolso',
     'shopType_adjust': 'Ajuste',
+    'shopType_bonus': 'Monedas de bienvenida',
+    welcomeCoinsNote: 'Incluye {n} monedas de bienvenida (no validas para torneos)',
+    welcomeCoinNote: 'Incluye 1 moneda de bienvenida (no valida para torneos)',
     shopPackIncludes: 'Incluye: {items}',
     signInForXp: 'Entra con tu correo para ganar XP',
     guestsNoXp: 'Los invitados pueden jugar sin XP.',
@@ -3904,6 +3910,16 @@ function renderCoins() {
     if ($('lobby-coin-balance')) $('lobby-coin-balance').textContent = signed ? n : t('shopOpen');
     cb.setAttribute('aria-label', signed ? t('coinsOpenShop').replace('{n}', n) : t('shopOpen'));
   }
+  // R60: small note while the account still holds welcome coins.
+  const bonus = on && state.account && c.signedIn ? Math.max(0, Number(c.bonusCoins) || 0) : 0;
+  const bonusText = bonus > 0 ? t(bonus === 1 ? 'welcomeCoinNote' : 'welcomeCoinsNote').replace('{n}', bonus.toLocaleString()) : '';
+  for (const id of ['lobby-coin-bonus', 'coin-bonus-note']) {
+    const el = $(id);
+    if (!el) continue;
+    el.textContent = bonusText;
+    el.classList.toggle('hidden', !bonusText || (id === 'lobby-coin-bonus' && !(cb && !cb.classList.contains('hidden'))));
+  }
+  if (cb && bonusText) cb.setAttribute('aria-label', `${cb.getAttribute('aria-label')}. ${bonusText}`);
   if (!on) setShopOpen(false);
   document.querySelectorAll('[data-open-shop]').forEach((b) => { if (b.id !== 'btn-back') b.disabled = !on; });
   applyCardBack(savedBack());
@@ -4024,6 +4040,13 @@ function renderShop() {
         row.appendChild(b);
       }
       panel.appendChild(row);
+    }
+    // R60: welcome coins note in the Coins tab.
+    const bonus = c.signedIn ? Math.max(0, Number(c.bonusCoins) || 0) : 0;
+    if (bonus > 0) {
+      const note = shopEl('p', 'coin-bonus-note', t(bonus === 1 ? 'welcomeCoinNote' : 'welcomeCoinsNote').replace('{n}', bonus.toLocaleString()));
+      note.id = 'shop-coin-bonus';
+      panel.appendChild(note);
     }
   } else if (active) {
     // One catalog kind.

@@ -20,6 +20,16 @@
 //   - flags: accounts whose refunded or disputed coins were already spent.
 // Spending takes coins from adjust credits first, then from the oldest lot,
 // so the newest purchases stay refundable.
+//
+// R60 (Dec 13, 2026): every account created by sign-up gets 200 welcome
+// (bonus) coins, once per email. They are a ledger row of type 'bonus' and a
+// row in the bonus table (remaining welcome coins). They are not bought, not
+// refundable and never counted in a refund. Shop spending uses welcome coins
+// first, then adjust credits, then the oldest paid pack. A spend tagged
+// 'tournament' never uses welcome coins (adjust credits and paid packs only).
+//   - bonus: one row per account that was granted the welcome coins, with the
+//     welcome coins still left. The email key is UNIQUE, so one email can
+//     never be granted twice.
 
 const fs = require('fs');
 const refundFee = require('./refund-fee');
@@ -27,7 +37,8 @@ const shop = require('../public/deck-levels.js');
 const path = require('path');
 
 const REFUND_WINDOW_MS = 14 * 24 * 60 * 60 * 1000;
-const TYPES = ['bought', 'spent', 'refunded', 'adjust'];
+const TYPES = ['bought', 'spent', 'refunded', 'adjust', 'bonus'];
+const SIGNUP_BONUS = 200;
 const PACKS = Object.freeze([
   Object.freeze({ id: 'coins-200', coins: 200, cents: 199 }),
   Object.freeze({ id: 'coins-500', coins: 500, cents: 499 }),
@@ -68,7 +79,7 @@ CREATE TABLE IF NOT EXISTS ledger (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   account_id TEXT NOT NULL,
   at INTEGER NOT NULL,
-  type TEXT NOT NULL CHECK (type IN ('bought', 'spent', 'refunded', 'adjust')),
+  type TEXT NOT NULL CHECK (type IN ('bought', 'spent', 'refunded', 'adjust', 'bonus')),
   amount INTEGER NOT NULL CHECK (amount <> 0),
   balance_after INTEGER NOT NULL CHECK (balance_after >= 0),
   lot_id INTEGER REFERENCES lots(id),
@@ -130,6 +141,14 @@ CREATE TABLE IF NOT EXISTS equipped (
   at INTEGER NOT NULL,
   PRIMARY KEY (account_id, kind)
 );
+-- R60 (Dec 13, 2026): welcome coins granted at sign-up, and how many are left.
+CREATE TABLE IF NOT EXISTS bonus (
+  account_id TEXT PRIMARY KEY,
+  email_key TEXT NOT NULL UNIQUE,
+  granted INTEGER NOT NULL CHECK (granted > 0),
+  remaining INTEGER NOT NULL CHECK (remaining >= 0 AND remaining <= granted),
+  at INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS flags (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   account_id TEXT NOT NULL,
@@ -138,6 +157,42 @@ CREATE TABLE IF NOT EXISTS flags (
   ref TEXT
 );
 `;
+
+// R60: a coins.db made before R60 has a ledger CHECK without 'bonus'. SQLite
+// cannot change a CHECK, so rebuild the ledger table once, keeping every row
+// and the append-only triggers. Does nothing on a new or already migrated file.
+function migrateLedgerBonusType(db) {
+  const row = db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'ledger'").get();
+  if (!row || /'bonus'/.test(String(row.sql))) return;
+  db.exec('PRAGMA foreign_keys = OFF;');
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    db.exec(`CREATE TABLE ledger_new (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  account_id TEXT NOT NULL,
+  at INTEGER NOT NULL,
+  type TEXT NOT NULL CHECK (type IN ('bought', 'spent', 'refunded', 'adjust', 'bonus')),
+  amount INTEGER NOT NULL CHECK (amount <> 0),
+  balance_after INTEGER NOT NULL CHECK (balance_after >= 0),
+  lot_id INTEGER REFERENCES lots(id),
+  idem_key TEXT UNIQUE,
+  ref TEXT,
+  note TEXT
+)`);
+    db.exec('INSERT INTO ledger_new (id, account_id, at, type, amount, balance_after, lot_id, idem_key, ref, note) SELECT id, account_id, at, type, amount, balance_after, lot_id, idem_key, ref, note FROM ledger');
+    db.exec('DROP TABLE ledger');
+    db.exec('ALTER TABLE ledger_new RENAME TO ledger');
+    db.exec('CREATE INDEX IF NOT EXISTS ledger_account ON ledger(account_id, id)');
+    db.exec("CREATE TRIGGER IF NOT EXISTS ledger_no_update BEFORE UPDATE ON ledger BEGIN SELECT RAISE(ABORT, 'the coin ledger is append-only'); END");
+    db.exec("CREATE TRIGGER IF NOT EXISTS ledger_no_delete BEFORE DELETE ON ledger BEGIN SELECT RAISE(ABORT, 'the coin ledger is append-only'); END");
+    db.exec('COMMIT');
+  } catch (e) {
+    try { db.exec('ROLLBACK'); } catch { /* rolled back */ }
+    throw e;
+  } finally {
+    db.exec('PRAGMA foreign_keys = ON;');
+  }
+}
 
 function createCoinStore(opts = {}) {
   const sqlite = opts.sqlite || loadSqlite();
@@ -150,6 +205,7 @@ function createCoinStore(opts = {}) {
   if (file !== ':memory:') db.exec('PRAGMA journal_mode = WAL;');
   db.exec('PRAGMA synchronous = FULL; PRAGMA foreign_keys = ON;');
   db.exec(SCHEMA);
+  migrateLedgerBonusType(db);
 
   const q = {
     balance: db.prepare('SELECT coins FROM balances WHERE account_id = ?'),
@@ -175,6 +231,10 @@ function createCoinStore(opts = {}) {
     addOwned: db.prepare('INSERT OR IGNORE INTO owned (account_id, item_id, at, ledger_id) VALUES (?, ?, ?, ?)'),
     equipped: db.prepare('SELECT kind, item_id FROM equipped WHERE account_id = ?'),
     equip: db.prepare('INSERT INTO equipped (account_id, kind, item_id, at) VALUES (?, ?, ?, ?) ON CONFLICT(account_id, kind) DO UPDATE SET item_id = excluded.item_id, at = excluded.at'),
+    bonus: db.prepare('SELECT * FROM bonus WHERE account_id = ?'),
+    bonusByEmail: db.prepare('SELECT * FROM bonus WHERE email_key = ?'),
+    addBonus: db.prepare('INSERT INTO bonus (account_id, email_key, granted, remaining, at) VALUES (?, ?, ?, ?, ?)'),
+    bonusRemaining: db.prepare('UPDATE bonus SET remaining = ? WHERE account_id = ?'),
     addFlag: db.prepare('INSERT INTO flags (account_id, at, reason, ref) VALUES (?, ?, ?, ?)'),
     flags: db.prepare('SELECT at, reason, ref FROM flags WHERE account_id = ? ORDER BY id'),
     allFlags: db.prepare('SELECT account_id AS accountId, at, reason, ref FROM flags ORDER BY id'),
@@ -205,6 +265,40 @@ function createCoinStore(opts = {}) {
     const r = q.ledger.run(accountId, now(), type, amount, after, lotId, key, ref, note);
     q.setBalance.run(accountId, after);
     return { id: Number(r.lastInsertRowid), balance: after };
+  }
+
+  function bonusRemaining(accountId) {
+    const r = q.bonus.get(String(accountId || ''));
+    return r ? Number(r.remaining) : 0;
+  }
+  function setBonusRemaining(accountId, value) { q.bonusRemaining.run(Math.max(0, value), String(accountId)); }
+  // Coins by kind: welcome (bonus), adjust credits, paid (in lots).
+  function coinKinds(accountId) {
+    const bal = balance(accountId);
+    const inLots = q.openLots.all(String(accountId)).reduce((s, l) => s + Number(l.remaining), 0);
+    const bonus = Math.min(bonusRemaining(accountId), Math.max(0, bal - inLots));
+    return { balance: bal, bonus, paid: inLots, adjust: Math.max(0, bal - inLots - bonus) };
+  }
+
+  // R60: grant the 200 welcome coins once, when a new account is created at
+  // sign-up. Idempotent: the account id (primary key), the email key (UNIQUE)
+  // and the ledger idem key each stop a second grant. Never called for
+  // accounts that already existed, and only while coins are on (the store
+  // exists only then).
+  function grantSignupBonus(accountId, email) {
+    if (!accountId) return { ok: false, error: 'no-account' };
+    const id = String(accountId);
+    const emailKey = String(email || '').trim().toLowerCase() || `account:${id}`;
+    return tx(() => {
+      // Dannel: "one name one email one bonus". The email key is checked on its
+      // own, so a deleted and re-created account (new id, same email) gets none.
+      if (q.bonusByEmail.get(emailKey) || q.bonus.get(id) || q.ledgerByKey.get(`bonus:signup:${id}`)) {
+        return { ok: true, duplicate: true, granted: 0, balance: balance(id), bonus: bonusRemaining(id) };
+      }
+      q.addBonus.run(id, emailKey, SIGNUP_BONUS, SIGNUP_BONUS, now());
+      const row = post(id, 'bonus', SIGNUP_BONUS, { key: `bonus:signup:${id}`, ref: 'signup', note: 'welcome coins (R60)' });
+      return { ok: true, duplicate: false, granted: SIGNUP_BONUS, balance: row.balance, bonus: SIGNUP_BONUS };
+    });
   }
 
   function recordCheckout(sessionId, accountId, packId) {
@@ -277,9 +371,9 @@ function createCoinStore(opts = {}) {
     });
   }
 
-  // Spend coins atomically for one shop item (or a pack of items). Takes adjust
-  // credits first, then the oldest lots. Grants every item in the same
-  // transaction. Returns { ok, balance } or { ok: false, error }.
+  // Spend coins atomically for one shop item (or a pack of items). R60 order:
+  // welcome coins first, then adjust credits, then the oldest lots. Grants
+  // every item in the same transaction. Returns { ok, balance } or { ok: false, error }.
   function spend(accountId, cost, itemIds, ref) {
     const ids = (Array.isArray(itemIds) ? itemIds : [itemIds]).map(String);
     if (!accountId) return { ok: false, error: 'not-signed-in' };
@@ -290,28 +384,74 @@ function createCoinStore(opts = {}) {
         if (ids.every((i) => have.has(i))) return { ok: false, error: 'already-owned' };
         const bal = balance(accountId);
         if (bal < cost) return { ok: false, error: 'not-enough-coins', balance: bal, need: cost };
-        const lots = q.openLots.all(accountId);
-        const inLots = lots.reduce((s, l) => s + Number(l.remaining), 0);
-        let left = cost;
-        let lastId = null;
-        // Coins not tied to a purchase (adjust credits) go first.
-        const loose = Math.min(left, Math.max(0, bal - inLots));
-        if (loose > 0) { lastId = post(accountId, 'spent', -loose, { ref, note: ids.join(',') }).id; left -= loose; }
-        for (const l of lots) {
-          if (left <= 0) break;
-          const take = Math.min(left, Number(l.remaining));
-          q.lotRemaining.run(Number(l.remaining) - take, l.id);
-          lastId = post(accountId, 'spent', -take, { lotId: l.id, ref, note: ids.join(',') }).id;
-          left -= take;
-        }
-        if (left > 0) throw Object.assign(new Error('lots do not cover the balance'), { code: 'insufficient' });
-        for (const i of ids) q.addOwned.run(accountId, i, now(), lastId);
-        return { ok: true, balance: balance(accountId), spent: cost };
+        const r = draw(accountId, cost, { allowBonus: true, ref, note: ids.join(',') });
+        if (!r.ok) return r;
+        for (const i of ids) q.addOwned.run(accountId, i, now(), r.lastId);
+        return { ok: true, balance: balance(accountId), spent: cost, fromBonus: r.fromBonus };
       });
     } catch (e) {
       if (e && e.code === 'insufficient') return { ok: false, error: 'not-enough-coins' };
       throw e;
     }
+  }
+
+  // R60: the entitlement/spend hook for anything that is not a shop item.
+  // purpose 'tournament': welcome coins can never pay for it; only adjust
+  // credits (treated like paid coins) and paid packs, oldest first. Any other
+  // purpose spends like the shop (welcome coins first). No items are granted.
+  // There are no tournaments yet; this is the hook they will call.
+  function spendFor(accountId, cost, purpose, ref) {
+    if (!accountId) return { ok: false, error: 'not-signed-in' };
+    if (!Number.isInteger(cost) || cost <= 0) return { ok: false, error: 'bad-price' };
+    const tournament = purpose === 'tournament';
+    try {
+      return tx(() => {
+        const k = coinKinds(accountId);
+        const usable = tournament ? k.balance - k.bonus : k.balance;
+        if (usable < cost) {
+          return { ok: false, error: tournament && k.balance >= cost ? 'bonus-not-for-tournaments' : 'not-enough-coins', balance: k.balance, usable, need: cost };
+        }
+        const r = draw(accountId, cost, { allowBonus: !tournament, ref: ref || String(purpose || 'spend'), note: String(purpose || '') });
+        if (!r.ok) return r;
+        return { ok: true, balance: balance(accountId), spent: cost, fromBonus: r.fromBonus, purpose: String(purpose || '') };
+      });
+    } catch (e) {
+      if (e && e.code === 'insufficient') return { ok: false, error: 'not-enough-coins' };
+      throw e;
+    }
+  }
+  // How many coins this account may use for a purpose.
+  function spendableFor(accountId, purpose) {
+    const k = coinKinds(accountId);
+    return purpose === 'tournament' ? k.balance - k.bonus : k.balance;
+  }
+
+  // Inside a transaction: take `cost` coins in spending order and write the
+  // ledger rows. Caller has checked the usable amount.
+  function draw(accountId, cost, { allowBonus, ref, note }) {
+    const k = coinKinds(accountId);
+    const lots = q.openLots.all(accountId);
+    let left = cost;
+    let lastId = null;
+    let fromBonus = 0;
+    if (allowBonus && k.bonus > 0) {
+      fromBonus = Math.min(left, k.bonus);
+      lastId = post(accountId, 'spent', -fromBonus, { ref, note: note ? `${note} (welcome coins)` : 'welcome coins' }).id;
+      setBonusRemaining(accountId, bonusRemaining(accountId) - fromBonus);
+      left -= fromBonus;
+    }
+    // Coins not tied to a purchase and not welcome coins (adjust credits).
+    const loose = Math.min(left, k.adjust);
+    if (loose > 0) { lastId = post(accountId, 'spent', -loose, { ref, note }).id; left -= loose; }
+    for (const l of lots) {
+      if (left <= 0) break;
+      const take = Math.min(left, Number(l.remaining));
+      q.lotRemaining.run(Number(l.remaining) - take, l.id);
+      lastId = post(accountId, 'spent', -take, { lotId: l.id, ref, note }).id;
+      left -= take;
+    }
+    if (left > 0) throw Object.assign(new Error('lots do not cover the balance'), { code: 'insufficient' });
+    return { ok: true, lastId, fromBonus };
   }
 
   // A manual correction by the owner (admin only). A negative adjust never
@@ -323,10 +463,14 @@ function createCoinStore(opts = {}) {
       return tx(() => {
         if (key && q.ledgerByKey.get(key)) return { ok: true, duplicate: true, balance: balance(accountId) };
         if (n < 0) {
-          // Take it from loose coins, then from lots, newest first.
+          // Take it from loose coins, then from lots, newest first. R60: loose
+          // coins are adjust credits and welcome coins; adjust credits go
+          // first, then welcome coins (their remaining count follows).
           const lots = q.openLots.all(accountId).reverse();
-          const inLots = lots.reduce((s, l) => s + Number(l.remaining), 0);
-          let left = Math.max(0, -n - Math.max(0, balance(accountId) - inLots));
+          const k = coinKinds(accountId);
+          const fromBonus = Math.min(k.bonus, Math.max(0, -n - k.adjust));
+          if (fromBonus > 0) setBonusRemaining(accountId, bonusRemaining(accountId) - fromBonus);
+          let left = Math.max(0, -n - k.adjust - k.bonus);
           for (const l of lots) {
             if (left <= 0) break;
             const take = Math.min(left, Number(l.remaining));
@@ -486,6 +630,7 @@ function createCoinStore(opts = {}) {
   return {
     file, db, balance, recordCheckout, checkoutSession, seenEvent, noteEvent, creditPurchase, spend, adjust,
     lots, lot, refundQuote, notePendingRefund, applyRefund, applyDispute, owned, owns, equipped, equip,
+    grantSignupBonus, bonusRemaining, coinKinds, spendFor, spendableFor,
     passFor, passByCustomer, passBySubscription, recordPassCheckout, passCheckout, savePass,
     history, flags, verify, backupTo, close,
   };
@@ -499,4 +644,4 @@ function coinsFileFromEnv(env = process.env) {
   return ':memory:';
 }
 
-module.exports = { createCoinStore, coinsFileFromEnv, loadSqlite, PACKS, packById, REFUND_WINDOW_MS, TYPES };
+module.exports = { createCoinStore, coinsFileFromEnv, loadSqlite, PACKS, packById, REFUND_WINDOW_MS, TYPES, SIGNUP_BONUS };

@@ -46,6 +46,21 @@ auto-deploys `main`, so nothing here is live until Dannel says so.
   receive `invoice.paid`, `customer.subscription.updated` and `customer.subscription.deleted`,
   and the billing portal must be turned on in the Stripe sandbox settings.
 
+- **Welcome coins (R60, Dec 13, 2026):** every account created at sign-up gets **200 welcome
+  coins**, **once per email, forever**. The grant is keyed to the normalised email (trimmed,
+  lowercase) in the `bonus` table, so different casing, retries, or deleting and re-creating
+  the account never grant it again. Existing accounts get nothing (no backfill). While coins
+  are off nothing is granted or recorded, and turning coins on later does not backfill.
+  Welcome coins are ledger type `bonus`: free, not refundable, never counted in refunds.
+  Shop spending uses welcome coins first, then admin adjust credits, then the oldest paid
+  pack. Tournament entries can never be paid with welcome coins: `spendFor(account, cost,
+  'tournament')` uses only adjust credits and paid packs (there are no tournaments yet).
+  While an account holds welcome coins, a small note shows by the lobby coin button, on the
+  lobby coin line and in the shop Coins tab, with the amount left: "Includes 200 welcome
+  coins (not for tournaments)" / "Incluye 200 monedas de bienvenida (no validas para torneos)".
+- **Not transferable (R61, Dec 13, 2026):** coins, packs and owned items never move between
+  accounts. After 14 days a pack is non-refundable (already the rule).
+
 ## How it works
 
 | Piece | File |
@@ -63,7 +78,7 @@ auto-deploys `main`, so nothing here is live until Dannel says so.
 in WAL mode. Its tables:
 
 - `ledger`: every change to a balance, one row each. The types are **bought, spent,
-  refunded and adjust**, and no others. It is append-only: triggers refuse UPDATE and
+  refunded, adjust and bonus** (R60 welcome coins), and no others. It is append-only: triggers refuse UPDATE and
   DELETE. `balance_after` can never be negative.
 - `balances`: the running total per account (CHECK `coins >= 0`). It is written in the
   same transaction as its ledger row.
@@ -73,11 +88,13 @@ in WAL mode. Its tables:
 - `stripe_events`: every Stripe event id already handled, so a retry does nothing.
 - `owned`: the items each account has bought. Rows are never deleted.
 - `equipped`: the deck, back and table each account uses.
+- `bonus`: R60 welcome coins, one row per email granted (normalised email UNIQUE), with the
+  welcome coins still left.
 - `flags`: accounts whose refunded or disputed coins had already been spent.
 
 **Spending** happens in one transaction: check the balance, take the coins, grant the
-item. Coins from an `adjust` go first, then coins from the oldest purchase, so newer
-purchases stay refundable.
+item. Since R60, welcome coins go first, then coins from an `adjust`, then coins from the oldest
+purchase, so newer purchases stay refundable.
 
 **Coins are credited only by the webhook,** from a verified
 `checkout.session.completed` (or `checkout.session.async_payment_succeeded`) event.

@@ -124,6 +124,8 @@ function createCoinRoutes(deps) {
     return {
       ...base,
       balance: coins().balance(a.id),
+      // R60: welcome coins still held (0 if none). Shown as a small note.
+      bonusCoins: coins().bonusRemaining(a.id),
       owned: coins().owned(a.id),
       equipped: equippedFor(a),
       history: coins().history(a.id, 10),

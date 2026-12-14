@@ -23,6 +23,8 @@ test that asserted the wrong behaviour.
 - Dannel's refund rulings of Dec 13, 2026 (R56, buyer covers the processing fee; R57, whole unused packs only, no partial refunds).
 - Dannel's shop pricing ruling of Dec 13, 2026 (R58, decks 200, backs 100, tables 50, no bundles).
 - Dannel's yearly pass ruling of Dec 13, 2026 (R59, All-access pass, USD 7.99 a year, auto-renews until cancelled).
+- Dannel's sign-up ruling of Dec 13, 2026 (R60, 200 welcome coins for every new account, not for tournaments).
+- Dannel's ruling of Dec 13, 2026 (R61, coins are not transferable; after 14 days non-refundable).
 
 **When sources disagree,** the newest statement from Dannel wins, and the disagreement
 is listed under [Open questions & resolved conflicts](#open-questions--resolved-conflicts).
@@ -659,7 +661,32 @@ coins are off; it shows the active status and the renewal or end date.
 Tests: `test/pass-entitlement-r59-dec13.test.js`, `test/pass-r59-dec13.test.js`.
 Code: `src/pass.js`, `src/coins.js`, `src/stripe.js`, `src/coin-routes.js`, `server.js`, `public/app.js`.
 
-**Total: 59 numbered house rules (R1–R59).** Presentation rules (suit emblems, colours, Presentation rules (suit emblems, colours,
+**R60. 200 welcome coins for every new sign-up account, not for tournaments (Dec 13, 2026).**
+Dannel (10:07 PM PT): "start every sign up account with a 200 coin in their account, the free 200 cannot be used towards tournaments." Later confirmed: "one name one email one bonus".
+- Every account **created** at sign-up (the moment the permanent name is chosen after the email code) gets **200 welcome coins**, once.
+- **Once per email, forever.** The grant is recorded in the `bonus` table keyed to the normalised email (trimmed, lowercase, UNIQUE), so it is not granted again if the email is typed with different casing or spaces, or if the account is deleted and created again with the same email (a new account id). Retries and repeated grant calls never double-grant.
+- **No backfill:** accounts that already existed get nothing.
+- **Coins off** (`CHINCHON_COINS=off` or no node:sqlite): nothing is granted or recorded, and turning coins on later does not backfill.
+- Welcome coins are a **distinct ledger kind** (`bonus`). They are free, **not refundable**, never counted in a refund quote or clawback, and cannot be bought.
+- **Shop spending order:** welcome coins first, then admin adjust credits, then paid packs oldest first, so paid packs stay wholly unused and refundable under R57 for longer.
+- **Tournaments:** a spend tagged `tournament` (`coins.spendFor(account, cost, 'tournament')`) never uses welcome coins; it draws only admin adjust credits (treated like paid coins) and paid packs. If only welcome coins would cover it, it is refused with `bonus-not-for-tournaments`. There are no tournaments yet; the hook is tested directly.
+- **Shown:** the balance as usual, plus a small note by the lobby coin button, the lobby coin line and in the shop Coins tab while the account holds welcome coins, with the amount still left: EN "Includes 200 welcome coins (not for tournaments)", ES "Incluye 200 monedas de bienvenida (no validas para torneos)".
+- Abuse risk: extra accounts on other email addresses each get 200 welcome coins. They cannot be cashed out, transferred (R61) or used for tournaments, so the gain is limited to shop cosmetics.
+**Numbering:** R60 assumes the guest-name work (SM-23, branch guest-prefix) does not take R60 first; renumber if it does.
+**Status: In code on coins-with-lobby, not on main, not deployed.**
+Tests: `test/signup-bonus-r60-dec13.test.js`, `test/signup-bonus-server-r60-dec13.test.js`, `test/signup-bonus-coins-off-r60-dec13.test.js`, `test/signup-bonus-ui-r60-dec13.test.js`.
+Code: `src/coins.js`, `src/coin-routes.js`, `server.js`, `public/app.js`, `public/index.html`, `public/style.css`.
+
+**R61. Coins are not transferable; after 14 days non-refundable (Dec 13, 2026).**
+Dannel: "coins are not transferable and after 14 days non refundable".
+- Coins, bought packs and owned items can never move between accounts: no gift, transfer, send or merge, and no admin grant that moves coins from one account to another. Checked: the server has no such route or code, and `adjust` is not exposed by any route. Regression tests check that transfer-like routes answer 404/401 and change nothing, and that the source never reassigns an account on lots, owned items, balances, the ledger or welcome coins.
+- The 14-day limit already exists (R57 and earlier): a pack, even wholly unused, is not refundable more than 14 days after purchase (`outside-14-days`). Already covered by `test/coins-ledger-dec11.test.js` and `test/coins-admin-refund-dec11.test.js`.
+- Shop refund rules text adds: EN "Coins can't be transferred to another account." ES "Las monedas no se pueden transferir a otra cuenta."
+**Numbering:** after R60 and after any ruling from the guest-name work (SM-23); renumber if needed.
+**Status: In code on coins-with-lobby (text and tests; no transfer path existed), not on main, not deployed.**
+Test: `test/coins-not-transferable-dec13.test.js`.
+
+**Total: 61 numbered house rules (R1–R61).** Presentation rules (suit emblems, colours, Presentation rules (suit emblems, colours,
 card faces) aren't game rules and live in `../preferences/ui-and-design.md`. Lobby,
 room and session behaviour is in `lobby-and-session.md`.
 
