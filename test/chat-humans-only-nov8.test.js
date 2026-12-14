@@ -13,8 +13,8 @@ test('solo vs bots: chat flag is off', () => {
   rooms.delete(room.code);
 });
 
-test('tutorial vs bots: chat flag is off', () => {
-  const room = createRoom({ mode: 'solo', name: 'DAN', tutorial: true });
+test('solo vs bots: chat flag is off', () => {
+  const room = createRoom({ mode: 'solo', name: 'DAN' });
   assert.strictEqual(serialize(room, room.players[0].id).chatEnabled, false);
   rooms.delete(room.code);
 });

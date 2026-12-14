@@ -1,0 +1,117 @@
+/* Guided tutorial (Dec 13, 2026): its own full-screen panel, kept out of
+   style.css so it never collides with other layout work. Cards reuse the
+   game's .card faces; only their size is set here. */
+html.guided-open, html.guided-open body { overflow: hidden; height: 100%; }
+#guided {
+  position: fixed; inset: 0; z-index: 60; overflow-y: auto;
+  background: radial-gradient(ellipse at 50% 38%, #2f6aa8 0%, #23558c 55%, #183d66 100%);
+  color: #f3efe2;
+  --gt-w: 76px; --gt-mw: 52px;
+  padding: max(10px, env(safe-area-inset-top)) 12px max(14px, env(safe-area-inset-bottom));
+}
+#guided .gt-wrap { max-width: 760px; margin: 0 auto; min-height: 100%; display: flex; flex-direction: column; gap: 10px; }
+#guided .gt-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+#guided .gt-top .lang-toggle { display: flex; gap: 4px; margin: 0; }
+#guided .gt-top .lang-btn { padding: 4px 9px; font-size: 0.8em; }
+#guided #gt-exit { margin-left: auto; background: rgba(8, 16, 32, 0.45); color: #f3efe2; border: 1px solid rgba(255,255,255,.25); border-radius: 999px; padding: 6px 12px; font-size: 0.85em; cursor: pointer; }
+#guided #gt-title { margin: 2px 0 0; font-size: 1.25em; line-height: 1.15; color: var(--accent); }
+#guided .gt-progress { display: flex; gap: 6px; }
+#guided .gt-dot { width: 26px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.25); }
+#guided .gt-dot.now { background: var(--accent); }
+#guided .gt-dot.done { background: #8fd18f; }
+
+#guided .gt-bot { display: flex; align-items: center; gap: 10px; align-self: center; background: rgba(8, 16, 32, 0.42); border-radius: 16px; padding: 6px 12px; min-height: 48px; }
+#guided .gt-bot-face { font-size: 1.5em; line-height: 1; }
+#guided .gt-bot-name { font-size: 0.95em; }
+#guided .gt-bot .seat-fan { position: relative; width: 66px; height: 30px; }
+#guided .gt-bot-status { font-size: 0.8em; color: #c9d3e0; min-width: 0; }
+#guided .gt-bot.thinking .gt-bot-face { animation: gt-bob .6s ease-in-out infinite alternate; }
+@keyframes gt-bob { from { transform: translateY(0); } to { transform: translateY(-4px); } }
+
+#guided .gt-table { display: flex; justify-content: center; gap: 18px; }
+#guided .pile { background: rgba(8, 16, 32, 0.25); border-color: rgba(255,255,255,.25); color: #f3efe2; }
+#guided .pile-label { color: #f3efe2; }
+#guided .pile-stock .stock-stack { margin-bottom: 10px; }
+#guided #gt-title:empty { display: none; }
+#guided .gt-discard-slot { width: 76px; height: 110px; border-radius: 10px; border: 1px dashed rgba(255,255,255,.3); display: flex; }
+#guided .gt-discard-slot .card { --gt-w: 76px; }
+
+#guided .gt-melds { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; min-height: 40px; }
+#guided .gt-meld { display: flex; gap: 3px; padding: 6px; border-radius: 10px; background: rgba(8, 16, 32, 0.3); }
+#guided .gt-meld.undo { cursor: pointer; }
+#guided .gt-meld .card { --gt-w: var(--gt-mw); box-shadow: 0 1px 3px rgba(0,0,0,.35); }
+#guided .gt-result { font-size: 1.6em; color: var(--accent); padding: 4px 14px; border-radius: 999px; background: rgba(8,16,32,.5); animation: gt-pop .5s ease-out; }
+@keyframes gt-pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+#guided .gt-coach {
+  background: #fffaf0; color: #1c1300; border-radius: 14px; padding: 10px 14px;
+  border: 3px solid var(--accent); box-shadow: 0 6px 18px rgba(0,0,0,.35); position: relative;
+}
+#guided .gt-coach p { margin: 0; line-height: 1.3; }
+#guided .gt-say { font-size: 1.02em; }
+#guided .gt-hint { margin-top: 6px !important; color: #8a2b00; font-size: 0.95em; }
+#guided .gt-tip { margin-top: 6px !important; color: #5b5b5b; font-size: 0.85em; }
+
+#guided .gt-hand-label { font-size: 0.85em; color: #c9d3e0; text-align: center; }
+#guided .gt-hand { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; min-height: 60px; padding-top: 8px; }
+#guided .card {
+  --face-w: var(--gt-w); width: var(--gt-w); height: calc(var(--gt-w) * 1.447);
+  font-size: calc(var(--gt-w) * 0.21);
+}
+#guided .card.gt-new { box-shadow: 0 0 0 3px #8fd18f, 0 4px 10px rgba(0,0,0,.4); }
+#guided .card[data-tag]:not(.close-discard)::after {
+  content: attr(data-tag); position: absolute; left: 50%; bottom: 3px; transform: translateX(-50%);
+  background: #2b7a3d; color: #fff; font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 8px; white-space: nowrap;
+}
+#guided .gt-land { animation: gt-pop .35s ease-out; }
+
+#guided .gt-actions { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; min-height: 44px; }
+#guided .gt-actions button { min-width: 120px; font-size: 1em; padding: 10px 18px; }
+#guided .gt-actions button.small { min-width: 0; }
+
+/* The next thing to tap glows gold. */
+#guided .gt-glow { outline: 3px solid var(--accent); outline-offset: 2px; animation: gt-glow 1.1s ease-in-out infinite; }
+@keyframes gt-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 207, 77, .0), 0 2px 6px rgba(0,0,0,.35); }
+  50% { box-shadow: 0 0 18px 6px rgba(255, 207, 77, .85), 0 2px 6px rgba(0,0,0,.35); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #guided .gt-glow, #guided .gt-result, #guided .gt-land, #guided .gt-bot.thinking .gt-bot-face { animation: none; }
+}
+
+#guided .gt-done { text-align: center; background: rgba(8,16,32,.45); border-radius: 16px; padding: 18px; }
+#guided .gt-done h2 { margin: 0 0 8px; color: var(--accent); font-size: 1.6em; }
+#guided .gt-done p { margin: 0 0 12px; line-height: 1.3; }
+#guided.gt-finished .gt-play { display: none; }
+
+/* Phone portrait: five cards a row, smaller melds. */
+@media (max-width: 640px) {
+  #guided { --gt-w: min(64px, calc((100vw - 64px) / 5)); --gt-mw: min(40px, calc((100vw - 100px) / 7)); }
+  #guided #gt-title { font-size: 1.08em; }
+  #guided .gt-top .lang-btn { padding: 3px 7px; font-size: 0.72em; }
+  #guided #gt-exit { padding: 5px 9px; font-size: 0.76em; }
+  #guided .gt-dot { width: 18px; }
+  #guided .gt-table { gap: 12px; }
+  #guided .pile { width: 84px; min-height: 118px; }
+  #guided .gt-say { font-size: 0.98em; }
+}
+/* Short landscape (phones on their side): tighter. */
+@media (orientation: landscape) and (max-height: 500px) {
+  #guided { --gt-w: 54px; --gt-mw: 38px; }
+  #guided .pile { min-height: 0; padding: 4px; }
+  #guided .gt-discard-slot, #guided .pile-stock .stock-stack { transform: scale(.75); transform-origin: top center; height: 84px; }
+}
+/* iPad and desktop: more room for the melds. */
+@media (min-width: 900px) and (min-height: 700px) {
+  #guided { --gt-w: 84px; --gt-mw: 60px; }
+}
+
+/* Landing page button (Dec 13, 2026): a quiet outlined pill under Join lobby,
+   so it never competes with the main button. Baloo 2 comes from the page font. */
+.landing-tutorial { display: flex; justify-content: center; margin: 14px 0 2px; }
+.landing-tutorial-btn {
+  font-family: "Baloo 2", sans-serif; font-weight: 800; font-size: 0.95em;
+  padding: 8px 20px; border-radius: 999px; cursor: pointer;
+  background: transparent; color: var(--accent); border: 2px solid var(--accent);
+}
+.landing-tutorial-btn:hover { background: rgba(255, 207, 77, 0.12); }

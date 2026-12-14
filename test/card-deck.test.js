@@ -112,7 +112,7 @@ test('the shop is the one place to choose a deck: solo and the waiting room only
   ]) {
     assert.ok(APP.includes(line), line);
   }
-  assert.match(APP, /createRoom\('private', bots, learning, tutorial, mode\)\.finally/);
+  assert.match(APP, /createRoom\('private', bots, mode\)\.finally/);
   assert.match(APP, /function renderRoomDeck\(/);
   assert.match(APP, /postJson\('\/api\/room\/deck'/);
   // Only the host gets the Open shop button; the table still uses the host's deck.
@@ -124,9 +124,7 @@ test('the shop is the one place to choose a deck: solo and the waiting room only
   assert.match(solo, /id="solo-deck-name"/);
   assert.match(solo, /data-open-shop/);
   assert.match(APP, /\$\('btn-gameplay'\)\.onclick = \(\) => \{[^}]*showSoloPane\(\)/);
-  assert.match(APP, /createRoom\('private', 2, false, false, 'solo', deck\)/);
-  assert.match(APP, /createRoom\('private', 2, true, true, 'multi'\)/);
-  assert.doesNotMatch(APP, /createRoom\('private', 2, true, true, 'multi', rememberedCardDeck\(\)\)/);
+  assert.match(APP, /createRoom\('private', 2, 'solo', deck\)/);
 });
 
 test('the last deck choice is remembered locally and Classic is the first-time default', () => {

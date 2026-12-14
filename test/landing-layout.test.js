@@ -16,7 +16,7 @@ const section = (startId, endId) => {
   return html.slice(a, b);
 };
 
-test('landing has only the Join lobby button (no Solo button)', () => {
+test('landing has only the Join lobby button (no Solo button), plus the guided tutorial button (Dec 13, 2026)', () => {
   const landing = section('lobby-enter', 'lobby-main');
   assert.match(landing, /id="btn-go-lobby"[^>]*data-i18n="joinLobby"/);
   assert.ok(!html.includes('id="btn-solo-play"'), 'btn-solo-play removed');
@@ -35,7 +35,7 @@ test('lobby offers Play solo, Multiplayer room and Join room', () => {
   assert.match(js, /\$\('btn-join'\)\.onclick = \(\) => \{[\s\S]{0,200}joinByCode\(code\)/);
   // Play solo opens a deck picker, then Start begins the solo game.
   assert.match(js, /\$\('btn-gameplay'\)\.onclick = \(\) => \{[^}]*showSoloPane\(\)/);
-  assert.match(js, /createRoom\('private', 2, false, false, 'solo', deck\)/);
+  assert.match(js, /createRoom\('private', 2, 'solo', deck\)/);
   assert.ok(html.includes('id="deck-picker-solo"'), 'solo pane has a deck picker');
   assert.ok(html.includes('id="btn-solo-start"'), 'solo pane has a start button');
 });

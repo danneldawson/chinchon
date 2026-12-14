@@ -2,7 +2,7 @@
 // R48 (Dec 4, 2026, Dannel): one "Create room" button replaces public/private.
 // A Create room room is humans only, joined by code or link, always private
 // visibility, with the R40 60s countdown. A lone host cannot start it (Play solo
-// is the only bot path). The tutorial (learning) room keeps its bot start.
+// is the only bot path). Dec 13, 2026: the old tutorial (learning) room is gone.
 
 const test = require('node:test');
 const assert = require('node:assert');
@@ -94,14 +94,15 @@ test('Play solo is untouched: one human and two family bots, started at once', a
   assert.strictEqual(room.players.filter((p) => p.isBot).length, 2);
 });
 
-test('the tutorial (learning) room keeps its lone-host bot start', async () => {
+test('a learning/tutorial flag no longer makes a practice room: a lone host cannot start', async () => {
   const r = (await api('POST', '/api/room/new', { mode: 'multi', name: 'Learner', learning: true, tutorial: true })).json;
   const start = await api('POST', '/api/room/start', { code: r.code, seat: r.seatId });
-  assert.strictEqual(start.status, 200);
-  assert.strictEqual(rooms.get(r.code).players.filter((p) => p.isBot).length, 2);
+  assert.strictEqual(start.status, 400, 'R48: a lone host needs a second human');
+  assert.strictEqual(rooms.get(r.code).players.filter((p) => p.isBot).length, 0, 'no bots added');
+  assert.strictEqual(rooms.get(r.code).tutorial, undefined, 'no tutorial room');
 });
 
-test('the client shows Start to a lone host only in a learning room', () => {
-  assert.match(APP, /const show = res\.isHost && \(humans >= 2 \|\| \(!!res\.learning && humans >= 1\)\);/);
+test('the client shows Start to a host only with two or more humans', () => {
+  assert.match(APP, /const show = res\.isHost && humans >= 2;/);
   assert.doesNotMatch(APP, /const isPrivate = res\.visibility === 'private'/);
 });

@@ -47,8 +47,9 @@ noted alongside.
 - **Lobby layout:** four stacked boxes under a **LOBBY** title (the table is new, R49).
   1. Players here: a count and the names currently in the lobby, with the Multiplayer
      room / Join room / Play solo buttons.
-  2. **The table** ("Up for a game" / "Me apunto", R49, Dec 4, 2026; see section 3b): a
-     small round felt with seats around the rim, visually distinct from Players here.
+  2. **The tables** ("Up for a game" / "Me apunto"; R49 Dec 4, 2026, then four tables and auto-start
+     R50, Dec 13, 2026, deployed; see sections 3b and 3c): four small round felts
+     (7, 6, 5 and 4 seats) with their totals, visually distinct from Players here.
   3. General chat.
   - **Nov 29, 2026 (Dannel): the Active matches box was removed entirely.** The
     lobby state no longer carries a `matches` feed; `/api/activity` (deploy safety)
@@ -71,7 +72,8 @@ noted alongside.
 |---|---|
 | **Solo** (vs bots, **Play solo**) | Picks **2 random family bots** from the roster and **starts immediately** (Sep 7). There is no bot-picker dialog. The **only** way to play against bots (R48). |
 | **Create room** (multi, humans only) | **One** button, **Create room** / **Crear sala** (R48, Dec 4, 2026). Opens the waiting room: code, seat cards, Ready, the R40 60s countdown, and a host **Start** that appears once two humans are seated. Joined by code or room link only. Visibility is always `private` (the code is never published by `/api/activity`). No bots, ever. Countdown expiry with fewer than two humans deletes the room. Before Dec 4 this was two buttons, Create public room and Create private room. |
-| **Tutorial / Learning session** (launched from the Rules overlay; the separate lobby button was removed) | The one multi room where a lone host may press Start and get bots (R48 keeps this exception: the learner asked for a bot game). A solo game capped at 3 players, with the fixed tutorial pair **Pro.Bot** and **Dee.Bot**. The tutorial pauses with a 409 while waiting for the learner. Never mixed with the family roster. |
+| **Guided tutorial** (Dec 13, 2026, Dannel; branch guided-tutorial, not deployed) | The **Start tutorial** / **Empezar tutorial** button, on the landing page (under Join lobby) and at the top of the Rules overlay, opens three short scripted lessons instead of a whole game: (1) win with a Chinchon, (2) close for −10, (3) two melds of 3 plus one leftover worth 5 or less (R19). Fixed decks, one scripted opponent (Grisel.Bot draws the stock top and throws it), every meld and close judged by the real engine. It is **not a room**: solo, private, never in the lobby, not saved, no XP or coins. Skip tutorial at any time; the end screen returns to the lobby. Code: `src/guided-tutorial.js`, `/api/guided/new` and `/api/guided/act` in `server.js`, `public/guided-tutorial*.{js,css}`. Tests: `test/guided-tutorial-dec13.test.js`. No new house rule. |
+| **Tutorial / Learning session** (old practice match) | **Dropped Dec 13, 2026 (Dannel)** and replaced by the guided tutorial. The tutorial room, its rule-by-rule pauses, the /api/tutorial/ack route (now 404) and the R48 lone-host bot-start exception are removed; learning/tutorial flags on /api/room/new are ignored. |
 
 - **Every create goes straight to the room view.** The buttons disable immediately and
   show "Creating room…", with a lock against double-taps (Sep 9–11).
@@ -141,6 +143,36 @@ no simultaneity (clients poll every 1.2-2s, there is no WebSocket) and is easy o
   `placed` on `/api/lobby/state`), `public/app.js`.
 - *Not built (offered, not asked):* hold-together button; a waiting room for table groups;
   more than one table; bots filling a table.
+
+## 3c. Ruling R50: four tables, auto-start, lighter lobby poll (Dannel, Dec 13, 2026)
+
+*Status:* **Deployed** 13 Dec 2026, 1:28 PM PT (America/Los_Angeles), on Dannel's "Push". Live on `main` as `53213e3` (fast-forward from `8771fdc`). Railway deployment `a217a6a8-3d9e-46c5-a4dc-587e486ee6b9` (divine-fascination / production) succeeded at 1:28:54 PM PT. Tests: 743/743 on the merged result; 0 active games at push time. Amends R49 (section 3b).
+
+- **Four tables:** capacities **7, 6, 5 and 4** (R9's 7 is still the most). One table is shown as a
+  card with its title ("Table of 7" / "Mesa de 7"), a total badge ("3/7"), a small felt, the names
+  seated, "Starts by itself at N" / "Empieza sola con N" and one button.
+- **One seat per player.** The button says "Up for a game" (not seated), "Move here" (seated elsewhere)
+  or "Leave the table" (your own). Tapping another table moves you; the seat you left is freed.
+- **Auto-start:** when the last seat of a table is taken it is dealt at once: one private multi room,
+  humans only, first name hosts, no waiting room, no countdown. The tap that filled the table gets the
+  room in its reply; everyone else gets `placed` on their next lobby poll (within 2s). The table is
+  emptied in the same synchronous step, so it cannot double-start or over-fill (a test fires six
+  taps at once at the 4-table and gets exactly one game).
+- **Manual Start kept (choice):** the host of a table can still press Start with 2+ names, so a group of
+  three at the 7-table need not wait. It clears only that table.
+- **Layout:** 2 x 2 cards on phones (and phones on their side), four in a row on iPad and desktop. The
+  lobby panel now scrolls inside the pinned page frame, because four tables are taller than a phone.
+- **Load (Railway):** poll rates: seated 2s; not seated, tab visible 4s; not seated, tab hidden 10s.
+  The page sends `v` (a fingerprint of members, chat and who sits where); if unchanged the server
+  answers `{same:true, v, build}` (about 47 bytes instead of about 3.9 KB). A hand-off, an idle
+  removal or an unknown token always get the full reply. Names listed are capped at 60 (`total` still
+  counts everyone; your own name is always listed). The stale-name timeout stays 30s: only seated
+  names are pruned and they poll every 2s.
+- **Measured** (100 simulated members, 20s, local): before 50 req/s, 3,867 bytes per poll, 189 KB/s;
+  after 27.5 req/s (10 seated at 2s, 90 not seated at 4s), 47 bytes per unchanged poll, 18 KB/s including
+  every client's first full poll (about 1.3 KB/s steady state).
+- **Not built:** a countdown or "Starting..." hold before the deal (the filler walks straight in);
+  bots filling a table; persisting tables across a restart.
 
 ## 4. Room codes, seats and identity [live, Sep 12]
 
@@ -286,7 +318,7 @@ Dannel, Nov 29, 2026. Status: **In code on branch `accounts-xp`** (commits `24b7
     a game that ends with no winner (the away auto-end), kept as is.
 - **Deck unlocks by level: replaced.** Nov 29: classic 0, stained glass 1, birra 3. Dec 10:
   levels unlock nothing (all locked except Classic and Dos esquinas until the shop). Dec 11:
-  decks, backs and tables are bought with coins in the shop; see section 7c (R51).
+  decks, backs and tables are bought with coins in the shop; see section 7c (R52).
 - **Storage:** `accounts.json` beside `rooms.json` on the Railway volume (`CHINCHON_STATE_FILE`
   folder, or `CHINCHON_ACCOUNTS_FILE`).
 - **Email:** `src/mailer.js` adapter. `CHINCHON_MAIL_PROVIDER=resend|postmark` plus its key and
@@ -300,16 +332,16 @@ Dannel, Nov 29, 2026. Status: **In code on branch `accounts-xp`** (commits `24b7
 
 ## 7c. Coins and the coin shop [branch coins-phase1, not deployed]
 
-Dannel, Dec 11, 2026 (house rules **R50** and **R51**). Status: **In code on branch
+Dannel, Dec 11, 2026 (house rules **R51** and **R52**). Status: **In code on branch
 `coins-phase1`** (`1cc2a96`); **not merged, not deployed**. Full detail, environment
 variables and the self-test: `docs/COINS.md`.
 
-- **Bought only (R50).** Games give XP only, never coins. Packs: 200 coins $1.99, 500 $4.99,
+- **Bought only (R51).** Games give XP only, never coins. Packs: 200 coins $1.99, 500 $4.99,
   1,000 $9.99 (Stripe Checkout, test mode first). Credited only by the verified webhook, once per
   payment. No cash-out, selling or sending. Coins never expire. Unused coins are refundable within
   14 days (admin refund through Stripe). A refund or chargeback takes back unused coins, never
   below zero, and flags the account if they were already spent.
-- **Shop (R51).** Catalog in `public/deck-levels.js` (one entry per design). Decks 500, backs 200,
+- **Shop (R52).** Catalog in `public/deck-levels.js` (one entry per design). Decks 500, backs 200,
   tables 200, theme pack 800. Free: Classic, Dos esquinas, Negro, Rosa, blue table. For coins:
   Stained Glass, Birra, Horizonte Glow, green felt, Birra theme pack. The real-money value is shown
   beside each price. Levels are status only.

@@ -673,8 +673,9 @@ button, .card, .pile, input { touch-action: manipulation; }
 .danger-pill { border-color: #ff5a5a; color: #ff7a7a; }
 .danger-pill:hover { background: rgba(255,90,90,0.14); }
 
-/* "Start tutorial match" button at the foot of the rules overlay. */
-.gameplay-tutorial-btn { margin: 18px auto 4px; display: block; }
+/* "Start tutorial match" button at the top of the rules screen (Dec 12, 2026;
+   it used to sit at the very bottom). */
+.gameplay-tutorial-btn { display: block; margin: 14px auto 6px; padding: 12px 26px; font-size: 1.05em; }
 
 /* Bot avatar chip (emoji on the bot's color) shown next to opponent names. */
 .bot-avatar {
@@ -2029,3 +2030,173 @@ body.table-green-felt #table {
 .dim-link { opacity: .8; font-size: .85em; }
 .deck-shop-line, .room-deck-chosen { margin: 6px 0; }
 body.shop-open { overflow: hidden; }
+
+/* Dec 12, 2026 (Dannel): "Fix the how to play sentence into the same font like
+   the rest of the game." The How to play / Como jugar heading was the last h1
+   still in Chinchon Display (serif); it now uses the UI font like CHINCHON and
+   LOBBY. Size, colour and letter-spacing unchanged. */
+#gameplay-title { font-family: "Baloo 2", sans-serif; font-weight: 800; }
+
+/* ======================================================================
+   iPad and tablet landscape (Dec 13, 2026, Dannel: "the table looks so small
+   in landscape on the iPad ... put the table on one side and the cards next to
+   it"). Landscape screens from 960px wide: the round felt takes the whole left
+   side (the full height, and everything the hand column does not need), and
+   the right column is a slim strip with the scores, the action buttons and the
+   hand. The hand wraps into two rows of four big cards (7 cards plus the drawn
+   one) instead of one thin row, so cards stay easy to tap. Layout only: no
+   engine or rules change, and portrait, phones (short landscape) and wide
+   desktops (over 1440px) are untouched. ====================================================================== */
+@media (orientation: landscape) and (min-width: 960px) and (max-width: 1440px) and (min-height: 600px) and (min-aspect-ratio: 1.15/1) {
+  #game {
+    grid-template-columns: minmax(0, 1fr) clamp(300px, 29vw, 400px);
+    column-gap: 14px;
+  }
+  /* The hand and the lay-off hand wrap into rows of four. */
+  #hand, #layoff-hand {
+    --hgap: 8px;
+    --hc-w: clamp(52px, calc((100cqw - 3 * var(--hgap) - 14px) / 4), 86px);
+    flex-wrap: wrap; justify-content: center; align-content: flex-start;
+    overflow: visible; gap: var(--hgap);
+    padding: 14px 6px 8px;
+  }
+  #hand { min-height: calc(var(--hc-w) * 2.9091 + var(--hgap) + 22px); }
+  #layoff-hand { min-height: 0; }
+  #hand > :first-child, #hand > :last-child { margin-left: 0; margin-right: 0; }
+  /* Bigger piles to match the bigger felt (they were capped at 124px). */
+  #center { --pc-h: clamp(50px, min(30cqh, 28cqw), 144px); }
+  /* The drawn-card arrow has no room in a wrapped grid; the dashed outline on
+     the drawn card still marks it. */
+  #hand .hand-sep { display: none; }
+  #closing-aside .card { --face-w: 56px; width: 56px; height: 81px; }
+  /* v2 (Dec 13, 2026, Dannel): "Put the cards mid section". The hand block
+     (hand, action buttons, lay-off, round-end sheet) is centred on the screen
+     height in the right column, with the scores and turn marker kept at the
+     top. */
+  #game > #south {
+    position: absolute; grid-row: 1 / -1; top: 50%; transform: translateY(-50%);
+    right: 10px; width: clamp(300px, 29vw, 400px);
+  }
+  /* ...and "move the player name on the table towards where the cards are":
+     your seat plate sits on the right rim of the felt, facing the hand.
+     The opponents rotate with it (see renderTableSeats). */
+  #game > #table #me-seat { left: calc(50% + 50cqmin); top: 50%; transform: translate(-100%, -50%); }
+  /* Short landscape windows (e.g. 1366x650): the centred hand would rise into
+     the turn marker, so keep it at least below the header and marker. */
+  #game > #south { top: max(50%, 360px); }
+}
+
+/* Lobby buttons: one row, side by side, filling the panel (Dec 13, 2026, Dannel:
+   "the buttons how they were before next to each other just occupying the whole
+   space"). Only the lobby's three play buttons: Multiplayer, Waiting Room Code,
+   Play solo. Equal widths (flex: 1 1 0), equal height, text centred; a long label
+   may wrap to two lines on a narrow phone. The header pills, chat Send, the
+   table's "Up for a game" and the landing page are unchanged. */
+#lobby-main #lobby-players-panel .lobby-actions {
+  display: flex; flex-direction: row; flex-wrap: nowrap; align-items: stretch; gap: 8px; width: 100%;
+}
+#lobby-main #lobby-players-panel .lobby-actions button {
+  flex: 1 1 0; width: auto; min-width: 0; margin: 0;
+  display: flex; align-items: center; justify-content: center; text-align: center;
+  padding: 8px 6px; line-height: 1.15; overflow-wrap: normal; hyphens: none;
+}
+/* Narrow phones: a slightly smaller label so "Multijugador" stays on one line. */
+@media (max-width: 420px) {
+  #lobby-main #lobby-players-panel .lobby-actions button { font-size: 0.84em; padding: 8px 3px; }
+}
+/* Beats the older "Multiplayer keeps its width" rule: all three share the row equally. */
+#lobby-main #lobby-players-panel .lobby-actions #btn-go-create { flex: 1 1 0; }
+@media (orientation: landscape) and (max-height: 500px) {
+  #lobby-main #lobby-players-panel .lobby-actions { flex-wrap: nowrap; gap: 6px; }
+  #lobby-main #lobby-players-panel .lobby-actions button { padding: 7px 6px; }
+}
+
+
+/* ---- Four lobby tables (R50, Dec 13, 2026, Dannel: tables for 7, 6, 5 and 4
+   players, each showing its total and dealing by itself when full). A 2 x 2
+   grid of small felts on every width; the panel is the column, never the whole
+   monitor. Same cloth and rim as the single lobby felt (above). ---- */
+#lobby-table .lt-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 6px 0 8px;
+}
+#lobby-table .lt-card {
+  display: flex; flex-direction: column; align-items: stretch;
+  min-width: 0;
+  padding: 8px 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: rgba(255,255,255,0.03);
+}
+#lobby-table .lt-card.mine { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+#lobby-table .lt-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+#lobby-table .lt-title { color: var(--accent); font-weight: 800; font-size: 0.95em; letter-spacing: 0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#lobby-table .lt-total {
+  flex: 0 0 auto;
+  padding: 1px 9px; border-radius: 999px;
+  background: rgba(255, 207, 77, 0.16); color: var(--accent);
+  font-weight: 800; font-size: 0.95em; font-variant-numeric: tabular-nums;
+}
+#lobby-table .lt-card.full .lt-total { background: var(--accent); color: #1a1a1a; }
+#lobby-table .lt-card .lt-board { padding: 17px 13px 17px; margin: 0; }
+#lobby-table .lt-card .lt-felt { --lt-size: auto; width: 100%; max-width: 132px; height: auto; aspect-ratio: 1 / 1; }
+#lobby-table .lt-card .lt-center { width: 62%; font-size: 0.62em; line-height: 1.2; }
+#lobby-table .lt-card .lt-seat { width: 24px; max-width: none; }
+#lobby-table .lt-card .lt-avatar { width: 24px; height: 24px; font-size: 0.72em; border-width: 2px; }
+#lobby-table .lt-card .lt-crown { top: -9px; font-size: 0.7em; }
+#lobby-table .lt-names {
+  margin: 0; min-height: 2.3em; text-align: center; font-size: 0.76em; line-height: 1.15; color: #d7d9e0;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere;
+}
+#lobby-table .lt-note { margin: 2px 0 7px; text-align: center; font-size: 0.7em; color: var(--dim, #9aa0ad); }
+#lobby-table .lt-sit {
+  box-sizing: border-box; width: 100%; min-height: 36px; margin: 0; padding: 6px 8px;
+  border-radius: 999px; border: 1px solid var(--accent);
+  background: transparent; color: var(--accent);
+  font-weight: 700; font-size: 0.92em; line-height: 1.1; text-align: center;
+}
+#lobby-table .lt-sit:hover:not(:disabled) { background: rgba(255,207,77,0.12); }
+#lobby-table .lt-card.mine .lt-sit { border-color: #ff5a5a; color: #ff7a7a; }
+#lobby-table .lt-card.mine .lt-sit:hover { background: rgba(255,90,90,0.14); }
+#lobby-table .lt-sit:disabled { opacity: 0.5; }
+#lobby-table #table-intro { margin: 0; text-align: center; font-size: 0.85em; }
+/* Start (host, 2+ names) is one full-width button under the grid, like the lobby buttons above. */
+#lobby-table .lt-actions { display: block; }
+#lobby-table .lt-actions button { display: block; width: 100%; margin: 0; flex: none; }
+/* iPad and desktop (the panel is at most 760px wide): all four tables in one
+   row, each card about as wide as a phone card. Phones, and phones on their
+   side, keep the 2 x 2 grid. */
+@media (min-width: 641px) and (min-height: 501px) {
+  #lobby-table .lt-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  #lobby-table .lt-card { padding: 7px 6px 9px; }
+  #lobby-table .lt-card .lt-board { padding: 16px 9px 16px; }
+  #lobby-table .lt-title { font-size: 0.88em; }
+}
+@media (max-width: 380px) {
+  #lobby-table .lt-grid { gap: 8px; }
+  #lobby-table .lt-card { padding: 7px 6px 9px; }
+  #lobby-table .lt-card .lt-board { padding: 16px 9px 16px; }
+}
+
+/* The four tables are taller than a phone screen, so the lobby panel itself
+   scrolls (the page frame stays pinned, as before). The chat gets a sensible
+   height instead of squeezing into whatever is left. */
+#globby > #lobby-main {
+  overflow-x: hidden; overflow-y: auto; align-content: start;
+  grid-template-rows: auto auto auto auto;
+  overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+}
+#lobby-chat { min-height: 150px; }
+#lobby-main #lobby-players-panel { min-height: auto; }
+#lobby-main #lobby-chat-log { min-height: 80px; max-height: 220px; }
+@media (max-width: 640px) and (orientation: portrait) {
+  #lobby-chat { min-height: 150px; overflow: hidden; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  #globby > #lobby-main { grid-template-rows: auto auto auto; }
+  #lobby-players-panel { align-self: start; }
+  #lobby-table { min-height: auto; }
+  #lobby-chat { min-height: 120px; }
+}

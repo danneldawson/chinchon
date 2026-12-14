@@ -12,9 +12,8 @@ const { pushStep, stepsFor } = require('../src/steps');
 
 const pub = (c) => ({ id: c.id, suit: c.suit, rank: c.rank, deckId: c.deckId });
 
-test('stepsFor hides a stock card from everyone but the drawer, except the open tutorial bot', () => {
+test('stepsFor hides a stock card from everyone but the drawer', () => {
   const room = {
-    tutorial: true,
     players: [{}, { reveal: true }, { reveal: false }],
     steps: [],
   };
@@ -26,7 +25,7 @@ test('stepsFor hides a stock card from everyone but the drawer, except the open 
 
   const open = stepsFor(room, 0, 0);
   assert.strictEqual(open.snap, false);
-  assert.ok(open.steps[0].card && open.steps[0].card.id === '3-Oros-0', 'open tutorial bot is face up');
+  assert.strictEqual(open.steps[0].card, null, "another seat's stock draw is hidden");
   assert.strictEqual(open.steps[1].card, null, 'hidden stock draw has no card');
   assert.ok(open.steps[2].card && open.steps[2].card.id, 'a taken upcard is public');
   assert.ok(open.steps[3].card && open.steps[3].card.id, 'a discard is public');

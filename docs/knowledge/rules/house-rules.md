@@ -16,6 +16,8 @@ test that asserted the wrong behaviour.
 - Dannel's rulings of Nov 3, 2026 (R42, R43).
 - Dannel's ruling of Dec 4, 2026 (R47; R46 withdrawn).
 - Dannel's rulings of Dec 4, 2026 (R48, R49).
+- Dannel's ruling of Dec 13, 2026 (R50, amends R49).
+- Dannel's coin rulings of Dec 11 and 13, 2026 (R51, R52, R53; first numbered R50 to R52 on the coins branch).
 
 **When sources disagree,** the newest statement from Dannel wins, and the disagreement
 is listed under [Open questions & resolved conflicts](#open-questions--resolved-conflicts).
@@ -471,16 +473,31 @@ guest name already entered); one tap takes it off. Players never type a name her
 first name is the host; if they leave, the next name becomes host. Up to 7 names (R9).
 The host's Start needs at least two names, seats everyone in one humans-only multi
 room, and deals straight away. The table clears the instant Start is pressed, so a
-new group can sign up. One table at a time. *Code status:* deployed 4 Dec 2026,
+new group can sign up. One table at a time (amended by R50: four tables, auto-start). *Code status:* deployed 4 Dec 2026,
 12:47 AM PT (America/Los_Angeles). Live on `main` as `cd019b8` (R49 change `5e7f373`).
 Railway deployment `8281007748` (divine-fascination / production) succeeded at
 12:48:16 AM PT. Tests: `test/lobby-table-engine-dec4.test.js`,
 `test/lobby-table-server-dec4.test.js`, `test/lobby-table-ui-dec4.test.js`. Detail:
 `lobby-and-session.md` section 3b.
 
+**R50. Four lobby tables that deal by themselves, and a lighter lobby poll (Dec 13, 2026).**
+Amends R49. Dannel: "Fix the railway load, set to auto start after 7 and add 3 more tables one
+for 7 players one for 6 max players another with 5 max and another with 4 and make the tables note
+that players total and auto start each once the players have met". The lobby now has **four
+"Up for a game" / "Me apunto" tables, for 7, 6, 5 and 4 players**, in that order. Each shows its
+total ("3/7") and "Starts by itself at N". A player sits at **one table at a time**; tapping
+another table moves them. A table **deals by itself the moment its last seat is taken** (no
+countdown), as one private, humans-only multi room, and that table clears for a new group. The
+host's manual Start (2+ names, R49) still works on any table. Everything else in R49 is
+unchanged (first name hosts, stale 30s, busy names, XP rides along, one-tap sit/stand). The
+lobby is also cheaper to poll: a seated player polls every 2s, an unseated one every 4s (10s
+with the tab hidden), and a poll that finds nothing new gets a tiny reply. *Code status:* **Deployed** 13 Dec 2026, 1:28 PM PT (America/Los_Angeles), on Dannel's "Push". Live on `main` as `53213e3` (fast-forward from `8771fdc`). Railway deployment `a217a6a8-3d9e-46c5-a4dc-587e486ee6b9` (divine-fascination / production) succeeded at 1:28:54 PM PT. Tests: 743/743 on the merged result; 0 active games at push time. Tests: `test/lobby-tables-engine-dec13.test.js`,
+`test/lobby-tables-server-dec13.test.js`, `test/lobby-tables-ui-dec13.test.js`. Detail:
+`lobby-and-session.md` section 3c.
+
 ### K. Rulings confirmed by Dannel on Dec 11, 2026 (coins)
 
-**R50. Coins are bought only; games give XP, never coins (Dec 11, 2026).** Dannel:
+**R51. Coins are bought only; games give XP, never coins (Dec 11, 2026).** Dannel:
 "finished games give only XP, never coins, for legal safety. Don't build any
 game-earning function or config at all." Coins come only from a paid Stripe pack
 (200 for $1.99, 500 for $4.99, 1,000 for $9.99), credited once by the verified
@@ -493,7 +510,7 @@ betting, prize pools or tournaments. **Status: In code on branch `coins-phase1`
 `test/coins-stripe-dec11.test.js`, `test/coins-admin-refund-dec11.test.js`. Detail:
 `lobby-and-session.md` section 7c and `docs/COINS.md`.
 
-**R51. Levels are status only; looks are bought in the coin shop (Dec 11, 2026).**
+**R52. Levels are status only; looks are bought in the coin shop (Dec 11, 2026).**
 Levels unlock nothing. Shop prices: card backs 200, tables 200, decks 500, theme
 pack (deck + back + table) 800, each shown with its real-money value (1 coin is about
 $0.01). Free for everyone: Classic deck and Dos esquinas back. For coins: Stained
@@ -506,18 +523,19 @@ table is free, no grandfathering, and the theme pack is Birra + Horizonte + gree
 (`1cc2a96`), not merged, not deployed.** Tests: `test/coins-shop-dec11.test.js`,
 `test/deck-unlock-levels-nov29.test.js`, `test/reward-backs-dec10.test.js`.
 
-**R52. Only Classic, Dos esquinas and the blue table are free (Dec 13, 2026).** Dannel:
+**R53. Only Classic, Dos esquinas and the blue table are free (Dec 13, 2026).** Dannel:
 "Everything will be to shop except the classic deck and dos esquinas card back",
 then corrected the same evening: the blue table is free too. So the free items are
 the Classic deck, the Dos esquinas card back and the blue table (the default table).
 Every other deck, card back and table is bought with coins in the shop. Negro and
-Rosa, free by a Dec 11 build default (R51), now cost 200 coins, the backs price.
-Numbering: main uses R50 for the lobby tables ruling (Dec 13), while this branch
-uses R50 and R51 for coins; R52 is the next free number on both. **Status: In code
-on branch shop-tabs-on-coins (from coins-phase1), not merged, not deployed.**
+Rosa, free by a Dec 11 build default (R52), now cost 200 coins, the backs price.
+Numbering: R50 is the lobby tables ruling on main (Dec 13); the coins rulings,
+first written as R50 to R52 on the coins branch, were renumbered R51 to R53 when
+main was merged in (Dec 13). **Status: In code
+on branch coins-with-lobby (coins work plus main), not merged to main, not deployed.**
 Test: test/free-items-dec13.test.js.
 
-**Total: 52 numbered house rules (R1–R52).** Presentation rules (suit emblems, colours, Presentation rules (suit emblems, colours,
+**Total: 53 numbered house rules (R1–R53).** Presentation rules (suit emblems, colours,
 card faces) aren't game rules and live in `../preferences/ui-and-design.md`. Lobby,
 room and session behaviour is in `lobby-and-session.md`.
 

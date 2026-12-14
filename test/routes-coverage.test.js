@@ -112,17 +112,11 @@ test('POST /api/room/rejoin rotates the seat token, and answers success:false ot
   }
 });
 
-test('POST /api/tutorial/ack advances the rule queue in a tutorial room only', async () => {
+// Dec 13, 2026 (Dannel): the old practice match is dropped, so its ack route is gone.
+test('POST /api/tutorial/ack (old practice match) is gone and answers 404', async () => {
   const t = await post('/api/room/new', { mode: 'solo', name: 'Learner', bots: 1, learning: true, tutorial: true });
   const room = rooms.get(t.json.code);
-  const start = room.tutorialRuleIndex;
+  assert.strictEqual(room.tutorial, undefined, 'learning/tutorial flags make no tutorial room');
   const ack = await post('/api/tutorial/ack', { code: t.json.code, seat: t.json.seatId });
-  assert.deepStrictEqual([ack.status, ack.json], [200, { tutorialRuleIndex: start + 1 }]);
-  assert.strictEqual(room.tutorialPaused, false);
-  const bot = room.players.find((p) => p.isBot);
-  assert.strictEqual((await post('/api/tutorial/ack', { code: t.json.code, seat: bot.id })).status, 403);
-  assert.strictEqual((await post('/api/tutorial/ack', { code: 'ZZZZ', seat: t.json.seatId })).status, 404);
-  const plain = await post('/api/room/new', { mode: 'solo', name: 'Plain', bots: 1 });
-  const notTut = await post('/api/tutorial/ack', { code: plain.json.code, seat: plain.json.seatId });
-  assert.deepStrictEqual([notTut.status, notTut.json.error], [400, 'not a tutorial room']);
+  assert.deepStrictEqual([ack.status, ack.json], [404, { error: 'unknown api route' }]);
 });

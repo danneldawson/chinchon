@@ -7,7 +7,6 @@ const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
-const vm = require('vm');
 
 const PUB = path.join(__dirname, '..', 'public');
 const HTML = fs.readFileSync(path.join(PUB, 'index.html'), 'utf8');
@@ -32,13 +31,13 @@ test('the table lives on the main lobby only, between the players box and the ch
   assert.ok(!create.includes('btn-table') && !create.includes('lobby-table'));
 });
 
-test('the lobby block is a felt board with seats, not a second name list', () => {
-  for (const id of ['btn-table-toggle', 'btn-table-start', 'lt-felt', 'lt-board', 'lt-center', 'table-count', 'table-hint', 'table-msg']) {
-    assert.ok(TABLE.includes(`id="${id}"`), `#${id}`);
+test('the lobby block is a board of felt tables with seats, not a second name list', () => {
+  // R50 (Dec 13, 2026): four tables, drawn into #lt-grid by renderTable().
+  for (const id of ['lt-grid', 'btn-table-start', 'table-hint', 'table-msg', 'table-intro']) {
+    assert.ok(TABLE.includes('id="' + id + '"'), '#' + id);
   }
   assert.doesNotMatch(TABLE, /id="table-list"/);
   assert.doesNotMatch(TABLE, /<input/, 'players never type a name here');
-  assert.match(TABLE, /class="lt-felt"/);
   assert.match(CSS, /#lobby-table \.lt-felt/);
   // Same cloth and wooden rim as the in-game table, scoped to the lobby board.
   assert.match(CSS, /#lobby-table \.lt-felt \{[\s\S]*?radial-gradient\(circle at 50% 42%, #2f6aa8 0%, #23558c 55%, #183d66 100%\)/);
@@ -47,9 +46,7 @@ test('the lobby block is a felt board with seats, not a second name list', () =>
   assert.match(CSS, /#lobby-main ul\.members \{ list-style: none/);
   // The lobby grid column must shrink on a 390px phone, or overflow:hidden clips Salir and Enviar.
   assert.match(CSS, /#globby > #lobby-main \{[\s\S]*?grid-template-columns: minmax\(0, 1fr\)/);
-  assert.match(APP, /\$\('btn-table-toggle'\)\.onclick = tableTap/);
-  assert.match(APP, /\$\('lt-felt'\)\.addEventListener\('click'/);
-  assert.match(APP, /dataset\.lt === 'join'|act === 'join'/);
+  assert.match(APP, /\$\('lt-grid'\)\.addEventListener\('click'/);
   assert.match(APP, /on \? '\/api\/lobby\/table\/leave' : '\/api\/lobby\/table\/join'/);
   assert.match(APP, /if \(!state\.lobbyToken\) \{ \$\('lobby-name'\)\.focus\(\); return; \}/);
 });
@@ -84,119 +81,4 @@ test('Start deals straight away, then the client walks into the game; others wal
   assert.match(APP, /postJson\('\/api\/lobby\/table\/start'/);
   assert.match(APP, /function enterTableRoom\(code, seatId\)[\s\S]*?persistSeat\(code, seatId\);[\s\S]*?enterGame\(\);/);
   assert.match(APP, /if \(res\.placed && res\.placed\.code && !state\.code\) \{ enterTableRoom\(res\.placed\.code, res\.placed\.seatId\); return; \}/);
-});
-
-function makeEl(id) {
-  const e = {
-    id,
-    textContent: '',
-    disabled: false,
-    children: [],
-    classes: new Set(),
-    style: {},
-    dataset: {},
-    attrs: {},
-    classList: null,
-    appendChild(c) { this.children.push(c); c.parent = this; return c; },
-    querySelectorAll(sel) {
-      const cls = String(sel).replace(/^\./, '');
-      return this.children.filter((c) => c.classes.has(cls) || String(c._className || '').split(/\s+/).includes(cls));
-    },
-    setAttribute(k, v) { this.attrs[k] = v; },
-    remove() {
-      if (!this.parent) return;
-      this.parent.children = this.parent.children.filter((c) => c !== this);
-    },
-  };
-  e.classList = {
-    toggle: (c, on) => { if (on === false) e.classes.delete(c); else if (on === true) e.classes.add(c); else if (e.classes.has(c)) e.classes.delete(c); else e.classes.add(c); },
-    add: (c) => e.classes.add(c),
-    remove: (c) => e.classes.delete(c),
-    contains: (c) => e.classes.has(c),
-  };
-  Object.defineProperty(e, 'className', {
-    get() { return [...e.classes].join(' '); },
-    set(v) { e.classes = new Set(String(v || '').split(/\s+/).filter(Boolean)); e._className = String(v || ''); },
-  });
-  return e;
-}
-
-function load() {
-  const els = new Map();
-  const el = (id) => {
-    if (!els.has(id)) els.set(id, makeEl(id));
-    return els.get(id);
-  };
-  const src = APP.slice(APP.indexOf('var tableView = null;'), APP.indexOf('function tableMessage('));
-  const ctx = {
-    $: el,
-    t: (k) => k,
-    document: { createElement: () => makeEl('') },
-    Math,
-    String,
-  };
-  vm.createContext(ctx);
-  vm.runInContext(src, ctx);
-  return { ctx, el };
-}
-
-function seats(felt) { return felt.querySelectorAll('.lt-seat'); }
-
-test('renderTable: an empty board shows 7 empty seats, the sit prompt in the centre, and no Start', () => {
-  const { ctx, el } = load();
-  ctx.renderTable({ names: [], count: 0, max: 7, min: 2, full: false, youOn: false, youHost: false });
-  assert.strictEqual(el('table-count').textContent, 0);
-  const all = seats(el('lt-felt'));
-  assert.strictEqual(all.length, 7);
-  assert.ok(all.every((s) => s.classes.has('empty') && s.dataset.lt === 'join'));
-  assert.strictEqual(el('lt-center').textContent, 'upTableEmpty');
-  assert.strictEqual(el('btn-table-toggle').textContent, 'upTableJoin');
-  assert.ok(el('btn-table-start').classes.has('hidden'));
-});
-
-test('renderTable: the host seat has a crown and a Host tag; Start stays under the table and is disabled until there are 2 names', () => {
-  const { ctx, el } = load();
-  ctx.renderTable({ names: [{ name: 'Anita', isHost: true, isYou: true }], count: 1, max: 7, min: 2, full: false, youOn: true, youHost: true });
-  assert.ok(!el('btn-table-start').classes.has('hidden'));
-  assert.strictEqual(el('btn-table-start').disabled, true);
-  assert.strictEqual(el('table-hint').textContent, 'upTableNeedTwo');
-  assert.strictEqual(el('btn-table-toggle').textContent, 'upTableLeave');
-  assert.ok(el('lobby-table').classes.has('hosting'));
-  const all = seats(el('lt-felt'));
-  assert.strictEqual(all.length, 7);
-  const host = all[0];
-  assert.ok(host.classes.has('host') && host.classes.has('you'));
-  assert.strictEqual(host.dataset.lt, 'leave');
-  const names = host.children.filter((c) => c.classes.has('lt-name'));
-  const tags = host.children.filter((c) => c.classes.has('lt-tag'));
-  const avatars = host.children.filter((c) => c.classes.has('lt-avatar'));
-  assert.strictEqual(names[0].textContent, 'Anita');
-  assert.strictEqual(tags[0].textContent, 'hostTag');
-  assert.ok(avatars[0].children.some((c) => c.classes.has('lt-crown')));
-  const empties = all.filter((s) => s.classes.has('empty'));
-  assert.strictEqual(empties.length, 6);
-  assert.ok(empties.every((s) => s.dataset.lt === 'none' && s.disabled), 'already seated: empty slots do not join again');
-  ctx.renderTable({ names: [{ name: 'Anita', isHost: true, isYou: true }, { name: 'Berto', isHost: false, isYou: false }], count: 2, max: 7, min: 2, full: false, youOn: true, youHost: true });
-  assert.strictEqual(el('btn-table-start').disabled, false);
-  assert.strictEqual(seats(el('lt-felt')).filter((s) => !s.classes.has('empty')).length, 2);
-});
-
-test('renderTable: a non-host waits for the host; a full table blocks a newcomer but not someone on it', () => {
-  const { ctx, el } = load();
-  const names = Array.from({ length: 7 }, (_, i) => ({ name: 'P' + i, isHost: i === 0, isYou: i === 3 }));
-  ctx.renderTable({ names, count: 7, max: 7, min: 2, full: true, youOn: true, youHost: false });
-  assert.ok(el('btn-table-start').classes.has('hidden'));
-  assert.strictEqual(el('table-hint').textContent, 'upTableWaitHost');
-  assert.strictEqual(el('btn-table-toggle').disabled, false, 'you can still leave');
-  const all = seats(el('lt-felt'));
-  assert.strictEqual(all.length, 7);
-  assert.strictEqual(all.filter((s) => s.classes.has('empty')).length, 0);
-  assert.strictEqual(all[3].dataset.lt, 'leave');
-  assert.strictEqual(all[0].dataset.lt, 'none');
-  const asGuest = names.map((n) => ({ ...n, isYou: false }));
-  ctx.renderTable({ names: asGuest, count: 7, max: 7, min: 2, full: true, youOn: false, youHost: false });
-  assert.strictEqual(el('btn-table-toggle').disabled, true);
-  assert.strictEqual(el('table-hint').textContent, 'upTableFull');
-  assert.strictEqual(el('lt-center').textContent, 'upTableFull');
-  assert.ok(seats(el('lt-felt')).every((s) => s.dataset.lt === 'none'));
 });

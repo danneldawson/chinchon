@@ -56,6 +56,7 @@ const I18N = {
     changeCallLink: 'Change link',
     idleRemoved: 'You were idle in the lobby for 30 minutes, so you were taken out. Enter your name to come back.',
     joinRoom: 'Join room',
+    waitingRoomCode: 'Waiting Room Code',
     player: 'Player',
     gameOver: 'wins!',
     yourTurn: 'Your turn',
@@ -111,13 +112,22 @@ const I18N = {
     generalChat: 'General chat',
     saySomething: 'Say something…',
     backToLobby: '← Back to lobby',
-    upTableTitle: 'The table',
+    upTableTitle: 'The tables',
+    upTablesIntro: 'Sit at a table. It deals by itself when it is full.',
+    tableOfN: 'Table of {n}',
+    tableAutoNote: 'Starts by itself at {n}',
+    upTableMove: 'Move here',
+    tableTapToSit: 'Tap to sit',
+    tableYouIn: 'You are in',
+    tableNoOne: 'Empty',
+    tableStarting: 'Starting...',
+    lobbyMore: '+{n} more',
     upTableJoin: 'Up for a game',
     upTableLeave: 'Leave the table',
     upTableEmpty: 'Tap to add your name',
     upTableNeedTwo: 'Waiting for at least one more player',
-    upTableWaitHost: 'Waiting for the host to start',
-    upTableFull: 'The table is full (7)',
+    upTableWaitHost: 'Waiting for the table to fill (or for the host to start)',
+    upTableFull: 'That table is full',
     upTableInRoom: 'You are already in a room',
     upTableFail: 'Could not do that. Try again.',
     upTableYouHost: 'You are the host',
@@ -213,9 +223,8 @@ const I18N = {
     backToCreate: '← Back to create',
     soloVsBots: 'Play solo',
     selectLay: 'Select at least 3 cards to lay down',
-    tutorialContinue: 'Continue',
     startGameShort: 'Start game',
-    startTutorialMatch: 'Start tutorial match',
+    startTutorialMatch: 'Start tutorial',
     matchStarting: 'Match starting…',
     startFailed: 'Could not start the match. Try again.',
     joinRoomShort: 'Join room',
@@ -333,13 +342,22 @@ const I18N = {
     generalChat: 'Chat general',
     saySomething: 'Escribe algo…',
     backToLobby: '← Volver al lobby',
-    upTableTitle: 'La mesa',
+    upTableTitle: 'Las mesas',
+    upTablesIntro: 'Sientate en una mesa. Empieza sola cuando se llena.',
+    tableOfN: 'Mesa de {n}',
+    tableAutoNote: 'Empieza sola con {n}',
+    upTableMove: 'Cambiar aqui',
+    tableTapToSit: 'Toca para sentarte',
+    tableYouIn: 'Estas dentro',
+    tableNoOne: 'Vacia',
+    tableStarting: 'Empezando...',
+    lobbyMore: '+{n} mas',
     upTableJoin: 'Me apunto',
     upTableLeave: 'Salir de la mesa',
     upTableEmpty: 'Toca para apuntarte',
     upTableNeedTwo: 'Esperando al menos a un jugador mas',
-    upTableWaitHost: 'Esperando a que el anfitrion empiece',
-    upTableFull: 'La mesa esta llena (7)',
+    upTableWaitHost: 'Esperando a que se llene la mesa (o a que el anfitrion empiece)',
+    upTableFull: 'Esa mesa esta llena',
     upTableInRoom: 'Ya estas en una sala',
     upTableFail: 'No se pudo. Intenta de nuevo.',
     upTableYouHost: 'Eres el anfitrion',
@@ -451,12 +469,12 @@ const I18N = {
     changeCallLink: 'Cambiar enlace',
     idleRemoved: 'Estuviste inactivo en el lobby 30 minutos y saliste. Escribe tu nombre para volver.',
     joinRoom: 'Unirse a sala',
+    waitingRoomCode: 'Codigo de sala de espera',
     player: 'Jugador',
     soloVsBots: 'Jugar solo',
     selectLay: 'Selecciona ≥3 cartas para poner',
-    tutorialContinue: 'Continuar',
     startGameShort: 'Empezar partida',
-    startTutorialMatch: 'Empezar partida de pr\u00e1ctica',
+    startTutorialMatch: 'Empezar tutorial',
     matchStarting: 'Partida comenzando…',
     startFailed: 'No se pudo empezar la partida. Inténtalo de nuevo.',
     joinRoomShort: 'Unirse a sala',
@@ -777,13 +795,13 @@ document.querySelectorAll('.lang-btn').forEach((b) => {
 });
 
 let creatingRoom = false;
-function createRoomLocked(bots, learning = false, tutorial = false, mode = 'multi') {
+function createRoomLocked(bots, mode = 'multi') {
   if (creatingRoom) return;
   creatingRoom = true;
   $('btn-create-room').disabled = true;
   const status = $('create-status');
   if (status) status.textContent = 'Creating room…';
-  createRoom('private', bots, learning, tutorial, mode).finally(() => {
+  createRoom('private', bots, mode).finally(() => {
     creatingRoom = false;
     $('btn-create-room').disabled = false;
   });
@@ -791,10 +809,10 @@ function createRoomLocked(bots, learning = false, tutorial = false, mode = 'mult
 // One Create room button (R48, Dec 4, 2026): humans only, join by code or link.
 $('btn-create-room').onclick = () => createRoomLocked(0);
 
-async function createRoom(visibility, bots, learning = false, tutorial = false, mode = 'multi', deck) {
+async function createRoom(visibility, bots, mode = 'multi', deck) {
   const status = $('create-status');
   const name = state.lobbyName || 'Host';
-  const payload = { mode, name, visibility, bots, learning, tutorial, lobbyToken: state.lobbyToken };
+  const payload = { mode, name, visibility, bots, lobbyToken: state.lobbyToken };
   // Multiplayer rooms always open on Classic; the host picks in the waiting
   // room. Solo may send a deck, but only if this player has unlocked it.
   if ((deck === 'stained-glass' || deck === 'classic' || deck === 'birra') && deckIsUnlocked(deck)) {
@@ -810,7 +828,7 @@ async function createRoom(visibility, bots, learning = false, tutorial = false, 
   // response shape is unexpected — the player must see WHAT was created.
   $('room-code').textContent = res.code;
   showWaitingView();
-  if (mode === 'multi' && !learning && !tutorial) showShareLink(res.code);
+  if (mode === 'multi') showShareLink(res.code);
   renderRoomDeck({ isHost: true, cardDeck: 'classic', unlockedDecks: state.unlockedDecks });
   $('create-choices').classList.add('hidden');
   if (status) status.textContent = 'Room ' + res.code + ' — waiting for players…';
@@ -965,9 +983,8 @@ async function watchRoom() {
   const startBtn = $('btn-host-start');
   if (startBtn) {
     const humans = (res.lobby || []).filter((p) => !p.isBot).length;
-    // R48: Start needs two humans. Only the tutorial (learning) room, a bot
-    // game the learner asked for, lets a lone host start.
-    const show = res.isHost && (humans >= 2 || (!!res.learning && humans >= 1));
+    // R48: Start needs two humans.
+    const show = res.isHost && humans >= 2;
     startBtn.classList.toggle('hidden', !show);
   }
 }
@@ -1870,18 +1887,6 @@ function render() {
     $('go-title').textContent = t('goTitle');
     renderXpGained(v.xpGained);
 
-    // Special celebration in LEARNING rooms: if a human (not a bot) wins,
-    // congratulate them on beating the bots — that's the point of practice.
-    if (v.learning && v.winner) {
-      const winnerIsBot = (v.scoreboard || []).some((p) => p.name === v.winner && p.isBot);
-      if (!winnerIsBot) {
-        const msg = lang === 'es'
-          ? `¡Felicidades ${v.winner}! Derrotaste a los bots. 🎉`
-          : `Congrats ${v.winner} — you beat the bots! 🎉`;
-        $('go-winner').textContent += `  ${msg}`;
-      }
-    }
-
     // Leaderboard: winner first, then everyone else by ELIMINATION ORDER
     // (last eliminated just under the winner, first eliminated at the bottom).
     // Players still in the game (eliminatedRank 0) rank just below the winner.
@@ -2130,24 +2135,11 @@ function render() {
   const hintEl = $('run-hint');
   if (hintEl) {
     hintEl.classList.add('hidden');
-    hintEl.classList.remove('show', 'learning');
+    hintEl.classList.remove('show');
   }
   if (_animState.runHintTimer) { clearTimeout(_animState.runHintTimer); _animState.runHintTimer = null; }
   _animState.runHintKey = '';
 
-
-  // Tutorial gating: while a rule is pending, the human cannot act. Show the
-  // current rule (text) with a Continue button that acknowledges it server-side.
-  // Voice is added later (the user approved text-only first).
-  const tutEl = $('tutorial-rule');
-  if (v.tutorial && v.tutorialPaused && v.tutorialRuleIndex < RULES_EN.length) {
-    const rule = rulesForLang(lang)[v.tutorialRuleIndex];
-    tutEl.querySelector('.tutorial-rule-title').textContent = rule.title;
-    tutEl.querySelector('.tutorial-rule-body').textContent = rule.body;
-    tutEl.classList.remove('hidden');
-  } else {
-    tutEl.classList.add('hidden');
-  }
 
   // After Close, this step only arranges the seven and confirms. Discard and
   // Close are not offered again. Cancel is shown only while the closing
@@ -2755,6 +2747,10 @@ function seatName(seat) {
 
 // Phones in portrait (narrow) or landscape (short): compact seat arc.
 const COMPACT_MQ = '(max-width: 640px), (orientation: landscape) and (max-height: 500px)';
+// iPad/tablet landscape (Dec 13, 2026, Dannel): your seat moves to the right
+// rim, facing the hand, so every opponent's angle turns by -90 degrees too
+// (your left stays the next player). Same query as the CSS block.
+const SIDE_SEAT_MQ = '(orientation: landscape) and (min-width: 960px) and (max-width: 1440px) and (min-height: 600px) and (min-aspect-ratio: 1.15/1)';
 
 // ---- Table layout (seats around the round felt) ----
 // Seat angle (degrees, 0 = right, 90 = near/bottom, 270 = far/top) for opponent
@@ -2816,7 +2812,8 @@ function renderTableSeats(v) {
   wrap.innerHTML = '';
   others.forEach((o, i) => {
     // Phones: a slightly narrower arc keeps the end seats above the piles.
-    const rad = (seatAngle(i, others.length, narrow ? 140 : 160) * Math.PI) / 180;
+    const sideSeat = window.matchMedia && window.matchMedia(SIDE_SEAT_MQ).matches;
+    const rad = ((seatAngle(i, others.length, narrow ? 140 : 160) - (sideSeat ? 90 : 0)) * Math.PI) / 180;
     const el = document.createElement('div');
     const turn = activeSeat != null && activeSeat === o.seat;
     el.className = 'seat opp' + (turn ? ' turn active' : '') + (turn && midMove ? ' mid-move' : '') + (o.out ? ' out' : '');
@@ -2859,6 +2856,16 @@ function renderTableSeats(v) {
     if (area && area.classList) area.classList.toggle('my-turn', myTurn);
   }
 }
+
+// Re-place the seats when the screen turns between the side-seat layout and
+// the normal one (rotating an iPad), without waiting for the next update.
+(function () {
+  if (!window.matchMedia) return;
+  const mq = window.matchMedia(SIDE_SEAT_MQ);
+  const again = () => { if (state.view && !$('game').classList.contains('hidden')) renderTableSeats(state.view); };
+  if (mq.addEventListener) mq.addEventListener('change', again);
+  else if (mq.addListener) mq.addListener(again);
+})();
 
 // Discard tray: the few discards under the top card, face up and overlapping
 // like coins on a table (oldest left, newest right, next to the top card).
@@ -3066,13 +3073,6 @@ async function doDiscard(card, close = false, melds = null) {
   } finally { _actionBusy = false; }
 }
 
-// Tutorial: acknowledge the current rule so the game may proceed. Calls the
-// server to advance the rule queue and unpause; render() will hide the prompt.
-$('btn-tutorial-continue').onclick = async () => {
-  if (!state.code || !state.seatId) return;
-  await postJson('/api/tutorial/ack', { code: state.code, seat: state.seatId }).catch(() => null);
-  if (state.view) render(state.view);
-};
 $('btn-alone-ok').onclick = async () => {
   clearInterval(state.pollTimer);
   await postJson('/api/room/leave', { code: state.code, seat: state.seatId }).catch(() => null);
@@ -3250,16 +3250,18 @@ async function enterLobby() {
   $('lobby-name').value = res.name;
   lobbyChatSeen = 0;
   await lobbyPoll();
-  clearInterval(lobbyTimer);
-  lobbyTimer = setInterval(lobbyPoll, 2000);
+  startLobbyPolling();
 }
 
-// ----------------------------------------------------------- "Up for a game" table (R49)
-// One tap to put your existing lobby name on the table (account name, or the
-// guest name you entered to join the lobby), one tap to take it off. The first
-// name is the host; the host's Start (2+ names) seats everyone and deals at once.
+// ----------------------------------------------------------- "Up for a game" tables (R49, R50)
+// Four tables (7, 6, 5 and 4 seats). One tap puts your existing lobby name on a
+// table (account name, or the guest name you entered to join the lobby); tap
+// another table to move; tap your own seat or "Leave the table" to stand up. The
+// first name on a table is its host. A table deals by itself when it is full;
+// the host can press Start sooner with 2+ names.
 var tableView = null; // var: applyLang() may call renderTable() before this line runs
 let tableBusy = false;
+var LT_CAPS = [7, 6, 5, 4]; // keep equal to TABLE_CAPS in src/lobby-table.js
 const LT_AVATAR = ['#8b3a2a', '#1f4e79', '#2d5a3a', '#5a2d5a', '#8b6a1f', '#1f3d4a', '#5a3220'];
 function ltColour(name) {
   const s = String(name || '');
@@ -3267,80 +3269,117 @@ function ltColour(name) {
   for (let i = 0; i < s.length; i++) h = (h * 33 + s.charCodeAt(i)) >>> 0;
   return LT_AVATAR[h % LT_AVATAR.length];
 }
+function ltBlank(cap) {
+  return { id: cap, names: [], count: 0, max: cap, min: 2, full: false, youOn: false, youHost: false };
+}
+// Build one table card (felt, total, names, note, button) once; renderTable() fills it in.
+function ltMakeCard(cap) {
+  const card = document.createElement('div');
+  card.className = 'lt-card';
+  card.dataset.cap = String(cap);
+  const head = document.createElement('div');
+  head.className = 'lt-head';
+  const title = document.createElement('span');
+  title.className = 'lt-title';
+  const total = document.createElement('span');
+  total.className = 'lt-total';
+  head.appendChild(title);
+  head.appendChild(total);
+  const board = document.createElement('div');
+  board.className = 'lt-board';
+  const felt = document.createElement('div');
+  felt.className = 'lt-felt';
+  const center = document.createElement('p');
+  center.className = 'lt-center';
+  felt.appendChild(center);
+  board.appendChild(felt);
+  const names = document.createElement('p');
+  names.className = 'lt-names';
+  const note = document.createElement('p');
+  note.className = 'lt-note';
+  const sit = document.createElement('button');
+  sit.type = 'button';
+  sit.className = 'lt-sit';
+  card.appendChild(head);
+  card.appendChild(board);
+  card.appendChild(names);
+  card.appendChild(note);
+  card.appendChild(sit);
+  return card;
+}
+function ltFillCard(card, v, youTable) {
+  const max = v.max || v.id;
+  card.classList.toggle('mine', !!v.youOn);
+  card.classList.toggle('full', !!v.full);
+  card.querySelector('.lt-title').textContent = t('tableOfN').replace('{n}', max);
+  card.querySelector('.lt-total').textContent = `${v.count}/${max}`;
+  card.querySelector('.lt-names').textContent = v.names.length ? v.names.map((n) => n.name).join(', ') : t('tableNoOne');
+  card.querySelector('.lt-note').textContent = t('tableAutoNote').replace('{n}', max);
+  card.querySelector('.lt-center').textContent = v.youOn ? t('tableYouIn') : t('tableTapToSit');
+  const sit = card.querySelector('.lt-sit');
+  sit.dataset.lt = v.youOn ? 'leave' : 'join';
+  sit.textContent = v.youOn ? t('upTableLeave') : youTable ? t('upTableMove') : t('upTableJoin');
+  sit.disabled = !!v.full && !v.youOn;
+  const felt = card.querySelector('.lt-felt');
+  // Drop previous seats; keep the centre label.
+  [...felt.querySelectorAll('.lt-seat')].forEach((el) => el.remove());
+  for (let i = 0; i < max; i++) {
+    const n = v.names[i];
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    const angle = (-90 + i * (360 / max)) * Math.PI / 180;
+    btn.className = 'lt-seat' + (n ? '' : ' empty') + (n && n.isYou ? ' you' : '') + (n && n.isHost ? ' host' : '');
+    btn.style.left = `calc(50% + ${Math.cos(angle) * 50}%)`;
+    btn.style.top = `calc(50% + ${Math.sin(angle) * 50}%)`;
+    if (n) {
+      btn.dataset.lt = n.isYou ? 'leave' : 'none';
+      btn.setAttribute('aria-label', n.isHost ? `${n.name}, ${t('hostTag')}` : n.name);
+      const av = document.createElement('span');
+      av.className = 'lt-avatar';
+      av.style.background = ltColour(n.name);
+      av.textContent = String(n.name || '?').charAt(0).toUpperCase();
+      if (n.isHost) {
+        const crown = document.createElement('span');
+        crown.className = 'lt-crown';
+        crown.setAttribute('aria-hidden', 'true');
+        crown.textContent = '\u{1F451}';
+        av.appendChild(crown);
+      }
+      btn.appendChild(av);
+    } else {
+      const canSit = !v.youOn && !v.full;
+      btn.dataset.lt = canSit ? 'join' : 'none';
+      btn.disabled = !canSit;
+      btn.setAttribute('aria-label', t('upTableEmpty'));
+      const av = document.createElement('span');
+      av.className = 'lt-avatar';
+      av.textContent = '+';
+      btn.appendChild(av);
+    }
+    felt.appendChild(btn);
+  }
+}
 function renderTable(tv) {
   if (tv) tableView = tv;
-  const v = tableView || { names: [], count: 0, max: 7, min: 2, full: false, youOn: false, youHost: false };
-  const max = v.max || 7;
-  $('table-count').textContent = v.count;
-  $('table-max').textContent = max;
-  const felt = $('lt-felt');
-  const center = $('lt-center');
-  if (felt) {
-    // Drop previous seats; keep the centre label.
-    [...felt.querySelectorAll('.lt-seat')].forEach((el) => el.remove());
-    for (let i = 0; i < max; i++) {
-      const n = v.names[i];
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      const angle = (-90 + i * (360 / max)) * Math.PI / 180;
-      btn.className = 'lt-seat' + (n ? '' : ' empty') + (n && n.isYou ? ' you' : '') + (n && n.isHost ? ' host' : '');
-      btn.style.left = `calc(50% + ${Math.cos(angle) * 50}%)`;
-      btn.style.top = `calc(50% + ${Math.sin(angle) * 50}%)`;
-      if (n) {
-        btn.dataset.lt = n.isYou ? 'leave' : 'none';
-        btn.setAttribute('aria-label', n.isHost ? `${n.name}, ${t('hostTag')}` : n.name);
-        const av = document.createElement('span');
-        av.className = 'lt-avatar';
-        av.style.background = ltColour(n.name);
-        av.textContent = String(n.name || '?').charAt(0).toUpperCase();
-        if (n.isHost) {
-          const crown = document.createElement('span');
-          crown.className = 'lt-crown';
-          crown.setAttribute('aria-hidden', 'true');
-          crown.textContent = '\u{1F451}';
-          av.appendChild(crown);
-        }
-        const nm = document.createElement('span');
-        nm.className = 'lt-name';
-        nm.textContent = n.name;
-        btn.appendChild(av);
-        btn.appendChild(nm);
-        if (n.isHost) {
-          const tag = document.createElement('span');
-          tag.className = 'lt-tag';
-          tag.textContent = t('hostTag');
-          btn.appendChild(tag);
-        }
-      } else {
-        const canSit = !v.youOn && !v.full;
-        btn.dataset.lt = canSit ? 'join' : 'none';
-        btn.disabled = !canSit;
-        btn.setAttribute('aria-label', t('upTableEmpty'));
-        const av = document.createElement('span');
-        av.className = 'lt-avatar';
-        av.textContent = '+';
-        btn.appendChild(av);
-      }
-      felt.appendChild(btn);
+  const views = tableView && tableView.tables && tableView.tables.length ? tableView.tables : LT_CAPS.map(ltBlank);
+  const youTable = (tableView && tableView.youTable) || null;
+  const grid = $('lt-grid');
+  if (grid) {
+    for (const v of views) {
+      let card = grid.querySelector(`.lt-card[data-cap="${v.id}"]`);
+      if (!card) { card = ltMakeCard(v.id); grid.appendChild(card); }
+      ltFillCard(card, v, youTable);
     }
   }
-  if (center) {
-    center.textContent = v.youOn ? `${v.count} / ${max}`
-      : v.full ? t('upTableFull')
-      : t('upTableEmpty');
-  }
+  const mine = views.find((v) => v.youOn) || null;
   const panel = $('lobby-table');
-  if (panel) panel.classList.toggle('hosting', !!v.youHost);
-  const toggle = $('btn-table-toggle');
-  toggle.textContent = v.youOn ? t('upTableLeave') : t('upTableJoin');
-  toggle.disabled = !!(v.full && !v.youOn);
+  if (panel) panel.classList.toggle('hosting', !!(mine && mine.youHost));
   const start = $('btn-table-start');
-  start.classList.toggle('hidden', !v.youHost);
-  start.disabled = v.count < v.min;
+  start.classList.toggle('hidden', !(mine && mine.youHost));
+  start.disabled = !!mine && mine.count < mine.min;
   let hint = '';
-  if (v.youHost) hint = v.count < v.min ? t('upTableNeedTwo') : '';
-  else if (v.youOn) hint = t('upTableWaitHost');
-  else if (v.full) hint = t('upTableFull');
+  if (mine && mine.youHost) hint = mine.count < mine.min ? t('upTableNeedTwo') : '';
+  else if (mine) hint = t('upTableWaitHost');
   const hintEl = $('table-hint');
   hintEl.textContent = hint;
   hintEl.hidden = !hint;
@@ -3350,28 +3389,44 @@ function tableMessage(res) {
   if (res && res.code === 'in-room') return t('upTableInRoom');
   return t('upTableFail');
 }
-// One tap joins, the next tap leaves (the button and the list both do it).
-async function tableTap() {
+// One tap sits you at that table (moving you if you were at another); a tap on
+// the table you are already at stands you up. A full table deals at once, and
+// the tap that filled it walks straight into the game.
+async function tableTap(cap) {
   if (tableBusy) return;
   if (!state.lobbyToken) { $('lobby-name').focus(); return; } // no name yet: nothing to put on the table
   tableBusy = true;
   $('table-msg').textContent = '';
   try {
-    const on = !!(tableView && tableView.youOn);
-    const res = await postJson(on ? '/api/lobby/table/leave' : '/api/lobby/table/join', { token: state.lobbyToken }).then((r) => r.json()).catch(() => null);
-    if (res && res.table) renderTable(res.table);
+    const on = !!(tableView && tableView.youTable === cap);
+    const body = { token: state.lobbyToken, table: cap };
+    if (!on) {
+      const deck = rememberedCardDeck();
+      if (deck !== 'classic' && deckIsUnlocked(deck)) body.deck = deck;
+    }
+    const res = await postJson(on ? '/api/lobby/table/leave' : '/api/lobby/table/join', body).then((r) => r.json()).catch(() => null);
+    if (res && res.started && res.started.code && res.started.seatId) {
+      $('table-hint').hidden = false;
+      $('table-hint').textContent = t('tableStarting');
+      enterTableRoom(res.started.code, res.started.seatId);
+      return;
+    }
+    if (res && res.tables) { renderTable(res); lobbyLastAt = 0; } // seated now: poll fast
     else $('table-msg').textContent = tableMessage(res);
   } finally { tableBusy = false; }
 }
-$('btn-table-toggle').onclick = tableTap;
-// Empty seats (and the felt's join slots) sit you down; your own seat stands you up.
-// Occupied seats that are not yours do nothing, so a tap cannot bump someone else.
-$('lt-felt').addEventListener('click', (e) => {
-  const seat = e.target.closest && e.target.closest('.lt-seat');
-  if (!seat) return;
-  const act = seat.dataset.lt;
-  if (act === 'join' && !(tableView && tableView.youOn)) tableTap();
-  else if (act === 'leave' && tableView && tableView.youOn) tableTap();
+// Seats and the card button both do it. Occupied seats that are not yours do
+// nothing, so a tap cannot bump someone else.
+$('lt-grid').addEventListener('click', (e) => {
+  const target = e.target.closest && e.target.closest('.lt-seat, .lt-sit');
+  if (!target || target.disabled) return;
+  const card = target.closest('.lt-card');
+  if (!card) return;
+  const cap = Number(card.dataset.cap);
+  const act = target.dataset.lt;
+  const onThis = !!(tableView && tableView.youTable === cap);
+  if (act === 'join' && !onThis) tableTap(cap);
+  else if (act === 'leave' && onThis) tableTap(cap);
 });
 // Walk into the room a table Start created: straight to the dealt game.
 function enterTableRoom(code, seatId) {
@@ -3398,18 +3453,54 @@ $('btn-table-start').onclick = async () => {
   btn.disabled = false;
 };
 
+// Lobby polling (R50, Dec 13, 2026: "fix the railway load"). Every open lobby
+// tab polls, so the rate depends on need: a seated player polls fast (the
+// hand-off into a dealt game must feel instant), anyone else polls slowly, and
+// a hidden tab slower still. A poll that finds nothing new gets a tiny reply
+// (the page sends the fingerprint it last saw as v). Keep these equal to
+// POLL_*_MS in src/lobby-table.js (a test checks).
+const LOBBY_POLL_SEATED_MS = 2000;
+const LOBBY_POLL_IDLE_MS = 4000;
+const LOBBY_POLL_HIDDEN_MS = 10000;
+let lobbyV = null;       // fingerprint of the last full lobby reply
+let lobbyLastAt = 0;     // when the last poll went out
+function lobbyDelay() {
+  if (tableView && tableView.youTable) return LOBBY_POLL_SEATED_MS;
+  return document.hidden ? LOBBY_POLL_HIDDEN_MS : LOBBY_POLL_IDLE_MS;
+}
+// The timer ticks every 2s; a tick only polls when this player's rate says so.
+function lobbyTick() {
+  if (Date.now() - lobbyLastAt >= lobbyDelay() - 400) return lobbyPoll();
+}
+function startLobbyPolling() {
+  clearInterval(lobbyTimer);
+  lobbyV = null; // the screen may be stale: the next reply is a full one
+  lobbyTimer = setInterval(lobbyTick, LOBBY_POLL_SEATED_MS);
+}
+// Coming back to the tab: catch up at once.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden || !lobbyTimer || state.code || !state.lobbyToken) return;
+  if ($('lobby-main').classList.contains('hidden') || $('globby').classList.contains('hidden')) return;
+  lobbyPoll();
+});
+
 async function lobbyPoll() {
   if (!state.lobbyToken) return;
-  const res = await fetch(`/api/lobby/state?token=${state.lobbyToken}${actQ('lobby')}`).then((r) => r.json()).catch(() => null);
+  lobbyLastAt = Date.now();
+  const vq = lobbyV ? `&v=${encodeURIComponent(lobbyV)}` : '';
+  const res = await fetch(`/api/lobby/state?token=${state.lobbyToken}${actQ('lobby')}${vq}`).then((r) => r.json()).catch(() => null);
   if (!res) return;
   if (staleBuild(res.build)) return;
+  // Nothing changed since the last full reply: keep what is on screen (R50).
+  if (res.same) return;
   // Removed for being idle 30 min (Nov 3, 2026): back to the start screen,
   // with a note, instead of the self-heal below quietly re-entering.
   if (res.removed === 'idle') { backToLanding(t('idleRemoved')); return; }
   // Self-heal: if we have a token but the server no longer lists us (e.g. the
   // free instance restarted and wiped the in-memory lobby), re-enter so we stay
   // visible instead of showing "Players here (0)". Guard against a loop.
-  if (!lobbyPoll._healing && state.lobbyName && !res.members.some((m) => m.name === state.lobbyName)) {
+  const listed = res.youIn === undefined ? res.members.some((m) => m.name === state.lobbyName) : res.youIn;
+  if (!lobbyPoll._healing && state.lobbyName && !listed) {
     lobbyPoll._healing = true;
     const r2 = await postJson('/api/lobby/enter', { name: state.lobbyName, token: state.lobbyToken, build: PAGE_BUILD }).then((r) => r.json()).catch(() => null);
     if (r2 && r2.removed === 'idle') { lobbyPoll._healing = false; backToLanding(t('idleRemoved')); return; }
@@ -3426,7 +3517,8 @@ async function lobbyPoll() {
   }
   // A table Start seated us in a room (R49): walk in, once.
   if (res.placed && res.placed.code && !state.code) { enterTableRoom(res.placed.code, res.placed.seatId); return; }
-  renderTable(res.table);
+  renderTable(res);
+  lobbyV = res.v || null;
   // Members + total.
   $('lobby-total').textContent = res.total;
   const ul = $('lobby-members');
@@ -3434,6 +3526,14 @@ async function lobbyPoll() {
   for (const m of res.members) {
     const li = document.createElement('li');
     li.textContent = (m.name === state.lobbyName ? '★ ' : '') + m.name;
+    ul.appendChild(li);
+  }
+  // The server lists up to 60 names (R50); the rest are counted, not listed.
+  const more = (res.total || 0) - res.members.length;
+  if (more > 0) {
+    const li = document.createElement('li');
+    li.className = 'dim';
+    li.textContent = t('lobbyMore').replace('{n}', more);
     ul.appendChild(li);
   }
   // General chat (append only unseen).
@@ -3488,16 +3588,6 @@ $('btn-go-create').onclick = () => {
   show($('lobby'));
   showCreatePane();
 };
-// Learning session: one tap starts a didactic tutorial game — 1 novice (you)
-// (Leave-lobby handler is wired below. The old "Learning session" lobby button
-// was removed — the tutorial is launched from the Rules overlay's
-// "Start tutorial match" button instead. Keep this guarded in case the id
-// returns later, but do not let a missing element crash startup.)
-const goLearn = $('btn-go-learn');
-if (goLearn) goLearn.onclick = () => {
-  clearInterval(lobbyTimer);
-  createRoom('private', 2, true, true, 'multi');
-};
 $('btn-go-join').onclick = () => {
   clearInterval(lobbyTimer);
   show($('lobby'));
@@ -3514,8 +3604,7 @@ function goToLobby() {
   $('lobby-main').classList.remove('hidden');
   $('lobby-enter').classList.add('hidden');
   lobbyPoll();
-  clearInterval(lobbyTimer);
-  lobbyTimer = setInterval(lobbyPoll, 2000);
+  startLobbyPolling();
 }
 
 // Hard-disconnect: another device reclaimed this seat mid-game. Stop polling
@@ -3537,8 +3626,7 @@ function showDisplaced() {
     $('lobby-main').classList.remove('hidden');
     $('lobby-enter').classList.remove('hidden');
     lobbyPoll();
-    clearInterval(lobbyTimer);
-    lobbyTimer = setInterval(lobbyPoll, 2000);
+    startLobbyPolling();
   };
 }
 $('btn-back-lobby').onclick = goToLobby;
@@ -3579,7 +3667,7 @@ $('btn-solo-start').onclick = () => {
   const deck = applyDeckChoice(currentDeckPref(), true);
   const btn = $('btn-solo-start');
   btn.disabled = true;
-  createRoom('private', 2, false, false, 'solo', deck).finally(() => {
+  createRoom('private', 2, 'solo', deck).finally(() => {
     creatingRoom = false;
     btn.disabled = false;
   });
@@ -3590,8 +3678,7 @@ $('btn-solo-start').onclick = () => {
 $('btn-gameplay-close').onclick = () => {
   show($('globby'));
   $('lobby-main').classList.remove('hidden');
-  clearInterval(lobbyTimer);
-  lobbyTimer = setInterval(lobbyPoll, 2000);
+  startLobbyPolling();
 };
 // Top-bar Rules pill (next to Leave) opens the same Gameplay rules overlay.
 $('btn-rules-top').onclick = () => {
@@ -3599,13 +3686,18 @@ $('btn-rules-top').onclick = () => {
   renderGameplayRules();
   show($('gameplay'));
 };
-// Inside the rules overlay: launch the optional tutorial match (readable rules
-// only — no voice). Closes the overlay and starts a Learning session.
+// Inside the rules overlay: the tutorial button. Dec 13, 2026 (Dannel): it
+// opens the guided tutorial, three short scripted lessons (Chinchon, -10 close,
+// close with a low leftover) that end back in the lobby. It is solo and
+// private: no room, no lobby entry, no XP or coins. Drawn by
+// public/guided-tutorial.js; judged by src/guided-tutorial.js on the server.
 $('btn-gameplay-tutorial').onclick = () => {
   clearInterval(lobbyTimer);
-  // Tutorial opens on Classic. The host can change the deck in the waiting
-  // room if they have unlocked another one.
-  createRoom('private', 2, true, true, 'multi');
+  if (window.GuidedTutorial) window.GuidedTutorial.start();
+};
+// Dec 13, 2026 (Dannel): the same guided tutorial from the landing page.
+$('btn-landing-tutorial').onclick = () => {
+  if (window.GuidedTutorial) window.GuidedTutorial.start('landing');
 };
 
 // Leave the global lobby entirely: drop the name + token on the server, clear

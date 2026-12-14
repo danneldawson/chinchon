@@ -25,10 +25,11 @@ const layoffInteractive = require('./src/layoff-interactive');
 const steps = require('./src/steps');
 const visitorsMod = require('./src/visitors');
 const lobbyRoom = require('./src/lobby-room'); // waiting-room seat cards, ready-up, reactions (Nov 29, 2026)
-const lobbyTable = require('./src/lobby-table'); // "Up for a game" sign-up table (R49, Dec 4, 2026)
+const lobbyTable = require('./src/lobby-table'); // "Up for a game" sign-up tables (R49, Dec 4, 2026; four tables + auto-start R50, Dec 13, 2026)
 const xpMod = require('./src/xp');
 const accountsMod = require('./src/accounts');
 const mailerMod = require('./src/mailer');
+const guided = require('./src/guided-tutorial'); // scripted three-lesson tutorial (Dec 13, 2026)
 
 // Accounts (Nov 29, 2026): email code sign-in, one permanent name, XP. Stored
 // in accounts.json beside rooms.json (Railway volume). Guests play as before.
@@ -80,9 +81,13 @@ const lobby = {
   // silently re-entering (Nov 3, 2026). Capped. Persisted with the lobby
   // snapshot when CHINCHON_STATE_FILE is set, and restored on boot.
   idleRemoved: new Map(),
-  // The "Up for a game" table (R49, Dec 4, 2026). In memory only: a restart
-  // clears it and players simply tap again.
-  table: lobbyTable.createTable(),
+  // The four "Up for a game" tables (R49 Dec 4, 2026; R50 Dec 13, 2026: seats
+  // 7, 6, 5 and 4, each deals by itself when full). In memory only: a restart
+  // clears them and players simply tap again.
+  board: lobbyTable.createBoard(),
+  // Bumped whenever the member list changes, so a poller can be told "nothing
+  // changed" with a tiny reply (R50 load fix).
+  rev: 0,
   // token -> { code, seatId, at }: where a table Start seated each player. The
   // player's next lobby poll collects it (once) and walks into the room.
   placed: new Map(),
@@ -97,7 +102,7 @@ const CLEANUP = {
   ROOM_IDLE_MS: 15 * 60 * 1000,          // waiting / finished / rematch room with every human idle this long goes
   FINISHED_TTL_MS: 15 * 60 * 1000,       // finished match (no rematch pending) goes this long after game over
   GAME_IDLE_MS: 15 * 60 * 1000,          // multiplayer game in progress with every human idle this long goes
-  SOLO_IDLE_MS: 30 * 60 * 1000,          // solo / tutorial game in progress with its human idle this long goes
+  SOLO_IDLE_MS: 30 * 60 * 1000,          // solo game in progress with its human idle this long goes
   // Nov 3, 2026 (Dannel: "past games and abandoned tables and users stay
   // lingering"). A tab left open keeps polling, so "no poll" alone never fires
   // for it. lastActive is stamped only by real input (a tap/key reported with
@@ -122,7 +127,8 @@ function lobbyEnter(name, priorToken, accountId) {
     for (const [t, m] of [...lobby.members]) {
       if (m.accountId === accountId || (!m.accountId && m.name.toLowerCase() === clean.toLowerCase())) {
         lobby.members.delete(t);
-        lobbyTable.leave(lobby.table, t);
+        lobby.rev++;
+        lobbyTable.boardLeave(lobby.board, t);
       }
     }
   }
@@ -132,6 +138,7 @@ function lobbyEnter(name, priorToken, accountId) {
   while (taken.has(finalName.toLowerCase())) finalName = `${clean}${n++}`;
   const token = newSessionToken();
   const lobbyCode = String(Math.floor(100 + Math.random() * 900)); // 3-digit unique-ish code
+  lobby.rev++;
   lobby.members.set(token, { token, name: finalName, at: Date.now(), lastSeen: Date.now(), lastActive: Date.now(), lobbyCode, ...(accountId ? { accountId } : {}) });
   lobby.idleRemoved.delete(token);
   return { token, name: finalName, lobbyCode };
@@ -205,19 +212,69 @@ function inLiveRoom(token) {
 }
 function pruneTable(now = Date.now()) {
   for (const [tok, pl] of lobby.placed) if (now - pl.at > PLACED_TTL_MS) lobby.placed.delete(tok);
-  return lobbyTable.prune(lobby.table, lobby.members, now, inLiveRoom);
+  return lobbyTable.boardPrune(lobby.board, lobby.members, now, inLiveRoom);
+}
+// R50 (Dec 13, 2026, Dannel: "fix the railway load"): the lobby is polled by
+// every open tab, so a poll that finds nothing new gets a tiny reply, and the
+// names list is capped. LOBBY_NAMES_SHOWN names are listed (you are always
+// among them); total still counts everyone.
+const LOBBY_NAMES_SHOWN = 60;
+// A short fingerprint of everything a lobby poll shows that is the same for
+// every viewer. It changes when anyone enters or leaves, when a chat line is
+// added or dropped, or when anyone sits down, moves or stands up.
+function lobbyRevision() {
+  const last = lobby.chat.length ? lobby.chat[lobby.chat.length - 1].at : 0;
+  const raw = [lobby.rev, lobby.members.size, lobby.chat.length, last, lobbyTable.boardSignature(lobby.board)].join('|');
+  let h = 5381;
+  for (let i = 0; i < raw.length; i++) h = ((h * 33) ^ raw.charCodeAt(i)) >>> 0;
+  return h.toString(36);
+}
+function lobbyNames(token) {
+  const all = [...lobby.members.values()];
+  if (all.length <= LOBBY_NAMES_SHOWN) return all.map((m) => ({ name: m.name }));
+  const shown = all.slice(0, LOBBY_NAMES_SHOWN);
+  const me = token && lobby.members.get(token);
+  if (me && !shown.includes(me)) shown[shown.length - 1] = me;
+  return shown.map((m) => ({ name: m.name }));
 }
 function lobbyState(token) {
   pruneTable();
   return {
     build: assetVersion(),
-    members: [...lobby.members.values()].map((m) => ({ name: m.name })),
+    v: lobbyRevision(),
+    members: lobbyNames(token),
     total: lobby.members.size,
+    youIn: !!(token && lobby.members.has(token)),
     chat: lobby.chat,
-    table: lobbyTable.view(lobby.table, lobby.members, token),
+    ...lobbyTable.boardView(lobby.board, lobby.members, token),
     // Nov 29, 2026 (Dannel): the Active matches section is gone from the
     // lobby, so the lobby state no longer carries a matches feed.
   };
+}
+
+// Deal a table's group (R49 Start, R50 auto-start): one private multi room,
+// humans only (R48), seated in table order with the first name as host, dealt
+// at once with no waiting room and no countdown. Everyone except `exceptToken`
+// (the player whose tap triggered it, who gets the room straight in the reply)
+// finds their seat in their next lobby poll. Returns the room, or null if
+// fewer than 2 of the names are still in the lobby.
+function dealTable(entries, exceptToken) {
+  const live = entries.filter((e) => lobby.members.has(e.token));
+  if (live.length < 2) return null;
+  const hostEntry = live[0];
+  const hostMember = lobby.members.get(hostEntry.token);
+  const deck = requestedDeckForNewHost(hostEntry.deck, hostEntry.accountId ? { accountId: hostEntry.accountId } : null);
+  const room = createRoom({ mode: 'multi', name: hostMember.name, lobbyToken: hostMember.token, visibility: 'private', deck });
+  if (hostEntry.accountId) room.players[0].accountId = hostEntry.accountId;
+  live.slice(1).forEach((e) => {
+    const m = lobby.members.get(e.token);
+    room.players.push({ id: newSeatId(), name: m.name, seat: room.players.length, isBot: false, connected: true, lastSeen: Date.now(), lastActive: Date.now(), lobbyToken: e.token, sessionToken: newSessionToken(), accountId: e.accountId || null });
+  });
+  startFreshMatch(room);
+  const now = Date.now();
+  room.players.forEach((pl) => { if (pl.lobbyToken !== exceptToken) lobby.placed.set(pl.lobbyToken, { code: room.code, seatId: pl.id, at: now }); });
+  lobby.rev++;
+  return room;
 }
 
 // Rejoin by SeatID: look up the lobby member, then find their active room/seat.
@@ -358,8 +415,7 @@ function newSessionToken() {
 // ----------------------------------------------------------- family bots
 // The 10 family bots. Solo games (placement a) draw 2 random opponents from
 // this roster. Each keeps its own name, look, and play-style; language mirrors
-// the last chat message (handled client-side). Pro.Bot/Dee.Bot are NOT here —
-// they are the tutorial-only demo pair.
+// the last chat message (handled client-side).
 const { FAMILY_BOTS, isBotName } = require('./src/family-bots');
 const { checkPlayerName, NAME_MSGS } = require('./src/player-names');
 
@@ -420,7 +476,7 @@ function requestedDeckForNewHost(deck, player) {
   return unlockedDecksFor(player).includes(value) ? value : 'classic';
 }
 
-function createRoom({ mode, name, bots, lobbyToken, visibility, countdownMs, learning, tutorial, deck }) {
+function createRoom({ mode, name, bots, lobbyToken, visibility, countdownMs, deck }) {
   const cardDeck = cardDeckOf(deck);
   const code = makeCode();
   const players = [];
@@ -436,7 +492,7 @@ function createRoom({ mode, name, bots, lobbyToken, visibility, countdownMs, lea
     const host = players[0];
     const match = matchMod.createMatch(players.map((p) => p.name));
     const state = turn.startRound(players.length, dealRng);
-    const room = { code, mode, players, match, state, started: true, startedAt: Date.now(), hostId: host.id, chat: [], pending: null, banned: [], visibility: 'private', cardDeck, learning: !!learning, tutorial: !!tutorial, tutorialRuleIndex: 0, tutorialPaused: false };
+    const room = { code, mode, players, match, state, started: true, startedAt: Date.now(), hostId: host.id, chat: [], pending: null, banned: [], visibility: 'private', cardDeck };
     rooms.set(code, room);
     return room;
   }
@@ -457,7 +513,7 @@ function createRoom({ mode, name, bots, lobbyToken, visibility, countdownMs, lea
   const until = Date.now() + (countdownMs || MULTI_COUNTDOWN_MS);
   pending = { until, hold: false, hostName: host.name, startedBy: host.id, type: 'fresh', visibility: vis };
 
-  const room = { code, mode, players, match, state, started, startedAt, hostId: host.id, chat: [], pending, banned: [], visibility: vis, cardDeck, learning: !!learning, tutorial: !!tutorial, tutorialRuleIndex: 0, tutorialPaused: false };
+  const room = { code, mode, players, match, state, started, startedAt, hostId: host.id, chat: [], pending, banned: [], visibility: vis, cardDeck };
   rooms.set(code, room);
   return room;
 }
@@ -467,10 +523,6 @@ function createRoom({ mode, name, bots, lobbyToken, visibility, countdownMs, lea
 function runBotTurns(room) {
   const { state, players } = room;
   syncTotals(room);
-  // Tutorial: arm the pause if the human is about to start their turn. Done
-  // here (before the loop) so it also covers the case where the human is the
-  // very first actor and the loop returns immediately.
-  maybePauseForTutorial(room);
   let guard = 0;
   while (state && (state.phase === 'draw' || state.phase === 'discard') && guard < 500) {
     guard++;
@@ -508,24 +560,6 @@ function runBotTurns(room) {
   if (room.layoff && room.layoff.phase === 'layoff') {
     runBotLayoffTurns(room);
   }
-  // Tutorial: if the turn has landed on the human and rules still remain to be
-  // read, freeze the game until they acknowledge the current rule.
-  maybePauseForTutorial(room);
-}
-
-// Pause a tutorial room whenever it becomes the human's turn and unread rules
-// remain. Cleared on /api/tutorial/ack for the current turn; re-arms on the
-// human's NEXT turn (so each novice turn = exactly one rule). Gate on the
-// 'draw' phase so we only pause at the START of the human's turn — after they
-// ack and draw, the phase is 'discard' and we must NOT re-pause mid-turn.
-function maybePauseForTutorial(room) {
-  if (!room.tutorial) return;
-  const st = room.state;
-  if (!st || st.phase === 'over' || st.phase === 'closed') { room.tutorialPaused = false; return; }
-  if (room.tutorialRuleIndex >= 8) { room.tutorialPaused = false; return; }
-  const humanSeat = room.players.findIndex((p) => !p.isBot && !p.spectator);
-  if (humanSeat < 0) { room.tutorialPaused = false; return; }
-  room.tutorialPaused = (st.turn === humanSeat && st.phase === 'draw');
 }
 
 function topOfDiscardOk(state) {
@@ -582,7 +616,6 @@ function standInDueAt(room, seat) {
 // Never eliminates, never makes anyone a spectator: the seat keeps its hand
 // and score; only normal scoring can put it out.
 function evaluateStandIn(room, now = Date.now()) {
-  if (room.tutorial) return false;
   const seat = actingSeat(room);
   if (seat == null) return false;
   const p = room.players[seat];
@@ -816,7 +849,7 @@ function evaluateWaiting(room, now = Date.now()) {
 //     A rematch countdown in progress keeps it, unless every human has been
 //     idle for ROOM_IDLE_MS.
 //   - game in progress: multiplayer goes once every human has been idle for
-//     GAME_IDLE_MS; solo/tutorial (one human vs bots) after SOLO_IDLE_MS.
+//     GAME_IDLE_MS; solo (one human vs bots) after SOLO_IDLE_MS.
 // A room where a human polled recently is never touched mid-game.
 // `now` and `opts` (any CLEANUP key) are injectable so tests can advance time
 // without sleeping. Returns { rooms: [evicted codes], seats: removed seats }.
@@ -867,7 +900,7 @@ function sweepRooms(now = Date.now(), opts = {}) {
       continue;
     }
     // Game in progress.
-    const ms = room.mode === 'solo' || room.tutorial ? c.SOLO_IDLE_MS : c.GAME_IDLE_MS;
+    const ms = room.mode === 'solo' ? c.SOLO_IDLE_MS : c.GAME_IDLE_MS;
     if (!humans.length || allIdle(humans, ms) || allInactive(humans, c.INPUT_IDLE_MS)) evict(code);
   }
   return out;
@@ -923,6 +956,7 @@ function sweepLobby(now = Date.now(), opts = {}) {
     const lastInput = Math.max(memberInput, seat ? seat.input : 0);
     if (now - lastPoll > ms || !lastInput || now - lastInput > ms) {
       lobby.members.delete(token);
+      lobby.rev++;
       lobby.idleRemoved.set(token, now);
       removed++;
     }
@@ -1185,7 +1219,7 @@ function finishLayoff(room) {
 function awardMatchXp(room) {
   const match = room.match;
   if (!match || !match.gameOver || match.xp) return match && match.xp;
-  const awards = xpMod.matchAwards(match, room.players, { tutorial: !!room.tutorial });
+  const awards = xpMod.matchAwards(match, room.players);
   const key = `${room.code}:${room.startedAt || 0}`;
   match.xp = awards.map((a) => {
     const r = accounts.addXp(a.accountId, a.xp, key) || {};
@@ -1385,10 +1419,6 @@ function serialize(room, seatId, since) {
         mode: room.mode,
         cardDeck: cardDeckOf(room.cardDeck),
         unlockedDecks: unlockedDecksFor(viewer),
-        learning: !!room.learning,
-        tutorial: !!room.tutorial,
-        tutorialRuleIndex: room.tutorialRuleIndex,
-        tutorialPaused: false,
         visibility: room.visibility || 'private', // always 'private' for new rooms (R48); older saved rooms may say 'public'
         started: room.started,
         gameOver: false,
@@ -1447,9 +1477,6 @@ function serialize(room, seatId, since) {
     standIn: !!p.standIn,
     total: match.players[i].total,
     handCount: seatHandCount(room, i),
-    // In a tutorial, the "open" bot exposes its hand; the "hidden" bot does not
-    // (revealed only at game over). Non-tutorial rooms: never reveal a bot hand.
-    reveal: !!p.reveal && room.tutorial && !match.gameOver,
     isYou: p.id === seatId,
     closing: closingSeatOf(room) === i,
   }));
@@ -1487,22 +1514,12 @@ function serialize(room, seatId, since) {
     };
   }
 
-  // Tutorial gating: room.tutorialPaused is a real flag maintained by
-  // maybePauseForTutorial() at each turn transition (see runBotTurns / ack).
-  // While paused, the human cannot act; the client shows the current rule.
-  const tutorialActive = room.tutorial && state && !match.gameOver;
-  const tutorialPaused = !!room.tutorialPaused && tutorialActive;
-
   return {
     build: assetVersion(),
     code: room.code,
     mode: room.mode,
     cardDeck: cardDeckOf(room.cardDeck),
     unlockedDecks: unlockedDecksFor(viewer),
-    learning: !!room.learning,
-    tutorial: !!room.tutorial,
-    tutorialRuleIndex: room.tutorialRuleIndex,
-    tutorialPaused,
     started: room.started,
     gameOver: match.gameOver,
     pending: room.pending
@@ -1526,7 +1543,7 @@ function serialize(room, seatId, since) {
     waiting: waitingView(room),
     phase: state.phase,
     turnSeat: state.turn,
-    isYourTurn: !tutorialPaused && (state.turn === viewerSeat && (state.phase === 'draw' || state.phase === 'discard' || state.phase === 'arrange') || layoffYourTurn),
+    isYourTurn: (state.turn === viewerSeat && (state.phase === 'draw' || state.phase === 'discard' || state.phase === 'arrange') || layoffYourTurn),
     layoff: layoffView,
     stockCount: state.stock.length,
     lastReshuffle: room.lastReshuffle || 0,
@@ -1735,12 +1752,56 @@ function handleAuth(req, res, p, method) {
 const coinRoutes = require('./src/coin-routes').createCoinRoutes({
   getCoins: () => coins, accounts, requestAccount, readBody, sendJson,
 });
+// ------------------------------------------------------------ guided tutorial
+// Dec 13, 2026 (Dannel): the Rules screen's tutorial button opens three short
+// scripted lessons (src/guided-tutorial.js). Each is solo and private: it is
+// not a room, never shows in the lobby or the activity counts, is not saved
+// to the state file, and awards no XP or coins. A session lives in memory for
+// GUIDED_TTL_MS after its last move; a restart simply starts the lesson again.
+const GUIDED_TTL_MS = 30 * 60 * 1000;
+const GUIDED_MAX = 500;
+const guidedSessions = new Map(); // id -> { st, at }
+function guidedSweep(now = Date.now()) {
+  for (const [id, s] of guidedSessions) if (now - s.at > GUIDED_TTL_MS) guidedSessions.delete(id);
+  while (guidedSessions.size >= GUIDED_MAX) guidedSessions.delete(guidedSessions.keys().next().value);
+}
+function guidedId() {
+  let id = '';
+  do { id = 'g' + Math.random().toString(36).slice(2, 12) + Date.now().toString(36).slice(-4); } while (guidedSessions.has(id));
+  return id;
+}
+function handleGuided(req, res, p) {
+  if (p === '/api/guided/new') {
+    return readBody(req).then((body) => {
+      guidedSweep();
+      const id = guidedId();
+      const st = guided.createLesson(body.lesson);
+      guidedSessions.set(id, { st, at: Date.now() });
+      return sendJson(res, 200, { id, ok: true, view: guided.view(st) });
+    });
+  }
+  if (p === '/api/guided/act') {
+    return readBody(req).then((body) => {
+      const s = guidedSessions.get(String(body.id || ''));
+      if (!s) return sendJson(res, 404, { error: 'no such tutorial', gone: true });
+      s.at = Date.now();
+      const out = guided.act(s.st, body.action);
+      if (s.st.phase === 'finished') guidedSessions.delete(String(body.id));
+      return sendJson(res, 200, { ...out, view: guided.view(s.st) });
+    });
+  }
+  return null;
+}
 
 function handleApi(req, res, url) {
   const p = url.pathname;
   const method = req.method;
   const coinHandled = coinRoutes.handle(req, res, url);
   if (coinHandled !== null) return coinHandled;
+  if (method === 'POST' && p.startsWith('/api/guided/')) {
+    const handled = handleGuided(req, res, p);
+    if (handled !== null) return handled;
+  }
   if (p.startsWith('/api/auth/')) {
     const handled = handleAuth(req, res, p, method);
     if (handled !== null) return handled;
@@ -1776,7 +1837,8 @@ function handleApi(req, res, url) {
       // that device's earlier lobby entry instead of listing "Dannel2".
       if (typeof body.prev === 'string' && body.prev !== body.token && lobby.members.has(body.prev)) {
         lobby.members.delete(body.prev);
-        lobbyTable.leave(lobby.table, body.prev);
+        lobby.rev++;
+        lobbyTable.boardLeave(lobby.board, body.prev);
       }
       const entered = lobbyEnter(me ? me.name : body.name, body.token, me ? me.id : null);
       if (entered.removed === 'idle') return sendJson(res, 403, { removed: 'idle', error: 'idle' });
@@ -1803,7 +1865,8 @@ function handleApi(req, res, url) {
   if (method === 'POST' && p === '/api/lobby/leave') {
     return readBody(req).then((body) => {
       lobby.members.delete(body.token);
-      lobbyTable.leave(lobby.table, body.token);
+      lobby.rev++;
+      lobbyTable.boardLeave(lobby.board, body.token);
       return sendJson(res, 200, { ok: true });
     });
   }
@@ -1823,33 +1886,51 @@ function handleApi(req, res, url) {
       return sendJson(res, 200, { code: rejoin.code, seatId: rejoin.seatId, name: rejoin.name, rejoined: true });
     });
   }
-  // ---- "Up for a game" table (R49, Dec 4, 2026) -------------------------
-  // One tap to put your existing lobby name on the table, one tap to take it
-  // off. First name = host. Host Start (2+ names) seats everyone in one room
-  // and deals at once; the table clears.
+  // ---- "Up for a game" tables (R49 Dec 4, 2026; four tables + auto-start R50,
+  // Dec 13, 2026) ------------------------------------------------------------
+  // One tap to put your existing lobby name on a table (7, 6, 5 or 4 seats), one
+  // tap to take it off; tapping another table moves you. First name = host. A
+  // table deals by itself the moment it is full; the host can also press Start
+  // with 2+ names. Either way everyone is seated in one room, dealt at once,
+  // and that table clears. All of it runs in one synchronous step (no await
+  // between the last seat filling and the table being emptied), so a table can
+  // never double-start or over-fill.
   if (method === 'POST' && p === '/api/lobby/table/join') {
     return readBody(req).then((body) => {
       const member = lobby.members.get(body.token);
       // No lobby name yet (or removed): nothing to put on the table.
-      if (!member) return sendJson(res, 403, { error: 'not in lobby' });
+      if (!member) return sendJson(res, 403, { error: 'not in lobby', code: 'not-in-lobby' });
       member.lastSeen = Date.now();
       member.lastActive = member.lastSeen;
       pruneTable();
       if (inLiveRoom(member.token)) return sendJson(res, 409, { error: 'already in a room', code: 'in-room' });
       const me = requestAccount(req);
       const accountId = me && me.name.toLowerCase() === member.name.toLowerCase() ? me.id : null;
-      const r = lobbyTable.join(lobby.table, member.token, accountId);
-      if (r.error === 'full') return sendJson(res, 409, { error: `the table is full (${lobbyTable.MAX_SEATS})`, code: 'full' });
-      if (r.error) return sendJson(res, r.status, { error: r.error });
-      return sendJson(res, 200, { ok: true, table: lobbyTable.view(lobby.table, lobby.members, member.token) });
+      const cap = body.table === undefined || body.table === null ? lobbyTable.TABLE_CAPS[0] : body.table;
+      const deck = typeof body.deck === 'string' && body.deck.length <= 24 ? body.deck : null;
+      const r = lobbyTable.boardJoin(lobby.board, cap, member.token, accountId, deck);
+      if (r.error === 'full') return sendJson(res, 409, { error: 'that table is full', code: 'full' });
+      if (r.error) return sendJson(res, r.status, { error: r.error, code: r.code });
+      const out = { ok: true, moved: !!r.moved };
+      if (r.filled) {
+        // The last seat: deal now. Everyone else walks in from their next poll.
+        const room = dealTable(r.filled, member.token);
+        if (room) {
+          const mine = room.players.find((pl) => pl.lobbyToken === member.token);
+          out.started = { code: room.code, seatId: mine ? mine.id : room.players[0].id, players: room.players.length };
+        }
+      }
+      lobby.rev++;
+      return sendJson(res, 200, { ...out, ...lobbyTable.boardView(lobby.board, lobby.members, member.token) });
     });
   }
   if (method === 'POST' && p === '/api/lobby/table/leave') {
     return readBody(req).then((body) => {
       const member = lobby.members.get(body.token);
       if (member) { member.lastSeen = Date.now(); member.lastActive = member.lastSeen; }
-      lobbyTable.leave(lobby.table, body.token);
-      return sendJson(res, 200, { ok: true, table: lobbyTable.view(lobby.table, lobby.members, body.token) });
+      lobbyTable.boardLeave(lobby.board, body.token);
+      lobby.rev++;
+      return sendJson(res, 200, { ok: true, ...lobbyTable.boardView(lobby.board, lobby.members, body.token) });
     });
   }
   if (method === 'POST' && p === '/api/lobby/table/start') {
@@ -1859,21 +1940,13 @@ function handleApi(req, res, url) {
       member.lastSeen = Date.now();
       member.lastActive = member.lastSeen;
       pruneTable();
-      const ok = lobbyTable.canStart(lobby.table, member.token);
+      const ok = lobbyTable.boardCanStart(lobby.board, member.token);
       if (ok.error) return sendJson(res, ok.status, { error: ok.error, code: ok.status === 403 ? 'not-host' : 'too-few' });
-      const entries = lobbyTable.takeAll(lobby.table); // the table clears straight away
-      const hostEntry = entries[0];
-      const deck = requestedDeckForNewHost(body.deck, hostEntry.accountId ? { accountId: hostEntry.accountId } : null);
-      const room = createRoom({ mode: 'multi', name: member.name, lobbyToken: member.token, visibility: 'private', deck });
-      if (hostEntry.accountId) room.players[0].accountId = hostEntry.accountId;
-      entries.slice(1).forEach((e) => {
-        const m = lobby.members.get(e.token);
-        room.players.push({ id: newSeatId(), name: m.name, seat: room.players.length, isBot: false, connected: true, lastSeen: Date.now(), lastActive: Date.now(), lobbyToken: e.token, sessionToken: newSessionToken(), accountId: e.accountId || null });
-      });
-      // Deal at once: no waiting room, no countdown (R49).
-      startFreshMatch(room);
-      const now = Date.now();
-      room.players.forEach((pl) => { if (pl.lobbyToken !== member.token) lobby.placed.set(pl.lobbyToken, { code: room.code, seatId: pl.id, at: now }); });
+      const entries = lobbyTable.takeAll(ok.table); // the table clears straight away
+      // The host's own deck pick wins over the one stored when they sat down.
+      if (entries[0] && typeof body.deck === 'string' && body.deck.length <= 24) entries[0].deck = body.deck;
+      const room = dealTable(entries, member.token);
+      if (!room) return sendJson(res, 409, { error: 'could not start', code: 'start-failed' });
       return sendJson(res, 200, { ok: true, code: room.code, seatId: room.players[0].id, players: room.players.length });
     });
   }
@@ -1896,6 +1969,15 @@ function handleApi(req, res, url) {
       } else if (lobby.idleRemoved.has(token)) {
         return sendJson(res, 200, { ...lobbyState(token), removed: 'idle' });
       }
+    }
+    // R50: nothing changed since the poller's last full reply (same fingerprint)
+    // and nothing waiting for it: a tiny reply. A hand-off (placed), an idle
+    // removal and an unknown token always get the full answer.
+    const seenV = url.searchParams.get('v');
+    if (seenV && token && lobby.members.has(token) && !lobby.placed.has(token)) {
+      pruneTable();
+      const v = lobbyRevision();
+      if (v === seenV) return sendJson(res, 200, { same: true, v, build: assetVersion() });
     }
     const out = lobbyState(token);
     // A table Start seated this player: hand over the room once, then forget it.
@@ -1931,8 +2013,6 @@ function handleApi(req, res, url) {
       const mode = body.mode === 'solo' ? 'solo' : 'multi';
       const visibility = 'private'; // R48: single Create room; any client-sent visibility is ignored
       const bots = Math.max(0, Math.min(6, parseInt(body.bots, 10) || 0));
-      const learning = !!body.learning;
-      const tutorial = !!body.tutorial;
       // Reserve ".Bot" usernames for our official bots only.
       const me = requestAccount(req);
       // Guests: plain letters/digits, 3-14, never a bot's name (Nov 29, 2026).
@@ -1945,11 +2025,11 @@ function handleApi(req, res, url) {
       const deck = requestedDeckForNewHost(body.deck, me ? { accountId: me.id } : null);
       const stampHost = (room) => { if (me) room.players[0].accountId = me.id; return room; };
       if (mode === 'solo') {
-        const room = stampHost(createRoom({ mode, name: body.name, bots, lobbyToken: body.lobbyToken, learning, tutorial, deck }));
+        const room = stampHost(createRoom({ mode, name: body.name, bots, lobbyToken: body.lobbyToken, deck }));
         runBotTurns(room);
         return sendJson(res, 200, { code: room.code, seatId: room.players[0].id, shareUrl: `${publicBase(req)}/?code=${room.code}` });
       }
-      const room = stampHost(createRoom({ mode, name: body.name, bots, lobbyToken: body.lobbyToken, visibility, countdownMs: body.countdownMs, learning, tutorial, deck }));
+      const room = stampHost(createRoom({ mode, name: body.name, bots, lobbyToken: body.lobbyToken, visibility, countdownMs: body.countdownMs, deck }));
       // Private + bots starts immediately (no pending); others wait for the countdown.
       if (!room.pending) runBotTurns(room);
       return sendJson(res, 200, { code: room.code, seatId: room.players[0].id, shareUrl: `${publicBase(req)}/?code=${room.code}`, pending: room.pending ? pendingView(room) : null, visibility: room.visibility });
@@ -2041,8 +2121,7 @@ function handleApi(req, res, url) {
         if (bad) return sendJson(res, 400, bad);
       }
       const humans = room.players.filter((pl) => !pl.isBot).length;
-      // Learning sessions are capped at 3 humans (per house rules); other rooms at 7.
-      const humanCap = room.learning ? 3 : 7;
+      const humanCap = 7;
       if (humans >= humanCap) return sendJson(res, 400, { error: `room full (${humanCap} humans)` });
       const seat = room.players.length;
       const id = newSeatId();
@@ -2058,16 +2137,11 @@ function handleApi(req, res, url) {
       if (body.seat !== room.hostId) return sendJson(res, 403, { error: 'only the host can start' });
       const humans = room.players.filter((pl) => !pl.isBot);
       // R48 (Dec 4, 2026): Create room is humans only. A lone host cannot
-      // start (Play solo is the bot path). The one exception is the tutorial
-      // (learning) room, which is a bot game the learner asked for.
-      if (humans.length < 2 && !room.learning) {
-        return sendJson(res, 400, { error: 'need 2 or more players to start (use Play solo to play bots)' });
-      }
+      // start (Play solo is the bot path). Dec 13, 2026: the old tutorial
+      // (learning) room exception is gone with the practice match; the guided
+      // tutorial is not a room.
       if (humans.length < 2) {
-        const fam = pickFamilyBots(2);
-        fam.forEach((fb, i) => {
-          room.players.push({ id: newSeatId(), name: fb.name, seat: room.players.length, isBot: true, connected: true, lastSeen: Date.now(), lobbyToken: null, bot: fb, sessionToken: null });
-        });
+        return sendJson(res, 400, { error: 'need 2 or more players to start (use Play solo to play bots)' });
       }
       room.started = true;
       room.startedAt = Date.now();
@@ -2280,23 +2354,9 @@ function handleApi(req, res, url) {
     });
   }
 
-  // Tutorial: the human acknowledges the current rule (read it), which lets the
-  // game proceed. Advances the rule queue by one; when all rules are read the
-  // room stops pausing and play continues to the end on its own.
-  if (method === 'POST' && p === '/api/tutorial/ack') {
-    return withRoom((body, room) => {
-      if (!room.tutorial) return sendJson(res, 400, { error: 'not a tutorial room' });
-      const viewer = room.players.find((pl) => pl.id === body.seat);
-      if (!viewer || viewer.isBot) return sendJson(res, 403, { error: 'only the player can ack' });
-      // Advance the rule queue and unpause THIS turn. We do not run bot turns
-      // here: the human still owns this turn and will draw/discard next, which
-      // drives runBotTurns and re-arms the pause for their NEXT turn.
-      room.tutorialRuleIndex = Math.min(8, room.tutorialRuleIndex + 1);
-      room.tutorialPaused = false;
-      evaluateWaiting(room);
-      return sendJson(res, 200, { tutorialRuleIndex: room.tutorialRuleIndex });
-    });
-  }
+  // Dec 13, 2026 (Dannel): the old practice match (tutorial rooms with the
+  // rule-by-rule pauses) is dropped; /api/tutorial/ack no longer exists and
+  // answers 404 like any unknown path.
 
   // Per-room chat: short gameplay notes only, capped at the last 10 messages.
   // Available while the room is up; cleared on rematch (fresh match).
@@ -2385,8 +2445,6 @@ function handleApi(req, res, url) {
       const viewer = room.players.find((pl) => pl.id === body.seat);
       if (!viewer || room.state.turn !== viewer.seat || seatIsOut(room, viewer.seat)) return sendJson(res, 400, { error: 'not your turn' });
       if (room.state.phase !== 'draw') return sendJson(res, 400, { error: 'not the draw phase' });
-      // Tutorial: a human may not act until they've acknowledged the current rule.
-      if (room.tutorial && room.tutorialPaused) return sendJson(res, 409, { error: 'read the rule first', tutorialPause: true });
       const fromDiscard = body.from === 'discard';
       const r = fromDiscard ? turn.drawFromDiscard(room.state) : turn.drawFromStock(room.state);
       if (r.reshuffled) room.lastReshuffle = Date.now();
@@ -2421,8 +2479,6 @@ function handleApi(req, res, url) {
       const viewer = room.players.find((pl) => pl.id === body.seat);
       if (!viewer || room.state.turn !== viewer.seat) return sendJson(res, 400, { error: 'not your turn' });
       if (room.state.phase !== 'discard') return sendJson(res, 400, { error: 'not the discard phase' });
-      // Tutorial: a human may not act until they've acknowledged the current rule.
-      if (room.tutorial && room.tutorialPaused) return sendJson(res, 409, { error: 'read the rule first', tutorialPause: true });
       const hand = room.state.hands[viewer.seat];
       const card = hand.find((c) => c.id === body.cardId);
       if (!card) return sendJson(res, 400, { error: 'you do not hold that card' });
@@ -2491,7 +2547,6 @@ function handleApi(req, res, url) {
         return sendJson(res, 400, { error: 'not your turn' });
       }
       if (room.state.phase !== 'arrange') return sendJson(res, 400, { error: 'not arranging a close' });
-      if (room.tutorial && room.tutorialPaused) return sendJson(res, 409, { error: 'read the rule first', tutorialPause: true });
       if (!Array.isArray(body.melds) || !body.melds.length || !body.melds.every(Array.isArray)) {
         return sendJson(res, 400, { error: 'lay out your combinations to close' });
       }
@@ -2714,4 +2769,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { createServer, rooms, _internals: { continueRound, finishLayoff, beginLayoffForRoom, seatHandCount, roomChatEnabled, createRoom, runBotTurns, maybeRedeal, serialize, sweepRooms, sweepLobby, sweepLobbyChat, runCleanup, CLEANUP, humanSeats, verifySeatClaim, applySeatClaim, evaluateStandIn, evaluateWaiting, DROPPED_MS, STANDIN_WAIT_MS, lobbyRef: lobby, lobbyTable, pruneTable, saveRooms, loadRooms, snapshot, activitySummary, visitors, cardDeckOf, isCardDeck, unlockedDecksFor, requestedDeckForNewHost, CARD_DECKS, DEFAULT_UNLOCKED_DECKS, accounts, coinsRef: () => coins, coinsEnabled, buyEnabled, coinRoutes, mailer, awardMatchXp, SESSION_COOKIE, isReservedName, FAMILY_BOTS } };
+module.exports = { createServer, rooms, _internals: { guidedSessions, guidedSweep, GUIDED_TTL_MS, continueRound, finishLayoff, beginLayoffForRoom, seatHandCount, roomChatEnabled, createRoom, runBotTurns, maybeRedeal, serialize, sweepRooms, sweepLobby, sweepLobbyChat, runCleanup, CLEANUP, humanSeats, verifySeatClaim, applySeatClaim, evaluateStandIn, evaluateWaiting, DROPPED_MS, STANDIN_WAIT_MS, lobbyRef: lobby, lobbyTable, pruneTable, saveRooms, loadRooms, snapshot, activitySummary, visitors, cardDeckOf, isCardDeck, unlockedDecksFor, requestedDeckForNewHost, CARD_DECKS, DEFAULT_UNLOCKED_DECKS, accounts, coinsRef: () => coins, coinsEnabled, buyEnabled, coinRoutes, mailer, awardMatchXp, SESSION_COOKIE, isReservedName, FAMILY_BOTS } };

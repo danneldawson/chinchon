@@ -517,13 +517,13 @@ that **have not been made yet** (see "Pending code changes" in `../README.md`).
   cloth and wooden rim, seats around the rim, host crown and Anfitrion/Host tag.
   Behaviour and server logic unchanged. *Code:* branch `lobby-table-look-dec4`.
 
-### Fri Dec 11, 2026: coins are bought only (R50); levels status only, coin shop (R51)
-- **D (R50): finished games give only XP, never coins,** for legal safety. No game-earning
+### Fri Dec 11, 2026: coins are bought only (R51); levels status only, coin shop (R52)
+- **D (R51): finished games give only XP, never coins,** for legal safety. No game-earning
   function or setting is built at all. The ledger keeps only bought, spent, refunded and adjust.
   Coins come from Stripe packs (200/$1.99, 500/$4.99, 1,000/$9.99), credited once from the
   verified webhook. No cash-out, selling or sending. Bought coins never expire. Unused bought
   coins are refundable within 14 days.
-- **D (R51): levels become status only;** decks (500), backs (200), tables (200) and an
+- **D (R52): levels become status only;** decks (500), backs (200), tables (200) and an
   optional theme pack (800) are bought with coins, shown with the real-money value. Free:
   Classic deck and Dos esquinas back. For coins: Stained Glass, Birra, Horizonte, a green felt
   table. Ownership is checked on the server, and choices are saved per account. No loot boxes,
@@ -536,5 +536,10 @@ that **have not been made yet** (see "Pending code changes" in `../README.md`).
 - *Code:* branch `coins-phase1` (`1cc2a96`), **not merged, not deployed**. Tests: `npm test`
   704/704 on Dec 11, 2026. See `docs/COINS.md` and `rules/lobby-and-session.md` section 7c.
 
-### Sun Dec 13, 2026: only Classic, Dos esquinas and the blue table are free (R52)
-- **D (R52): "Everything will be to shop except the classic deck and dos esquinas card back"**, corrected the same evening: the blue table is also free. Negro and Rosa now cost 200 coins (backs price). The blue table stays the free default table. Status: in code on shop-tabs-on-coins, not deployed. Test: test/free-items-dec13.test.js.
+### Sun Dec 13, 2026: four lobby tables, auto-start and a lighter lobby poll (R50)
+- **D (R50):** the lobby has four tables (7, 6, 5, 4 seats), one seat per player, each showing its total
+  and dealing by itself when full; manual host Start (2+) kept. The lobby poll is cheaper (2s seated, 4s
+  not seated, 10s hidden, "same" replies, names capped at 60). *Code:* **Deployed** 13 Dec 2026, 1:28 PM PT (America/Los_Angeles), on Dannel's "Push". Live on `main` as `53213e3` (fast-forward from `8771fdc`). Railway deployment `a217a6a8-3d9e-46c5-a4dc-587e486ee6b9` (divine-fascination / production) succeeded at 1:28:54 PM PT. Tests: 743/743 on the merged result; 0 active games at push time. Details: `rules/lobby-and-session.md` section 3c.
+
+### Sun Dec 13, 2026: only Classic, Dos esquinas and the blue table are free (R53)
+- **D (R53): "Everything will be to shop except the classic deck and dos esquinas card back"**, corrected the same evening: the blue table is also free. Negro and Rosa now cost 200 coins (backs price). The blue table stays the free default table. Status: in code on shop-tabs-on-coins, not deployed. Test: test/free-items-dec13.test.js.
