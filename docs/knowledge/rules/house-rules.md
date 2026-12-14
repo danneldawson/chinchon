@@ -506,7 +506,18 @@ table is free, no grandfathering, and the theme pack is Birra + Horizonte + gree
 (`1cc2a96`), not merged, not deployed.** Tests: `test/coins-shop-dec11.test.js`,
 `test/deck-unlock-levels-nov29.test.js`, `test/reward-backs-dec10.test.js`.
 
-**Total: 51 numbered house rules (R1–R51).** Presentation rules (suit emblems, colours,
+**R52. Only Classic, Dos esquinas and the blue table are free (Dec 13, 2026).** Dannel:
+"Everything will be to shop except the classic deck and dos esquinas card back",
+then corrected the same evening: the blue table is free too. So the free items are
+the Classic deck, the Dos esquinas card back and the blue table (the default table).
+Every other deck, card back and table is bought with coins in the shop. Negro and
+Rosa, free by a Dec 11 build default (R51), now cost 200 coins, the backs price.
+Numbering: main uses R50 for the lobby tables ruling (Dec 13), while this branch
+uses R50 and R51 for coins; R52 is the next free number on both. **Status: In code
+on branch shop-tabs-on-coins (from coins-phase1), not merged, not deployed.**
+Test: test/free-items-dec13.test.js.
+
+**Total: 52 numbered house rules (R1–R52).** Presentation rules (suit emblems, colours, Presentation rules (suit emblems, colours,
 card faces) aren't game rules and live in `../preferences/ui-and-design.md`. Lobby,
 room and session behaviour is in `lobby-and-session.md`.
 

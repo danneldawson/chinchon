@@ -535,3 +535,6 @@ that **have not been made yet** (see "Pending code changes" in `../README.md`).
   30); a corrupt accounts.json is kept and never overwritten.
 - *Code:* branch `coins-phase1` (`1cc2a96`), **not merged, not deployed**. Tests: `npm test`
   704/704 on Dec 11, 2026. See `docs/COINS.md` and `rules/lobby-and-session.md` section 7c.
+
+### Sun Dec 13, 2026: only Classic, Dos esquinas and the blue table are free (R52)
+- **D (R52): "Everything will be to shop except the classic deck and dos esquinas card back"**, corrected the same evening: the blue table is also free. Negro and Rosa now cost 200 coins (backs price). The blue table stays the free default table. Status: in code on shop-tabs-on-coins, not deployed. Test: test/free-items-dec13.test.js.

@@ -12,9 +12,9 @@ const L = require('../public/deck-levels.js');
 const css = fs.readFileSync(path.join(__dirname, '..', 'public', 'style.css'), 'utf8');
 
 test('everyone gets the free backs; Horizonte only when owned', () => {
-  assert.deepStrictEqual(L.unlockedCardBacks([], false), ['dos-esquinas', 'negro', 'rosa']);
-  assert.deepStrictEqual(L.unlockedCardBacks(['horizonte'], false), ['dos-esquinas', 'horizonte', 'negro', 'rosa']);
-  assert.deepStrictEqual(L.unlockedCardBacks(undefined, false), ['dos-esquinas', 'negro', 'rosa']);
+  assert.deepStrictEqual(L.unlockedCardBacks([], false), ['dos-esquinas']);
+  assert.deepStrictEqual(L.unlockedCardBacks(['horizonte'], false), ['dos-esquinas', 'horizonte']);
+  assert.deepStrictEqual(L.unlockedCardBacks(undefined, false), ['dos-esquinas']);
 });
 
 test('full access opens every back and every deck', () => {
@@ -27,7 +27,7 @@ test('a saved locked back falls back to Dos esquinas; old "alt" means Horizonte'
   const all = L.unlockedCardBacks([], true);
   assert.strictEqual(L.resolveCardBack('horizonte', free), 'dos-esquinas');
   assert.strictEqual(L.resolveCardBack('alt', free), 'dos-esquinas');
-  assert.strictEqual(L.resolveCardBack('rosa', free), 'rosa');
+  assert.strictEqual(L.resolveCardBack('rosa', free), 'dos-esquinas');
   assert.strictEqual(L.resolveCardBack('alt', all), 'horizonte');
   assert.strictEqual(L.resolveCardBack('main', all), 'dos-esquinas');
 });
@@ -35,7 +35,7 @@ test('a saved locked back falls back to Dos esquinas; old "alt" means Horizonte'
 test('the toggle steps through open backs and wraps round', () => {
   const free = L.unlockedCardBacks([], false);
   const all = L.unlockedCardBacks([], true);
-  assert.strictEqual(L.nextCardBack('dos-esquinas', free), 'negro');
+  assert.strictEqual(L.nextCardBack('dos-esquinas', free), 'dos-esquinas');
   assert.strictEqual(L.nextCardBack('rosa', free), 'dos-esquinas');
   assert.strictEqual(L.nextCardBack('dos-esquinas', all), 'horizonte');
   assert.strictEqual(L.nextCardBack('negro', all), 'rosa');

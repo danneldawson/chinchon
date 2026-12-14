@@ -11,9 +11,9 @@
     { id: 'birra', kind: 'deck', price: 500, en: 'Birra', es: 'Birra' },
     { id: 'dos-esquinas', kind: 'back', price: 0, en: 'Dos esquinas', es: 'Dos esquinas' },
     { id: 'horizonte', kind: 'back', price: 200, en: 'Horizonte Glow', es: 'Horizonte Glow' },
-    // Dec 11 default (open question for Dannel): Negro and Rosa stay free.
-    { id: 'negro', kind: 'back', price: 0, en: 'Negro', es: 'Negro' },
-    { id: 'rosa', kind: 'back', price: 0, en: 'Rosa', es: 'Rosa' },
+    // Dec 13 ruling: only Classic, Dos esquinas and the blue table are free; Negro and Rosa cost coins (backs tier, 200).
+    { id: 'negro', kind: 'back', price: 200, en: 'Negro', es: 'Negro' },
+    { id: 'rosa', kind: 'back', price: 200, en: 'Rosa', es: 'Rosa' },
     { id: 'blue', kind: 'table', price: 0, en: 'Blue felt', es: 'Paño azul' },
     { id: 'green-felt', kind: 'table', price: 200, en: 'Green felt', es: 'Paño verde' },
     // Theme pack (deck + back + table). Dec 11 default contents, open for Dannel.

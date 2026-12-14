@@ -31,7 +31,7 @@ test('the shop is one dialog reachable from the lobby, a room and the table', ()
   assert.match(HTML, /<div id="shop-panel" class="shop-modal hidden" role="dialog" aria-modal="true"/);
   assert.ok(HTML.indexOf('id="shop-panel"') > HTML.indexOf('id="game"'), 'outside the lobby panel, so the game can open it too');
   assert.match(CSS, /\.shop-modal \{ position: fixed; inset: 0;/);
-  assert.match(APP, /function setShopOpen\(open\)/);
+  assert.match(APP, /function setShopOpen\(open(?:, want)?\)/);
   assert.match(APP, /e\.key === 'Escape' && shopIsOpen\(\)/);
   assert.match(APP, /querySelectorAll\('\[data-open-shop\]'\)/);
 });
@@ -60,7 +60,7 @@ test('the host still chooses the deck for the table: using a deck while hosting 
 });
 
 test('no pushy pop-ups: the shop opens only when the player asks, and the coin nudge is a small link', () => {
-  const opens = APP.match(/setShopOpen\(true\)/g) || [];
+  const opens = APP.match(/setShopOpen\(true[,)]/g) || [];
   // Only the back-button handler and the generic data-open-shop click handler open it.
   assert.strictEqual(opens.length, 2);
   assert.match(HTML, /id="btn-more-coins" class="link-btn dim-link"/);

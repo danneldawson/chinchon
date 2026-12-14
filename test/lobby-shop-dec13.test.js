@@ -56,7 +56,7 @@ test('the lobby has a coin line inside the Players here panel, under the room bu
   // Both open the same shop dialog.
   assert.match(playersPanel, /id="btn-lobby-shop"[^>]*data-open-shop[^>]*data-i18n="shopOpen"/);
   assert.match(playersPanel, /id="btn-lobby-shop-guest"[^>]*data-open-shop[^>]*data-i18n="openShop"/);
-  assert.match(APP, /querySelectorAll\('\[data-open-shop\]'\)\.forEach\(\(b\) => \{\s*if \(b\.id !== 'btn-back'\) b\.addEventListener\('click', \(\) => setShopOpen\(true\)\)/);
+  assert.match(APP, /querySelectorAll\('\[data-open-shop\]'\)\.forEach\(\(b\) => \{\s*if \(b\.id !== 'btn-back'\) b\.addEventListener\('click', \(\) => setShopOpen\(true, b\.id === 'btn-more-coins' \? 'coins' : null\)\)/);
   // The landing-page line and guest button are kept.
   assert.match(HTML, /id="coin-line"/);
   assert.match(HTML, /id="btn-shop-guest"/);

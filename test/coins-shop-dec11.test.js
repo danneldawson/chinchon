@@ -25,7 +25,7 @@ function give(accountId, packId = 'coins-1000') {
 test('the catalog: prices, free items, the theme pack, and about-a-cent-per-coin labels', () => {
   const price = (id) => shop.item(id).price;
   assert.deepStrictEqual(['classic', 'stained-glass', 'birra'].map(price), [0, 500, 500]);
-  assert.deepStrictEqual(['dos-esquinas', 'horizonte', 'negro', 'rosa'].map(price), [0, 200, 0, 0]);
+  assert.deepStrictEqual(['dos-esquinas', 'horizonte', 'negro', 'rosa'].map(price), [0, 200, 200, 200]);
   assert.deepStrictEqual(['blue', 'green-felt'].map(price), [0, 200]);
   assert.deepStrictEqual(shop.item('pack-birra').items, ['birra', 'horizonte', 'green-felt']);
   assert.strictEqual(price('pack-birra'), 800);
@@ -111,13 +111,14 @@ test('equip: free or owned only, saved on the account per kind', () => H.withSer
   assert.strictEqual((await equip('deck', 'stained-glass')).status, 403);
   assert.strictEqual((await equip('back', 'deck')).status, 400);
   assert.strictEqual((await equip('deck', 'horizonte')).status, 400, 'kind must match');
-  assert.strictEqual((await equip('back', 'rosa')).json.equipped.back, 'rosa');
+  assert.strictEqual((await equip('back', 'rosa')).status, 403, 'Rosa costs coins (Dec 13)');
+  assert.strictEqual((await equip('back', 'dos-esquinas')).json.equipped.back, 'dos-esquinas');
   give(u.id, 'coins-200');
   await H.api(base, 'POST', '/api/shop/buy', { item: 'green-felt' }, u.cookie);
   const t = await equip('table', 'green-felt');
-  assert.deepStrictEqual(t.json.equipped, { deck: 'classic', back: 'rosa', table: 'green-felt' });
+  assert.deepStrictEqual(t.json.equipped, { deck: 'classic', back: 'dos-esquinas', table: 'green-felt' });
   const c = (await H.api(base, 'GET', '/api/coins', null, u.cookie)).json;
-  assert.deepStrictEqual(c.equipped, { deck: 'classic', back: 'rosa', table: 'green-felt' });
+  assert.deepStrictEqual(c.equipped, { deck: 'classic', back: 'dos-esquinas', table: 'green-felt' });
 }));
 
 test('the full-access owner accounts still open every item without buying', () => H.withServer(createServer, async (base) => {

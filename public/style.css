@@ -1990,6 +1990,20 @@ body.table-green-felt #table {
 .shop-sheet h4 { margin: 12px 0 6px; font-size: .9rem; }
 .shop-rules { font-size: .8rem; margin: 2px 0 6px; }
 .shop-test { font-size: .8rem; }
+/* Shop tabs (Dec 13, 2026): one section at a time; the active tab is filled yellow. */
+/* The row wraps onto a second line when the tabs don't fit (Spanish on a
+   phone), so every tab stays visible and the page never widens. */
+.shop-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; padding: 2px 0 6px; max-width: 100%; }
+.shop-tab {
+  flex-shrink: 0; margin: 0; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--accent);
+  background: transparent; color: var(--accent); font-weight: 800; cursor: pointer; white-space: nowrap;
+}
+.shop-tab:hover { background: rgba(255,207,77,0.12); }
+.shop-tab.active, .shop-tab[aria-selected="true"] { background: var(--accent); color: #14161c; }
+.shop-tab:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.shop-tabpanel { min-height: 4em; }
+.shop-tabpanel h4 { margin-top: 8px; }
+@media (max-width: 420px) { .shop-tab { padding: 6px 11px; font-size: .92em; } }
 .shop-packs { display: flex; flex-wrap: wrap; gap: 6px; }
 .shop-list { display: grid; gap: 6px; }
 .shop-item { display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "thumb kind act" "thumb name act" "thumb inc act"; gap: 0; padding: 6px 8px; border-radius: 8px; background: rgba(255,255,255,.06); }
