@@ -2684,7 +2684,7 @@ const COMPACT_MQ = '(max-width: 640px), (orientation: landscape) and (max-height
 // iPad/tablet landscape (Dec 13, 2026, Dannel): your seat moves to the right
 // rim, facing the hand, so every opponent's angle turns by -90 degrees too
 // (your left stays the next player). Same query as the CSS block.
-const SIDE_SEAT_MQ = '(orientation: landscape) and (min-width: 960px) and (max-width: 1440px) and (min-height: 600px) and (min-aspect-ratio: 1.15/1)';
+const SIDE_SEAT_MQ = '(orientation: landscape) and (min-width: 760px) and (max-width: 1440px) and (min-height: 520px) and (min-aspect-ratio: 1.15/1)';
 
 // ---- Table layout (seats around the round felt) ----
 // Seat angle (degrees, 0 = right, 90 = near/bottom, 270 = far/top) for opponent

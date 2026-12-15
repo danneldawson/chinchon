@@ -902,7 +902,11 @@ button, .card, .pile, input { touch-action: manipulation; }
   #game > #table { max-width: none; margin: 4px auto 12px; }
 }
 
-@media (min-width: 960px) and (min-height: 640px) and (min-aspect-ratio: 1.15/1) {
+/* Dec 15, 2026 (Dannel's iPad photo): Safari's page zoom, Split View and
+   Stage Manager make an iPad report a smaller window, which fell back to the
+   small stacked table. Any landscape window from 760x520 now gets the side by
+   side table; phones in landscape stay out (they are at most 500px tall). */
+@media (min-width: 760px) and (min-height: 520px) and (min-aspect-ratio: 1.15/1) {
   #app:has(> #game:not(.hidden)) {
     max-width: none;
     width: 100%;
@@ -1985,7 +1989,7 @@ html, body { line-height: 1.15; }
    one) instead of one thin row, so cards stay easy to tap. Layout only: no
    engine or rules change, and portrait, phones (short landscape) and wide
    desktops (over 1440px) are untouched. ====================================================================== */
-@media (orientation: landscape) and (min-width: 960px) and (max-width: 1440px) and (min-height: 600px) and (min-aspect-ratio: 1.15/1) {
+@media (orientation: landscape) and (min-width: 760px) and (max-width: 1440px) and (min-height: 520px) and (min-aspect-ratio: 1.15/1) {
   #game {
     grid-template-columns: minmax(0, 1fr) clamp(300px, 29vw, 400px);
     column-gap: 14px;
