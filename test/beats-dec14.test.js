@@ -19,7 +19,10 @@ test('chin plays on the first hand of a table, not on later hands', () => {
   assert.strictEqual(S.beatForView({ code: 'ABCD', started: false }, v()), 'chin');
   assert.strictEqual(S.beatForView(null, v()), 'chin');
   assert.strictEqual(S.beatForView(v(), v()), null); // an ordinary poll
-  assert.strictEqual(S.beatForView(v({ roundEnd: true, roundHistory: [{}] }), v({ roundHistory: [{}] })), null); // later shuffle
+  assert.strictEqual(S.beatForView(v({ roundEnd: true, roundHistory: [{}] }), v({ roundHistory: [{}] })), 'chin'); // every shuffle (Dec 15)
+  assert.strictEqual(S.beatForView(v({ roundHistory: [{}] }), v({ roundHistory: [{}, {}] })), 'chin'); // next hand, end view missed
+  assert.strictEqual(S.beatForView(v({ roundHistory: [{}] }), v({ roundHistory: [{}] })), null); // poll mid-hand
+  assert.strictEqual(S.beatForView(v(), v({ roundEnd: true, roundHistory: [{}] })), null); // hand ends
   assert.strictEqual(S.beatForView(null, v({ roundHistory: [{}] })), null);
   assert.strictEqual(S.beatForView(v({ gameOver: true, roundHistory: [{}] }), v()), 'chin'); // rematch
 });
