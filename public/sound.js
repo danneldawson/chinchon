@@ -232,6 +232,69 @@
     if (!muted) unlock();
     return muted;
   }
+  // ---- Dannel's beats (Dec 14, 2026, Dannel) ----
+  // His own GarageBand beats: a "chin" plays once, whole, as the first hand of
+  // a table is dealt (never on later shuffles), and a game over plays, whole,
+  // when someone goes above 101. Each kind is a shuffled bag: no fixed order
+  // and no repeat until every beat has played. One file is fetched only when
+  // it is about to play (public/beats/*.m4a).
+  const BEATS = {
+    chin: ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11'].map((n) => 'beats/chin-' + n + '.m4a'),
+    over: ['01', '02', '03'].map((n) => 'beats/over-' + n + '.m4a'),
+  };
+  const BEAT_GAIN = 0.55;
+  const beatBags = { chin: [], over: [] };
+  let beatLast = { chin: null, over: null };
+  let beatNow = null;
+  function shuffled(list, rand = Math.random) {
+    const a = list.slice();
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  }
+  // Next file from a kind's bag; a fresh bag never starts with the last one played.
+  function nextBeat(kind, rand) {
+    const bag = beatBags[kind];
+    if (!bag.length) {
+      let fresh = shuffled(BEATS[kind], rand);
+      if (fresh.length > 1 && fresh[0] === beatLast[kind]) fresh.push(fresh.shift());
+      bag.push(...fresh);
+    }
+    beatLast[kind] = bag.shift();
+    return beatLast[kind];
+  }
+  // Which beat a new view calls for, if any. Never on the first view of a tab
+  // for a game over (a refresh must not replay it); the opener is allowed then,
+  // and the page keeps it to once per table with openerSeen.
+  function beatForView(prev, next) {
+    if (!next || !next.started) return null;
+    const same = prev && prev.code === next.code && prev.started;
+    if (same) {
+      const was = new Map((prev.scoreboard || []).map((p) => [p.id, p.eliminatedRank || 0]));
+      if ((next.scoreboard || []).some((p) => (p.eliminatedRank || 0) > 0 && was.get(p.id) === 0)) return 'over';
+    }
+    if (next.gameOver || next.roundEnd || (next.roundHistory || []).length) return null;
+    if (same && !prev.gameOver) return null;
+    return 'chin';
+  }
+  function playBeat(kind) {
+    if (muted || !ctx || !BEATS[kind]) return false;
+    if (root.document && root.document.hidden) return false;
+    const url = nextBeat(kind);
+    wake();
+    fetch(url).then((r) => r.arrayBuffer()).then((b) => new Promise((ok, no) => ctx.decodeAudioData(b, ok, no))).then((buf) => {
+      if (muted || !ctx) return;
+      if (beatNow) { try { beatNow.stop(); } catch (_) { /* already ended */ } }
+      const src = ctx.createBufferSource();
+      const g = ctx.createGain();
+      g.gain.value = BEAT_GAIN;
+      src.buffer = buf; src.connect(g); g.connect(master);
+      src.onended = () => { if (beatNow === src) beatNow = null; };
+      src.start(ctx.currentTime + 0.02);
+      beatNow = src;
+    }).catch(() => {});
+    return true;
+  }
+
   if (root.addEventListener) {
     for (const ev of ['pointerdown', 'touchend', 'keydown']) {
       root.addEventListener(ev, unlock, { passive: true, capture: true });
@@ -239,7 +302,8 @@
   }
   if (root.document && root.document.addEventListener) root.document.addEventListener('visibilitychange', onVisibility);
 
-  const api = { soundForStep, shouldShuffle, schedule, play, isMuted, setMuted, unlock, NAMES, MUTE_KEY };
+  const api = { soundForStep, shouldShuffle, schedule, play, isMuted, setMuted, unlock, NAMES, MUTE_KEY,
+    BEATS, beatForView, nextBeat, playBeat };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.ChinchonSound = api;
 })(typeof window !== 'undefined' ? window : globalThis);
