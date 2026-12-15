@@ -17,6 +17,7 @@ function closedRound() {
   L.openPastCloser(lo);
   L.layMeld(lo, bot.slice(0, 3)); L.layMeld(lo, bot.slice(3, 6));
   L.declareReady(lo); L.declareReady(lo);
+  L.declareReady(lo); L.declareReady(lo); // the bots' second round (Dec 15, 2026)
   return lo;
 }
 

@@ -110,8 +110,11 @@ test('R44: after the close the turn is already the next player; the closer never
   assert.strictEqual(lo.currentPlayer(s), 1, 'next player is up straight away');
   assert.strictEqual(s.ready[0], false, 'closer still has their last word (R29)');
   lo.layMeld(s, [c(2, 'Oros'), c(3, 'Oros'), c(4, 'Oros')]);
+  lo.declareReady(s);
+  // The wrap reached the closer: played for them (1 de Copas fits nothing).
+  // Dec 15, 2026: two rounds, so player 1 has one more turn, then it ends.
+  assert.strictEqual(lo.currentPlayer(s), 1, 'player 1 gets the second round');
   const r = lo.declareReady(s);
-  // The wrap reached the closer: played for them (1 de Copas fits nothing), round ends.
   assert.strictEqual(r.phase, 'done');
   assert.strictEqual(s.scores[0], 1);
 });
@@ -124,6 +127,7 @@ test('R44: the closer\'s last word sheds a leftover that now fits, for 0', () =>
   assert.strictEqual(lo.currentPlayer(s), 1);
   lo.layMeld(s, [c(4, 'Oros'), c(5, 'Oros'), c(6, 'Oros')]);
   lo.declareReady(s);
+  lo.declareReady(s); // player 1's second round (Dec 15, 2026)
   assert.strictEqual(s.phase, 'done');
   assert.strictEqual(s.scores[0], 0, 'the 3 de Oros went onto 4-5-6 de Oros for them');
   assert.strictEqual(s.closerAuto.shed.length, 1);
@@ -137,6 +141,8 @@ test('R44: a clean -10 close is counted at once and never comes back to the clos
   assert.strictEqual(s.scores[0], -10);
   assert.strictEqual(lo.currentPlayer(s), 1);
   lo.declareReady(s);
+  assert.strictEqual(lo.currentPlayer(s), 1, 'the closer is never asked again, player 1 goes round twice');
+  lo.declareReady(s);
   assert.strictEqual(s.phase, 'done');
 });
 
@@ -145,7 +151,9 @@ test('R44: a clean -10 close is counted at once and never comes back to the clos
 test("closer's screen: lay-off buttons only on your own lay-off turn, else a passive status", () => {
   const src = fnSource('renderLayoff');
   assert.match(src, /const myTurn = lo\.isYourTurn && !lo\.done;/);
-  for (const b of ['readyBtn', 'passBtn']) {
+  // Dec 15, 2026: "Not yet" (passBtn) is gone for good.
+  assert.match(src, /passBtn\.classList\.add\('hidden'\)/);
+  for (const b of ['readyBtn']) {
     assert.match(src, new RegExp(`${b}\\.classList\\.toggle\\('hidden', !myTurn\\)`));
   }
   // Dec 9, 2026: Lay selected also hides with fewer than three cards.

@@ -132,7 +132,9 @@ test('closer leftover regression: a declared non-best split keeps its leftover a
   const s = lo.beginLayoff([closer, other], 0, [0, 1], decl);
   assert.deepStrictEqual(ids(s.remaining[0]), ['1-Copas-0'], 'the undeclared card is all the closer holds');
   assert.deepStrictEqual(s.owners, [0, 0]);
-  lo.declareReady(s); // closer
+  lo.declareReady(s); // closer, round one
+  lo.declareReady(s); // other, round one
+  lo.declareReady(s); // closer, round two (Dec 15, 2026: two rounds)
   assert.strictEqual(s.scores[0], 1, 'closer pays the declared leftover');
 });
 
@@ -159,11 +161,13 @@ test('R29 last word with declared melds: the closer sheds the leftover on the wr
   assert.ok(lo.attachCard(s, other[4], 1).ok, '11 de Copas onto the 11s');
   assert.deepStrictEqual(s.owners, [0, 0, 1]);
   lo.declareReady(s);
-  assert.strictEqual(s.scores[1], 20);
+  assert.strictEqual(s.scores[1], null, 'round one: not counted yet');
   assert.strictEqual(lo.currentPlayer(s), 0, 'wraps back to the closer');
   assert.ok(lo.attachCard(s, closer[6], 2).ok, 'closer sheds the 2 onto 2-2-2');
   lo.declareReady(s);
   assert.strictEqual(s.scores[0], 0);
+  lo.declareReady(s); // the other player's round two
+  assert.strictEqual(s.scores[1], 20);
   assert.strictEqual(s.phase, 'done');
 });
 
@@ -249,7 +253,10 @@ test('HTTP: declared melds go on the table exactly as declared; tap-to-attach, N
   assert.strictEqual(otherReady.json.layoff.isYourTurn, false);
   assert.strictEqual((await state(code, me)).layoff.isYourTurn, true, 'the closer is up on the wrap');
   assert.strictEqual((await api('POST', '/api/layoff/attach', { code, seat: me, cardId: '2-Bastos-0', meldIndex: 2 })).status, 200);
-  const done = await api('POST', '/api/layoff/ready', { code, seat: me });
+  // Dec 15, 2026: that was the closer's last card, so their turn ended by
+  // itself; two rounds, so the other player has one more turn.
+  assert.strictEqual((await state(code, me)).layoff.isYourTurn, false, 'nothing to press with an empty hand');
+  const done = await api('POST', '/api/layoff/ready', { code, seat: other });
   assert.strictEqual(done.status, 200);
   const totals = Object.fromEntries(done.json.scoreboard.map((p) => [p.id === me ? 'closer' : 'other', p.total]));
   assert.deepStrictEqual(totals, { closer: 0, other: 30 });

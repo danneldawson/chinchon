@@ -18,23 +18,25 @@ const declared = [closer.slice(0, 3), closer.slice(3, 6)];
 const start = (opts) => L.openPastCloser(L.beginLayoff([closer, a, b], 0, null, declared), opts);
 const oros = (lo) => lo.table.findIndex((m) => m.every((x) => x.suit === 'Oros'));
 
-test('a human closer can wait with Not yet and shed the leftover later for 0', () => {
+// Dec 15, 2026 (Dannel): "Not yet" is gone; the lay-off goes round twice.
+// The close was the closer's first turn, so the wrap is their last.
+test('a human closer gets one more turn on the wrap; what is left then is counted', () => {
   const lo = start({ manualCloser: true });
   assert.strictEqual(L.currentPlayer(lo), 1, 'the lay-off still opens with the next player');
-  assert.ok(L.passTurn(lo).ok, 'A: Not yet (the 3 does not fit 5-6-7 yet)');
+  L.declareReady(lo); // A: round one (the 3 does not fit 5-6-7 yet)
+  assert.strictEqual(lo.scores[1], null, 'A is not counted after round one');
   assert.ok(L.attachCard(lo, c(4, 'Oros'), oros(lo)).ok, 'B sheds the 4');
   L.declareReady(lo);
   assert.strictEqual(L.currentPlayer(lo), 0, 'the wrap comes back to the closer');
   assert.ok(!L.attachCard(lo, c(2, 'Oros'), oros(lo)).ok, 'the 2 does not fit 4-5-6-7 yet');
-  assert.ok(L.passTurn(lo).ok, 'closer: Not yet');
-  assert.strictEqual(L.currentPlayer(lo), 1);
-  assert.ok(L.attachCard(lo, c(3, 'Oros'), oros(lo)).ok, 'A sheds the 3');
   L.declareReady(lo);
-  assert.strictEqual(L.currentPlayer(lo), 0);
-  assert.ok(L.attachCard(lo, c(2, 'Oros'), oros(lo)).ok, 'now the 2 fits');
+  assert.strictEqual(lo.scores[0], 2, 'second turn over: the closer pays the 2');
+  assert.strictEqual(L.currentPlayer(lo), 1, 'A gets round two');
+  assert.ok(L.attachCard(lo, c(3, 'Oros'), oros(lo)).ok, 'A sheds the 3 now that the 4 is down');
   L.declareReady(lo);
+  assert.notStrictEqual(lo.scores[1], null, 'A is counted after round two');
+  L.declareReady(lo); // B: round two
   assert.strictEqual(lo.phase, 'done');
-  assert.strictEqual(lo.scores[0], 0, 'the closer shed the leftover and scores 0');
 });
 
 test('without manualCloser (bots) the closer keeps the automatic last word', () => {
