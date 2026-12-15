@@ -2138,3 +2138,14 @@ html, body { line-height: 1.15; }
   #lobby-table { min-height: auto; }
   #lobby-chat { min-height: 120px; }
 }
+
+/* Bigger hand on phones (Dec 15, 2026, Dannel: "the hand is small", "Do 30"):
+   in portrait the hand cards are 30% larger and overlap like a held hand, so
+   eight cards and the drawn-card arrow still fit the tray. Each card keeps its
+   left 72% visible, where the corner number sits. The table is unchanged. */
+@media (max-width: 640px) and (orientation: portrait) {
+  #hand, #layoff-hand {
+    --hc-w: clamp(36px, calc((100cqw - 8 * var(--hgap) - 10px) / 8.4 * 1.3), 99px);
+  }
+  #hand .card + .card, #layoff-hand .card + .card { margin-left: calc(var(--hc-w) * -0.28); }
+}
