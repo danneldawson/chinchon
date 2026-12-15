@@ -1065,6 +1065,9 @@ function shownView(live) {
 // waits until the watched replay has finished, so it never shows while a bot is
 // still visibly moving. Controls still follow the server (§6a), only the words wait.
 window.__yourTurnShown = (live, replaying) => !!(live && live.isYourTurn) && !replaying;
+// Dec 15, 2026 (Dannel): while a watched turn replays, the lay-off board (which
+// replaces your hand) waits for the replayed close to reach the table.
+window.__layoffShown = (live, shown, replaying) => [live, replaying ? shown : live].every((x) => !!(x && x.layoff && (x.layoff.phase === 'layoff' || x.layoff.done)));
 function mySeat() {
   const v = state.view;
   const me = v && v.opponents && v.opponents.find((o) => o.isYou);
@@ -2110,7 +2113,9 @@ function render() {
   renderFalseClose(v);
 
   // ---- Slice 2: interactive lay-off board ----
-  const inLayoff = !!(live.layoff && (live.layoff.phase === 'layoff' || live.layoff.done));
+  // Dec 15, 2026 (Dannel, room TOMO): the lay-off board waits until a bot's
+  // close has played on the table, never before its melds land.
+  const inLayoff = window.__layoffShown(live, v, replaying);
   $('layoff-area').classList.toggle('hidden', !inLayoff);
   if (inLayoff && !_animState.layoff) onceAnimate($('layoff-area'), 'appear');
   _animState.layoff = inLayoff;
