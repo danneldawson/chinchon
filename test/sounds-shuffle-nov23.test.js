@@ -109,7 +109,8 @@ test('client wiring: steps sound once in playWatch, shuffle is gated, non-intera
   assert.ok(/SHUFFLE_MS/.test(ps) && /\.animate\(/.test(ps), 'Web Animations, fixed length');
   const css = fs.readFileSync(path.join(PUB, 'style.css'), 'utf8');
   assert.match(css, /\.shuffle-fx \{[^}]*pointer-events: none/);
-  // No audio files shipped.
+  // Game sounds stay synthesised. The only audio files are the background
+  // sprite and Dannel's own beats (Dec 14, 2026), all small m4a.
   const audio = fs.readdirSync(PUB, { recursive: true }).filter((f) => /\.(mp3|wav|ogg|m4a|aac)$/i.test(f));
-  assert.deepStrictEqual(audio, []);
+  assert.ok(audio.every((f) => f === 'ambience.m4a' || /^beats[\\/](chin|over)-\d\d\.m4a$/.test(f)), audio.join(', '));
 });
