@@ -210,7 +210,6 @@ const I18N = {
     nextRound: 'Next round',
     soundOn: 'Sound on (tap to mute)',
     soundOff: 'Sound off (tap to turn on)',
-    backLabel: 'Card back: {name} (tap to switch)',
     'backName_dos-esquinas': 'Dos esquinas',
     backName_horizonte: 'Horizonte Glow',
     backName_negro: 'Negro',
@@ -418,7 +417,6 @@ const I18N = {
     nextRound: 'Siguiente ronda',
     soundOn: 'Sonido activado (toca para silenciar)',
     soundOff: 'Sonido desactivado (toca para activarlo)',
-    backLabel: 'Reverso: {name} (toca para cambiar)',
     'backName_dos-esquinas': 'Dos esquinas',
     backName_horizonte: 'Horizonte Glow',
     backName_negro: 'Negro',
@@ -1460,32 +1458,16 @@ const BACK_CLASS = { horizonte: 'back-alt', negro: 'back-negro', rosa: 'back-ros
 function accountLevel() { return Number(state.account && state.account.level) || 0; }
 function savedBack() { try { return localStorage.getItem(BACK_KEY) || 'dos-esquinas'; } catch (_) { return 'dos-esquinas'; } }
 function fullAccess() { return !!(state.account && state.account.fullAccess); }
-function backAltUnlocked() { return window.unlockedCardBacks(accountLevel(), fullAccess()).length > 1; }
 function applyCardBack(saved) {
   const level = accountLevel();
   const id = window.resolveCardBack(saved, level, fullAccess());
   document.body.classList.toggle('back-alt', id === 'horizonte');
   document.body.classList.toggle('back-negro', id === 'negro');
   document.body.classList.toggle('back-rosa', id === 'rosa');
-  const b = $('btn-back');
-  if (!b) return;
-  const open = backAltUnlocked();
-  b.disabled = !open;
-  b.classList.toggle('locked', !open);
-  b.setAttribute('aria-pressed', id !== 'dos-esquinas' ? 'true' : 'false');
-  const label = open ? t('backLabel').replace('{name}', t('backName_' + id))
-    : t('backLocked');
-  b.setAttribute('aria-label', label);
-  b.title = label;
 }
 applyCardBack(savedBack());
-if ($('btn-back')) $('btn-back').addEventListener('click', () => {
-  if (!backAltUnlocked()) return;
-  const next = window.nextCardBack(savedBack(), accountLevel(), fullAccess());
-  try { localStorage.setItem(BACK_KEY, next); } catch (_) { /* private mode */ }
-  applyCardBack(next);
-  playSound('tap');
-});
+// Dec 14, 2026 (Dannel): the card-back button next to the sound button on the
+// table is gone.
 // Mute toggle in the game header (remembered in localStorage by sound.js).
 function renderSoundToggle() {
   applyCardBack(savedBack());
