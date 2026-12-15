@@ -75,6 +75,6 @@ test('Dos esquinas is everyone\u2019s back; the other backs are locked until the
   const levels = require('../public/deck-levels.js');
   assert.strictEqual(levels.CARD_BACK_UNLOCK_LEVELS['dos-esquinas'], 0);
   assert.strictEqual(levels.CARD_BACK_UNLOCK_LEVELS.horizonte, null);
-  assert.match(APP, /function backAltUnlocked\(\)/);
-  assert.match(APP, /if \(!backAltUnlocked\(\)\) return;/);
+  // The table's back button was removed (Dec 14, 2026).
+  assert.doesNotMatch(APP, /\$\('btn-back'\)/);
 });
