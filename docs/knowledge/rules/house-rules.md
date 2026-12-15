@@ -62,7 +62,7 @@ file disagree, **ask Dannel** rather than "fixing" either one quietly.
 | Can't close | leftover worth 6+, or more than one leftover |
 | Chinchon | all 7 cards in **one** meld → **wins the whole match on the spot**, no lay-off |
 | False close | nobody scores, round doesn't advance, closer's hand is exposed, play continues |
-| Lay-off | rotation that starts with the closer's melds and wraps; the next player acts first; a clean closer presses nothing, a human closer with a leftover gets Lay, Ready and Not yet on the wrap (R44, Dec 9); others use explicit **Ready**, optional **Not yet**; **no timer**, nudge or timeout (R39) |
+| Lay-off | rotation that starts with the closer's melds and goes round the table **twice** (Dec 15); the next player acts first; laying the close is the closer's first turn; each player is counted when their second turn ends, at once with an empty hand; no **Not yet** button; **no timer**, nudge or timeout (R39) |
 | Elimination | **≥101 is out for good** (100 survives); no buy-back |
 | Score floor | totals never go below **−50** |
 | Winner | last player standing (or a chinchon); exactly one winner |
@@ -272,7 +272,20 @@ closer's chosen melds go **face-up on the table first**.
   You can't lay junk, you can't lay cards you don't hold, and a card that doesn't fit
   is rejected.
 
-**R28. "Not yet" and "Ready".**
+**R28. Two lay-off rounds (Dec 15, 2026, replaces "Not yet").** Dannel: "auto
+rounds 2 after someone closes to make sure they put in other melds ... eliminate
+the not yet button that can be confusing", "unless the computer knows we have
+nothing in our hand then just counts points".
+- The lay-off goes round the table twice. Laying the close is the closer's first
+  turn, so the wrap is their last word (R29).
+- One button ends your turn: "Done, one more round" on the first, "Ready, score
+  my hand" on the second. You are counted when your second turn ends.
+- An empty hand is counted at once, and laying your last card ends your turn
+  by itself.
+- The old Not yet call (older tabs) ends the turn the same way, so it cannot
+  stall the round.
+
+**R28 (until Dec 15, 2026). "Not yet" and "Ready".**
 - Shedding is **never automatic**. You act, then you explicitly declare **Ready**
   ("count me").
 - Whatever is still in your hand at that moment is what you pay.

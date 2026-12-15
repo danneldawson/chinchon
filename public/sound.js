@@ -417,7 +417,7 @@
   }
 
   // ---- Dannel's beats (Dec 14, 2026, Dannel) ----
-  // His own GarageBand beats: a "chin" plays once, whole, as the first hand of
+  // His own GarageBand beats: a "chin" plays whole as every hand is dealt (was the first hand of
   // a table is dealt (never on later shuffles), and a game over plays, whole,
   // when someone goes above 101. Each kind is a shuffled bag: no fixed order
   // and no repeat until every beat has played. One file is fetched only when
@@ -456,8 +456,11 @@
       const was = new Map((prev.scoreboard || []).map((p) => [p.id, p.eliminatedRank || 0]));
       if ((next.scoreboard || []).some((p) => (p.eliminatedRank || 0) > 0 && was.get(p.id) === 0)) return 'over';
     }
-    if (next.gameOver || next.roundEnd || (next.roundHistory || []).length) return null;
-    if (same && !prev.gameOver) return null;
+    if (next.gameOver || next.roundEnd) return null;
+    const hand = (next.roundHistory || []).length;
+    // Every shuffle (Dec 15, 2026, Dannel): a chin as each new hand is dealt.
+    if (!same) return hand ? null : 'chin';
+    if (!prev.gameOver && !prev.roundEnd && (prev.roundHistory || []).length === hand) return null;
     return 'chin';
   }
   function playBeat(kind) {

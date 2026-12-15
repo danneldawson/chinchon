@@ -167,6 +167,7 @@ test('XP regression: the winner of a normal game gets 250, a signed-in loser 100
   room.layoff = lo; room.state.phase = 'layoff';
   L.layMeld(lo, bot.slice(0, 3)); L.layMeld(lo, bot.slice(3, 6));
   L.declareReady(lo); L.declareReady(lo);
+  L.declareReady(lo); L.declareReady(lo); // second round (Dec 15, 2026)
   finishLayoff(room);
   assert.ok(room.match.gameOver);
   assert.strictEqual(room.match.winner, 0);

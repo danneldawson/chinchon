@@ -352,7 +352,7 @@ function createCoinRoutes(deps) {
   function handle(req, res, url) {
     const p = url.pathname;
     const method = req.method;
-    if (!/^\/api\/(coins|shop|stripe|admin|pass)(\/|$)/.test(p)) return null;
+    if (!/^\/api\/(coins|shop|stripe|pass)(\/|$)/.test(p) && !/^\/api\/admin\/(coins|refund)$/.test(p)) return null;
     if (method === 'POST' && p === '/api/stripe/webhook') return webhook(req, res);
     if (method === 'GET' && p === '/api/coins') return sendJson(res, 200, summary(requestAccount(req)));
     if (!coins()) {
@@ -462,7 +462,8 @@ function createCoinRoutes(deps) {
         return sendJson(res, 200, { ok: true, equipped: equippedFor(a) });
       });
     }
-    if (p.startsWith('/api/admin/')) {
+    // Only the coin admin routes; /api/admin/backup and the suspension routes live elsewhere.
+    if (p === '/api/admin/coins' || p === '/api/admin/refund') {
       if (!adminToken()) return readBody(req).then(() => sendJson(res, 404, { error: 'not found' }));
       if (!isAdmin(req)) return readBody(req).then(() => sendJson(res, 401, { error: 'unauthorised' }));
       if (method === 'GET' && p === '/api/admin/coins') {

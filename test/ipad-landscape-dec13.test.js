@@ -16,7 +16,7 @@ const path = require('node:path');
 
 const css = fs.readFileSync(path.join(__dirname, '..', 'public', 'style.css'), 'utf8');
 
-const HEADER = '@media (orientation: landscape) and (min-width: 960px) and (max-width: 1440px) and (min-height: 600px) and (min-aspect-ratio: 1.15/1) {';
+const HEADER = '@media (orientation: landscape) and (min-width: 760px) and (max-width: 1440px) and (min-height: 520px) and (min-aspect-ratio: 1.15/1) {';
 
 function blockAt(src, header) {
   const i = src.indexOf(header);
@@ -33,7 +33,7 @@ const block = blockAt(css, HEADER);
 
 test('tablet landscape block exists, is landscape-only and sits after the older two-column rules', () => {
   assert.ok(css.lastIndexOf(HEADER) === css.indexOf(HEADER), 'declared once');
-  const old = css.indexOf('@media (min-width: 960px) and (min-height: 640px) and (min-aspect-ratio: 1.15/1) {');
+  const old = css.indexOf('@media (min-width: 760px) and (min-height: 520px) and (min-aspect-ratio: 1.15/1) {');
   assert.ok(old !== -1 && css.indexOf(HEADER) > old, 'comes after the 960px desktop two-column block so it wins');
   assert.ok(css.indexOf(HEADER) > css.indexOf('@media (max-width: 640px) {'), 'after the phone blocks');
   assert.match(HEADER, /orientation: landscape/);
@@ -64,16 +64,17 @@ test('portrait and phone-landscape rules are untouched', () => {
   assert.match(css, /@media \(orientation: landscape\) and \(max-height: 500px\) \{\n  #app:has\(> #game:not\(\.hidden\)\) \{/, 'phone landscape block still present');
   assert.match(css, /@media \(max-width: 640px\) \{\n  #app:has\(> #game:not\(\.hidden\)\) \{ padding: 4px;/, 'phone portrait block still present');
   assert.match(css, /--hc-w: clamp\(36px, calc\(\(100cqw - 8 \* var\(--hgap\) - 10px\) \/ 8\.4\), 76px\);/, 'the one-row hand sizing is still the default');
-  // Nothing in the new block can reach a phone: it needs 960px width and 600px height.
-  assert.match(HEADER, /min-width: 960px/);
-  assert.match(HEADER, /min-height: 600px/);
+  // Nothing in the new block can reach a phone: phones in landscape are at
+  // most 500px tall (Dec 15: widened to 760x520 for zoomed or split iPads).
+  assert.match(HEADER, /min-width: 760px/);
+  assert.match(HEADER, /min-height: 520px/);
 });
 
 // v2 (Dec 13, 2026, Dannel): "Put the cards mid section and move the player
 // name on the table towards where the cards are and rearrange the rest of the
 // players accordingly."
 const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
-const MQ = '(orientation: landscape) and (min-width: 960px) and (max-width: 1440px) and (min-height: 600px) and (min-aspect-ratio: 1.15/1)';
+const MQ = '(orientation: landscape) and (min-width: 760px) and (max-width: 1440px) and (min-height: 520px) and (min-aspect-ratio: 1.15/1)';
 
 test('v2: the hand block is centred on the screen height in the right column', () => {
   assert.match(block, /#game > #south \{[^}]*position: absolute; grid-row: 1 \/ -1; top: 50%; transform: translateY\(-50%\)/);
