@@ -37,6 +37,12 @@ test('the closer acts first in the lay-off', () => {
 });
 
 // Helper: advance past the closer so the next player can act.
+// Dec 15, 2026 (Dannel): the lay-off goes round twice; a player is counted
+// when their second turn ends. finishLayoff plays every remaining turn.
+function finishLayoff(state) {
+  for (let g = 0; g < 50 && state.phase === 'layoff'; g++) declareReady(state);
+}
+
 function skipCloser(state) {
   assert.strictEqual(currentPlayer(state), state.closerIndex, 'closer is current');
   declareReady(state);
@@ -136,7 +142,9 @@ test('a player is only scored once they declare ready', () => {
   skipCloser(state);
   assert.strictEqual(state.scores[1], null, 'opponent not scored before declaring');
   declareReady(state);
-  assert.notStrictEqual(state.scores[1], null, 'opponent scored after declaring');
+  assert.strictEqual(state.scores[1], null, 'first round: not counted yet (one more turn)');
+  finishLayoff(state);
+  assert.notStrictEqual(state.scores[1], null, 'opponent scored after their second turn');
 });
 
 test('declaring ready passes the turn to the next player (closer first, then others)', () => {
@@ -151,7 +159,14 @@ test('declaring ready passes the turn to the next player (closer first, then oth
   declareReady(state);
   assert.strictEqual(currentPlayer(state), 2, 'then player 2');
   declareReady(state);
-  assert.strictEqual(state.phase, 'done', 'lay-off ends after the last player');
+  // The clean closer held nothing, so they were counted at once; round two
+  // goes straight back to player 1.
+  assert.strictEqual(state.scores[0], -10);
+  assert.strictEqual(currentPlayer(state), 1, 'second round: player 1 again');
+  declareReady(state);
+  assert.strictEqual(currentPlayer(state), 2);
+  declareReady(state);
+  assert.strictEqual(state.phase, 'done', 'lay-off ends after the second round');
 });
 
 test('the closer acts first and the phase ends after everyone', () => {
@@ -160,6 +175,9 @@ test('the closer acts first and the phase ends after everyone', () => {
     c(11, 'Copas'), c(7, 'Espadas'), c(2, 'Bastos'), c(10, 'Copas'),
   ];
   const state = beginLayoff([closingHand(), junk()], 0);
+  declareReady(state); // closer
+  declareReady(state); // player 1
+  assert.strictEqual(state.phase, 'layoff', 'one more round');
   declareReady(state); // closer
   declareReady(state); // player 1
   assert.strictEqual(state.phase, 'done');
@@ -173,7 +191,7 @@ test('cards still in hand at ready time are counted against you', () => {
   ];
   const state = beginLayoff([closingHand(), opponent], 0);
   skipCloser(state);
-  declareReady(state);
+  finishLayoff(state);
   // Player did nothing, so every card counts: 10+10+2+10+10+7+2 = 51.
   // Nothing is shed automatically — you must act before declaring ready.
   assert.strictEqual(state.scores[1], 51);
@@ -186,14 +204,14 @@ test('shedding before declaring ready lowers your score', () => {
   ];
   const a = beginLayoff([openCloser(), opponent], 0);
   skipCloser(a);
-  declareReady(a);
+  finishLayoff(a);
   const withoutShedding = a.scores[1];
 
   const b = beginLayoff([openCloser(), opponent], 0);
   skipCloser(b);
   attachCard(b, c(3, 'Copas'), findMeld(b, 4, 'Copas'));
   attachCard(b, c(11, 'Copas'), findMeld(b, 11, 'Oros'));
-  declareReady(b);
+  finishLayoff(b);
 
   assert.ok(b.scores[1] < withoutShedding);
 });
@@ -204,8 +222,7 @@ test('you cannot act after the lay-off is finished', () => {
     c(11, 'Copas'), c(7, 'Espadas'), c(2, 'Bastos'), c(10, 'Copas'),
   ];
   const state = beginLayoff([closingHand(), junk()], 0);
-  declareReady(state); // closer
-  declareReady(state); // player 1
+  finishLayoff(state);
   const res = attachCard(state, c(2, 'Espadas'), 0);
   assert.strictEqual(res.ok, false);
   assert.match(res.reason, /over/);

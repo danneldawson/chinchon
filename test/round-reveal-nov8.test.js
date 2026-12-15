@@ -36,6 +36,7 @@ test('counted cards are never served before the round ends', () => {
   assert.ok(!JSON.stringify(v).includes('11-Bastos-0'), 'a bot card never leaks');
   L.layMeld(lo, bot.slice(0, 3)); L.layMeld(lo, bot.slice(3, 6));
   L.declareReady(lo); L.declareReady(lo);
+  L.declareReady(lo); L.declareReady(lo); // second round (Dec 15, 2026)
   finishLayoff(room);
   v = serialize(room, room.players[0].id);
   assert.ok(Array.isArray(v.roundReveal));
@@ -49,6 +50,7 @@ test('round end shows each seat\'s leftover cards and points', () => {
   const { room, lo } = setup();
   L.layMeld(lo, bot.slice(0, 3)); L.layMeld(lo, bot.slice(3, 6));
   L.declareReady(lo); L.declareReady(lo);
+  L.declareReady(lo); L.declareReady(lo); // second round (Dec 15, 2026)
   finishLayoff(room);
   const r = serialize(room, room.players[0].id).roundReveal;
   assert.deepStrictEqual(r[0].cards, [], 'closer shed the 4 de Bastos');
@@ -66,6 +68,7 @@ test('revealed at game over too', () => {
   room.match.players[1].total = 100;
   L.layMeld(lo, bot.slice(0, 3)); L.layMeld(lo, bot.slice(3, 6));
   L.declareReady(lo); L.declareReady(lo);
+  L.declareReady(lo); L.declareReady(lo); // second round (Dec 15, 2026)
   finishLayoff(room);
   const v = serialize(room, room.players[0].id);
   assert.ok(v.gameOver);

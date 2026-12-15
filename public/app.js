@@ -92,6 +92,7 @@ const I18N = {
     ready: 'Ready — score my hand',
     waitingLayoff: 'Waiting for others to lay off…',
     pass: 'Not yet',
+    doneRound: 'Done — one more round',
     roundsHint: 'Tap for points per round',
     roundsCol: 'Round',
     roundsTotal: 'Total',
@@ -284,6 +285,7 @@ const I18N = {
     ready: 'Listo — contadme',
     waitingLayoff: 'Esperando a los demás…',
     pass: 'Todavía no',
+    doneRound: 'Hecho — otra vuelta',
     roundsHint: 'Toca para ver los puntos de cada ronda',
     roundsCol: 'Ronda',
     roundsTotal: 'Total',
@@ -2888,14 +2890,16 @@ function renderLayoff(lo) {
   const readyBtn = $('btn-layoff-ready');
   const passBtn = $('btn-layoff-pass');
   layBtn.textContent = t('laySelected');
-  readyBtn.textContent = t('ready');
+  // Dec 15, 2026 (Dannel): the lay-off goes round twice and "Not yet" is
+  // gone. The one button ends your turn; on your last turn it counts you.
+  readyBtn.textContent = lo.yourLastTurn === false ? t('doneRound') : t('ready');
   passBtn.textContent = t('pass');
   // Dec 9, 2026 (Dannel): with fewer than three cards nothing can be laid as a
   // meld, so Lay selected goes; a single card is still shed by tapping a meld.
   const canLayMeld = (lo.yourRemaining || []).length >= 3;
   layBtn.classList.toggle('hidden', !myTurn || !canLayMeld);
   readyBtn.classList.toggle('hidden', !myTurn);
-  passBtn.classList.toggle('hidden', !myTurn);
+  passBtn.classList.add('hidden');
 
   if (lo.done) {
     $('layoff-status').textContent = lo.scores

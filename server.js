@@ -1476,6 +1476,8 @@ function serialize(room, seatId, since) {
       currentSeat: cur,
       isYourTurn: layoffYourTurn,
       yourRemaining: lo.remaining[viewerSeat] || [],
+      // Dec 15, 2026: two lay-off rounds; on your last turn the button counts you.
+      yourLastTurn: Array.isArray(lo.turns) ? (lo.turns[viewerSeat] || 0) >= layoffInteractive.LAYOFF_TURNS - 1 : true,
       order: lo.order,
       ready: lo.ready,
       scores: lo.scores,
@@ -2586,6 +2588,15 @@ function handleApi(req, res, url) {
   }
 
   function afterLayoffAction(room, seat) {
+    // Dec 15, 2026 (Dannel): laying your last card ends your lay-off turn and
+    // counts you (an empty hand pays nothing), with nothing to press.
+    const lo = room.layoff;
+    const viewer = room.players.find((pl) => pl.id === seat);
+    if (lo && lo.phase === 'layoff' && viewer && layoffInteractive.currentPlayer(lo) === viewer.seat
+        && (lo.remaining[viewer.seat] || []).length === 0) {
+      layoffInteractive.declareReady(lo);
+      steps.pushStep(room, { type: 'ready', seat: viewer.seat, nextSeat: layoffInteractive.currentPlayer(lo) });
+    }
     runBotLayoffTurns(room);
     if (room.layoff && room.layoff.phase === 'done') finishLayoff(room);
     return sendJson(res, 200, serialize(room, seat));

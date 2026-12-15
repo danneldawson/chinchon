@@ -122,6 +122,11 @@ function beginLayoff(hands, closerIndex, active = null, declared = null) {
     order: [closerIndex, ...layoffOrder(hands.length, closerIndex, active)],
     turnPointer: 0,
     ready: hands.map(() => false),
+    // Dec 15, 2026 (Dannel): the lay-off goes round the table twice. Each
+    // player gets two turns (laying the close was the closer's first), and is
+    // counted when their second turn ends. Replaces "Not yet" (R28).
+    // openPastCloser() spends the closer's first turn on the close itself.
+    turns: hands.map(() => 0),
     scores: hands.map(() => null),
     gameOver: false,
     declared: !!verdict,
@@ -145,6 +150,7 @@ function openPastCloser(lo, opts = {}) {
   if (!lo || !lo.valid || lo.phase !== 'layoff') return lo;
   const c = lo.closerIndex;
   lo.autoCloser = !(opts.manualCloser && lo.closerLeftovers.length > 0);
+  turnsOf(lo)[c] = 1; // laying the close was the closer's first turn
   if (lo.closerLeftovers.length === 0) {
     lo.ready[c] = true;
     lo.scores[c] = CLOSE_BONUS;
@@ -266,38 +272,50 @@ function attachCard(state, card, meldIndex) {
   return { ok: true, table: state.table };
 }
 
-// "I am ready to be counted." Locks the player's score and passes the turn.
+// Lay-off turns per player (Dec 15, 2026, Dannel: "auto rounds 2 after
+// someone closes"). Ending a turn counts you only on your second turn, or at
+// once if your hand is empty; otherwise you wait for the second round.
+const LAYOFF_TURNS = 2;
+
+function turnsOf(state) {
+  if (!Array.isArray(state.turns)) {
+    // A lay-off saved before Dec 15, 2026: the closer has had their turn.
+    state.turns = state.ready.map((_, i) => (i === state.closerIndex ? 1 : 0));
+  }
+  return state.turns;
+}
+
+function countPlayer(state, p) {
+  const stuck = state.remaining[p];
+  state.ready[p] = true;
+  state.scores[p] = p === state.closerIndex && closerLeftoversOf(state).length === 0
+    ? CLOSE_BONUS // clean close: nothing left over
+    : stuck.reduce((s, c) => s + cardValue(c), 0);
+}
+
+// End your lay-off turn. "Done" on the first round, "count me" on the second.
 function declareReady(state) {
   const p = currentPlayer(state);
   if (p === null) return { ok: false, reason: 'lay-off is over' };
 
   ensureWorking(state, p);
-
-  const stuck = state.remaining[p];
-  state.ready[p] = true;
-
-  if (p === state.closerIndex) {
-    if (closerLeftoversOf(state).length === 0) {
-      state.scores[p] = CLOSE_BONUS; // clean close: nothing left over
-    } else {
-      state.scores[p] = stuck.reduce((s, c) => s + cardValue(c), 0);
-    }
-  } else {
-    state.scores[p] = stuck.reduce((s, c) => s + cardValue(c), 0);
-  }
+  const turns = turnsOf(state);
+  turns[p] += 1;
+  const counted = turns[p] >= LAYOFF_TURNS || state.remaining[p].length === 0;
+  if (counted) countPlayer(state, p);
 
   advance(state);
 
-  return { ok: true, scoredPlayer: p, score: state.scores[p], phase: state.phase };
+  return counted
+    ? { ok: true, scoredPlayer: p, score: state.scores[p], phase: state.phase }
+    : { ok: true, passed: p, phase: state.phase };
 }
 
-// End your turn WITHOUT being counted. You stay in the rotation, so a card that
-// does not fit yet may still fit once someone else lays theirs down.
+// Old "Not yet" (removed from the table Dec 15, 2026). Kept for older tabs:
+// it ends the turn exactly like declareReady, so nobody can stall the round.
 function passTurn(state) {
-  const p = currentPlayer(state);
-  if (p === null) return { ok: false, reason: 'lay-off is over' };
-  advance(state);
-  return { ok: true, passed: p, phase: state.phase };
+  const r = declareReady(state);
+  return r.ok ? { ...r, passed: r.scoredPlayer != null ? r.scoredPlayer : r.passed } : r;
 }
 
 // Engine helper for the terminal client (play.js): the best play for a player.
@@ -328,5 +346,6 @@ module.exports = {
   declareReady,
   passTurn,
   suggest,
+  LAYOFF_TURNS,
   hasCards,
 };
