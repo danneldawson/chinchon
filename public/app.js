@@ -1313,9 +1313,29 @@ async function poll() {
   const prevView = state.view;
   state.view = res;
   if (window.ChinchonSound && window.ChinchonSound.shouldShuffle(prevView, res)) playShuffle();
+  playBeatFor(prevView, res);
   ingestSteps(res);
   render();
   showBackNotices(res);
+}
+
+// Dannel's beats (Dec 14, 2026): a chin as a table's first hand is dealt,
+// a game over when someone goes above 101. The chin plays once per table
+// per tab (sessionStorage), so a refresh mid-hand does not replay it; a
+// rematch at the same table plays a new one.
+function playBeatFor(prev, v) {
+  const S = window.ChinchonSound;
+  if (!S || !S.beatForView) return;
+  const kind = S.beatForView(prev, v);
+  const key = 'chinchon-chin-' + (v && v.code);
+  let seen = null;
+  try { seen = sessionStorage.getItem(key); } catch (_) { /* private mode */ }
+  if (v && v.gameOver) { try { sessionStorage.removeItem(key); } catch (_) { /* private mode */ } }
+  if (kind === 'chin') {
+    if (seen) return;
+    try { sessionStorage.setItem(key, '1'); } catch (_) { /* private mode */ }
+  }
+  if (kind) S.playBeat(kind);
 }
 
 // "NAME is back" (Nov 29, 2026, Dannel): the server keeps each return for a

@@ -1,0 +1,44 @@
+// Dannel's beats (Dec 14, 2026): a chin as a table's first hand is dealt,
+// a game over when someone goes above 101, each from a shuffled bag.
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
+const S = require('../public/sound.js');
+
+const sb = (ranks) => ranks.map((r, i) => ({ id: 's' + i, eliminatedRank: r }));
+const v = (o) => ({ code: 'ABCD', started: true, gameOver: false, roundEnd: false, roundHistory: [], scoreboard: sb([0, 0, 0]), ...o });
+
+test('every beat file exists', () => {
+  for (const f of [...S.BEATS.chin, ...S.BEATS.over]) assert.ok(fs.existsSync(path.join(__dirname, '..', 'public', f)), f);
+  assert.strictEqual(S.BEATS.chin.length, 11);
+  assert.strictEqual(S.BEATS.over.length, 3);
+});
+
+test('chin plays on the first hand of a table, not on later hands', () => {
+  assert.strictEqual(S.beatForView({ code: 'ABCD', started: false }, v()), 'chin');
+  assert.strictEqual(S.beatForView(null, v()), 'chin');
+  assert.strictEqual(S.beatForView(v(), v()), null); // an ordinary poll
+  assert.strictEqual(S.beatForView(v({ roundEnd: true, roundHistory: [{}] }), v({ roundHistory: [{}] })), null); // later shuffle
+  assert.strictEqual(S.beatForView(null, v({ roundHistory: [{}] })), null);
+  assert.strictEqual(S.beatForView(v({ gameOver: true, roundHistory: [{}] }), v()), 'chin'); // rematch
+});
+
+test('game over plays when someone goes above 101, never on a fresh view', () => {
+  assert.strictEqual(S.beatForView(v(), v({ scoreboard: sb([0, 1, 0]), roundHistory: [{}] })), 'over');
+  assert.strictEqual(S.beatForView(v({ scoreboard: sb([0, 1, 0]) }), v({ scoreboard: sb([0, 1, 0]) })), null);
+  assert.strictEqual(S.beatForView(null, v({ scoreboard: sb([0, 1, 0]), roundHistory: [{}] })), null);
+  assert.strictEqual(S.beatForView(v({ scoreboard: sb([0, 1, 0]) }), v({ gameOver: true, scoreboard: sb([2, 1, 0]) })), 'over');
+});
+
+test('beats come shuffled, each once per round of the bag, no back-to-back repeat', () => {
+  let seed = 7;
+  const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  let last = null;
+  for (let pass = 0; pass < 4; pass++) {
+    const got = S.BEATS.chin.map(() => S.nextBeat('chin', rand));
+    assert.deepStrictEqual([...got].sort(), [...S.BEATS.chin].sort());
+    assert.notStrictEqual(got[0], last);
+    last = got[got.length - 1];
+  }
+});
