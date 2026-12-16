@@ -160,7 +160,8 @@ const I18N = {
     shopTabBundles: 'Bundles',
     shopTabLiveHost: 'Extras',
     soloBotsLabel: 'Bots',
-    soloBotsMore: 'More bots in the shop',
+    soloBotsMore: 'More bots in the lobby shop',
+    deckFromLobbyShop: 'Change it in the lobby shop',
     shopMoreBotsNote: 'One-time unlock. Play solo against 1 to 6 bots. Free: solo with 1 bot.',
     shopTabPass: 'Pass',
     passTitle: 'All-access pass',
@@ -204,7 +205,7 @@ const I18N = {
     welcomeCoinsNote: 'Includes {n} welcome coins (not for tournaments)',
     welcomeCoinNote: 'Includes 1 welcome coin (not for tournaments)',
     shopPackIncludes: 'Includes: {items}',
-    signInForXp: 'Sign in with email to earn XP',
+    signInForXp: 'Sign in and get 200 free coins, then earn XP as you play',
     guestsNoXp: 'Guests can play without XP.',
     signedInAs: 'Signed in as',
     levelWord: 'Level',
@@ -418,7 +419,8 @@ const I18N = {
     shopTabBundles: 'Paquetes',
     shopTabLiveHost: 'Extras',
     soloBotsLabel: 'Bots',
-    soloBotsMore: 'Mas bots en la tienda',
+    soloBotsMore: 'Mas bots en la tienda del lobby',
+    deckFromLobbyShop: 'Cambialo en la tienda del lobby',
     shopMoreBotsNote: 'Se desbloquea una vez. Juega solo contra 1 a 6 bots. Gratis: solo con 1 bot.',
     shopTabPass: 'Pase',
     passTitle: 'Pase de acceso total',
@@ -462,7 +464,7 @@ const I18N = {
     welcomeCoinsNote: 'Incluye {n} monedas de bienvenida (no validas para torneos)',
     welcomeCoinNote: 'Incluye 1 moneda de bienvenida (no valida para torneos)',
     shopPackIncludes: 'Incluye: {items}',
-    signInForXp: 'Entra con tu correo para ganar XP',
+    signInForXp: 'Entra y recibe 200 monedas gratis, y gana XP al jugar',
     guestsNoXp: 'Los invitados pueden jugar sin XP.',
     signedInAs: 'Conectado como',
     levelWord: 'Nivel',
@@ -1813,8 +1815,6 @@ function renderRoomDeck(res) {
   const isHost = !!(res && res.isHost);
   state.hostPicksDeck = isHost;
   state.roomDeckShown = deck;
-  const btn = document.getElementById('btn-room-shop');
-  if (btn) btn.classList.toggle('hidden', !isHost);
   updateDeckLines();
 }
 applyDeckChoice(rememberedCardDeck(), false);
@@ -4492,7 +4492,7 @@ function setShopOpen(open, want) {
 }
 // Every "Open shop" / "Shop" / "Get more coins" button opens the same dialog.
 document.querySelectorAll('[data-open-shop]').forEach((b) => {
-  b.addEventListener('click', () => setShopOpen(true, b.id === 'btn-more-coins' ? 'coins' : b.id === 'solo-bots-shop' ? 'unlock' : null));
+  b.addEventListener('click', () => setShopOpen(true, b.id === 'btn-more-coins' ? 'coins' : null));
 });
 if ($('btn-shop-close')) $('btn-shop-close').addEventListener('click', () => setShopOpen(false));
 if ($('shop-panel')) $('shop-panel').addEventListener('click', (e) => { if (e.target === $('shop-panel')) setShopOpen(false); });
