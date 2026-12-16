@@ -18,7 +18,7 @@ test('the only free items are Classic, Dos esquinas and the blue table', () => {
 test('Negro and Rosa cost the backs price (100 since R58); every paid item uses its kind price', () => {
   assert.strictEqual(shop.item('negro').price, 100);
   assert.strictEqual(shop.item('rosa').price, 100);
-  const tier = { deck: 200, back: 100, table: 50, unlock: 500 }; // R58 prices; unlock: R54 live host // unlock: R54 live host
+  const tier = { deck: 200, back: 100, table: 50, unlock: 200 }; // R58 prices; unlock: Live Host, 200 since Dec 15
   for (const x of shop.CATALOG) if (x.price !== 0 && x.kind !== 'pack') assert.strictEqual(x.price, x.id === 'more-bots' ? 300 : tier[x.kind], x.id); // more-bots: 300 (Dec 14)
 });
 

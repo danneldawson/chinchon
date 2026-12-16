@@ -63,11 +63,11 @@ const view = (cap, names, youIdx) => ({
 });
 const cardOf = (el, cap) => el('lt-grid').querySelector('.lt-card[data-cap="' + cap + '"]');
 
-test('renderTable: before the first poll it still draws four tables (2, 7, 6, 5) with 0/N totals and one seat per chair', () => {
+test('renderTable: before the first poll it still draws six tables (2, 3, 4, 7, 6, 5) with 0/N totals and one seat per chair', () => {
   const { ctx, el } = load();
   ctx.renderTable();
   const cards = el('lt-grid').querySelectorAll('.lt-card');
-  assert.deepStrictEqual(cards.map((c) => c.dataset.cap), ['2', '7', '6', '5']);
+  assert.deepStrictEqual(cards.map((c) => c.dataset.cap), ['2', '3', '4', '7', '6', '5']);
   for (const c of cards) {
     const cap = Number(c.dataset.cap);
     assert.strictEqual(c.querySelector('.lt-title').textContent, 'Table of ' + cap);
@@ -194,9 +194,9 @@ test('polling: the page sends the fingerprint, keeps its screen on a "same" repl
   assert.match(APP, /t\('lobbyMore'\)/);
 });
 
-test('layout: a 2 x 2 grid of cards on phones, four in a row on iPad and desktop, each with a total badge', () => {
+test('layout: two cards per row on phones, three per row on iPad and desktop (six tables, Dec 15), each with a total badge', () => {
   assert.match(CSS, /#lobby-table \.lt-grid \{[^}]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/);
-  assert.match(CSS, /@media \(min-width: 641px\) and \(min-height: 501px\) \{\s*#lobby-table \.lt-grid \{ grid-template-columns: repeat\(4, minmax\(0, 1fr\)\);/);
+  assert.match(CSS, /@media \(min-width: 641px\) and \(min-height: 501px\) \{\s*#lobby-table \.lt-grid \{ grid-template-columns: repeat\(3, minmax\(0, 1fr\)\);/);
   assert.match(CSS, /#lobby-table \.lt-total \{/);
   assert.match(CSS, /#lobby-table \.lt-card\.mine \{/);
   assert.match(CSS, /#lobby-table \.lt-sit \{[^}]*width: 100%;/);

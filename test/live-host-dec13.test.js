@@ -40,22 +40,22 @@ const join = (base, code, name) => H.api(base, 'POST', '/api/room/join', { code,
 
 // ---- engine ----------------------------------------------------------------
 
-test('engine: the free limit is 2, the unlock allows 3 to 7, coins off gates nothing', () => {
-  assert.strictEqual(HL.FREE_ROOM_MAX, 2);
+test('engine: the free limit is 4 (Dec 15), the unlock allows 5 to 7, coins off gates nothing', () => {
+  assert.strictEqual(HL.FREE_ROOM_MAX, 4);
   assert.strictEqual(HL.BIG_ROOM_MAX, 7);
   assert.strictEqual(HL.canHostBig({ coinsOn: true, owned: [] }), false);
   assert.strictEqual(HL.canHostBig({ coinsOn: true, owned: ['bigger-rooms'] }), true);
   assert.strictEqual(HL.canHostBig({ coinsOn: true, owned: [], full: true }), true, 'full-access testers');
   assert.strictEqual(HL.canHostBig({ coinsOn: false, owned: [] }), true, 'coins off: no gate');
-  assert.deepStrictEqual(HL.checkRoomSize(undefined, false), { ok: true, max: 2 });
-  assert.deepStrictEqual(HL.checkRoomSize(2, false), { ok: true, max: 2 });
-  for (const n of [3, 4, 5, 6, 7]) {
+  assert.deepStrictEqual(HL.checkRoomSize(undefined, false), { ok: true, max: 4 });
+  for (const n of [2, 3, 4]) assert.deepStrictEqual(HL.checkRoomSize(n, false), { ok: true, max: n });
+  for (const n of [5, 6, 7]) {
     assert.strictEqual(HL.checkRoomSize(n, false).code, 'needs-live-host', String(n));
     assert.deepStrictEqual(HL.checkRoomSize(n, true), { ok: true, max: n });
   }
   assert.deepStrictEqual(HL.checkRoomSize(undefined, true), { ok: true, max: 7 });
   for (const bad of [1, 8, 'x', 0]) assert.strictEqual(HL.checkRoomSize(bad, true).code, 'bad-size', String(bad));
-  assert.deepStrictEqual(T.TABLE_CAPS.map(HL.tableNeedsUnlock), [false, true, true, true]);
+  assert.deepStrictEqual(T.TABLE_CAPS.map(HL.tableNeedsUnlock), [false, false, false, true, true, true]);
 });
 
 test('engine: the 7, 6 and 5 tables refuse a player without the unlock; the 2-table takes them and deals on seat 2', () => {
@@ -67,67 +67,68 @@ test('engine: the 7, 6 and 5 tables refuse a player without the unlock; the 2-ta
   const r = T.boardJoin(b, 2, 'c', null, null, { canBig: false });
   assert.deepStrictEqual(r.filled.map((e) => e.token), ['b', 'c'], 'the 2nd seat deals the table');
   const v = T.boardView(b, new Map(), 'x', { canBig: false });
-  assert.deepStrictEqual(v.tables.map((t) => !!t.locked), [false, true, true, true]);
+  assert.deepStrictEqual(v.tables.map((t) => !!t.locked), [false, false, false, true, true, true]);
   assert.ok(T.boardView(b, new Map(), 'x', { canBig: true }).tables.every((t) => !t.locked));
 });
 
-test('catalog: the unlock is one item in the Live Host tab, 500 coins, named for players', () => {
+test('catalog: the unlock is one item in the Live Host tab, 200 coins (Dec 15), named for players', () => {
   const it = shop.item('bigger-rooms');
   assert.strictEqual(it.kind, 'unlock');
-  assert.strictEqual(it.price, 500);
-  assert.strictEqual(it.en, 'Host live tables up to 7 players');
-  assert.strictEqual(it.es, 'Organiza mesas en vivo de hasta 7 jugadores');
+  assert.strictEqual(it.price, 200);
+  assert.strictEqual(it.en, 'Host live tables of 5 to 7 players');
+  assert.strictEqual(it.es, 'Organiza mesas en vivo de 5 a 7 jugadores');
   assert.ok(!shop.KINDS.includes('unlock'), 'never equipped');
   assert.doesNotMatch(it.es, /[áéíóúÁÉÍÓÚ]/);
 });
 
 // ---- server ----------------------------------------------------------------
 
-test('server: a guest host makes a room of 2; a third player is turned away; asking for 3 needs the unlock', () => run(async (base) => {
+test('server: a guest host makes a room of 4 (Dec 15); a fifth player is turned away; asking for 5 needs the unlock', () => run(async (base) => {
   const r = await newRoom(base, { name: 'Anita' });
   assert.strictEqual(r.status, 200, JSON.stringify(r.json));
-  assert.strictEqual(r.json.maxPlayers, 2);
-  assert.strictEqual(rooms.get(r.json.code).maxPlayers, 2);
-  assert.strictEqual((await join(base, r.json.code, 'Berto')).status, 200);
-  const third = await join(base, r.json.code, 'Carla');
-  assert.strictEqual(third.status, 400);
-  assert.strictEqual(third.json.code, 'room-full');
-  assert.ok(third.json.message.en && third.json.message.es);
-  assert.strictEqual(rooms.get(r.json.code).players.length, 2);
-  const big = await newRoom(base, { name: 'Dora', maxPlayers: 3 });
+  assert.strictEqual(r.json.maxPlayers, 4);
+  assert.strictEqual(rooms.get(r.json.code).maxPlayers, 4);
+  for (const n of ['Berto', 'Beatriz', 'Bruno']) assert.strictEqual((await join(base, r.json.code, n)).status, 200, n);
+  const fifth = await join(base, r.json.code, 'Carla');
+  assert.strictEqual(fifth.status, 400);
+  assert.strictEqual(fifth.json.code, 'room-full');
+  assert.ok(fifth.json.message.en && fifth.json.message.es);
+  assert.strictEqual(rooms.get(r.json.code).players.length, 4);
+  assert.strictEqual((await newRoom(base, { name: 'Dina', maxPlayers: 3 })).status, 200, 'a room of 3 is free');
+  const big = await newRoom(base, { name: 'Dora', maxPlayers: 5 });
   assert.strictEqual(big.status, 403);
   assert.strictEqual(big.json.code, 'needs-live-host');
-  assert.strictEqual(big.json.limit, 2);
-  assert.match(big.json.message.en, /Host live tables up to 7 players/);
-  assert.match(big.json.message.es, /Organiza mesas en vivo de hasta 7 jugadores/);
+  assert.strictEqual(big.json.limit, 4);
+  assert.match(big.json.message.en, /Host live tables of 5 to 7 players/);
+  assert.match(big.json.message.es, /Organiza mesas en vivo de 5 a 7 jugadores/);
   assert.doesNotMatch(big.json.message.es, /[áéíóú]/);
 }));
 
-test('server: buying the unlock lets the host open rooms of 3 to 7 (default 7); without it a signed-in host is capped at 2', () => run(async (base) => {
+test('server: buying the unlock lets the host open rooms of 5 to 7 (default 7); without it a signed-in host is capped at 4', () => run(async (base) => {
   const a = await H.signUp(base, mailer, 'host-lh@example.com', 'Hostlive');
-  assert.strictEqual((await newRoom(base, { name: 'x', maxPlayers: 4 }, a.cookie)).json.code, 'needs-live-host');
+  assert.strictEqual((await newRoom(base, { name: 'x', maxPlayers: 5 }, a.cookie)).json.code, 'needs-live-host');
   give(a.id);
   const buy = await H.api(base, 'POST', '/api/shop/buy', { item: 'bigger-rooms' }, a.cookie);
   assert.strictEqual(buy.status, 200, JSON.stringify(buy.json));
   assert.ok(buy.json.catalog.find((x) => x.id === 'bigger-rooms').open);
   assert.strictEqual((await H.api(base, 'POST', '/api/shop/buy', { item: 'bigger-rooms' }, a.cookie)).status, 409, 'owned for good, not bought twice');
   assert.strictEqual((await H.api(base, 'POST', '/api/shop/equip', { kind: 'unlock', item: 'bigger-rooms' }, a.cookie)).status, 400, 'nothing to equip');
-  const r4 = await newRoom(base, { name: 'x', maxPlayers: 4 }, a.cookie);
-  assert.strictEqual(r4.status, 200);
-  assert.strictEqual(r4.json.maxPlayers, 4);
-  for (const n of ['B', 'C', 'D']) assert.strictEqual((await join(base, r4.json.code, 'Pl' + n + 'x')).status, 200);
-  assert.strictEqual((await join(base, r4.json.code, 'Plex')).json.code, 'room-full');
+  const r5 = await newRoom(base, { name: 'x', maxPlayers: 5 }, a.cookie);
+  assert.strictEqual(r5.status, 200);
+  assert.strictEqual(r5.json.maxPlayers, 5);
+  for (const n of ['B', 'C', 'D', 'E']) assert.strictEqual((await join(base, r5.json.code, 'Pl' + n + 'x')).status, 200);
+  assert.strictEqual((await join(base, r5.json.code, 'Plfx')).json.code, 'room-full');
   rooms.clear();
   const r7 = await newRoom(base, { name: 'x' }, a.cookie);
   assert.strictEqual(r7.json.maxPlayers, 7);
   assert.strictEqual((await newRoom(base, { name: 'x', maxPlayers: 8 }, a.cookie)).status, 400);
 }));
 
-test('server: lobby tables are 7, 6, 5 and 2; a guest is locked out of 7, 6, 5 and plays at the 2-table, which deals itself', () => run(async (base) => {
+test('server: lobby tables are 2, 3, 4, 7, 6 and 5; a guest is locked out of 7, 6, 5 and plays at the 2-table, which deals itself', () => run(async (base) => {
   const a = await enter(base, 'Plax');
   const b = await enter(base, 'Plbx');
   const st = (await H.api(base, 'GET', '/api/lobby/state?token=' + a.token)).json;
-  assert.deepStrictEqual(st.tables.map((t) => [t.id, !!t.locked]), [[2, false], [7, true], [6, true], [5, true]]);
+  assert.deepStrictEqual(st.tables.map((t) => [t.id, !!t.locked]), [[2, false], [3, false], [4, false], [7, true], [6, true], [5, true]]);
   for (const cap of [7, 6, 5]) {
     const r = await sit(base, a.token, cap);
     assert.strictEqual(r.status, 403, String(cap));
@@ -176,11 +177,13 @@ test('client: Live Host tab, the unlock card has a note and no Use button, locke
     assert.ok(ES.get(key), key);
     assert.doesNotMatch(ES.get(key), /[áéíóúÁÉÍÓÚ]/, key);
   }
-  assert.match(EN.get('tableLockedNote'), /Host live tables up to 7 players/);
-  assert.match(ES.get('tableLockedNote'), /Organiza mesas en vivo de hasta 7 jugadores/);
+  assert.match(EN.get('tableLockedNote'), /Host live tables of 5 to 7 players/);
+  assert.match(ES.get('tableLockedNote'), /Organiza mesas en vivo de 5 a 7 jugadores/);
+  assert.match(EN.get('tableUnlock'), /200 coins/);
+  assert.match(ES.get('tableUnlock'), /200 monedas/);
   assert.match(APP, /\{ id: 'unlock', key: 'shopTabLiveHost' \}/);
   assert.match(APP, /if \(it\.kind === 'unlock' && it\.open\) \{/);
-  assert.match(APP, /var LT_CAPS = \[2, 7, 6, 5\];/);
+  assert.match(APP, /var LT_CAPS = \[2, 3, 4, 7, 6, 5\];/);
   assert.match(APP, /if \(act === 'shop'\) \{ setShopOpen\(true, 'unlock'\); return; \}/);
   assert.match(APP, /res\.code === 'needs-live-host'\) return t\('tableLockedMsg'\)/);
 });

@@ -39,6 +39,9 @@ const path = require('path');
 const REFUND_WINDOW_MS = 14 * 24 * 60 * 60 * 1000;
 const TYPES = ['bought', 'spent', 'refunded', 'adjust', 'bonus'];
 const SIGNUP_BONUS = 200;
+// Dec 15, 2026 (Dannel): only accounts created before 31 January 2027
+// (midnight Pacific, UTC-8) get the welcome coins. Anyone who has them keeps them.
+const WELCOME_UNTIL = Date.parse('2027-01-31T08:00:00Z');
 const PACKS = Object.freeze([
   Object.freeze({ id: 'coins-200', coins: 200, cents: 199 }),
   Object.freeze({ id: 'coins-600', coins: 600, cents: 499 }),
@@ -284,8 +287,9 @@ function createCoinStore(opts = {}) {
   // and the ledger idem key each stop a second grant. Never called for
   // accounts that already existed, and only while coins are on (the store
   // exists only then).
-  function grantSignupBonus(accountId, email) {
+  function grantSignupBonus(accountId, email, at = now()) {
     if (!accountId) return { ok: false, error: 'no-account' };
+    if (at >= WELCOME_UNTIL) return { ok: true, closed: true, granted: 0 };
     const id = String(accountId);
     const emailKey = String(email || '').trim().toLowerCase() || `account:${id}`;
     return tx(() => {
@@ -643,4 +647,4 @@ function coinsFileFromEnv(env = process.env) {
   return ':memory:';
 }
 
-module.exports = { createCoinStore, coinsFileFromEnv, loadSqlite, PACKS, packById, REFUND_WINDOW_MS, TYPES, SIGNUP_BONUS };
+module.exports = { createCoinStore, coinsFileFromEnv, loadSqlite, PACKS, packById, REFUND_WINDOW_MS, TYPES, SIGNUP_BONUS, WELCOME_UNTIL };

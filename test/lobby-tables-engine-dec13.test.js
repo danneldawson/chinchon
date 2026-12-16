@@ -9,10 +9,10 @@ const T = require('../src/lobby-table');
 const members = (names, now = 1000) => new Map(names.map((n) => [n, { token: n, name: n.toUpperCase(), lastSeen: now, at: now }]));
 const total = (b) => b.tables.reduce((n, t) => n + t.entries.length, 0);
 
-test('four tables: 2, 7, 6 and 5 seats, in that order (R54, free table first)', () => {
-  assert.deepStrictEqual(T.TABLE_CAPS, [2, 7, 6, 5]);
+test('six tables (Dec 15): 2, 3, 4, 7, 6 and 5 seats, in that order (free tables first)', () => {
+  assert.deepStrictEqual(T.TABLE_CAPS, [2, 3, 4, 7, 6, 5]);
   const b = T.createBoard();
-  assert.deepStrictEqual(b.tables.map((t) => t.cap), [2, 7, 6, 5]);
+  assert.deepStrictEqual(b.tables.map((t) => t.cap), [2, 3, 4, 7, 6, 5]);
   assert.strictEqual(T.DEFAULT_TABLE, 7, 'a join with no table named still means the 7-table');
   assert.ok(b.tables.every((t) => t.entries.length === 0));
   assert.strictEqual(T.MAX_SEATS, 7, 'R9 is unchanged: never more than 7');
@@ -35,7 +35,7 @@ test('sitting is idempotent, and a player sits at ONE table at a time (moving fr
 test('an unknown table is refused and nothing changes', () => {
   const b = T.createBoard();
   T.boardJoin(b, 7, 'a');
-  for (const bad of [3, 4, 8, 0, 'x', null, -1]) {
+  for (const bad of [1, 8, 0, 'x', null, -1]) {
     const r = T.boardJoin(b, bad, 'a');
     assert.strictEqual(r.status, 400, String(bad));
   }
@@ -103,7 +103,7 @@ test('race: many taps in any order never over-fill, never double-start, and neve
     const tok = 'p' + Math.floor(rnd() * 30);
     const op = rnd();
     if (op < 0.8) {
-      const cap = T.TABLE_CAPS[Math.floor(rnd() * 4)];
+      const cap = T.TABLE_CAPS[Math.floor(rnd() * T.TABLE_CAPS.length)];
       const r = T.boardJoin(b, cap, tok);
       if (r.filled) started.push({ cap, tokens: r.filled.map((e) => e.token) });
     } else T.boardLeave(b, tok);
@@ -147,9 +147,9 @@ test('the board view carries all four totals and which table you are at', () => 
   const b = T.createBoard();
   T.boardJoin(b, 7, 'a'); T.boardJoin(b, 7, 'b'); T.boardJoin(b, 5, 'c');
   const v = T.boardView(b, members(['a', 'b', 'c']), 'c');
-  assert.deepStrictEqual(v.tables.map((t) => [t.id, t.max, t.count]), [[2, 2, 0], [7, 7, 2], [6, 6, 0], [5, 5, 1]]);
+  assert.deepStrictEqual(v.tables.map((t) => [t.id, t.max, t.count]), [[2, 2, 0], [3, 3, 0], [4, 4, 0], [7, 7, 2], [6, 6, 0], [5, 5, 1]]);
   assert.strictEqual(v.youTable, 5);
-  assert.deepStrictEqual(v.tables.map((t) => t.youOn), [false, false, false, true]);
+  assert.deepStrictEqual(v.tables.map((t) => t.youOn), [false, false, false, false, false, true]);
   assert.strictEqual(v.tables.find((t) => t.id === 5).youHost, true);
   assert.strictEqual(T.boardView(b, members(['a', 'b', 'c']), 'zzz').youTable, null);
 });
@@ -184,7 +184,7 @@ test('order change (Dec 13): tables are found by size, so seats stay on their ow
   const b = T.createBoard();
   T.boardJoin(b, 6, 'a'); T.boardJoin(b, 2, 'b'); T.boardJoin(b, 5, 'c');
   const v = T.boardView(b, members(['a', 'b', 'c']), 'b');
-  assert.deepStrictEqual(v.tables.map((t) => [t.id, t.count]), [[2, 1], [7, 0], [6, 1], [5, 1]]);
+  assert.deepStrictEqual(v.tables.map((t) => [t.id, t.count]), [[2, 1], [3, 0], [4, 0], [7, 0], [6, 1], [5, 1]]);
   assert.strictEqual(v.youTable, 2);
   // Moving names the target table by size: from the 2-table to the 5-table.
   const r = T.boardJoin(b, 5, 'b');

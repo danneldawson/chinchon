@@ -54,10 +54,10 @@ const stand = (base, token) => api(base, 'POST', '/api/lobby/table/leave', { tok
 const start = (base, token) => api(base, 'POST', '/api/lobby/table/start', { token });
 const counts = (st) => st.json.tables.map((t) => t.count);
 
-test('the lobby state lists four tables: 2, 7, 6 and 5, empty to begin with (R54, free table first)', () => withServer(async (base) => {
+test('the lobby state lists six tables (Dec 15): 2, 3, 4, 7, 6 and 5, empty to begin with', () => withServer(async (base) => {
   const [a] = await people(base, 1);
   const st = await state(base, a.token);
-  assert.deepStrictEqual(st.json.tables.map((t) => [t.id, t.max, t.count, t.full]), [[2, 2, 0, false], [7, 7, 0, false], [6, 6, 0, false], [5, 5, 0, false]]);
+  assert.deepStrictEqual(st.json.tables.map((t) => [t.id, t.max, t.count, t.full]), [[2, 2, 0, false], [3, 3, 0, false], [4, 4, 0, false], [7, 7, 0, false], [6, 6, 0, false], [5, 5, 0, false]]);
   assert.strictEqual(st.json.youTable, null);
 }));
 
@@ -71,12 +71,12 @@ test('a player sits at one table at a time; tapping another table moves them', (
   const r2 = await sit(base, a.token, 2);
   assert.strictEqual(r2.json.moved, true);
   assert.strictEqual(r2.json.youTable, 2);
-  assert.deepStrictEqual(counts(r2), [1, 0, 1, 0], 'one seat freed at the 6-table, one taken at the 2-table');
+  assert.deepStrictEqual(counts(r2), [1, 0, 0, 0, 1, 0], 'one seat freed at the 6-table, one taken at the 2-table');
   // The name is not doubled by tapping the same table again.
-  assert.deepStrictEqual(counts(await sit(base, a.token, 2)), [1, 0, 1, 0]);
+  assert.deepStrictEqual(counts(await sit(base, a.token, 2)), [1, 0, 0, 0, 1, 0]);
   // Standing up takes you off whichever table you are at.
   const off = await stand(base, a.token);
-  assert.deepStrictEqual(counts(off), [0, 0, 1, 0]);
+  assert.deepStrictEqual(counts(off), [0, 0, 0, 0, 1, 0]);
   assert.strictEqual(off.json.youTable, null);
   assert.strictEqual(rooms.size, 0, 'nothing started');
 }));
@@ -136,7 +136,7 @@ test('moving into the last seat of another table deals it, and leaves the old ta
   const r = await sit(base, ps[0].token, 2);      // the mover takes the 2nd seat of the 2-table
   assert.ok(r.json.started);
   assert.strictEqual(rooms.get(r.json.started.code).players.length, 2);
-  assert.deepStrictEqual(counts(r), [0, 1, 0, 0], 'only the person who stayed is left at the 7-table');
+  assert.deepStrictEqual(counts(r), [0, 0, 0, 1, 0, 0], 'only the person who stayed is left at the 7-table');
 }));
 
 test('race: seven taps at once on the 5-table start exactly ONE game of 5; the other two simply wait', () => withServer(async (base) => {
@@ -182,7 +182,7 @@ test('manual Start still works on any table (host, 2+ names) and clears only tha
   const s = await start(base, ps[0].token);
   assert.strictEqual(s.status, 200);
   assert.strictEqual(rooms.get(s.json.code).players.length, 3);
-  assert.deepStrictEqual(counts(await state(base, ps[3].token)), [0, 0, 0, 1], 'the 5-table is untouched');
+  assert.deepStrictEqual(counts(await state(base, ps[3].token)), [0, 0, 0, 0, 0, 1], 'the 5-table is untouched');
   const lone = await start(base, ps[3].token);
   assert.strictEqual(lone.status, 400);
   assert.strictEqual(lone.json.code, 'too-few');
@@ -218,7 +218,7 @@ test('a stale seated name (no poll for 30s) drops off its table', () => withServ
   const ps = await people(base, 2);
   await sit(base, ps[0].token, 5); await sit(base, ps[1].token, 5);
   lobbyRef.members.get(ps[0].token).lastSeen = Date.now() - 31000;
-  assert.deepStrictEqual(counts(await state(base, ps[1].token)), [0, 0, 0, 1]);
+  assert.deepStrictEqual(counts(await state(base, ps[1].token)), [0, 0, 0, 0, 0, 1]);
 }));
 
 // ---- the Railway load fix -------------------------------------------------
@@ -237,7 +237,7 @@ test('a poll that finds nothing new gets a tiny "same" reply; any change brings 
   const after = await state(base, ps[0].token, full.json.v);
   assert.strictEqual(after.json.same, undefined);
   assert.notStrictEqual(after.json.v, full.json.v);
-  assert.deepStrictEqual(counts(after), [0, 0, 1, 0]);
+  assert.deepStrictEqual(counts(after), [0, 0, 0, 0, 1, 0]);
   // A chat line, a new arrival and a leaver each change it too.
   let v = after.json.v;
   await api(base, 'POST', '/api/lobby/chat', { token: ps[2].token, text: 'hola' });

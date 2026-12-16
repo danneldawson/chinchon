@@ -22,7 +22,8 @@ const MAX_SEATS = 7;           // R9: 2 to 7 players
 const MIN_TO_START = 2;        // the host cannot start alone
 // R50 (7, 6, 5, 4), then R54 (Dec 13): the free table seats 2; later on Dec 13 Dannel put the
 // free 2-seat table first: 2, 7, 6, 5. Tables are found by their size (their id), never by position.
-const TABLE_CAPS = [2, 7, 6, 5];
+// Dec 15, 2026 (Dannel): six tables. The 2, 3 and 4 seat tables are free; 7, 6 and 5 need Live Host.
+const TABLE_CAPS = [2, 3, 4, 7, 6, 5];
 // The table a join with no table named goes to (R49 behaviour: the 7-table), whatever the order.
 const DEFAULT_TABLE = 7;
 const { tableNeedsUnlock } = require('./host-limits');

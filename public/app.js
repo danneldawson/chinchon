@@ -165,7 +165,7 @@ const I18N = {
     shopMoreBotsNote: 'One-time unlock. Play solo against 1 to 6 bots. Free: solo with 1 bot.',
     shopTabPass: 'Pass',
     passTitle: 'All-access pass',
-    passBlurb: 'Use every deck, card back and table, and host live tables up to 7 players, while your pass is active. Tournament entries are not included.',
+    passBlurb: 'Use every deck, card back and table, and host live tables of 5 to 7 players, while your pass is active. Tournament entries are not included.',
     passPriceLine: '{price} a year. Renews every year until you cancel.',
     passGet: 'Get the pass',
     passActiveRenews: 'Your pass is active. It renews on {date}.',
@@ -176,10 +176,10 @@ const I18N = {
     passSignIn: 'Sign in with email to get the pass.',
     passBuyOff: 'The pass is not on sale right now.',
     passIncluded: 'Included in your pass',
-    shopUnlockNote: 'One-time unlock. Host private rooms of 3 to 7 players and sit at the 7, 6 and 5 seat tables. Free: rooms and the table of 2.',
-    tableLockedNote: 'Needs "Host live tables up to 7 players".',
-    tableUnlock: 'Unlock in the shop',
-    tableLockedMsg: 'This table needs "Host live tables up to 7 players" (shop, Live Host). The table of 2 is free.',
+    shopUnlockNote: 'One-time unlock. Host private rooms of 5 to 7 players and sit at the 7, 6 and 5 seat tables. Free for everyone: rooms of 2 to 4 and the 2, 3 and 4 seat tables.',
+    tableLockedNote: 'Needs "Host live tables of 5 to 7 players".',
+    tableUnlock: 'Unlock in the shop (200 coins)',
+    tableLockedMsg: 'This table needs "Host live tables of 5 to 7 players" (shop, Live Host, 200 coins). The 2, 3 and 4 seat tables are free.',
     shopTabsLabel: 'Shop sections',
     shopKind_deck: 'Deck',
     shopKind_back: 'Card back',
@@ -206,6 +206,7 @@ const I18N = {
     welcomeCoinNote: 'Includes 1 welcome coin (not for tournaments)',
     shopPackIncludes: 'Includes: {items}',
     signInForXp: 'Sign in and get 200 free coins, then earn XP as you play',
+    signInXpOnly: 'Sign in and earn XP as you play',
     guestsNoXp: 'Guests can play without XP.',
     signedInAs: 'Signed in as',
     levelWord: 'Level',
@@ -424,7 +425,7 @@ const I18N = {
     shopMoreBotsNote: 'Se desbloquea una vez. Juega solo contra 1 a 6 bots. Gratis: solo con 1 bot.',
     shopTabPass: 'Pase',
     passTitle: 'Pase de acceso total',
-    passBlurb: 'Usa todas las barajas, reversos y mesas, y organiza mesas en vivo de hasta 7 jugadores, mientras tu pase este activo. No incluye entradas a torneos.',
+    passBlurb: 'Usa todas las barajas, reversos y mesas, y organiza mesas en vivo de 5 a 7 jugadores, mientras tu pase este activo. No incluye entradas a torneos.',
     passPriceLine: '{price} al ano. Se renueva cada ano hasta que lo canceles.',
     passGet: 'Obtener el pase',
     passActiveRenews: 'Tu pase esta activo. Se renueva el {date}.',
@@ -435,10 +436,10 @@ const I18N = {
     passSignIn: 'Inicia sesion con tu correo para obtener el pase.',
     passBuyOff: 'El pase no esta a la venta ahora.',
     passIncluded: 'Incluido en tu pase',
-    shopUnlockNote: 'Se desbloquea una vez. Organiza salas privadas de 3 a 7 jugadores y sientate en las mesas de 7, 6 y 5. Gratis: salas y la mesa de 2.',
-    tableLockedNote: 'Necesita "Organiza mesas en vivo de hasta 7 jugadores".',
-    tableUnlock: 'Desbloquear en la tienda',
-    tableLockedMsg: 'Esta mesa necesita "Organiza mesas en vivo de hasta 7 jugadores" (tienda, Anfitrion en vivo). La mesa de 2 es gratis.',
+    shopUnlockNote: 'Se desbloquea una vez. Organiza salas privadas de 5 a 7 jugadores y sientate en las mesas de 7, 6 y 5. Gratis para todos: salas de 2 a 4 y las mesas de 2, 3 y 4.',
+    tableLockedNote: 'Necesita "Organiza mesas en vivo de 5 a 7 jugadores".',
+    tableUnlock: 'Desbloquear en la tienda (200 monedas)',
+    tableLockedMsg: 'Esta mesa necesita "Organiza mesas en vivo de 5 a 7 jugadores" (tienda, Anfitrion en vivo, 200 monedas). Las mesas de 2, 3 y 4 son gratis.',
     shopTabsLabel: 'Secciones de la tienda',
     shopKind_deck: 'Baraja',
     shopKind_back: 'Reverso',
@@ -465,6 +466,7 @@ const I18N = {
     welcomeCoinNote: 'Incluye 1 moneda de bienvenida (no valida para torneos)',
     shopPackIncludes: 'Incluye: {items}',
     signInForXp: 'Entra y recibe 200 monedas gratis, y gana XP al jugar',
+    signInXpOnly: 'Entra y gana XP al jugar',
     guestsNoXp: 'Los invitados pueden jugar sin XP.',
     signedInAs: 'Conectado como',
     levelWord: 'Nivel',
@@ -844,7 +846,12 @@ function showJoinPane() {
   $('solo-pane').classList.add('hidden');
 }
 
+// Dec 15, 2026 (Dannel): welcome coins only for accounts made before 31 Jan 2027
+// (midnight Pacific); keep equal to WELCOME_UNTIL in src/coins.js.
+var WELCOME_UNTIL = Date.parse('2027-01-31T08:00:00Z'); // var: applyLang may run before this line
 function applyLang() {
+  const signInBtn = document.getElementById('btn-signin');
+  if (signInBtn && Date.now() >= WELCOME_UNTIL) signInBtn.dataset.i18n = 'signInXpOnly';
   document.documentElement.lang = lang;
   $('title').textContent = t('title');
   document.title = t('title');
@@ -3417,8 +3424,8 @@ async function enterLobby() {
 // the host can press Start sooner with 2+ names.
 var tableView = null; // var: applyLang() may call renderTable() before this line runs
 let tableBusy = false;
-var LT_CAPS = [2, 7, 6, 5]; // keep equal to TABLE_CAPS in src/lobby-table.js (R54: free table of 2 first)
-// R54: tables over 2 seats need the live host unlock. The server marks them
+var LT_CAPS = [2, 3, 4, 7, 6, 5]; // keep equal to TABLE_CAPS in src/lobby-table.js (Dec 15: free 2, 3, 4 first)
+// Dec 15, 2026: tables over 4 seats need the live host unlock. The server marks them
 // locked for this viewer; a purchase made since the last full poll clears it here.
 function ownsLiveHost() {
   const c = state.coins;
