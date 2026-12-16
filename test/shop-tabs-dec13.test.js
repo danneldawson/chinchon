@@ -81,7 +81,7 @@ test('default tab: Get more coins opens Coins, the Card backs tab when asked, ot
   assert.strictEqual(shopDefaultTab(null, tabs), 'deck');
   assert.strictEqual(shopDefaultTab(null, ['coins', 'back', 'table']), 'back', 'first item tab if there are no decks');
   assert.strictEqual(shopDefaultTab('coins', ['deck', 'back']), 'deck', 'wanted tab hidden: fall back');
-  assert.match(APP, /b\.id === 'btn-more-coins' \? 'coins' : b\.id === 'solo-bots-shop' \? 'unlock' : null/);
+  assert.match(APP, /b\.id === 'btn-more-coins' \? 'coins' : null/);
   assert.match(src('function setShopOpen('), /state\.shopTab = shopDefaultTab\(want \|\| null, shopTabsAvailable\(state\.coins\)\)/);
 });
 

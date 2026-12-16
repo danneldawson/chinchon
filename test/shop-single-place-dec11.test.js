@@ -17,12 +17,12 @@ test('no deck, back or table picker is left outside the shop', () => {
   assert.doesNotMatch(HTML, /type="radio"[^>]*deck/);
   assert.doesNotMatch(HTML, /data-unlock-deck/);
   assert.doesNotMatch(APP, /input\[data-deck-choice\]|input\[data-room-deck-choice\]|function chosenCardDeck/);
-  // The solo screen, the waiting room (host), the lobby (guests and signed in) all open the shop (the table's back button was removed Dec 14, 2026).
-  for (const id of ['btn-shop', 'btn-more-coins', 'btn-shop-guest', 'btn-room-shop']) {
+  // Dec 15, 2026 (Dannel): only the landing page (guests and signed in) and the lobby open the shop.
+  for (const id of ['btn-shop', 'btn-more-coins', 'btn-shop-guest', 'btn-lobby-coins']) {
     assert.match(HTML, new RegExp(`id="${id}"[^>]*data-open-shop`), id);
   }
-  const solo = HTML.slice(HTML.indexOf('id="solo-pane"'), HTML.indexOf('id="join-pane"'));
-  assert.match(solo, /data-open-shop[^>]*data-i18n="openShop"/);
+  const setup = HTML.slice(HTML.indexOf('<section id="lobby"'), HTML.indexOf('<div id="shop-panel"'));
+  assert.doesNotMatch(setup, /data-open-shop/, 'no shop button in solo, join, waiting room or game');
   assert.match(APP, /openShop: 'Open shop'/);
   assert.match(APP, /openShop: 'Abrir tienda'/);
 });

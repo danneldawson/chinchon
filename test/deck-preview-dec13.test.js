@@ -37,9 +37,9 @@ test('locked decks are shown in the shop, where they can be bought', () => {
   assert.deepStrictEqual(locked, ['stained-glass', 'birra']);
 });
 
-test('no deck list outside the shop: solo and waiting room show the deck name and open the shop', () => {
-  assert.match(HTML, /id="deck-picker-solo"[\s\S]*?id="solo-deck-name"[\s\S]*?data-open-shop/);
-  assert.match(HTML, /id="room-deck-chosen"[\s\S]*?id="room-deck-name"[\s\S]*?id="btn-room-shop"[^>]*data-open-shop/);
+test('no deck list outside the shop: solo and waiting room show the deck name only', () => {
+  assert.match(HTML, /id="deck-picker-solo"[\s\S]*?id="solo-deck-name"[\s\S]*?data-i18n="deckFromLobbyShop"/);
+  assert.match(HTML, /id="room-deck-chosen"[\s\S]*?id="room-deck-name"/);
   // No deck tiles or deck options anywhere except the shop's own thumbnails.
   assert.doesNotMatch(HTML, /data-deck=|class="deck-option|deck-choice/);
   assert.doesNotMatch(HTML, /deck-thumb/);

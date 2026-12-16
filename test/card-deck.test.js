@@ -96,15 +96,15 @@ test('stained-glass files cover every rank and suit, and nothing else is fetched
   assert.doesNotMatch(note, /deckIsUnlocked|unlockedDecks|viewerUnlockedDecks/, 'rendering ignores the viewer\'s unlocks');
 });
 
-test('the shop is the one place to choose a deck: solo and the waiting room only show it and open the shop', () => {
+test('the shop is the one place to choose a deck: solo and the waiting room only show its name', () => {
   const create = HTML.slice(HTML.indexOf('id="create-choices"'), HTML.indexOf('id="create-status"'));
   assert.doesNotMatch(create, /deck-picker/, 'the create pane has no deck picker');
   assert.doesNotMatch(HTML, /name="card-deck-(room|solo)"|data-deck-choice|data-room-deck-choice|<fieldset id="deck-picker/, 'no radio deck pickers any more');
   const room = HTML.slice(HTML.indexOf('id="room-info"'), HTML.indexOf('id="btn-host-start"'));
   assert.match(room, /id="room-deck-chosen"/);
   assert.match(room, /id="room-deck-name"/);
-  assert.match(room, /id="btn-room-shop"[^>]*class="link-btn hidden"[^>]*data-open-shop/);
-  assert.match(room, /data-i18n="openShop"/);
+  // Dec 15, 2026 (Dannel): the shop opens only from the lobby and landing page.
+  assert.doesNotMatch(room, /data-open-shop|btn-room-shop/);
   assert.doesNotMatch(HTML, />Locked</, 'a locked deck says its price in the shop, not "Locked"');
   for (const line of [
     "deckLabel: 'Card deck'", "deckClassic: 'Classic'", "deckStained: 'Stained Glass'", "openShop: 'Open shop'",
@@ -115,14 +115,13 @@ test('the shop is the one place to choose a deck: solo and the waiting room only
   assert.match(APP, /createRoom\('private', bots, mode\)\.finally/);
   assert.match(APP, /function renderRoomDeck\(/);
   assert.match(APP, /postJson\('\/api\/room\/deck'/);
-  // Only the host gets the Open shop button; the table still uses the host's deck.
-  assert.match(APP, /btn\.classList\.toggle\('hidden', !isHost\)/);
+  // The table still uses the host's deck.
   assert.match(APP, /state\.hostPicksDeck/);
   assert.match(APP, /\$\('btn-create-room'\)\.onclick = \(\) => createRoomLocked\(0\)/);
   const solo = HTML.slice(HTML.indexOf('id="solo-pane"'), HTML.indexOf('id="join-pane"'));
   assert.match(solo, /id="deck-picker-solo"/);
   assert.match(solo, /id="solo-deck-name"/);
-  assert.match(solo, /data-open-shop/);
+  assert.doesNotMatch(solo, /data-open-shop/);
   assert.match(APP, /\$\('btn-gameplay'\)\.onclick = \(\) => \{[^}]*showSoloPane\(\)/);
   assert.match(APP, /createRoom\('private', parseInt\(\(\$\('solo-bots'\) \|\| \{\}\)\.value, 10\) \|\| 1, 'solo', deck\)/);
 });

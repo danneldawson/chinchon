@@ -58,10 +58,12 @@ test('server: a guest asking for 6 bots gets 1; a buyer of the unlock gets the n
   assert.strictEqual(botsIn((await solo(base, { name: 'x', bots: 7 }, a.cookie)).json.code), 6, 'capped at 6');
 }));
 
-test('page: the solo screen has a bots picker and a shop link to Extras; the shop note is bilingual', () => {
+test('page: the solo screen has a bots picker and points to the lobby shop; the shop note is bilingual', () => {
   assert.match(HTML, /<select id="solo-bots"><\/select>/);
-  assert.match(HTML, /id="solo-bots-shop"[^>]*data-open-shop/);
-  assert.match(APP, /b\.id === 'solo-bots-shop' \? 'unlock'/);
+  assert.match(HTML, /<span id="solo-bots-shop"[^>]*data-i18n="soloBotsMore"/);
+  assert.doesNotMatch(HTML, /id="solo-bots-shop"[^>]*data-open-shop/);
+  assert.match(APP, /soloBotsMore: 'More bots in the lobby shop'/);
+  assert.match(APP, /soloBotsMore: 'Mas bots en la tienda del lobby'/);
   assert.match(APP, /shopMoreBotsNote: 'One-time unlock\. Play solo against 1 to 6 bots\. Free: solo with 1 bot\.'/);
   assert.match(APP, /shopMoreBotsNote: 'Se desbloquea una vez\. Juega solo contra 1 a 6 bots\. Gratis: solo con 1 bot\.'/);
   assert.match(APP, /for \(let n = 1; n <= \(more \? 6 : 1\); n\+\+\)/);
