@@ -39,8 +39,8 @@ auto-deploys `main`, so nothing here is live until Dannel says so.
   While it is active the account can use every published deck, card back and table and the
   Live Host unlock without buying them. Tournament entries are not included. Cancel in
   Stripe's customer billing portal (`POST /api/pass/portal`); access lasts until the paid
-  period ends. When it lapses, only items bought with coins remain. Sold in the **Stripe
-  sandbox only** for now. Optional env `CHINCHON_STRIPE_PASS_PRICE_ID` (a yearly Price id);
+  period ends. When it lapses, only items bought with coins remain. Sold with real money
+  since Dec 15, 2026 (was sandbox only). Optional env `CHINCHON_STRIPE_PASS_PRICE_ID` (a yearly Price id);
   without it the yearly price is sent inline. Checkout: `POST /api/pass/checkout`. Stored in
   the `passes` and `pass_checkouts` tables of coins.db. The webhook endpoint must also
   receive `invoice.paid`, `customer.subscription.updated` and `customer.subscription.deleted`,
