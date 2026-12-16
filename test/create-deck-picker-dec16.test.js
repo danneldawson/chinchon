@@ -32,3 +32,7 @@ test('the picker lists only owned decks (2 or more) and the room is created with
   assert.match(APP, /createRoom\('private', bots, mode, mode === 'multi' \? createDeckChoice\(\) : undefined\)/);
   assert.match(APP, /if \(deck && deckIsUnlocked\(deck\)\) \{\n\s*payload\.deck = deck;/);
 });
+
+test('the shop Classic tile shows its brand-mark wild, not a blank card', () => {
+  assert.match(APP, /if \(it\.id === 'classic'\) th\.innerHTML = MARCA_SMALL \+ '<span class="dt-horizon"><\/span>';/);
+});

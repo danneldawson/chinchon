@@ -4397,7 +4397,9 @@ function shopItemCard(it, c, eq) {
     th.type = 'button';
     th.setAttribute('aria-label', t('deckPreviewLabel'));
     th.setAttribute('aria-expanded', 'false');
-    if (it.id !== 'classic') {
+    // Dec 16, 2026 (Dannel): Classic showed a blank card; it wears its brand-mark wild.
+    if (it.id === 'classic') th.innerHTML = MARCA_SMALL + '<span class="dt-horizon"></span>';
+    else {
       const img = document.createElement('img');
       img.alt = ''; img.width = 40; img.height = 66;
       img.src = `/decks/${it.id}/preview.webp`;
