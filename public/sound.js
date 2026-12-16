@@ -242,7 +242,7 @@
   // has finished, sits quietly behind the table, and is fetched only the first
   // time it plays. It runs only while wanted, unmuted, switched on and visible.
   const AMB_KEY = 'chinchon-ambience-off';
-  const AMB_GAIN = 0.18; // Dec 16: Dannel asked for it a little dimmer (was 0.25, about 3 dB down)
+  const AMB_GAIN = 0.125; // Dec 16: Dannel asked for half the loudness (was 0.25)
   const AMB_URL = 'ambience.m4a';
   let ambOff = false;
   try { ambOff = root.localStorage && root.localStorage.getItem(AMB_KEY) === '1'; } catch (_) { /* private mode */ }
