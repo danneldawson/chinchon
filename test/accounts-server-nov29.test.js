@@ -156,7 +156,7 @@ function makeAccount(email, name) {
 }
 
 test('XP regression: the winner of a normal game gets 250, a signed-in loser 100, guests and bots nothing; counted once', () => {
-  const room = createRoom({ mode: 'solo', name: 'Winner' });
+  const room = createRoom({ mode: 'solo', name: 'Winner', bots: 2 });
   const w = makeAccount('w@x.co', 'Winnie');
   const l = makeAccount('l@x.co', 'Loser');
   room.players[0].accountId = w;
@@ -183,7 +183,7 @@ test('XP regression: the winner of a normal game gets 250, a signed-in loser 100
 });
 
 test('XP regression: a Chinchon close ends the game, 500 to the closer and 100 to everyone else', () => {
-  const room = createRoom({ mode: 'solo', name: 'Closer' });
+  const room = createRoom({ mode: 'solo', name: 'Closer', bots: 2 });
   const a = makeAccount('chin@x.co', 'Chinner');
   const b = makeAccount('other@x.co', 'Otro');
   room.players[0].accountId = a;
@@ -200,7 +200,7 @@ test('XP regression: a Chinchon close ends the game, 500 to the closer and 100 t
 
 test('XP: an away auto-end (no winner) awards nothing (the old practice match is gone, Dec 13, 2026)', () => {
   const a = makeAccount('tut@x.co', 'Tutee');
-  const r2 = createRoom({ mode: 'solo', name: 'Away' });
+  const r2 = createRoom({ mode: 'solo', name: 'Away', bots: 2 });
   r2.players[0].accountId = a;
   r2.match.gameOver = true; r2.match.winner = null;
   _internals.awardMatchXp(r2);

@@ -517,8 +517,75 @@ that **have not been made yet** (see "Pending code changes" in `../README.md`).
   cloth and wooden rim, seats around the rim, host crown and Anfitrion/Host tag.
   Behaviour and server logic unchanged. *Code:* branch `lobby-table-look-dec4`.
 
+### Fri Dec 11, 2026: coins are bought only (R51); levels status only, coin shop (R52)
+- **D (R51): finished games give only XP, never coins,** for legal safety. No game-earning
+  function or setting is built at all. The ledger keeps only bought, spent, refunded and adjust.
+  Coins come from Stripe packs (200/$1.99, 500/$4.99, 1,000/$9.99), credited once from the
+  verified webhook. No cash-out, selling or sending. Bought coins never expire. Unused bought
+  coins are refundable within 14 days.
+- **D (R52): levels become status only;** decks (500), backs (200), tables (200) and an
+  optional theme pack (800) are bought with coins, shown with the real-money value. Free:
+  Classic deck and Dos esquinas back. For coins: Stained Glass, Birra, Horizonte, a green felt
+  table. Ownership is checked on the server, and choices are saved per account. No loot boxes,
+  betting, prize pools or tournaments.
+- **Defaults chosen by the build, for Dannel to confirm:** Negro and Rosa stay free; the blue
+  table is free; no grandfathering; locked items say "Buy for 500 coins" / "Comprar por 500
+  monedas"; the theme pack is Birra + Horizonte + green felt, priced at most the missing items.
+- **Also on the branch:** Node 24 pinned; daily backups of coins.db and accounts.json (keep
+  30); a corrupt accounts.json is kept and never overwritten.
+- *Code:* branch `coins-phase1` (`1cc2a96`), **not merged, not deployed**. Tests: `npm test`
+  704/704 on Dec 11, 2026. See `docs/COINS.md` and `rules/lobby-and-session.md` section 7c.
+
 ### Sun Dec 13, 2026: four lobby tables, auto-start and a lighter lobby poll (R50)
 - **D (R50):** the lobby has four tables (7, 6, 5, 4 seats), one seat per player, each showing its total
   and dealing by itself when full; manual host Start (2+) kept. The lobby poll is cheaper (2s seated, 4s
   not seated, 10s hidden, "same" replies, names capped at 60). *Code:* **Deployed** 13 Dec 2026, 1:28 PM PT (America/Los_Angeles), on Dannel's "Push". Live on `main` as `53213e3` (fast-forward from `8771fdc`). Railway deployment `a217a6a8-3d9e-46c5-a4dc-587e486ee6b9` (divine-fascination / production) succeeded at 1:28:54 PM PT. Tests: 743/743 on the merged result; 0 active games at push time. Details: `rules/lobby-and-session.md` section 3c.
 
+### Sun Dec 13, 2026: only Classic, Dos esquinas and the blue table are free (R53)
+- **D (R53): "Everything will be to shop except the classic deck and dos esquinas card back"**, corrected the same evening: the blue table is also free. Negro and Rosa now cost 200 coins (backs price). The blue table stays the free default table. Status: in code on coins-with-lobby, not deployed. Test: test/free-items-dec13.test.js.
+
+### Sun Dec 13, 2026: free live play is 2 players; Live Host unlock for 3 to 7 (R54)
+- **D (R54):** without the one-time 500-coin unlock "Host live tables up to 7 players" (shop tab Live Host), a host's private rooms hold at most 2 and only the 2-seat lobby table is open. The lobby tables become 7, 6, 5 and 2 (amends R50's 4-seat table), then Dannel put the free table first: 2, 7, 6 and 5; the 7, 6 and 5 tables need the unlock. The 2-seat table deals itself on its 2nd seat like the others. First set at 3 free (unlock 4 to 7) and changed to 2 the same evening. Coins off: nothing gated. Status: in code on coins-with-lobby, not deployed. Test: test/live-host-dec13.test.js.
+
+### Sun Dec 13, 2026: locked decks only in the shop; 4-card deck preview (R55)
+- **D (R55):** "Locked decks can show in the shop just shop-able, a hover over should bring 4 cards sample with joker, another 1, a 7 and a king." The shop is the one place to use and buy decks, backs and tables; no deck list exists elsewhere. Every shop deck (owned or locked) shows a preview of 1 de Oros (the joker/wild), 1 de Bastos, 7 de Copas and 12 de Espadas in its own art, on hover, keyboard focus or tap. Status: in code on coins-with-lobby, not deployed. Test: test/deck-preview-dec13.test.js.
+
+### Sun Dec 13, 2026: the buyer covers the payment processing fee on refunds (R56)
+- **D (R56):** "Make the percentage of the refund to be cover by the guest and put it in the policy." Refunds of unused coins within 14 days are reduced by the unused share of Stripe's fee (2.9% + 30 cents per purchase). Status: in code on coins-with-lobby, not deployed. Test: test/coins-refund-fee-dec13.test.js. The policy drafts in /workspace/chinchon-legal are updated to match (drafts only). Its partial-refund part was superseded by R57 the same evening.
+
+### Sun Dec 13, 2026: a coin pack is refundable only if wholly unused; no partial refunds (R57)
+- **D (R57):** "Put that the coins are refundable if the pack the shop is wholly unused, no partial refunds." Within 14 days, a pack can be refunded only if none of its coins have been used; the refund is the price minus the processing fee (R56). Partial refunds of unused coins are removed. Spending uses the oldest pack first, so a newer pack can still be wholly unused. Status: in code on coins-with-lobby, not deployed. Test: test/coins-whole-pack-refund-dec13.test.js. The policy drafts in /workspace/chinchon-legal are updated to match (drafts only).
+
+### Sun Dec 13, 2026: new shop prices; no bundles for now (R58)
+- **D (R58, 9:52 PM PT):** "All decks 200 all card back 100 / Table cloth 50 coins _ no bundles for now". Every deck 200 coins, every card back 100, every table cloth 50; the Birra theme pack is off sale and the Bundles tab hidden. Free items (R53) and the Live Host unlock (500, R54) unchanged. Earlier bundle buyers keep their items. Supersedes the R52 shop prices and the 200 backs price in R53. The $7.99 yearly pass ("access to all features published except tournament entries") was pending at this point; built later as R59. Status: in code on coins-with-lobby, not on main, not deployed. Test: test/repricing-r58-dec13.test.js.
+
+### Sun Dec 13, 2026: yearly All-access pass, auto-renews until cancelled (R59)
+- **D (R59):** "access to all features published except tournaments entries USD 7.99 a year"; renewal: "Auto-renew yearly until cancelled". "All-access pass" / "Pase de acceso total", USD 7.99 a year, Stripe subscription, sandbox only. While active: every published deck, card back, table and the Live Host unlock; tournament entries excluded. Cancel in Stripe's billing portal; access until the paid period ends; after it lapses only items bought with coins remain. Shop tab Pass / Pase after Live Host. Status: in code on coins-with-lobby, not on main, not deployed. Tests: test/pass-entitlement-r59-dec13.test.js, test/pass-r59-dec13.test.js.
+
+### Sun Dec 13, 2026: 200 welcome coins for new sign-up accounts (R60)
+- **D (R60, 10:07 PM PT):** "start every sign up account with a 200 coin in their account, the free 200 cannot be used towards tournaments"; confirmed "one name one email one bonus". 200 welcome coins once per normalised email, forever (no re-grant after casing changes or account deletion and re-creation); no backfill; nothing granted while coins are off. Distinct ledger kind bonus, non-refundable. Shop spending: welcome, then adjust, then oldest paid pack. Tournament spend hook never uses welcome coins. Note by the coin button and in the Coins tab. Status: in code on coins-with-lobby, not on main, not deployed. Possible renumbering if guest names take R60.
+
+### Sun Dec 13, 2026: coins not transferable; after 14 days non-refundable (R61)
+- **D (R61):** "coins are not transferable and after 14 days non refundable". No transfer path existed; regression tests added. The 14-day limit was already in place and tested. Shop rules text adds the no-transfer line in EN and ES. Status: in code on coins-with-lobby, not on main, not deployed.
+
+### Sun Dec 13, 2026: All-access pass price USD 8.99 a year (price change to R59)
+- **D:** the all-access pass ("Pase de acceso total") goes from $7.99 to $8.99 a year (899 cents). Inline Checkout price, Pass tab text and tests updated. A Stripe Price set in `CHINCHON_STRIPE_PASS_PRICE_ID` overrides the inline price. Status: in code on coins-with-lobby, not on main, not deployed.
+
+- **D (R58, 9:52 PM PT):** "All decks 200 all card back 100 / Table cloth 50 coins _ no bundles for now". Every deck 200 coins, every card back 100, every table cloth 50; the Birra theme pack is off sale and the Bundles tab hidden. Free items (R53) and the Live Host unlock (500, R54) unchanged. Earlier bundle buyers keep their items. Supersedes the R52 shop prices and the 200 backs price in R53. The $7.99 yearly pass ("access to all features published except tournament entries") is pending; not built in this change. Status: in code on coins-with-lobby, not on main, not deployed. Test: test/repricing-r58-dec13.test.js.
+
+### Sun Dec 13, 2026: guests shown as "Guest <name>" / "Invitado <name>"; new name characters; final-name preview; one name, one email (R62)
+- **D (R62):** "make people who dont sign up to accrue xp for their user to start with the word Guest to whatever name they choose in the landing page". A player who is not signed in is shown to others as "Guest <name>" in English and "Invitado <name>" in Spanish, in each viewer's UI language: lobby list, lobby tables, waiting-room seats and join notices, table seats, scoreboard, score sheet, round reveal, chat (lobby and table), results, turn and waiting banners, false-close and back notices. The server stores the raw name and sends a guest flag; the prefix is never stored. Signed-in players have no prefix; a guest who signs in (same lobby entry or seat, same name as the locked account name) loses it. Bots keep their names.
+- **Fake prefix:** a leading "Guest" / "Invitado" word (any case, accents ignored) is removed from a newly typed name, repeatedly; "Guesty" stays.
+- **"no special characters allowed":** a newly typed name (guest names and new account names at sign-up) may use letters A-Z / a-z, n-tilde, digits 0-9 and single spaces (trimmed, repeats collapsed). Accented vowels and u-umlaut become plain letters. Anything else is refused: "Use only letters, numbers and spaces." / "Usa solo letras, numeros y espacios." 3-14 characters after cleaning. Replaces the Nov 29 "no spaces, no accents" rule for new names.
+- **"show them the final name before they continue with their selected user":** the landing page shows a live preview "You will appear as: Guest <name>" / "Apareceras como: Invitado <name>" and requires Continue / Edit (Continuar / Editar) before entering; a refused name shows the error and Continue stays disabled. Sign-up shows the cleaned new name with Continue / Edit. **Especially when signing in:** an existing account sees "You will appear as: <locked name>" with Continue only, and cannot reach the lobby until Continue is pressed (also on the landing page for a signed-in player). The preview uses the same module as the server (public/player-names.js).
+- **"one name one email one bonus":** a registered name is locked to its email, never altered, re-validated or migrated; there is no rename path (POST /api/auth/name refuses an account that already has a name; no other rename route exists), and one name cannot be claimed by another email.
+- Status: in code on branch guest-prefix, not merged, not deployed. Numbered R62 because R59-R61 were taken on origin/coins-phase1; may need renumbering at merge. Test: test/guest-prefix-r62-dec13.test.js.
+
+### Sun Dec 13, 2026: no harassment; accounts can be suspended (R63)
+- **D (R63):** "no harrasment policy and we reserve the right to suspend any account that delinquents, or bots or abuse other user", then "yes" to building an admin ban. Admin-only suspension by email (reason, start, optional end, set by admin); sign-in refused, sessions ended, lobby and rooms left (a game under way treats the seat as a dropped player), no buying; coins, owned items and the locked name kept; message EN/ES; guests out of scope. Full text in `rules/house-rules.md` (R63).
+- Status: in code on branch admin-ban (rebased on guest-prefix), not merged, not deployed. Numbered R63 after R62; may need renumbering at merge. Tests: test/suspensions-engine-dec13.test.js, test/suspensions-server-dec13.test.js, test/suspensions-ui-dec13.test.js.
+- Same commit: sign-up help text now says "3 to 14 letters, numbers and single spaces" / "3 a 14 letras, numeros y espacios sencillos" (a leftover from R62).
+
+### Mon Dec 14, 2026: Stripe is seller of record; packs are 200 and 600
+- **D:** asked Stripe to be the seller of the coins and activated Stripe Managed Payments on the live account (Naipe noble). Code: `CHINCHON_STRIPE_MANAGED=on` sends `managed_payments[enabled]`, tax codes `txcd_10201003` (packs) and `txcd_10201004` (pass), API version 2025-03-31.basil for Checkout only. On staging only.
+- **D:** "Do 600 coin 4.99 not the 1000". Packs are now 200 coins $1.99 and 600 coins $4.99; the 500 and 1,000 packs are gone (older entries above that name them are history). Live Stripe products: 200, 600 (renamed from 500, same $4.99 price) and the pass; the 1,000 product is archived. Refund for a whole unused $4.99 pack stays $4.55.

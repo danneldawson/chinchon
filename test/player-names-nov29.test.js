@@ -25,16 +25,20 @@ test('a bot name is caught with or without Bot, any case, accents or punctuation
   for (const b of BOT_BASE_NAMES) assert.strictEqual(checkPlayerName(b).error, 'name-bot', b);
 });
 
-test('names: only A-Z a-z 0-9, no spaces, accents, dots or symbols; 3-14', () => {
+test('names: letters, n-tilde, digits and single spaces; accents folded; 3-14 (R59, Dec 13, 2026)', () => {
   assert.deepStrictEqual(checkPlayerName('Dannel'), { name: 'Dannel' });
   assert.deepStrictEqual(checkPlayerName('  Pepe2 '), { name: 'Pepe2' }, 'outer spaces trimmed');
   assert.strictEqual(checkPlayerName('Grisel Bot').error, 'name-bot', 'the bot message wins over the character one');
-  for (const n of ['José', 'Peña', 'Müller', 'Ana Maria', 'a.b.c', 'Dan!', 'x_y', 'Zoë', 'Ana-Lu']) assert.strictEqual(checkPlayerName(n).error, 'name-chars', n);
+  // R59: accents on vowels fold, n-tilde and single spaces are allowed.
+  assert.deepStrictEqual(checkPlayerName('José'), { name: 'Jose' });
+  assert.deepStrictEqual(checkPlayerName('Peña'), { name: 'Peña' });
+  assert.deepStrictEqual(checkPlayerName('Ana Maria'), { name: 'Ana Maria' });
+  for (const n of ['a.b.c', 'Dan!', 'x_y', 'Ana-Lu']) assert.strictEqual(checkPlayerName(n).error, 'name-chars', n);
   assert.strictEqual(checkPlayerName('Al').error, 'name-short');
   assert.strictEqual(checkPlayerName('A'.repeat(15)).error, 'name-long');
   assert.strictEqual(checkPlayerName('Al', { length: false }).name, 'Al');
-  assert.strictEqual(filterNameInput('José María!'), 'JoseMaria');
-  assert.strictEqual(filterNameInput('Peña_99.'), 'Pena99');
+  assert.strictEqual(filterNameInput('José María!'), 'Jose Maria!');
+  assert.strictEqual(filterNameInput('Peña_99.'), 'Peña_99.');
   for (const [k, m] of Object.entries(NAME_MSGS)) {
     assert.ok(m.en && m.es, k);
     assert.doesNotMatch(m.es, /[áéíóúüñÁÉÍÓÚÜÑ¿¡]/, `es ${k} has no accents`);
@@ -58,7 +62,7 @@ function api(base, method, p, body) {
   });
 }
 
-test('guest flows refuse bot names and accented or spaced names with an en/es message', async () => {
+test('guest flows refuse bot names and names with symbols, accents folded (R59)', async () => {
   rooms.clear();
   const server = createServer();
   await new Promise((r) => server.listen(0, r));
@@ -72,16 +76,19 @@ test('guest flows refuse bot names and accented or spaced names with an en/es me
     }
     assert.strictEqual((await api(base, 'POST', '/api/lobby/enter', { name: 'Grisel', build: 'x' })).json.message.es, 'Ese nombre es de un bot. Elige otro.');
     const accented = await api(base, 'POST', '/api/lobby/enter', { name: 'José', build: 'x' });
-    assert.strictEqual(accented.json.code, 'name-chars');
-    assert.strictEqual(accented.json.message.es, 'Usa solo letras y numeros (sin espacios, acentos ni simbolos).');
-    assert.strictEqual((await api(base, 'POST', '/api/lobby/enter', { name: 'Ana Maria', build: 'x' })).json.code, 'name-chars');
+    assert.strictEqual(accented.status, 200);
+    assert.strictEqual(accented.json.name, 'Jose');
+    const dotted = await api(base, 'POST', '/api/lobby/enter', { name: 'Jo.se', build: 'x' });
+    assert.strictEqual(dotted.json.code, 'name-chars');
+    assert.strictEqual(dotted.json.message.es, 'Usa solo letras, numeros y espacios.');
+    assert.strictEqual((await api(base, 'POST', '/api/lobby/enter', { name: 'Ana Maria', build: 'x' })).status, 200);
     assert.strictEqual((await api(base, 'POST', '/api/room/new', { mode: 'solo', name: 'Matea' })).json.code, 'name-bot');
-    assert.strictEqual((await api(base, 'POST', '/api/room/new', { mode: 'solo', name: 'Peña' })).json.code, 'name-chars');
+    assert.strictEqual((await api(base, 'POST', '/api/room/new', { mode: 'solo', name: 'Pe.ña' })).json.code, 'name-chars');
     const made = await api(base, 'POST', '/api/room/new', { mode: 'multi', name: 'Hosty', visibility: 'private' });
     assert.strictEqual(made.status, 200);
     const code = made.json.code;
     assert.strictEqual((await api(base, 'POST', '/api/room/join', { code, name: 'chon bot' })).json.code, 'name-bot');
-    assert.strictEqual((await api(base, 'POST', '/api/room/join', { code, name: 'Zoë' })).json.code, 'name-chars');
+    assert.strictEqual((await api(base, 'POST', '/api/room/join', { code, name: 'Zo!e' })).json.code, 'name-chars');
     assert.strictEqual((await api(base, 'POST', '/api/room/join', { code, name: 'Pepe' })).status, 200, 'a plain name still joins');
   } finally {
     await new Promise((r) => server.close(r));

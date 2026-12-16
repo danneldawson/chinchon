@@ -6,6 +6,9 @@ const path = require('path');
 const { test } = require('node:test');
 const L = require('../src/layoff-interactive');
 const { rooms, _internals } = require('../server');
+// These games are 3-player solo games: allow 2 bots (Dec 14, 2026: solo is 1 bot
+// unless the player has the 'more-bots' unlock).
+require('../src/host-limits').canMoreBots = () => true;
 const { createRoom, serialize, continueRound, finishLayoff } = _internals;
 const c = (r, s) => ({ rank: r, suit: s, deckId: 0, id: `${r}-${s}-0` });
 const closer = [c(1, 'Oros'), c(2, 'Oros'), c(3, 'Oros'), c(5, 'Copas'), c(5, 'Espadas'), c(5, 'Oros'), c(4, 'Bastos')];
@@ -13,7 +16,7 @@ const bot = [c(5, 'Bastos'), c(6, 'Bastos'), c(7, 'Bastos'), c(12, 'Copas'), c(1
 const bot2 = [c(10, 'Copas'), c(2, 'Espadas'), c(7, 'Oros'), c(10, 'Oros'), c(4, 'Copas'), c(11, 'Bastos'), c(3, 'Espadas')];
 
 function setup() {
-  const room = createRoom({ mode: 'solo', name: 'DAN' });
+  const room = createRoom({ mode: 'solo', bots: 2, name: 'DAN' });
   // Nov 29, 2026: the room's own random deal could put 11-Bastos-0 (a card
   // the test gives a bot) in DAN's hand or the discard pile, which made the
   // "a bot card never leaks" check fail about 1 run in 11. Deal the test's

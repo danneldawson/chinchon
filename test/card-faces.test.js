@@ -71,10 +71,10 @@ test('the wild has the gold double frame and a full-width horizon over the mark'
   assert.match(CSS, /@container face \(max-width: 43\.99px\)/);
 });
 
-test('Dos esquinas is everyone\u2019s back; the other backs are locked until the shop (Dec 10)', () => {
-  const levels = require('../public/deck-levels.js');
-  assert.strictEqual(levels.CARD_BACK_UNLOCK_LEVELS['dos-esquinas'], 0);
-  assert.strictEqual(levels.CARD_BACK_UNLOCK_LEVELS.horizonte, null);
-  // The table's back button was removed (Dec 14, 2026).
+test('Dos esquinas is everyone\u2019s back; Horizonte is a shop item (Dec 11)', () => {
+  const shop = require('../public/deck-levels.js');
+  assert.strictEqual(shop.item('dos-esquinas').price, 0);
+  assert.strictEqual(shop.item('horizonte').price, 100); // R58: card backs 100
+  // The table's back button was removed (Dec 14, 2026): backs are chosen in the shop.
   assert.doesNotMatch(APP, /\$\('btn-back'\)/);
 });

@@ -25,6 +25,7 @@ const layoffInteractive = require('./src/layoff-interactive');
 const steps = require('./src/steps');
 const visitorsMod = require('./src/visitors');
 const lobbyRoom = require('./src/lobby-room'); // waiting-room seat cards, ready-up, reactions (Nov 29, 2026)
+const hostLimits = require('./src/host-limits'); // Live Host unlock: room and table sizes (R54, Dec 13, 2026)
 const lobbyTable = require('./src/lobby-table'); // "Up for a game" sign-up tables (R49, Dec 4, 2026; four tables + auto-start R50, Dec 13, 2026)
 const xpMod = require('./src/xp');
 const accountsMod = require('./src/accounts');
@@ -33,10 +34,37 @@ const guided = require('./src/guided-tutorial'); // scripted three-lesson tutori
 
 // Accounts (Nov 29, 2026): email code sign-in, one permanent name, XP. Stored
 // in accounts.json beside rooms.json (Railway volume). Guests play as before.
+// Suspensions (Dec 13, 2026): suspensions.json beside accounts.json; admin-only
+// routes in src/suspension-routes.js; enforced by enforceSuspension() below.
+const suspensionsMod = require('./src/suspensions');
+const suspensions = suspensionsMod.createSuspensionStore({ file: suspensionsMod.suspensionsFileFromEnv() });
 const adminAuth = require('./src/admin-auth').createAdminAuth();
-const accounts = accountsMod.createStore({ file: accountsMod.accountsFileFromEnv(), testLevels: accountsMod.testLevelsFromEnv() });
+const accounts = accountsMod.createStore({ file: accountsMod.accountsFileFromEnv(), testLevels: accountsMod.testLevelsFromEnv(), suspensions });
 const mailer = mailerMod.createMailer();
 const SESSION_COOKIE = 'chinchon_sid';
+
+// Coins (Dec 11, 2026): bought only, spent in the shop (src/coins.js). The
+// kill switch CHINCHON_COINS=off hides the shop and every buy route; free
+// items still work. Without Node 24 (node:sqlite) coins stay off and the game
+// runs as before. Buying packs also needs STRIPE_SECRET_KEY.
+const coinsMod = require('./src/coins');
+const stripeMod = require('./src/stripe');
+const backupsMod = require('./src/backups');
+const shop = require('./public/deck-levels.js');
+const passRules = require('./src/pass');
+const COINS_ON = String(process.env.CHINCHON_COINS || '').toLowerCase() !== 'off';
+let coins = null;
+if (COINS_ON) {
+  try {
+    coins = coinsMod.createCoinStore({ file: coinsMod.coinsFileFromEnv() });
+  } catch (e) {
+    console.error('[coins] off:', e && e.message);
+    coins = null;
+  }
+}
+function coinsEnabled() { return !!coins; }
+function stripeKey() { return process.env.STRIPE_SECRET_KEY || ''; }
+function buyEnabled() { return coinsEnabled() && !!stripeKey(); }
 
 const dealRng = Math.random;
 
@@ -70,6 +98,9 @@ const lobby = {
   // token -> { code, seatId, at }: where a table Start seated each player. The
   // player's next lobby poll collects it (once) and walks into the room.
   placed: new Map(),
+  // Dec 13, 2026: lobby token -> { at, message } for tabs whose account was
+  // just suspended, so the tab is told why (once its next poll arrives).
+  suspended: new Map(),
 };
 const PLACED_TTL_MS = 2 * 60 * 1000;
 
@@ -96,7 +127,8 @@ function lobbyEnter(name, priorToken, accountId) {
   // An idle-removed tab must not mint a fresh member. A person who types
   // their name again sends no prior token, so they can come back.
   if (priorToken && lobby.idleRemoved.has(priorToken)) return { removed: 'idle', error: 'idle' };
-  const checked = checkPlayerName(name);
+  // Registered names are locked to their email: never re-validated (Dec 13, 2026).
+  const checked = accountId ? { name: String(name == null ? '' : name).trim() } : checkPlayerName(name);
   if (checked.error) return { error: checked.error, nameError: true };
   const clean = checked.name;
   // Dec 9, 2026 (Dannel): a signed-in player always shows their own name, never
@@ -118,7 +150,7 @@ function lobbyEnter(name, priorToken, accountId) {
   const token = newSessionToken();
   const lobbyCode = String(Math.floor(100 + Math.random() * 900)); // 3-digit unique-ish code
   lobby.rev++;
-  lobby.members.set(token, { token, name: finalName, at: Date.now(), lastSeen: Date.now(), lastActive: Date.now(), lobbyCode, ...(accountId ? { accountId } : {}) });
+  lobby.members.set(token, { token, name: finalName, at: Date.now(), lastSeen: Date.now(), lastActive: Date.now(), lobbyCode, ...(accountId ? { accountId } : { guest: true }) });
   lobby.idleRemoved.delete(token);
   return { token, name: finalName, lobbyCode };
 }
@@ -130,10 +162,12 @@ function findMemberByLobbyCode(lobbyCode) {
   return null;
 }
 
-function lobbyChatPush(name, text) {
+function lobbyChatPush(name, text, member) {
   const t = String(text || '').trim().slice(0, 160);
   if (!t) return;
-  lobby.chat.push({ name, text: t, at: Date.now(), system: false });
+  // R59: keep the sender's lobby token so the guest label follows their
+  // current state (it goes once they sign in).
+  lobby.chat.push({ name, text: t, at: Date.now(), system: false, ...(member ? { token: member.token, guest: isGuestMember(member) } : {}) });
   if (lobby.chat.length > LOBBY_CHAT_CAP) lobby.chat = lobby.chat.slice(-LOBBY_CHAT_CAP);
 }
 
@@ -210,13 +244,31 @@ function lobbyRevision() {
 }
 function lobbyNames(token) {
   const all = [...lobby.members.values()];
-  if (all.length <= LOBBY_NAMES_SHOWN) return all.map((m) => ({ name: m.name }));
+  if (all.length <= LOBBY_NAMES_SHOWN) return all.map((m) => ({ name: m.name, ...G(isGuestMember(m)) }));
   const shown = all.slice(0, LOBBY_NAMES_SHOWN);
   const me = token && lobby.members.get(token);
   if (me && !shown.includes(me)) shown[shown.length - 1] = me;
-  return shown.map((m) => ({ name: m.name }));
+  return shown.map((m) => ({ name: m.name, ...G(isGuestMember(m)) }));
 }
-function lobbyState(token) {
+function isGuestMember(m) {
+  return !!m && !m.accountId && m.guest !== false;
+}
+function roomChatOut(room) {
+  return (room.chat || []).map((c) => {
+    const { seatId, guest, ...rest } = c;
+    const p = seatId ? room.players.find((x) => x.id === seatId) : null;
+    const g = p ? isGuestSeat(p) : !!guest;
+    return { ...rest, ...(g ? { guest: true } : {}) };
+  });
+}
+function lobbyChatOut(c) {
+  if (!c || c.system) { const { token, ...rest } = c || {}; return rest; }
+  const { token, guest, ...rest } = c;
+  const m = token ? lobby.members.get(token) : null;
+  const g = m ? isGuestMember(m) : !!guest;
+  return { ...rest, ...(g ? { guest: true } : {}) };
+}
+function lobbyState(token, canBig) {
   pruneTable();
   return {
     build: assetVersion(),
@@ -224,8 +276,8 @@ function lobbyState(token) {
     members: lobbyNames(token),
     total: lobby.members.size,
     youIn: !!(token && lobby.members.has(token)),
-    chat: lobby.chat,
-    ...lobbyTable.boardView(lobby.board, lobby.members, token),
+    chat: lobby.chat.map(lobbyChatOut),
+    ...lobbyTable.boardView(lobby.board, lobby.members, token, { canBig }),
     // Nov 29, 2026 (Dannel): the Active matches section is gone from the
     // lobby, so the lobby state no longer carries a matches feed.
   };
@@ -278,6 +330,7 @@ function pendingView(room) {
     secondsLeft: pending.hold ? null : Math.max(0, Math.ceil((pending.until - Date.now()) / 1000)),
     hold: !!pending.hold,
     hostName: pending.hostName,
+    ...G(guestOfSeat(room, room.players.findIndex((p) => p.id === pending.startedBy))),
   };
 }
 
@@ -339,6 +392,9 @@ function startFreshMatch(room) {
 }
 
 function startPendingMatch(room) {
+  // A suspended player's seat never carries into a rematch (Dec 13, 2026).
+  for (const s of room.players.filter((pl) => pl.suspended)) removePlayer(room, s.id);
+  if (room.mode === 'multi' && humanSeats(room).length < 2) { room.gone = true; rooms.delete(room.code); return; }
   room.match = matchMod.createMatch(room.players.map((pl) => pl.name));
   room.state = turn.startRound(room.players.length, dealRng);
   room.layoff = null;
@@ -418,8 +474,7 @@ function pickFamilyBots(n) {
 // have their own unlocks consulted for rendering. At open, only the classic
 // (first) deck is unlocked.
 const CARD_DECKS = ['classic', 'stained-glass', 'birra'];
-const { DECK_UNLOCK_LEVELS, unlockedDecks } = require('./public/deck-levels.js');
-const DEFAULT_UNLOCKED_DECKS = unlockedDecks(0, false);
+const DEFAULT_UNLOCKED_DECKS = shop.freeItems('deck');
 
 function isCardDeck(value) {
   return CARD_DECKS.includes(value);
@@ -429,16 +484,81 @@ function cardDeckOf(value) {
   return isCardDeck(value) ? value : 'classic';
 }
 
-// Which decks a player may pick, from DECK_UNLOCK_LEVELS (public/deck-levels.js).
-// Since Dec 10, 2026 only classic is open, except for a full-access account
-// (the owner), which has every deck. An explicit unlockedDecks grant on the
-// seat still adds to that.
+// Items an account owns (bought with coins). Empty for guests or with coins off.
+function ownedItemsOf(accountId) {
+  return coins && accountId ? coins.owned(accountId) : [];
+}
+// R59 (Dec 13, 2026): is this account's yearly All-access pass active now?
+function passActiveOf(accountId) {
+  return !!(coins && accountId && passRules.isPassActive(coins.passFor(accountId)));
+}
+
+// R54 (Dec 13, 2026): may this account host rooms over the free size and sit at
+// the 7, 6 and 5 seat tables? Guests (no account) may not while coins are on.
+// With coins off nothing is gated.
+function canHostBigFor(accountId) {
+  return hostLimits.canHostBig({
+    coinsOn: coinsEnabled(),
+    owned: ownedItemsOf(accountId),
+    full: !!(accountId && accounts.hasFullAccess(accountId)) || passRules.passCovers('unlock', passActiveOf(accountId)),
+  });
+}
+// Solo with more than one bot needs the 'more-bots' unlock (Dec 14, 2026).
+function canMoreBotsFor(accountId) {
+  return hostLimits.canMoreBots({
+    coinsOn: coinsEnabled(),
+    owned: ownedItemsOf(accountId),
+    full: !!(accountId && accounts.hasFullAccess(accountId)) || passRules.passCovers('unlock', passActiveOf(accountId)),
+  });
+}
+// Bilingual messages for the limit (the page shows message[lang]).
+const LIVE_HOST_MSG = Object.freeze({
+  en: 'Rooms over 2 players and the 7, 6 and 5 seat tables need "Host live tables up to 7 players" (in the shop, Live Host).',
+  es: 'Las salas de mas de 2 jugadores y las mesas de 7, 6 y 5 necesitan "Organiza mesas en vivo de hasta 7 jugadores" (en la tienda, Anfitrion en vivo).',
+});
+const ROOM_FULL_MSG = Object.freeze({ en: 'This room is full.', es: 'Esta sala esta llena.' });
+// The lobby account behind a lobby token: the signed-in account when its name
+// matches the lobby name (the same rule the table join uses), else none.
+// R59: a guest who signs in (same lobby entry, same name as the locked
+// account name) stops being a guest: the prefix goes. Only the entry's own
+// name matching the account counts, so nobody else's entry is relabelled.
+// R59: same for a seat in a room, when the signed-in account's locked name is
+// the seat's name (a guest who signed in, or a seat made before signing in).
+function linkSignedInSeat(req, room, seatId) {
+  const p = room.players.find((x) => x.id === seatId);
+  if (!p || p.isBot || p.accountId) return;
+  const me = requestAccount(req);
+  if (!me || me.name.toLowerCase() !== String(p.name).toLowerCase()) return;
+  p.accountId = me.id;
+  const m = p.lobbyToken ? lobby.members.get(p.lobbyToken) : null;
+  if (m && !m.accountId && String(m.name).toLowerCase() === me.name.toLowerCase()) { m.accountId = me.id; delete m.guest; lobby.rev++; }
+}
+function linkSignedIn(req, member) {
+  if (!member || member.accountId) return;
+  const me = requestAccount(req);
+  if (!me || me.name.toLowerCase() !== String(member.name).toLowerCase()) return;
+  member.accountId = me.id;
+  delete member.guest;
+  for (const room of rooms.values()) {
+    for (const p of room.players) {
+      if (!p.isBot && !p.accountId && p.lobbyToken === member.token) p.accountId = me.id;
+    }
+  }
+  lobby.rev++;
+}
+function lobbyAccountId(req, member) {
+  const me = requestAccount(req);
+  return me && member && me.name.toLowerCase() === member.name.toLowerCase() ? me.id : null;
+}
+
+// Which decks a player may pick (Dec 11, 2026: levels unlock nothing). Free
+// decks, decks the account bought with coins, every deck for a full-access
+// account, plus any explicit unlockedDecks grant on the seat.
 function unlockedDecksFor(player) {
   const granted = Array.isArray(player && player.unlockedDecks) ? player.unlockedDecks : DEFAULT_UNLOCKED_DECKS;
-  const raw = player && player.accountId ? accounts.levelOf(player.accountId) : player && player.level;
-  const level = Math.max(0, Math.floor(Number(raw) || 0));
-  const full = !!(player && player.accountId && accounts.hasFullAccess(player.accountId));
-  const allowed = new Set(unlockedDecks(level, full).filter(isCardDeck));
+  const accountId = player && player.accountId;
+  const full = !!(accountId && accounts.hasFullAccess(accountId)) || passRules.passCovers('deck', passActiveOf(accountId));
+  const allowed = new Set(shop.unlockedDecks(ownedItemsOf(accountId), full).filter(isCardDeck));
   for (const d of granted) {
     if (isCardDeck(d)) allowed.add(d);
   }
@@ -453,14 +573,15 @@ function requestedDeckForNewHost(deck, player) {
   return unlockedDecksFor(player).includes(value) ? value : 'classic';
 }
 
-function createRoom({ mode, name, bots, lobbyToken, visibility, countdownMs, deck }) {
+function createRoom({ mode, name, bots, lobbyToken, visibility, countdownMs, deck, maxPlayers }) {
   const cardDeck = cardDeckOf(deck);
   const code = makeCode();
   const players = [];
 
   if (mode === 'solo') {
-    // Solo = human + exactly 2 random family bots. Always starts immediately.
-    const nBots = 2;
+    // Solo = human + random family bots: 1 by default; 1 to 6 with the
+    // 'more-bots' unlock (Dec 14, 2026; checked in /api/room/new). Starts at once.
+    const nBots = Math.max(1, Math.min(hostLimits.SOLO_MAX_BOTS, parseInt(bots, 10) || 1));
     players.push({ id: newSeatId(), name: name || 'You', seat: 0, isBot: false, connected: true, lastSeen: Date.now(), lastActive: Date.now(), lobbyToken: lobbyToken || null, sessionToken: newSessionToken() });
     const fam = pickFamilyBots(nBots);
     fam.forEach((fb, i) => {
@@ -491,6 +612,9 @@ function createRoom({ mode, name, bots, lobbyToken, visibility, countdownMs, dec
   pending = { until, hold: false, hostName: host.name, startedBy: host.id, type: 'fresh', visibility: vis };
 
   const room = { code, mode, players, match, state, started, startedAt, hostId: host.id, chat: [], pending, banned: [], visibility: vis, cardDeck };
+  // R54: the most players this room takes (set by /api/room/new from the host's
+  // live host unlock). Rooms without it (tables, older saves) keep the cap of 7.
+  if (maxPlayers) room.maxPlayers = maxPlayers;
   rooms.set(code, room);
   return room;
 }
@@ -609,6 +733,9 @@ function startStandIn(room, seat, now = Date.now()) {
   const p = room.players[seat];
   p.standIn = true;
   p.standInSince = now;
+  markStandInRound(room, seat);
+  // Dec 14, 2026 (Dannel): the table is told the player dropped and a bot plays.
+  noteBack(room, p, now, 'standin');
   if (room.waiting && room.waiting.seat === seat) room.waiting = null;
 }
 function playStandIns(room) {
@@ -648,15 +775,41 @@ function wasAwayFromGame(room, p, now = Date.now()) {
   if (!p || p.isBot || !room.started || !room.match || room.match.gameOver) return false;
   return !!p.standIn || isDropped(p, now);
 }
-function noteBack(room, p, now = Date.now()) {
+function noteBack(room, p, now = Date.now(), kind = 'back') {
   if (!Array.isArray(room.backNotices)) room.backNotices = [];
   room.backSeq = (room.backSeq || 0) + 1;
-  room.backNotices.push({ seq: room.backSeq, seat: room.players.indexOf(p), name: p.name, at: now });
+  room.backNotices.push({ seq: room.backSeq, kind, seat: room.players.indexOf(p), name: p.name, at: now }); // guest flag added when served (R59)
   if (room.backNotices.length > BACK_NOTICE_CAP) room.backNotices.splice(0, room.backNotices.length - BACK_NOTICE_CAP);
 }
 function backNoticesFor(room, now = Date.now()) {
-  return (room.backNotices || []).filter((n) => now - n.at < BACK_NOTICE_MS).map((n) => ({ seq: n.seq, seat: n.seat, name: n.name }));
+  return (room.backNotices || []).filter((n) => now - n.at < BACK_NOTICE_MS).map((n) => ({ seq: n.seq, kind: n.kind || 'back', seat: n.seat, name: n.name, ...G(guestOfSeat(room, n.seat)) }));
 }
+// Dec 14, 2026 (Dannel: "put a limit because people could leave their bots just
+// to gain XP all the time"): once a stand-in has played STANDIN_XP_ROUNDS rounds
+// of a match for a seat (counted at each round's end, back or not), the bot still
+// plays on but that seat earns no XP for the match, even if the player returns.
+const STANDIN_XP_ROUNDS = 3;
+function markStandInRound(room, seat) {
+  const m = room.match;
+  if (!m) return;
+  m.standInThisRound = m.standInThisRound || {};
+  m.standInThisRound[seat] = true;
+}
+function countStandInRounds(room) {
+  const m = room.match;
+  if (!m) return;
+  const now = m.standInThisRound || {};
+  m.standInRounds = m.standInRounds || {};
+  room.players.forEach((p, i) => {
+    if (!p || p.isBot || !(now[i] || p.standIn)) return;
+    m.standInRounds[i] = (m.standInRounds[i] || 0) + 1;
+  });
+  m.standInThisRound = {};
+}
+function lostXpToStandIn(match, seat) {
+  return !!(match && match.standInRounds && (match.standInRounds[seat] || 0) >= STANDIN_XP_ROUNDS);
+}
+
 // The owner is back: control returns at once (the next poll sees their turn).
 function endStandIn(p) {
   if (p && p.standIn) { p.standIn = false; p.standInSince = null; }
@@ -698,7 +851,7 @@ function verifySeatClaim(room, proof = {}, now = Date.now()) {
   let live = false;
   for (const rule of SEAT_PROOFS) {
     for (const seat of room.players) {
-      if (seat.isBot || !rule.match(seat, proof)) continue;
+      if (seat.isBot || seat.suspended || !rule.match(seat, proof)) continue;
       if (rule.needsDropped && !isDropped(seat, now)) { live = true; continue; }
       return { ok: true, seat, via: rule.via };
     }
@@ -716,6 +869,9 @@ function applySeatClaim(room, seat, via, now = Date.now()) {
   if (back) noteBack(room, seat, now);
   return seat;
 }
+// Join refusals (Dec 14, 2026): EN/ES, no accents in the Spanish UI.
+const SOLO_PRIVATE_MSG = Object.freeze({ en: 'This is a private solo game. You cannot join it.', es: 'Esta es una partida privada en solitario. No puedes unirte.' });
+const GAME_STARTED_MSG = Object.freeze({ en: 'This game has already started.', es: 'Esta partida ya ha empezado.' });
 const SEAT_LIVE_MSG = {
   en: 'That player is still at the table. You can take the seat back only once it has dropped.',
   es: 'Ese jugador sigue en la mesa. Solo puedes recuperar el asiento cuando se haya desconectado.',
@@ -723,7 +879,7 @@ const SEAT_LIVE_MSG = {
 
 function stampSeen(room, seatId, act = false) {
   const p = room.players.find((x) => x.id === seatId);
-  if (p) {
+  if (p && !p.suspended) {
     const back = wasAwayFromGame(room, p);
     p.lastSeen = Date.now(); p.connected = true;
     endStandIn(p); // back: they take their own turns again
@@ -736,7 +892,7 @@ function stampSeen(room, seatId, act = false) {
 // Any seat action (draw, discard, close, chat, rematch...) is real input.
 function markActive(room, seatId) {
   const p = seatId && room.players.find((x) => x.id === seatId);
-  if (p && !p.isBot) p.lastActive = Date.now();
+  if (p && !p.isBot && !p.suspended) p.lastActive = Date.now();
 }
 function isAway(p) {
   if (!p) return true;
@@ -761,6 +917,7 @@ function waitingView(room, now = Date.now()) {
   return {
     seat: w.seat,
     name: room.players[w.seat].name,
+    ...G(isGuestSeat(room.players[w.seat])),
     canContinue: canContinue(room),
     secondsLeft: Math.max(0, Math.ceil((standInDueAt(room, w.seat) - now) / 1000)),
   };
@@ -1160,6 +1317,7 @@ function finishLayoff(room) {
   // seat's cards still in hand once the lay-off is over, with the points they
   // score this round. Only ever served on roundEnd or game over.
   room.lastRound = roundReveal(room, lo, scores);
+  countStandInRounds(room);
   matchMod.applyRound(match, {
     valid: true,
     chinchon: lo.chinchon,
@@ -1196,7 +1354,9 @@ function finishLayoff(room) {
 function awardMatchXp(room) {
   const match = room.match;
   if (!match || !match.gameOver || match.xp) return match && match.xp;
-  const awards = xpMod.matchAwards(match, room.players);
+  // A suspended player's seat earns no XP; nor does a seat a stand-in bot
+  // played STANDIN_XP_ROUNDS rounds for (Dec 14, 2026).
+  const awards = xpMod.matchAwards(match, room.players.map((pl, i) => (pl.suspended || lostXpToStandIn(match, i) ? { ...pl, accountId: null } : pl)));
   const key = `${room.code}:${room.startedAt || 0}`;
   match.xp = awards.map((a) => {
     const r = accounts.addXp(a.accountId, a.xp, key) || {};
@@ -1214,12 +1374,12 @@ function viewerXp(match, viewer) {
 function roundReveal(room, lo, scores) {
   return room.players.map((p, i) => {
     const playing = lo.order ? lo.order.includes(i) : true;
-    if (!playing) return { seat: i, name: p.name, playing: false, cards: [], points: null };
+    if (!playing) return { seat: i, name: p.name, ...G(isGuestSeat(p)), playing: false, cards: [], points: null };
     let cards = (lo.remaining && lo.remaining[i]) || [];
     // A closer who never acted keeps the pre-close hand in remaining; what
     // they hold is the declared leftover.
     if (i === lo.closerIndex && cards.length === 7 && Array.isArray(lo.closerLeftovers)) cards = lo.closerLeftovers;
-    return { seat: i, name: p.name, playing: true, closer: i === lo.closerIndex, cards: cards.slice(), points: scores[i] };
+    return { seat: i, name: p.name, ...G(isGuestSeat(p)), playing: true, closer: i === lo.closerIndex, cards: cards.slice(), points: scores[i] };
   });
 }
 
@@ -1361,6 +1521,7 @@ function serialize(room, seatId, since) {
       const opponents = players.map((p, i) => ({
               seat: p.seat,
               name: p.name,
+              ...G(isGuestSeat(p)),
               isBot: p.isBot,
               botEmoji: p.bot ? p.bot.emoji : (/\\.Bot$/i.test(p.name || '') ? '🤖' : ''),
               botColor: p.bot ? p.bot.color : (/\\.Bot$/i.test(p.name || '') ? '#7c4dff' : ''),
@@ -1379,6 +1540,7 @@ function serialize(room, seatId, since) {
         return {
           id: pc.id,
           name: p.name,
+          ...G(isGuestSeat(pc)),
           total: 0,
           out: false,
           isBot: pc.isBot,
@@ -1422,9 +1584,9 @@ function serialize(room, seatId, since) {
         falseClose: null,
         opponents,
         scoreboard,
-        chat: room.chat || [],
+        chat: roomChatOut(room),
         chatEnabled: roomChatEnabled(room),
-        lobby: players.map((p) => ({ name: p.name, isBot: p.isBot })),
+        lobby: players.map((p) => ({ name: p.name, isBot: p.isBot, ...G(isGuestSeat(p)) })),
         aloneNotice: !!room.aloneNotice,
         sessionToken: viewer && viewer.sessionToken ? viewer.sessionToken : null,
         backNotices: backNoticesFor(room),
@@ -1442,6 +1604,7 @@ function serialize(room, seatId, since) {
   const opponents = players.map((p, i) => ({
     seat: i,
     name: p.name,
+    ...G(isGuestSeat(p)),
     isBot: p.isBot,
     botEmoji: p.bot ? p.bot.emoji : (/\.Bot$/i.test(p.name || '') ? '🤖' : ''),
     botColor: p.bot ? p.bot.color : (/\.Bot$/i.test(p.name || '') ? '#7c4dff' : ''),
@@ -1541,7 +1704,7 @@ function serialize(room, seatId, since) {
     // R24: a false close shows that player's hand to everyone until their next
     // discard (or the end of the round).
     falseClose: state.falseClose
-      ? { seat: state.falseClose.seat, name: players[state.falseClose.seat] ? players[state.falseClose.seat].name : '', hand: state.falseClose.hand }
+      ? { seat: state.falseClose.seat, name: players[state.falseClose.seat] ? players[state.falseClose.seat].name : '', ...G(guestOfSeat(room, state.falseClose.seat)), hand: state.falseClose.hand }
       : null,
     opponents,
     // Dec 9, 2026: what each round added, oldest first (public: totals are).
@@ -1552,6 +1715,7 @@ function serialize(room, seatId, since) {
       return {
         id: pc.id, // client uses this to verify it's still in the game (polls)
         name: p.name,
+        ...G(isGuestSeat(pc)),
         total: p.total,
         out: p.out,
         isBot: pc.isBot, // used by the client to hide Kick in bot games
@@ -1564,7 +1728,7 @@ function serialize(room, seatId, since) {
         spectator: !!pc.spectator,
       };
     }),
-    chat: room.chat || [],
+    chat: roomChatOut(room),
     chatEnabled: roomChatEnabled(room),
     aloneNotice: !!room.aloneNotice,
     sessionToken: viewer && viewer.sessionToken ? viewer.sessionToken : null,
@@ -1583,6 +1747,26 @@ function serialize(room, seatId, since) {
 function guestNameError(name) {
   const c = checkPlayerName(name, { length: false });
   return c.error ? { error: NAME_MSGS[c.error].en, code: c.error, message: NAME_MSGS[c.error] } : null;
+}
+// A guest's typed name for a new seat, cleaned by the same rules (accents
+// folded, spaces collapsed, a leading Guest/Invitado removed). The raw text
+// when it does not pass (the caller has already refused those).
+// R59 (Dec 13, 2026, Dannel): a player who is not signed in is a guest and is
+// shown to others as "Guest <name>" / "Invitado <name>" in each viewer's
+// language. The server stores the raw name and sends a guest flag; bots and
+// signed-in players (seat/member with an accountId) are never guests.
+function isGuestSeat(p) {
+  return !!p && !p.isBot && !p.accountId;
+}
+function guestOfSeat(room, seat) {
+  const p = room && room.players ? room.players[seat] : null;
+  return isGuestSeat(p);
+}
+const G = (flag) => (flag ? { guest: true } : {});
+function cleanGuestName(name) {
+  if (name == null || name === '') return name;
+  const c = checkPlayerName(name, { length: false });
+  return c.error ? name : c.name;
 }
 function isReservedName(name) {
   return typeof name === 'string' && (/\.Bot$/i.test(name.trim()) || isBotName(name));
@@ -1678,19 +1862,27 @@ function guestNameTaken(req, name) {
 }
 const NAME_REGISTERED_MSG = { en: 'That name belongs to a signed-in player. Pick another, or sign in.', es: 'Ese nombre es de un jugador con cuenta. Elige otro o inicia sesion.' };
 
+// Dec 13, 2026: a suspended email is told so, in both languages, with the end
+// date when it is temporary. The reason is never sent.
+function sendSuspended(res, suspension) {
+  const message = suspensionsMod.playerMessage(suspension);
+  return sendJson(res, 403, { error: 'suspended', until: message.until, message });
+}
+
 function handleAuth(req, res, p, method) {
   const ip = visitorsMod.clientIp(req) || '';
   if (method === 'GET' && p === '/api/auth/me') {
     const s = accounts.sessionOf(sessionTokenOf(req));
     if (s && s.accountId) {
       const a = accounts.get(s.accountId);
-      return sendJson(res, 200, { signedIn: true, account: accounts.publicAccount(a), unlockedDecks: unlockedDecksFor({ accountId: a.id }) });
+      return sendJson(res, 200, { signedIn: true, account: accounts.publicAccount(a), unlockedDecks: unlockedDecksFor({ accountId: a.id }), coins: coinsEnabled() ? coins.balance(a.id) : null });
     }
     return sendJson(res, 200, { signedIn: false, needsName: !!(s && s.email) });
   }
   if (method === 'POST' && p === '/api/auth/request') {
     return readBody(req).then(async (body) => {
       const r = accounts.requestCode(body.email, ip);
+      if (r.error === 'suspended') return sendSuspended(res, r.suspension);
       if (r.error === 'bad-email') return sendJson(res, 400, { error: r.error });
       if (r.error) return sendJson(res, 429, { error: r.error, retryAfterMs: r.retryAfterMs || 0 });
       const sent = await mailer.send({ to: r.email, code: r.code, locale: body.locale === 'es' ? 'es' : 'en' }).catch((e) => ({ ok: false, error: e && e.message }));
@@ -1701,6 +1893,7 @@ function handleAuth(req, res, p, method) {
   if (method === 'POST' && p === '/api/auth/verify') {
     return readBody(req).then((body) => {
       const r = accounts.verifyCode(body.email, body.code, ip);
+      if (r.error === 'suspended') return sendSuspended(res, r.suspension);
       if (r.error) return sendJson(res, r.error === 'rate-limited' ? 429 : 400, { error: r.error, triesLeft: r.triesLeft });
       const maxAge = Math.floor(accountsMod.SESSION_TTL_MS / 1000);
       return sendJson(res, 200, { ok: true, needsName: !!r.needsName, account: r.account || null }, { 'Set-Cookie': sessionCookie(req, r.token, maxAge) });
@@ -1716,7 +1909,20 @@ function handleAuth(req, res, p, method) {
     return readBody(req).then((body) => {
       const r = accounts.claimName(sessionTokenOf(req), body.name, body.confirm === true);
       if (r.error) return sendJson(res, r.error === 'not-signed-in' ? 401 : 400, { error: r.error });
-      return sendJson(res, 200, { ok: true, account: r.account, unlockedDecks: unlockedDecksFor({ accountId: r.account.id }) });
+      // R60 (Dec 13, 2026): a newly created account gets 200 welcome coins,
+      // once. Only here, at account creation, and only while coins are on;
+      // existing accounts are never backfilled. A failure never blocks sign-up.
+      let welcomeCoins = 0;
+      if (coinsEnabled()) {
+        try {
+          const full = accounts.get(r.account.id);
+          const g = coins.grantSignupBonus(r.account.id, full && full.email);
+          welcomeCoins = g.granted || 0;
+        } catch (e) {
+          console.error('[coins] welcome coins not granted:', e && e.message);
+        }
+      }
+      return sendJson(res, 200, { ok: true, account: r.account, unlockedDecks: unlockedDecksFor({ accountId: r.account.id }), welcomeCoins, coins: coinsEnabled() ? coins.balance(r.account.id) : null });
     });
   }
   if (method === 'POST' && p === '/api/auth/signout') {
@@ -1728,6 +1934,13 @@ function handleAuth(req, res, p, method) {
   return null;
 }
 
+const coinRoutes = require('./src/coin-routes').createCoinRoutes({
+  getCoins: () => coins, accounts, requestAccount, readBody, sendJson,
+});
+const suspensionRoutes = require('./src/suspension-routes').createSuspensionRoutes({
+  suspensions, accounts, adminAuth: require('./src/admin-auth').createAdminAuth(), readBody, sendJson,
+  enforce: (account) => enforceSuspension(account),
+});
 // ------------------------------------------------------------ guided tutorial
 // Dec 13, 2026 (Dannel): the Rules screen's tutorial button opens three short
 // scripted lessons (src/guided-tutorial.js). Each is solo and private: it is
@@ -1769,9 +1982,115 @@ function handleGuided(req, res, p) {
   return null;
 }
 
+// Remove a seat from a room (used by both self-leave and host-kick). The
+// room, its code, and chat history stay alive for the others. If the removed
+// seat was the host, the next player is promoted. Returns the new count.
+function removePlayer(room, seatId) {
+  const idx = room.players.findIndex((pl) => pl.id === seatId);
+  if (idx < 0) return { error: 'not in this room' };
+  const leaving = room.players[idx];
+  room.players.splice(idx, 1);
+  if (room.match) {
+    const totalsByName = Object.fromEntries(room.match.players.map((m) => [m.name, m]));
+    room.match.players = room.players.map((p) => totalsByName[p.name] || { name: p.name, total: 0, out: false });
+    room.match.eliminatedOrder = [];
+    room.match.winner = null;
+    room.match.chinchonWinner = false;
+    room.match.gameOver = room.players.length < 2; // can't continue a 1-player room
+  }
+  if (room.hostId === leaving.id) room.hostId = room.players[0] ? room.players[0].id : null;
+  return { ok: true, remaining: room.players.length };
+}
+
+// ----------------------------------------------------------- suspensions
+// Dec 13, 2026 (Dannel): no harassment; an account may be suspended for
+// misconduct, bots/cheating, or abusing others. enforceSuspension() runs the
+// moment an admin suspends an account that exists:
+//   - every session of the account is ended (and sign-in is refused, see
+//     src/accounts.js, until the suspension ends);
+//   - its lobby entries and "Up for a game" seats go;
+//   - a seat in a room that has not started is removed (the normal leave
+//     path); in a game under way the seat is treated as a player who dropped:
+//     the stand-in bot plays its turns and normal scoring decides it, the seat
+//     can never be reclaimed, and it earns no XP; in a finished game the seat
+//     just stays and is locked out of rematches.
+// Coins, owned items and the account's locked name are untouched.
+const SUSPENDED_GONE_MSG = { en: 'You were removed from this game.', es: 'Te sacaron de esta partida.' };
+const SUSPENDED_LOBBY_TTL_MS = 10 * 60 * 1000;
+function suspensionMessageFor(accountId) {
+  const s = accountId ? accounts.suspensionForAccount(accountId) : null;
+  return s ? suspensionsMod.playerMessage(s) : null;
+}
+function enforceSuspension(account) {
+  const out = { sessions: 0, lobby: 0, seatsRemoved: 0, seatsStandIn: 0, seatsLocked: 0, roomsClosed: 0 };
+  if (!account) return out;
+  const accountId = account.id;
+  const message = suspensionMessageFor(accountId) || SUSPENDED_GONE_MSG;
+  out.sessions = accounts.endSessionsFor(accountId);
+  const tokens = new Set();
+  for (const [t, m] of [...lobby.members]) {
+    if (m.accountId !== accountId) continue;
+    tokens.add(t);
+    lobby.members.delete(t);
+    lobby.placed.delete(t);
+    lobbyTable.boardLeave(lobby.board, t);
+    lobby.suspended.set(t, { at: Date.now(), message });
+    out.lobby++;
+  }
+  if (out.lobby) lobby.rev++;
+  for (const [code, room] of [...rooms.entries()]) {
+    const seats = room.players.filter((p) => !p.isBot && (p.accountId === accountId || (p.lobbyToken && tokens.has(p.lobbyToken))));
+    for (const seat of seats) {
+      if (!room.started) {
+        // Not dealt yet: the ordinary leave (host passes on, counts update).
+        const humansBefore = room.players.filter((pl) => !pl.isBot).length;
+        removePlayer(room, seat.id);
+        out.seatsRemoved++;
+        const humansAfter = room.players.filter((pl) => !pl.isBot).length;
+        if (humansBefore === 2 && humansAfter === 1) room.aloneNotice = true;
+      } else if (room.match && !room.match.gameOver) {
+        // A game under way: same as a dropped player, for good.
+        seat.suspended = true;
+        seat.suspension = message;
+        seat.connected = false;
+        seat.lastSeen = 0;
+        const idx = room.players.indexOf(seat);
+        if (!seat.standIn) startStandIn(room, idx);
+        out.seatsStandIn++;
+      } else {
+        seat.suspended = true;
+        seat.suspension = message;
+        seat.connected = false;
+        seat.lastSeen = 0;
+        out.seatsLocked++;
+      }
+    }
+    if (!seats.length) continue;
+    // No human left who can play: nothing to wait for, close the room.
+    if (!room.players.some((p) => !p.isBot && !p.suspended)) {
+      rooms.delete(code);
+      out.roomsClosed++;
+      continue;
+    }
+    if (room.started && room.state) evaluateWaiting(room);
+  }
+  return out;
+}
+// A seat that was suspended: 403 with the player's message, else null.
+function suspendedSeatReply(room, seatId) {
+  const p = seatId && room && room.players.find((x) => x.id === seatId);
+  if (!p || !p.suspended) return null;
+  const live = suspensionMessageFor(p.accountId);
+  return { status: 403, body: { error: 'account-suspended', suspended: true, message: live || p.suspension || SUSPENDED_GONE_MSG } };
+}
+
 function handleApi(req, res, url) {
   const p = url.pathname;
   const method = req.method;
+  const suspensionHandled = suspensionRoutes.handle(req, res, url);
+  if (suspensionHandled !== null) return suspensionHandled;
+  const coinHandled = coinRoutes.handle(req, res, url);
+  if (coinHandled !== null) return coinHandled;
   if (method === 'POST' && p.startsWith('/api/guided/')) {
     const handled = handleGuided(req, res, p);
     if (handled !== null) return handled;
@@ -1787,6 +2106,8 @@ function handleApi(req, res, url) {
   const withRoom = (handler) => readBody(req).then((body) => {
     const room = rooms.get(body.code);
     if (!room) return sendJson(res, 404, { error: 'no such room' });
+    const sus = suspendedSeatReply(room, body.seat || body.seatId);
+    if (sus) return sendJson(res, sus.status, sus.body);
     markActive(room, body.seat || body.seatId);
     return handler(body, room);
   });
@@ -1794,6 +2115,8 @@ function handleApi(req, res, url) {
   const withRoomState = (handler) => readBody(req).then((body) => {
     const room = rooms.get(body.code);
     if (!room || !room.state) return sendJson(res, 404, { error: 'no such room/state' });
+    const sus = suspendedSeatReply(room, body.seat || body.seatId);
+    if (sus) return sendJson(res, sus.status, sus.body);
     markActive(room, body.seat || body.seatId);
     return handler(body, room);
   });
@@ -1831,7 +2154,8 @@ function handleApi(req, res, url) {
       if (!member) return sendJson(res, 403, { error: 'not in lobby' });
       member.lastSeen = Date.now();
       member.lastActive = member.lastSeen;
-      lobbyChatPush(member.name, body.text);
+      linkSignedIn(req, member);
+      lobbyChatPush(member.name, body.text, member);
       return sendJson(res, 200, { ok: true });
     });
   }
@@ -1880,10 +2204,12 @@ function handleApi(req, res, url) {
       if (inLiveRoom(member.token)) return sendJson(res, 409, { error: 'already in a room', code: 'in-room' });
       const me = requestAccount(req);
       const accountId = me && me.name.toLowerCase() === member.name.toLowerCase() ? me.id : null;
-      const cap = body.table === undefined || body.table === null ? lobbyTable.TABLE_CAPS[0] : body.table;
+      const cap = body.table === undefined || body.table === null ? lobbyTable.DEFAULT_TABLE : body.table; // no table named: the 7-table
       const deck = typeof body.deck === 'string' && body.deck.length <= 24 ? body.deck : null;
-      const r = lobbyTable.boardJoin(lobby.board, cap, member.token, accountId, deck);
+      const canBig = canHostBigFor(accountId);
+      const r = lobbyTable.boardJoin(lobby.board, cap, member.token, accountId, deck, { canBig });
       if (r.error === 'full') return sendJson(res, 409, { error: 'that table is full', code: 'full' });
+      if (r.code === 'needs-live-host') return sendJson(res, 403, { error: r.error, code: r.code, message: LIVE_HOST_MSG });
       if (r.error) return sendJson(res, r.status, { error: r.error, code: r.code });
       const out = { ok: true, moved: !!r.moved };
       if (r.filled) {
@@ -1895,7 +2221,7 @@ function handleApi(req, res, url) {
         }
       }
       lobby.rev++;
-      return sendJson(res, 200, { ...out, ...lobbyTable.boardView(lobby.board, lobby.members, member.token) });
+      return sendJson(res, 200, { ...out, ...lobbyTable.boardView(lobby.board, lobby.members, member.token, { canBig }) });
     });
   }
   if (method === 'POST' && p === '/api/lobby/table/leave') {
@@ -1904,7 +2230,7 @@ function handleApi(req, res, url) {
       if (member) { member.lastSeen = Date.now(); member.lastActive = member.lastSeen; }
       lobbyTable.boardLeave(lobby.board, body.token);
       lobby.rev++;
-      return sendJson(res, 200, { ok: true, ...lobbyTable.boardView(lobby.board, lobby.members, body.token) });
+      return sendJson(res, 200, { ok: true, ...lobbyTable.boardView(lobby.board, lobby.members, body.token, { canBig: canHostBigFor(lobbyAccountId(req, lobby.members.get(body.token))) }) });
     });
   }
   if (method === 'POST' && p === '/api/lobby/table/start') {
@@ -1956,8 +2282,14 @@ function handleApi(req, res, url) {
       if (member) {
         member.lastSeen = Date.now();
         if (url.searchParams.get('act') === '1') member.lastActive = member.lastSeen;
+        linkSignedIn(req, member);
       } else if (lobby.idleRemoved.has(token)) {
-        return sendJson(res, 200, { ...lobbyState(token), removed: 'idle' });
+        return sendJson(res, 200, { ...lobbyState(token, canHostBigFor(null)), removed: 'idle' });
+      } else if (lobby.suspended.has(token)) {
+        // Suspended while in the lobby: tell the tab why (kept briefly).
+        const s = lobby.suspended.get(token);
+        if (Date.now() - s.at > SUSPENDED_LOBBY_TTL_MS) lobby.suspended.delete(token);
+        else return sendJson(res, 200, { ...lobbyState(token, canHostBigFor(null)), removed: 'suspended', message: s.message });
       }
     }
     // R50: nothing changed since the poller's last full reply (same fingerprint)
@@ -1969,7 +2301,7 @@ function handleApi(req, res, url) {
       const v = lobbyRevision();
       if (v === seenV) return sendJson(res, 200, { same: true, v, build: assetVersion() });
     }
-    const out = lobbyState(token);
+    const out = lobbyState(token, canHostBigFor(lobbyAccountId(req, token ? lobby.members.get(token) : null)));
     // A table Start seated this player: hand over the room once, then forget it.
     if (token && lobby.placed.has(token)) {
       const placed = lobby.placed.get(token);
@@ -1984,7 +2316,10 @@ function handleApi(req, res, url) {
     const seat = url.searchParams.get('seat');
     const room = rooms.get(code);
     if (!room) return sendJson(res, 404, { error: 'no such room' });
+    const sus = suspendedSeatReply(room, seat);
+    if (sus) return sendJson(res, sus.status, sus.body);
     if (seat) stampSeen(room, seat, url.searchParams.get('act') === '1');
+    if (seat) linkSignedInSeat(req, room, seat);
     evaluateWaiting(room);
     const out = serialize(room, seat, url.searchParams.get('since'));
     if (out && out.gone) return sendJson(res, 410, { error: 'room expired', gone: true, code });
@@ -1995,7 +2330,7 @@ function handleApi(req, res, url) {
     const code = url.searchParams.get('code');
     const room = rooms.get(code);
     if (!room) return sendJson(res, 404, { error: 'no such room' });
-    return sendJson(res, 200, { code, started: room.started, players: room.players.map((pl) => ({ name: pl.name, isBot: pl.isBot })) });
+    return sendJson(res, 200, { code, started: room.started, players: room.players.map((pl) => ({ name: pl.name, isBot: pl.isBot, ...G(isGuestSeat(pl)) })) });
   }
 
   if (method === 'POST' && p === '/api/room/new') {
@@ -2009,20 +2344,26 @@ function handleApi(req, res, url) {
       if (!me && body.name != null && body.name !== '') {
         const bad = guestNameError(body.name);
         if (bad) return sendJson(res, 400, bad);
+        body.name = cleanGuestName(body.name);
       }
       if (!me && guestNameTaken(req, body.name)) return sendJson(res, 400, { error: 'name-registered', message: NAME_REGISTERED_MSG });
       if (me) body.name = me.name; // a signed-in player always plays as their account name
       const deck = requestedDeckForNewHost(body.deck, me ? { accountId: me.id } : null);
       const stampHost = (room) => { if (me) room.players[0].accountId = me.id; return room; };
       if (mode === 'solo') {
-        const room = stampHost(createRoom({ mode, name: body.name, bots, lobbyToken: body.lobbyToken, deck }));
+        const nBots = hostLimits.soloBotsFor(body.bots, canMoreBotsFor(me ? me.id : null));
+        const room = stampHost(createRoom({ mode, name: body.name, bots: nBots, lobbyToken: body.lobbyToken, deck }));
         runBotTurns(room);
         return sendJson(res, 200, { code: room.code, seatId: room.players[0].id, shareUrl: `${publicBase(req)}/?code=${room.code}` });
       }
-      const room = stampHost(createRoom({ mode, name: body.name, bots, lobbyToken: body.lobbyToken, visibility, countdownMs: body.countdownMs, deck }));
+      // R54 (Dec 13, 2026): without the live host unlock a private room holds at
+      // most 2 players; with it (or with coins off) up to 7. Only the host needs it.
+      const size = hostLimits.checkRoomSize(body.maxPlayers, canHostBigFor(me ? me.id : null));
+      if (size.error) return sendJson(res, size.status, { error: size.error, code: size.code, limit: size.limit, message: LIVE_HOST_MSG });
+      const room = stampHost(createRoom({ mode, name: body.name, bots, lobbyToken: body.lobbyToken, visibility, countdownMs: body.countdownMs, deck, maxPlayers: size.max }));
       // Private + bots starts immediately (no pending); others wait for the countdown.
       if (!room.pending) runBotTurns(room);
-      return sendJson(res, 200, { code: room.code, seatId: room.players[0].id, shareUrl: `${publicBase(req)}/?code=${room.code}`, pending: room.pending ? pendingView(room) : null, visibility: room.visibility });
+      return sendJson(res, 200, { code: room.code, seatId: room.players[0].id, shareUrl: `${publicBase(req)}/?code=${room.code}`, pending: room.pending ? pendingView(room) : null, visibility: room.visibility, maxPlayers: room.maxPlayers });
     });
   }
 
@@ -2103,16 +2444,22 @@ function handleApi(req, res, url) {
 
       // A kicked player (by lobby token) cannot rejoin this room by code.
       if (room.banned.includes(body.lobbyToken)) return sendJson(res, 403, { error: 'you have been removed from this room' });
-      if (room.started) return sendJson(res, 400, { error: 'game already started' });
+      // Dec 14, 2026 (Dannel): say why in the player's language. A solo game
+      // starts at once, so its code never lets anyone else in.
+      if (room.started && room.mode === 'solo') return sendJson(res, 400, { error: 'private solo game', code: 'solo-private', message: SOLO_PRIVATE_MSG });
+      if (room.started) return sendJson(res, 400, { error: 'game already started', code: 'game-started', message: GAME_STARTED_MSG });
       // A new guest seat: the typed name must pass the name rules (letters and
       // digits only, 3-14, not a bot's). Rejoin paths above are not affected.
       if (!me && body.name != null && body.name !== '') {
         const bad = guestNameError(body.name);
         if (bad) return sendJson(res, 400, bad);
+        body.name = cleanGuestName(body.name);
       }
       const humans = room.players.filter((pl) => !pl.isBot).length;
       const humanCap = 7;
       if (humans >= humanCap) return sendJson(res, 400, { error: `room full (${humanCap} humans)` });
+      // R54: the room's own size (2 for a host without the live host unlock).
+      if (!hostLimits.roomHasSpace(room)) return sendJson(res, 400, { error: 'room full', code: 'room-full', max: room.maxPlayers, message: ROOM_FULL_MSG });
       const seat = room.players.length;
       const id = newSeatId();
       room.players.push({ id, name: body.name || `Player ${seat + 1}`, seat, isBot: false, connected: true, lastSeen: Date.now(), lastActive: Date.now(), lobbyToken: body.lobbyToken || null, sessionToken: newSessionToken(), accountId: me ? me.id : null });
@@ -2188,6 +2535,7 @@ function handleApi(req, res, url) {
     return withRoom((body, room) => {
       if (!room.pending) return sendJson(res, 403, { error: 'no rematch pending' });
       if (room.players.filter((pl) => !pl.isBot).length >= 7) return sendJson(res, 400, { error: 'room full (7 humans)' });
+      if (!hostLimits.roomHasSpace(room)) return sendJson(res, 400, { error: 'room full', code: 'room-full', max: room.maxPlayers, message: ROOM_FULL_MSG });
       const seat = room.players.length;
       const id = newSeatId();
       const reclaim = newSessionToken();
@@ -2195,6 +2543,7 @@ function handleApi(req, res, url) {
       if (!me && body.name != null && body.name !== '') {
         const bad = guestNameError(body.name);
         if (bad) return sendJson(res, 400, bad);
+        body.name = cleanGuestName(body.name);
       }
       if (me) body.name = me.name;
       else if (guestNameTaken(req, body.name)) return sendJson(res, 400, { error: 'name-registered', message: NAME_REGISTERED_MSG });
@@ -2211,6 +2560,8 @@ function handleApi(req, res, url) {
     return readBody(req).then((body) => {
       const room = rooms.get(body.code);
       if (!room || !room.pending) return sendJson(res, 404, { error: 'no rematch pending' });
+      const sus = suspendedSeatReply(room, body.seat);
+      if (sus) return sendJson(res, sus.status, sus.body);
       if (body.seat !== room.pending.startedBy) return sendJson(res, 403, { error: 'only the rematch starter can hold' });
       if (room.pending.hold) {
         // Resume: restart the 90s window.
@@ -2224,26 +2575,6 @@ function handleApi(req, res, url) {
       }
       return sendJson(res, 200, { ok: true, pending: room.pending });
     });
-  }
-
-  // Remove a seat from a room (used by both self-leave and host-kick). The
-  // room, its code, and chat history stay alive for the others. If the removed
-  // seat was the host, the next player is promoted. Returns the new count.
-  function removePlayer(room, seatId) {
-    const idx = room.players.findIndex((pl) => pl.id === seatId);
-    if (idx < 0) return { error: 'not in this room' };
-    const leaving = room.players[idx];
-    room.players.splice(idx, 1);
-    if (room.match) {
-      const totalsByName = Object.fromEntries(room.match.players.map((m) => [m.name, m]));
-      room.match.players = room.players.map((p) => totalsByName[p.name] || { name: p.name, total: 0, out: false });
-      room.match.eliminatedOrder = [];
-      room.match.winner = null;
-      room.match.chinchonWinner = false;
-      room.match.gameOver = room.players.length < 2; // can't continue a 1-player room
-    }
-    if (room.hostId === leaving.id) room.hostId = room.players[0] ? room.players[0].id : null;
-    return { ok: true, remaining: room.players.length };
   }
 
   // Crash rejoin, same device (Nov 29, 2026). The page boots, finds the seat it
@@ -2388,7 +2719,7 @@ function handleApi(req, res, url) {
       if (!viewer || viewer.isBot) return sendJson(res, 403, { error: 'only players can chat' });
       const text = String(body.text || '').trim().slice(0, 160);
       if (!text) return sendJson(res, 400, { error: 'empty message' });
-      room.chat.push({ name: viewer.name, text, at: Date.now() });
+      room.chat.push({ name: viewer.name, text, at: Date.now(), seatId: viewer.id, guest: isGuestSeat(viewer) });
       if (room.chat.length > 10) room.chat = room.chat.slice(-10);
       return sendJson(res, 200, { ok: true });
     });
@@ -2579,6 +2910,8 @@ function handleApi(req, res, url) {
     }
     const viewer = room.players.find((pl) => pl.id === body.seat);
     if (!viewer) { sendJson(res, 404, { error: 'no such seat' }); return { error: true }; }
+    const sus = suspendedSeatReply(room, body.seat);
+    if (sus) { sendJson(res, sus.status, sus.body); return { error: true }; }
     const cur = layoffInteractive.currentPlayer(room.layoff);
     if (cur !== viewer.seat) {
       sendJson(res, 400, { error: 'not your turn in the lay-off' });
@@ -2728,7 +3061,7 @@ function createServer() {
       res.end(data);
     });
   });
-  const sweepTimer = setInterval(() => { runCleanup(); accounts.sweep(); }, CLEANUP.SWEEP_INTERVAL_MS);
+  const sweepTimer = setInterval(() => { runCleanup(); accounts.sweep(); suspensions.sweep(); }, CLEANUP.SWEEP_INTERVAL_MS);
   srv.on('close', () => clearInterval(sweepTimer));
   return srv;
 }
@@ -2737,8 +3070,16 @@ if (require.main === module) {
   const PORT = process.env.PORT || 3000;
   const restored = loadRooms();
   if (accounts.file) console.log(`Accounts ${accounts.file}: ${accounts.load() ? 'restored' : 'new'}`);
+  if (suspensions.file) console.log(`Suspensions ${suspensions.file}: ${suspensions.load() ? 'restored' : 'none yet'}`);
   else console.warn('Accounts: no CHINCHON_STATE_FILE / CHINCHON_ACCOUNTS_FILE, so accounts live in memory only (lost on restart).');
   console.log(`Sign-in mail: ${mailer.name}`);
+  if (coins) console.log(`Coins ${coins.file}: on; buying packs ${buyEnabled() ? (stripeMod.isLiveKey(stripeKey()) ? 'LIVE' : 'test mode') : 'off (no STRIPE_SECRET_KEY)'}`);
+  else console.log(`Coins: off (${COINS_ON ? 'node:sqlite unavailable, Node 24 needed' : 'CHINCHON_COINS=off'})`);
+  // Daily backups of the volume (coins.db + accounts.json), newest 30 kept.
+  if (STATE_FILE || process.env.CHINCHON_BACKUP_DIR) {
+    const dir = process.env.CHINCHON_BACKUP_DIR || path.join(path.dirname(STATE_FILE), 'backups');
+    backupsMod.scheduleBackups({ dir, coins: coins && coins.file !== ':memory:' ? coins : null, accountsFile: accounts.file, extraFiles: suspensions.file ? [suspensions.file] : [] });
+  }
   if (visitors.file) console.log(`Visitor counter ${visitors.file}: ${visitors.load() ? 'restored' : 'new'}`);
   if (STATE_FILE) console.log(`State file ${STATE_FILE}: restored ${restored} room(s), ${lobby.members.size} lobby member(s)`);
   const boot = runCleanup();
@@ -2751,6 +3092,7 @@ if (require.main === module) {
     shuttingDown = true;
     if (STATE_FILE) console.log(`${sig}: saving state, saved=${safeSave()}`);
     visitors.save();
+    if (coins) coins.close();
     process.exit(0);
   };
   process.on('SIGTERM', () => shutdown('SIGTERM'));
@@ -2760,4 +3102,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { createServer, rooms, _internals: { guidedSessions, guidedSweep, GUIDED_TTL_MS, continueRound, finishLayoff, beginLayoffForRoom, seatHandCount, roomChatEnabled, createRoom, runBotTurns, maybeRedeal, serialize, sweepRooms, sweepLobby, sweepLobbyChat, runCleanup, CLEANUP, humanSeats, verifySeatClaim, applySeatClaim, evaluateStandIn, evaluateWaiting, DROPPED_MS, STANDIN_WAIT_MS, lobbyRef: lobby, lobbyTable, pruneTable, saveRooms, loadRooms, snapshot, activitySummary, visitors, cardDeckOf, isCardDeck, unlockedDecksFor, requestedDeckForNewHost, CARD_DECKS, DEFAULT_UNLOCKED_DECKS, DECK_UNLOCK_LEVELS, accounts, mailer, awardMatchXp, SESSION_COOKIE, isReservedName, FAMILY_BOTS } };
+module.exports = { createServer, rooms, _internals: { guidedSessions, guidedSweep, GUIDED_TTL_MS, continueRound, finishLayoff, beginLayoffForRoom, seatHandCount, roomChatEnabled, createRoom, runBotTurns, maybeRedeal, serialize, sweepRooms, sweepLobby, sweepLobbyChat, runCleanup, CLEANUP, humanSeats, verifySeatClaim, applySeatClaim, evaluateStandIn, evaluateWaiting, DROPPED_MS, STANDIN_WAIT_MS, lobbyRef: lobby, lobbyTable, pruneTable, saveRooms, loadRooms, snapshot, activitySummary, visitors, cardDeckOf, isCardDeck, unlockedDecksFor, requestedDeckForNewHost, CARD_DECKS, DEFAULT_UNLOCKED_DECKS, accounts, suspensions, enforceSuspension, suspensionRoutes, coinsRef: () => coins, coinsEnabled, canHostBigFor, hostLimits, buyEnabled, coinRoutes, mailer, awardMatchXp, STANDIN_XP_ROUNDS, countStandInRounds, lostXpToStandIn, startStandIn, SESSION_COOKIE, isReservedName, FAMILY_BOTS } };

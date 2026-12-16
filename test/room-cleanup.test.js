@@ -6,6 +6,7 @@
 // The sweeper takes `now` and the timing constants as arguments, so these
 // tests age rooms instead of sleeping.
 
+process.env.CHINCHON_COINS = 'off'; // R54: these rooms and tables seat 3+ guests; the live host limit has its own tests (live-host-dec13)
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');

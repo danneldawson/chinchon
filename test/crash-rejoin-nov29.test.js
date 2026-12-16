@@ -6,6 +6,7 @@
 //     live seat is refused (EN/ES), so nobody can grab a player's cards.
 //  3. A dropped player on turn is waited on ~60s, then a stand-in bot plays
 //     for them (same engine, same rulings) until they come back.
+process.env.CHINCHON_COINS = 'off'; // R54: these rooms and tables seat 3+ guests; the live host limit has its own tests (live-host-dec13)
 const { test } = require('node:test');
 const assert = require('node:assert');
 const http = require('http');
@@ -329,22 +330,23 @@ test('return: "NAME is back" is broadcast to everyone at the table, once per ret
     await state(port, code, seats[1]); // Ana's first poll back
     for (const s of [seats[0], seats[2]]) {
       const v = await state(port, code, s);
-      assert.equal(v.backNotices.length, 1, 'everyone sees the notice');
-      assert.deepEqual([v.backNotices[0].name, v.backNotices[0].seat], ['Ana', 1]);
+      const back = v.backNotices.filter((n) => n.kind === 'back'); // Dec 14: the stand-in start is a notice too
+      assert.equal(back.length, 1, 'everyone sees the notice');
+      assert.deepEqual([back[0].name, back[0].seat], ['Ana', 1]);
     }
     // More polls from Ana: still one notice (fired once per return).
     await state(port, code, seats[1]);
     await state(port, code, seats[1]);
-    assert.equal((await state(port, code, seats[0])).backNotices.length, 1);
+    assert.equal((await state(port, code, seats[0])).backNotices.filter((n) => n.kind === 'back').length, 1);
     // A live player who never left is never announced.
     assert.ok(!room.backNotices.some((n) => n.seat !== 1));
     // A second absence and return is a second, separate notice.
     room.players[1].lastSeen = Date.now() - _internals.DROPPED_MS - 1000;
     const r = await req(port, 'POST', '/api/room/reclaim', { code, name: 'ana' });
     assert.equal(r.status, 200);
-    const v2 = await state(port, code, seats[2]);
-    assert.equal(v2.backNotices.length, 2);
-    assert.notEqual(v2.backNotices[0].seq, v2.backNotices[1].seq);
+    const v2 = (await state(port, code, seats[2])).backNotices.filter((n) => n.kind === 'back');
+    assert.equal(v2.length, 2);
+    assert.notEqual(v2[0].seq, v2[1].seq);
   } finally { await teardown(); }
 });
 

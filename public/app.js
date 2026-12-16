@@ -137,6 +137,73 @@ const I18N = {
     deckStained: 'Stained Glass',
     deckBirra: 'Birra',
     deckComingSoon: 'Coming soon',
+    // Coins and shop (Dec 11, 2026). Coins are bought only; games give XP.
+    buyForCoins: 'Buy for {n} coins',
+    openShop: 'Open shop',
+    getMoreCoins: 'Get more coins',
+    shopBalanceLine: 'You have {n} coins',
+    shopNeedMore: 'You need {n} more coins',
+    shopHostDeck: 'Using it picks the deck for this table.',
+    coinsBalance: '{n} coins',
+    shopOpen: 'Shop',
+    deckPreviewLabel: 'Preview: joker, 1, 7, king',
+    coinsOpenShop: 'Coins: {n}, open shop',
+    shopClose: 'Close shop',
+    shopTitle: 'Coin shop',
+    shopPacks: 'Buy coins',
+    shopPackLine: '{coins} coins · {price}',
+    shopItems: 'Decks, card backs and tables',
+    shopTabCoins: 'Coins',
+    shopTabDecks: 'Decks',
+    shopTabBacks: 'Card backs',
+    shopTabTables: 'Tables',
+    shopTabBundles: 'Bundles',
+    shopTabLiveHost: 'Extras',
+    soloBotsLabel: 'Bots',
+    soloBotsMore: 'More bots in the shop',
+    shopMoreBotsNote: 'One-time unlock. Play solo against 1 to 6 bots. Free: solo with 1 bot.',
+    shopTabPass: 'Pass',
+    passTitle: 'All-access pass',
+    passBlurb: 'Use every deck, card back and table, and host live tables up to 7 players, while your pass is active. Tournament entries are not included.',
+    passPriceLine: '{price} a year. Renews every year until you cancel.',
+    passGet: 'Get the pass',
+    passActiveRenews: 'Your pass is active. It renews on {date}.',
+    passActiveEnds: 'Your pass is cancelled and stays active until {date}.',
+    passEnded: 'Your pass has ended. Items you bought with coins are still yours.',
+    passManage: 'Manage or cancel',
+    passManageNote: 'Cancel any time in the billing page. Your pass stays active until the end of the paid year.',
+    passSignIn: 'Sign in with email to get the pass.',
+    passBuyOff: 'The pass is not on sale right now.',
+    passIncluded: 'Included in your pass',
+    shopUnlockNote: 'One-time unlock. Host private rooms of 3 to 7 players and sit at the 7, 6 and 5 seat tables. Free: rooms and the table of 2.',
+    tableLockedNote: 'Needs "Host live tables up to 7 players".',
+    tableUnlock: 'Unlock in the shop',
+    tableLockedMsg: 'This table needs "Host live tables up to 7 players" (shop, Live Host). The table of 2 is free.',
+    shopTabsLabel: 'Shop sections',
+    shopKind_deck: 'Deck',
+    shopKind_back: 'Card back',
+    shopKind_table: 'Table',
+    shopKind_pack: 'Theme pack',
+    shopFree: 'Free',
+    shopOwned: 'Owned',
+    shopUse: 'Use',
+    shopInUse: 'In use',
+    shopAbout: 'about {d}',
+    shopNotEnough: 'Not enough coins. Buy a coin pack first.',
+    shopSignIn: 'Sign in with email to buy coins and items.',
+    shopBuyOff: 'Coin packs are not on sale yet.',
+    shopTestMode: 'Test mode: no real money is taken (card 4242 4242 4242 4242).',
+    shopError: 'Something went wrong. Please try again.',
+    shopHistory: 'Recent coin activity',
+    shopRules: "Coins are bought only, never expire and cannot be cashed out or sent to other players. A coin pack can be refunded within 14 days only if none of its coins have been used. No partial refunds. Coins can't be transferred to another account.",
+    'shopType_bought': 'Bought',
+    'shopType_spent': 'Spent',
+    'shopType_refunded': 'Refunded',
+    'shopType_adjust': 'Adjusted',
+    'shopType_bonus': 'Welcome coins',
+    welcomeCoinsNote: 'Includes {n} welcome coins (not for tournaments)',
+    welcomeCoinNote: 'Includes 1 welcome coin (not for tournaments)',
+    shopPackIncludes: 'Includes: {items}',
     signInForXp: 'Sign in with email to earn XP',
     guestsNoXp: 'Guests can play without XP.',
     signedInAs: 'Signed in as',
@@ -153,8 +220,10 @@ const I18N = {
     signInBtn: 'Sign in',
     sendNewCode: 'Send a new code',
     pickNameTitle: 'Pick your player name',
-    pickNameHelp: 'This is the name everyone sees at the table. 3 to 14 letters or numbers, no spaces.',
+    pickNameHelp: 'This is the name everyone sees at the table. 3 to 14 letters, numbers and single spaces.',
     continueBtn: 'Continue',
+    editBtn: 'Edit',
+    appearAs: 'You will appear as:',
     confirmNameTitle: 'Is this your name?',
     nameForever: 'You can never change this name. It stays with this email and your XP for good.',
     confirmName: 'Yes, that\'s my name',
@@ -203,6 +272,7 @@ const I18N = {
     standInNow: 'Let a bot play now',
     waitLonger: 'Wait longer',
     playerBack: '{name} is back',
+    playerStandIn: '{name} dropped. A bot is playing for them.',
     makeANewGame: 'Start a new game',
     shareCodeNote: 'Send this code to the other players so they can join.',
     playersJoined: 'Players joined:',
@@ -215,8 +285,7 @@ const I18N = {
     backName_horizonte: 'Horizonte Glow',
     backName_negro: 'Negro',
     backName_rosa: 'Rosa',
-    backLocked: 'More card backs coming soon',
-    waitingNextRound: 'Waiting for the next round...',
+        waitingNextRound: 'Waiting for the next round...',
     errNotYourTurn: 'It is not your turn.',
     errNotDrawPhase: 'You have already drawn. Discard a card.',
     errNotDiscardPhase: 'Draw a card first.',
@@ -327,6 +396,72 @@ const I18N = {
     deckStained: 'Vitral',
     deckBirra: 'Birra',
     deckComingSoon: 'Proximamente',
+    buyForCoins: 'Comprar por {n} monedas',
+    openShop: 'Abrir tienda',
+    getMoreCoins: 'Conseguir mas monedas',
+    shopBalanceLine: 'Tienes {n} monedas',
+    shopNeedMore: 'Te faltan {n} monedas',
+    shopHostDeck: 'Al usarla eliges la baraja de esta mesa.',
+    coinsBalance: '{n} monedas',
+    shopOpen: 'Tienda',
+    deckPreviewLabel: 'Vista previa: comodin, 1, 7, rey',
+    coinsOpenShop: 'Monedas: {n}, abrir tienda',
+    shopClose: 'Cerrar tienda',
+    shopTitle: 'Tienda de monedas',
+    shopPacks: 'Comprar monedas',
+    shopPackLine: '{coins} monedas · {price}',
+    shopItems: 'Barajas, reversos y mesas',
+    shopTabCoins: 'Monedas',
+    shopTabDecks: 'Barajas',
+    shopTabBacks: 'Reversos',
+    shopTabTables: 'Mesas',
+    shopTabBundles: 'Paquetes',
+    shopTabLiveHost: 'Extras',
+    soloBotsLabel: 'Bots',
+    soloBotsMore: 'Mas bots en la tienda',
+    shopMoreBotsNote: 'Se desbloquea una vez. Juega solo contra 1 a 6 bots. Gratis: solo con 1 bot.',
+    shopTabPass: 'Pase',
+    passTitle: 'Pase de acceso total',
+    passBlurb: 'Usa todas las barajas, reversos y mesas, y organiza mesas en vivo de hasta 7 jugadores, mientras tu pase este activo. No incluye entradas a torneos.',
+    passPriceLine: '{price} al ano. Se renueva cada ano hasta que lo canceles.',
+    passGet: 'Obtener el pase',
+    passActiveRenews: 'Tu pase esta activo. Se renueva el {date}.',
+    passActiveEnds: 'Tu pase esta cancelado y sigue activo hasta el {date}.',
+    passEnded: 'Tu pase termino. Los articulos que compraste con monedas siguen siendo tuyos.',
+    passManage: 'Administrar o cancelar',
+    passManageNote: 'Cancela cuando quieras en la pagina de pagos. Tu pase sigue activo hasta el final del ano pagado.',
+    passSignIn: 'Inicia sesion con tu correo para obtener el pase.',
+    passBuyOff: 'El pase no esta a la venta ahora.',
+    passIncluded: 'Incluido en tu pase',
+    shopUnlockNote: 'Se desbloquea una vez. Organiza salas privadas de 3 a 7 jugadores y sientate en las mesas de 7, 6 y 5. Gratis: salas y la mesa de 2.',
+    tableLockedNote: 'Necesita "Organiza mesas en vivo de hasta 7 jugadores".',
+    tableUnlock: 'Desbloquear en la tienda',
+    tableLockedMsg: 'Esta mesa necesita "Organiza mesas en vivo de hasta 7 jugadores" (tienda, Anfitrion en vivo). La mesa de 2 es gratis.',
+    shopTabsLabel: 'Secciones de la tienda',
+    shopKind_deck: 'Baraja',
+    shopKind_back: 'Reverso',
+    shopKind_table: 'Mesa',
+    shopKind_pack: 'Pack tema',
+    shopFree: 'Gratis',
+    shopOwned: 'Tuyo',
+    shopUse: 'Usar',
+    shopInUse: 'En uso',
+    shopAbout: 'unos {d}',
+    shopNotEnough: 'No tienes monedas suficientes. Compra un paquete primero.',
+    shopSignIn: 'Inicia sesion con tu correo para comprar monedas y articulos.',
+    shopBuyOff: 'Los paquetes de monedas aun no estan a la venta.',
+    shopTestMode: 'Modo de prueba: no se cobra dinero real (tarjeta 4242 4242 4242 4242).',
+    shopError: 'Algo salio mal. Intentalo de nuevo.',
+    shopHistory: 'Movimientos recientes',
+    shopRules: 'Las monedas solo se compran, no caducan y no se pueden cobrar ni enviar a otros jugadores. Un paquete de monedas se puede reembolsar dentro de 14 dias solo si no se ha usado ninguna moneda. No hay reembolsos parciales. Las monedas no se pueden transferir a otra cuenta.',
+    'shopType_bought': 'Compra',
+    'shopType_spent': 'Gasto',
+    'shopType_refunded': 'Reembolso',
+    'shopType_adjust': 'Ajuste',
+    'shopType_bonus': 'Monedas de bienvenida',
+    welcomeCoinsNote: 'Incluye {n} monedas de bienvenida (no validas para torneos)',
+    welcomeCoinNote: 'Incluye 1 moneda de bienvenida (no valida para torneos)',
+    shopPackIncludes: 'Incluye: {items}',
     signInForXp: 'Entra con tu correo para ganar XP',
     guestsNoXp: 'Los invitados pueden jugar sin XP.',
     signedInAs: 'Conectado como',
@@ -343,8 +478,10 @@ const I18N = {
     signInBtn: 'Entrar',
     sendNewCode: 'Enviar otro codigo',
     pickNameTitle: 'Elige tu nombre de jugador',
-    pickNameHelp: 'Es el nombre que todos ven en la mesa. 3 a 14 letras o numeros, sin espacios.',
-    continueBtn: 'Seguir',
+    pickNameHelp: 'Es el nombre que todos ven en la mesa. 3 a 14 letras, numeros y espacios sencillos.',
+    continueBtn: 'Continuar',
+    editBtn: 'Editar',
+    appearAs: 'Apareceras como:',
     confirmNameTitle: 'Es este tu nombre?',
     nameForever: 'Nunca podras cambiar este nombre. Queda unido a este correo y a tu XP para siempre.',
     confirmName: 'Si, ese es mi nombre',
@@ -414,6 +551,7 @@ const I18N = {
     standInNow: 'Que juegue un bot ya',
     waitLonger: 'Esperar mas',
     playerBack: '{name} ha vuelto',
+    playerStandIn: '{name} se desconecto. Un bot juega en su lugar.',
     makeANewGame: 'Crear una partida nueva',
     roundOverTitle: 'Fin de la ronda',
     nextRound: 'Siguiente ronda',
@@ -423,8 +561,7 @@ const I18N = {
     backName_horizonte: 'Horizonte Glow',
     backName_negro: 'Negro',
     backName_rosa: 'Rosa',
-    backLocked: 'Mas reversos muy pronto',
-    waitingNextRound: 'Esperando la siguiente ronda...',
+        waitingNextRound: 'Esperando la siguiente ronda...',
     errNotYourTurn: 'No es tu turno.',
     errNotDrawPhase: 'Ya has robado. Descarta una carta.',
     errNotDiscardPhase: 'Primero roba una carta.',
@@ -647,19 +784,32 @@ function showSoloPane() {
   $('create-pane').classList.add('hidden');
   $('join-pane').classList.add('hidden');
   $('room-info').classList.add('hidden');
-  applyDeckChoice(rememberedCardDeck(), false);
-  fillClassicThumbs();
-  loadDeckPreview('deck-stained-preview-solo');
-  loadDeckPreview('deck-birra-preview-solo', 'birra');
+  updateDeckLines();
+  fillSoloBots();
 }
-function loadDeckPreview(id, deck = 'stained-glass') {
-  const preview = document.getElementById(id);
-  if (preview && !preview.getAttribute('src')) preview.src = deck === 'birra' ? '/decks/birra/preview.webp' : '/decks/stained-glass/preview.webp';
+// Solo bots (Dec 14, 2026): 1 is free; 2 to 6 need the 'more-bots' unlock
+// (or coins off, full access, the pass). The server checks again.
+function canMoreBots() {
+  const c = state.coins;
+  if (!c || !c.enabled) return true;
+  const it = Array.isArray(c.catalog) ? c.catalog.find((x) => x.id === 'more-bots') : null;
+  return !!(it && it.open);
 }
-// The waiting-for-the-match screen: the room code, the players and the countdown
-// — and nothing else. The create/join panes come down with it, otherwise the join
-// form (its code box and Join room button) sits on top of the room you just
-// created and the screen reads as two half-screens at once.
+function fillSoloBots() {
+  const sel = $('solo-bots');
+  if (!sel) return;
+  const more = canMoreBots();
+  const keep = parseInt(sel.value, 10) || 1;
+  sel.innerHTML = '';
+  for (let n = 1; n <= (more ? 6 : 1); n++) {
+    const o = document.createElement('option');
+    o.value = String(n); o.textContent = String(n);
+    sel.appendChild(o);
+  }
+  sel.value = String(more ? keep : 1);
+  sel.disabled = !more;
+  $('solo-bots-shop').classList.toggle('hidden', more);
+}
 function showWaitingView() {
   $('create-pane').classList.add('hidden');
   $('join-pane').classList.add('hidden');
@@ -692,12 +842,6 @@ function showJoinPane() {
   $('solo-pane').classList.add('hidden');
 }
 
-// "Coming soon" on a locked deck (Dec 10, 2026): decks will be bought with
-// coins in the shop, not unlocked by level.
-function renderUnlockLabels() {
-  document.querySelectorAll('[data-unlock-deck]').forEach((el) => { el.textContent = t('deckComingSoon'); });
-}
-
 function applyLang() {
   document.documentElement.lang = lang;
   $('title').textContent = t('title');
@@ -706,7 +850,10 @@ function applyLang() {
     const key = el.dataset.i18n;
     if (key) el.textContent = t(key);
   });
-  renderUnlockLabels();
+  if (state.coins) renderCoins();
+  updateDeckLines();
+  if ($('name-preview') && !$('lobby-enter').classList.contains('hidden')) updateNamePreview();
+  updateAuthAppear();
   document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
     const key = el.dataset.i18nPlaceholder;
     if (key) el.placeholder = t(key);
@@ -714,6 +861,28 @@ function applyLang() {
   renderTable(); // the lobby table's own labels follow the language too
   // Re-render game if we're already in it (so labels update live).
   if (state.view) render();
+}
+
+// R59: re-draw names already on screen when the viewer switches language.
+function redrawNamesForLang() {
+  try {
+    if (state.view && typeof render === 'function') {
+      const log = $('chat-log');
+      if (log) log.innerHTML = '';
+      _animState.chatSeen = 0;
+      if (state.view.started) render(state.view);
+      else poll();
+    }
+  } catch (_) { /* not at a table */ }
+  try {
+    if (state.lobbyToken && !$('lobby-main').classList.contains('hidden')) {
+      lobbyV = null;
+      const log = $('lobby-chat-log');
+      if (log) log.innerHTML = '';
+      lobbyChatSeen = 0;
+      lobbyPoll();
+    }
+  } catch (_) { /* not in the lobby */ }
 }
 
 // Language selector. One function for every .lang-btn (landing and the Rules
@@ -726,6 +895,7 @@ function setLang(l) {
   applyLang();
   const rules = $('gameplay');
   if (rules && !rules.classList.contains('hidden')) renderGameplayRules();
+  if (typeof redrawNamesForLang === 'function') redrawNamesForLang(); // R59: guest labels follow the viewer's language
 }
 document.querySelectorAll('.lang-btn').forEach((b) => {
   b.onclick = () => setLang(b.dataset.lang);
@@ -904,6 +1074,7 @@ async function watchRoom() {
     res = await fetch(`/api/state?code=${state.code}&seat=${state.seatId}${actQ('game')}`).then((r) => r.json());
   } catch { return; }
   if (!res || typeof res !== 'object') return;
+  if (res.error === 'account-suspended') { suspendedOut(res); return; }
   if (res.gone) { goToLobby(); return; }
   if (Array.isArray(res.unlockedDecks)) noteUnlockedDecks(res.unlockedDecks);
   noteCardDeck(res.cardDeck);
@@ -979,6 +1150,7 @@ async function joinByCode(code) {
 // ----------------------------------------------------------- game wiring
 
 async function enterGame() {
+  state.hostPicksDeck = false; // the deck is locked once the game starts
   rememberPlaying();
   show($('game'));
   $('room-info').classList.add('hidden');
@@ -1108,7 +1280,7 @@ function applyWatchStep(sh, step) {
       closerIndex: step.seat,
     };
   } else if (step.type === 'falseClose') {
-    sh.falseClose = { seat: step.seat, name: opp ? opp.name : '', hand: step.hand || [] };
+    sh.falseClose = { seat: step.seat, name: opp ? opp.name : '', guest: !!(opp && opp.guest), hand: step.hand || [] };
   } else if (step.type === 'lay') {
     if (!sh.layoff) sh.layoff = { phase: 'layoff', table: [], owners: [], currentSeat: step.seat, isYourTurn: false, yourRemaining: [] };
     sh.layoff.table = [...(sh.layoff.table || []), step.cards || []];
@@ -1292,6 +1464,7 @@ async function poll() {
   // Match on the player id the server returns in scoreboard entries — not on
   // p.seat, which the server never sends (the old code assumed it did).
   if (staleBuild(res.build)) return;
+  if (res.error === 'account-suspended') { suspendedOut(res); return; }
   if (res.error || (res.scoreboard && !res.scoreboard.some((p) => p.id === state.seatId))) {
     goToLobby();
     return;
@@ -1364,7 +1537,7 @@ function showBackNotices(v) {
     el.setAttribute('role', 'status');
     table.appendChild(el);
   }
-  el.textContent = shown.map((n) => t('playerBack').replace('{name}', n.name)).join(' · ');
+  el.textContent = shown.map((n) => t(n.kind === 'standin' ? 'playerStandIn' : 'playerBack').replace('{name}', dn(n))).join(' · ');
   el.classList.add('show');
   clearTimeout(state.backToastTimer);
   state.backToastTimer = setTimeout(() => el.classList.remove('show'), BACK_TOAST_MS);
@@ -1454,29 +1627,72 @@ function playShuffle() {
   Promise.all(anims.map((a) => a.finished)).then(done, done);
   setTimeout(done, SHUFFLE_MS * 4);
 }
-// Card backs (Dannel, Dec 8, 2026): Dos esquinas is everyone's back. The
-// others are rewards that unlock at the levels in CARD_BACK_UNLOCK_LEVELS
-// (public/deck-levels.js): Horizonte Glow at 4, Negro at 5, Rosa at 7 (Dec 10).
-// The toggle steps through the unlocked backs; before level 4 it is locked.
-// The choice is saved per device and only swaps a CSS variable via a body class.
+// Card backs (Dannel, Dec 8, 2026; shop Dec 11, 2026): Dos esquinas, Negro
+// and Rosa are free for everyone; Horizonte Glow is bought with coins. The
+// toggle steps through the backs this player may use: free ones, plus owned
+// ones when signed in (all for a full-access account). Signed-in choices are
+// saved on the server (/api/shop/equip); guests keep a per-device choice,
+// free backs only. Only a body class changes.
 const BACK_KEY = 'chinchon-card-back';
+const TABLE_KEY = 'chinchon-table';
 const BACK_CLASS = { horizonte: 'back-alt', negro: 'back-negro', rosa: 'back-rosa' };
-function accountLevel() { return Number(state.account && state.account.level) || 0; }
-function savedBack() { try { return localStorage.getItem(BACK_KEY) || 'dos-esquinas'; } catch (_) { return 'dos-esquinas'; } }
 function fullAccess() { return !!(state.account && state.account.fullAccess); }
+// R59: an active All-access pass opens every deck, back and table.
+function passActive() { return !!(state.account && state.coins && state.coins.pass && state.coins.pass.active); }
+function allLooksOpen() { return fullAccess() || passActive(); }
+function ownedItems() { return state.account && state.coins && Array.isArray(state.coins.owned) ? state.coins.owned : []; }
+function openBacks() { return window.ChinchonShop.unlockedCardBacks(ownedItems(), allLooksOpen()); }
+function savedBack() {
+  const eq = state.account && state.coins && state.coins.equipped;
+  if (eq && eq.back) return eq.back;
+  try { return localStorage.getItem(BACK_KEY) || 'dos-esquinas'; } catch (_) { return 'dos-esquinas'; }
+}
 function applyCardBack(saved) {
-  const level = accountLevel();
-  const id = window.resolveCardBack(saved, level, fullAccess());
+  const id = window.ChinchonShop.resolveCardBack(saved, openBacks());
   document.body.classList.toggle('back-alt', id === 'horizonte');
   document.body.classList.toggle('back-negro', id === 'negro');
   document.body.classList.toggle('back-rosa', id === 'rosa');
 }
+// Table skin (Dec 11, 2026): blue felt is free; green felt is a shop item.
+// Each player sees their own table skin.
+function savedTable() {
+  const eq = state.account && state.coins && state.coins.equipped;
+  if (eq && eq.table) return eq.table;
+  try { return localStorage.getItem(TABLE_KEY) || 'blue'; } catch (_) { return 'blue'; }
+}
+function applyTable(saved) {
+  const open = window.ChinchonShop.openItems('table', ownedItems(), allLooksOpen());
+  const id = window.ChinchonShop.resolveTable(saved, open);
+  document.body.classList.toggle('table-green-felt', id === 'green-felt');
+  document.body.classList.toggle('table-rainbow-felt', id === 'rainbow-felt');
+}
+// Save a choice: on the server when signed in (it checks ownership), and on
+// this device as the guest fallback (free items only).
+function equipItem(kind, id) {
+  const it = window.ChinchonShop.item(id);
+  if (!it || it.kind !== kind) return Promise.resolve(false);
+  // Guests keep free choices on this device (owned ones live on the account).
+  if (it.price === 0 || state.account) {
+    try {
+      if (kind === 'back') localStorage.setItem(BACK_KEY, id);
+      else if (kind === 'table') localStorage.setItem(TABLE_KEY, id);
+    } catch (_) { /* private mode */ }
+  }
+  if (state.coins && state.coins.equipped) state.coins.equipped[kind] = id;
+  if (!state.account || !(state.coins && state.coins.enabled)) return Promise.resolve(true);
+  return postJson('/api/shop/equip', { kind, item: id }).then((r) => r.json()).then((res) => {
+    if (res && res.ok && state.coins) state.coins.equipped = res.equipped;
+    return !!(res && res.ok);
+  }).catch(() => false);
+}
 applyCardBack(savedBack());
+applyTable(savedTable());
 // Dec 14, 2026 (Dannel): the card-back button next to the sound button on the
-// table is gone.
+// table is gone; backs are chosen in the shop only.
 // Mute toggle in the game header (remembered in localStorage by sound.js).
 function renderSoundToggle() {
   applyCardBack(savedBack());
+  applyTable(savedTable());
   const b = $('btn-sound');
   if (!b || !window.ChinchonSound) return;
   const muted = window.ChinchonSound.isMuted();
@@ -1565,69 +1781,43 @@ function rememberedCardDeck() {
     return saved === 'stained-glass' || saved === 'birra' ? saved : 'classic';
   } catch { return 'classic'; }
 }
-// save: write the choice so the next solo screen opens on it, once that deck
-// is unlocked. A locked remembered value falls back to Classic. Multiplayer
-// rooms ignore this and use the host's room.cardDeck instead.
+// Dec 11, 2026: the shop is the only place to choose a deck. The solo screen
+// and the waiting room show the current deck and an "Open shop" button.
+// applyDeckChoice validates a deck (a deck you do not own falls back to
+// Classic), optionally remembers it on this device, and refreshes the lines.
 function applyDeckChoice(deck, save) {
   let value = artDeckOf(deck);
   if (!deckIsUnlocked(value)) value = 'classic';
   if (save) {
     try { localStorage.setItem(DECK_PREF_KEY, value); } catch { /* private mode */ }
   }
-  document.querySelectorAll('input[data-deck-choice]').forEach((el) => {
-    const unlocked = deckIsUnlocked(el.value);
-    el.disabled = !unlocked;
-    el.checked = el.value === value;
-    const label = el.closest('.deck-option');
-    if (label) label.classList.toggle('locked', !unlocked);
-  });
+  state.soloDeck = value;
+  updateDeckLines();
   return value;
 }
-function chosenCardDeck(group) {
-  const el = document.querySelector(`input[name="${group}"]:checked`);
-  return artDeckOf(el && el.value);
+// The deck for the next solo game: the one saved on the account, else the one
+// remembered on this device.
+function currentDeckPref() {
+  const eq = state.account && state.coins && state.coins.equipped;
+  return (eq && eq.deck) || rememberedCardDeck();
+}
+function updateDeckLines() {
+  const solo = document.getElementById('solo-deck-name');
+  if (solo) solo.textContent = deckNameOf(state.soloDeck || 'classic');
+  const room = document.getElementById('room-deck-name');
+  if (room) room.textContent = deckNameOf(state.roomDeckShown || state.cardDeck || 'classic');
 }
 function renderRoomDeck(res) {
-  const picker = document.getElementById('deck-picker-room');
-  const chosen = document.getElementById('room-deck-chosen');
-  if (!picker || !chosen) return;
   if (Array.isArray(res && res.unlockedDecks)) noteUnlockedDecks(res.unlockedDecks);
   const deck = artDeckOf(res && res.cardDeck);
   const isHost = !!(res && res.isHost);
-  picker.classList.toggle('hidden', !isHost);
-  chosen.classList.toggle('hidden', isHost);
-  const nameEl = document.getElementById('room-deck-name');
-  if (nameEl) nameEl.textContent = deckNameOf(deck);
-  if (!isHost) return;
-  fillClassicThumbs();
-  loadDeckPreview('deck-stained-preview-room');
-  loadDeckPreview('deck-birra-preview-room', 'birra');
-  document.querySelectorAll('input[data-room-deck-choice]').forEach((el) => {
-    const unlocked = deckIsUnlocked(el.value);
-    el.disabled = !unlocked;
-    el.checked = el.value === deck;
-    const label = el.closest('.deck-option');
-    if (label) label.classList.toggle('locked', !unlocked);
-  });
+  state.hostPicksDeck = isHost;
+  state.roomDeckShown = deck;
+  const btn = document.getElementById('btn-room-shop');
+  if (btn) btn.classList.toggle('hidden', !isHost);
+  updateDeckLines();
 }
 applyDeckChoice(rememberedCardDeck(), false);
-document.querySelectorAll('input[data-deck-choice]').forEach((el) => {
-  el.addEventListener('change', () => { if (el.checked && deckIsUnlocked(el.value)) applyDeckChoice(el.value, true); });
-});
-document.querySelectorAll('input[data-room-deck-choice]').forEach((el) => {
-  el.addEventListener('change', async () => {
-    if (!el.checked || el.disabled || !deckIsUnlocked(el.value)) return;
-    const deck = artDeckOf(el.value);
-    const res = await postJson('/api/room/deck', { code: state.code, seat: state.seatId, deck }).then((r) => r.json()).catch(() => null);
-    if (!res || !res.ok) {
-      document.querySelectorAll('input[data-room-deck-choice]').forEach((x) => { x.checked = x.value === state.cardDeck; });
-      return;
-    }
-    // Host choice only. Guests never post here; they just receive cardDeck.
-    noteCardDeck(res.cardDeck);
-    try { localStorage.setItem(DECK_PREF_KEY, res.cardDeck); } catch { /* private mode */ }
-  });
-});
 function faceClass(card) {
   const suit = String((card && card.suit) || '').toLowerCase();
   const wild = !!(window.__isWild && window.__isWild(card));
@@ -1767,13 +1957,13 @@ function render() {
       const kick = (v.isHost && !anyBots && p.kickSeatId && p.kickSeatId !== state.seatId)
         ? ` <button class="kick" data-kick="${p.kickSeatId}" title="Send back to the lobby">✕</button>`
         : '';
-      return `<div class="row ${p.out ? 'out' : ''}">${dotEl}${escapeHtml(p.name)} ${scoreBadge(score)}${p.out ? ' · ' + t('out') : ''}${awayTagHtml(p)}${kick}</div>`;
+      return `<div class="row ${p.out ? 'out' : ''}">${dotEl}${escapeHtml(dn(p))} ${scoreBadge(score)}${p.out ? ' · ' + t('out') : ''}${awayTagHtml(p)}${kick}</div>`;
     })
     .join('');
 
   // Turn banner: include phase context so players know what to do next.
   if (v.gameOver) {
-    $('turn-banner').textContent = `🏆 ${v.winner} ${t('gameOver')}`;
+    $('turn-banner').textContent = `🏆 ${winnerShown(v)} ${t('gameOver')}`;
   } else if (mineShown) {
     const phaseLabel = phase === 'draw'
       ? (lang === 'es' ? '— Roba' : '— Draw')
@@ -1782,7 +1972,7 @@ function render() {
         : '';
     $('turn-banner').textContent = `${t('yourTurn')} ${phaseLabel}`.trim();
   } else {
-    const wattee = (v.waiting && v.waiting.name) || (replaying ? seatName(v.turnSeat) : '');
+    const wattee = (v.waiting && dn(v.waiting)) || (replaying ? seatName(v.turnSeat) : '');
     const text = wattee
       ? (lang === 'es' ? `Esperando a ${wattee}…` : `Waiting for ${wattee}…`)
       : t('waiting');
@@ -1832,7 +2022,7 @@ function render() {
       row.className = 'go-row' + (p.name === v.winner ? ' winner' : '') + (p.out ? ' out' : '');
       const name = document.createElement('span');
       name.className = 'go-name';
-      name.textContent = (p.name === v.winner ? '🏆 ' : '') + p.name;
+      name.textContent = (p.name === v.winner ? '🏆 ' : '') + dn(p);
       const score = document.createElement('span');
       // Chinchon winner: no points shown (already in the header). Others: their
       // total, as a black number on a white badge (Nov 3, 2026).
@@ -1845,7 +2035,7 @@ function render() {
     }
 
     renderReveal($('go-reveal'), v.roundReveal);
-    const outNames = (v.scoreboard || []).filter((p) => p.out).map((p) => p.name);
+    const outNames = (v.scoreboard || []).filter((p) => p.out).map((p) => dn(p));
     $('go-eliminated').textContent = outNames.length
       ? `${t('eliminated')}: ${outNames.join(', ')}`
       : '';
@@ -1858,7 +2048,7 @@ function render() {
     if (v.pending) {
       pendingEl.classList.remove('hidden');
       pendingEl.textContent = v.pending.hold
-        ? `On hold by the host, ${v.pending.hostName} — waiting to start`
+        ? `On hold by the host, ${dn({ name: v.pending.hostName, guest: v.pending.guest })} — waiting to start`
         : `Next game starts in ${v.pending.secondsLeft}s (room ${v.pending.code})`;
       const isStarter = v.pending.isStarter;
       holdBtn.classList.toggle('hidden', !isStarter);
@@ -2156,7 +2346,7 @@ function renderReveal(box, reveal) {
     row.className = 're-row';
     const name = document.createElement('span');
     name.className = 're-name';
-    name.textContent = r.name;
+    name.textContent = dn(r);
     const cards = document.createElement('span');
     cards.className = 're-cards';
     for (const c of r.cards || []) cards.appendChild(renderCardEl(c));
@@ -2486,7 +2676,7 @@ function renderFelt(v, cm, lo) {
     const name = owner ? owner.name : '';
     const who = document.createElement('div');
     who.className = 'fm-owner';
-    who.textContent = `${g.locked ? '🔒 ' : ''}${g.owner === mySeat ? '★ ' : ''}${name}`;
+    who.textContent = `${g.locked ? '🔒 ' : ''}${g.owner === mySeat ? '★ ' : ''}${(owner ? dn(owner) : '')}`;
     const cards = document.createElement('div');
     cards.className = 'fm-cards';
     for (const c of g.cards) {
@@ -2550,7 +2740,7 @@ function renderFalseClose(v) {
   const key = lang + '|' + fc.seat + '|' + fc.hand.map((c) => c.id).join(',');
   if (el.dataset.key === key) return;
   el.dataset.key = key;
-  el.innerHTML = `<span class="fc-text">${escapeHtml(fc.name)} — ${t('falseClose')}: ${t('handShown')}</span>` +
+  el.innerHTML = `<span class="fc-text">${escapeHtml(dn(fc))} — ${t('falseClose')}: ${t('handShown')}</span>` +
     `<span class="fc-cards">${fc.hand.map(feltCard).join('')}</span>`;
 }
 
@@ -2569,7 +2759,7 @@ function renderStatusBanner(v) {
     el.classList.remove('hidden');
     el.className = 'banner waiting';
     const secs = v.waiting.secondsLeft;
-    el.textContent = t('waitingStandIn').replace('{name}', v.waiting.name).replace('{s}', String(secs));
+    el.textContent = t('waitingStandIn').replace('{name}', dn(v.waiting)).replace('{s}', String(secs));
     if (v.isHost) {
       const wait = document.createElement('button');
       wait.className = 'small';
@@ -2615,7 +2805,7 @@ function renderChat(v) {
     const row = document.createElement('div');
     row.className = 'chat-msg';
     row.innerHTML = `<span class="chat-name"></span><span class="chat-text"></span>`;
-    row.querySelector('.chat-name').textContent = m.name + ': ';
+    row.querySelector('.chat-name').textContent = dn(m) + ': ';
     row.querySelector('.chat-text').textContent = m.text;
     log.appendChild(row);
     if (fresh && !chatIsOpen() && m.name !== myName) _chatUnread++;
@@ -2676,7 +2866,13 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && chatIsOp
 function seatName(seat) {
   const l = state.view && state.view.lobby;
   if (!l || seat == null || !l[seat]) return '';
-  return l[seat].name || '';
+  return l[seat] ? dn(l[seat]) : '';
+}
+
+// The winner is a raw name; show it as others see that player (R59).
+function winnerShown(v) {
+  const p = (v.scoreboard || []).find((x) => x.name === v.winner) || (v.opponents || []).find((x) => x.name === v.winner);
+  return p ? dn(p) : (v.winner || '');
 }
 
 // Phones in portrait (narrow) or landscape (short): compact seat arc.
@@ -2770,7 +2966,7 @@ function renderTableSeats(v) {
     el.innerHTML =
       (closing ? `<div class="closing-badge">${t('closingBadge')}</div>` : '') +
       `<div class="seat-fan">${fan}</div>` +
-      `<div class="seat-name">${avatar}${escapeHtml(o.name)}</div>` +
+      `<div class="seat-name">${avatar}${escapeHtml(dn(o))}</div>` +
       seatLevelHtml(o, 'div') +
       (o.out ? `<div class="seat-count">${t('out')}</div>` : '') +
       awayTagHtml(o);
@@ -2783,7 +2979,7 @@ function renderTableSeats(v) {
     meEl.classList.toggle('turn', myTurn);
     meEl.classList.toggle('mid-move', myTurn && midMove);
     const nm = $('me-seat-name');
-    if (nm) nm.textContent = me ? `★ ${me.name}` : '';
+    if (nm) nm.textContent = me ? `★ ${dn(me)}` : '';
     const lv = $('me-seat-level');
     if (lv) { lv.textContent = me && me.level != null ? t('levelTag').replace('{n}', String(me.level)) : ''; lv.classList.toggle('hidden', !(me && me.level != null)); }
     const area = $('your-area');
@@ -2856,7 +3052,7 @@ function renderTurnMarker(v, mineShown, replaying) {
     return;
   }
   const name = (lo ? seatName(lo.currentSeat)
-    : ((v.waiting && v.waiting.name) || (replaying ? seatName(v.turnSeat) : ''))) || '';
+    : ((v.waiting && dn(v.waiting)) || (replaying ? seatName(v.turnSeat) : ''))) || '';
   el.textContent = name
     ? (lang === 'es' ? `Esperando a ${name}…` : `Waiting for ${name}…`)
     : t('waiting');
@@ -3062,7 +3258,7 @@ function roundsTableHtml(v) {
   const players = v.scoreboard || [];
   const hist = Array.isArray(v.roundHistory) ? v.roundHistory : [];
   if (!hist.length) return `<div class="rounds-empty">${escapeHtml(t('roundsEmpty'))}</div>`;
-  const head = `<tr><th>${escapeHtml(t('roundsCol'))}</th>${players.map((p) => `<th>${escapeHtml(p.name)}</th>`).join('')}</tr>`;
+  const head = `<tr><th>${escapeHtml(t('roundsCol'))}</th>${players.map((p) => `<th>${escapeHtml(dn(p))}</th>`).join('')}</tr>`;
   const rows = hist.map((h) => `<tr><td>${h.round}</td>${players.map((p, i) => {
     const pts = h.scores ? h.scores[i] : null;
     const closer = h.closer === i;
@@ -3197,7 +3393,15 @@ async function enterLobby() {
 // the host can press Start sooner with 2+ names.
 var tableView = null; // var: applyLang() may call renderTable() before this line runs
 let tableBusy = false;
-var LT_CAPS = [7, 6, 5, 4]; // keep equal to TABLE_CAPS in src/lobby-table.js
+var LT_CAPS = [2, 7, 6, 5]; // keep equal to TABLE_CAPS in src/lobby-table.js (R54: free table of 2 first)
+// R54: tables over 2 seats need the live host unlock. The server marks them
+// locked for this viewer; a purchase made since the last full poll clears it here.
+function ownsLiveHost() {
+  const c = state.coins;
+  const it = c && Array.isArray(c.catalog) ? c.catalog.find((x) => x.id === 'bigger-rooms') : null;
+  return !!(it && it.open);
+}
+function ltLocked(v) { return !!v.locked && !v.youOn && !ownsLiveHost(); }
 const LT_AVATAR = ['#8b3a2a', '#1f4e79', '#2d5a3a', '#5a2d5a', '#8b6a1f', '#1f3d4a', '#5a3220'];
 function ltColour(name) {
   const s = String(name || '');
@@ -3245,17 +3449,20 @@ function ltMakeCard(cap) {
 }
 function ltFillCard(card, v, youTable) {
   const max = v.max || v.id;
+  const locked = ltLocked(v);
+  card.classList.toggle('locked', locked);
   card.classList.toggle('mine', !!v.youOn);
   card.classList.toggle('full', !!v.full);
   card.querySelector('.lt-title').textContent = t('tableOfN').replace('{n}', max);
   card.querySelector('.lt-total').textContent = `${v.count}/${max}`;
-  card.querySelector('.lt-names').textContent = v.names.length ? v.names.map((n) => n.name).join(', ') : t('tableNoOne');
-  card.querySelector('.lt-note').textContent = t('tableAutoNote').replace('{n}', max);
+  card.querySelector('.lt-names').textContent = v.names.length ? v.names.map((n) => dn(n)).join(', ') : t('tableNoOne');
+  card.querySelector('.lt-note').textContent = locked ? t('tableLockedNote') : t('tableAutoNote').replace('{n}', max);
   card.querySelector('.lt-center').textContent = v.youOn ? t('tableYouIn') : t('tableTapToSit');
   const sit = card.querySelector('.lt-sit');
   sit.dataset.lt = v.youOn ? 'leave' : 'join';
   sit.textContent = v.youOn ? t('upTableLeave') : youTable ? t('upTableMove') : t('upTableJoin');
   sit.disabled = !!v.full && !v.youOn;
+  if (locked) { sit.dataset.lt = 'shop'; sit.textContent = t('tableUnlock'); sit.disabled = false; }
   const felt = card.querySelector('.lt-felt');
   // Drop previous seats; keep the centre label.
   [...felt.querySelectorAll('.lt-seat')].forEach((el) => el.remove());
@@ -3269,7 +3476,7 @@ function ltFillCard(card, v, youTable) {
     btn.style.top = `calc(50% + ${Math.sin(angle) * 50}%)`;
     if (n) {
       btn.dataset.lt = n.isYou ? 'leave' : 'none';
-      btn.setAttribute('aria-label', n.isHost ? `${n.name}, ${t('hostTag')}` : n.name);
+      btn.setAttribute('aria-label', n.isHost ? `${dn(n)}, ${t('hostTag')}` : dn(n));
       const av = document.createElement('span');
       av.className = 'lt-avatar';
       av.style.background = ltColour(n.name);
@@ -3283,7 +3490,7 @@ function ltFillCard(card, v, youTable) {
       }
       btn.appendChild(av);
     } else {
-      const canSit = !v.youOn && !v.full;
+      const canSit = !v.youOn && !v.full && !locked;
       btn.dataset.lt = canSit ? 'join' : 'none';
       btn.disabled = !canSit;
       btn.setAttribute('aria-label', t('upTableEmpty'));
@@ -3323,6 +3530,7 @@ function renderTable(tv) {
 function tableMessage(res) {
   if (res && res.code === 'full') return t('upTableFull');
   if (res && res.code === 'in-room') return t('upTableInRoom');
+  if (res && res.code === 'needs-live-host') return t('tableLockedMsg');
   return t('upTableFail');
 }
 // One tap sits you at that table (moving you if you were at another); a tap on
@@ -3361,6 +3569,7 @@ $('lt-grid').addEventListener('click', (e) => {
   const cap = Number(card.dataset.cap);
   const act = target.dataset.lt;
   const onThis = !!(tableView && tableView.youTable === cap);
+  if (act === 'shop') { setShopOpen(true, 'unlock'); return; }
   if (act === 'join' && !onThis) tableTap(cap);
   else if (act === 'leave' && onThis) tableTap(cap);
 });
@@ -3432,6 +3641,7 @@ async function lobbyPoll() {
   // Removed for being idle 30 min (Nov 3, 2026): back to the start screen,
   // with a note, instead of the self-heal below quietly re-entering.
   if (res.removed === 'idle') { backToLanding(t('idleRemoved')); return; }
+  if (res.removed === 'suspended') { suspendedOut(res); return; }
   // Self-heal: if we have a token but the server no longer lists us (e.g. the
   // free instance restarted and wiped the in-memory lobby), re-enter so we stay
   // visible instead of showing "Players here (0)". Guard against a loop.
@@ -3461,7 +3671,7 @@ async function lobbyPoll() {
   ul.innerHTML = '';
   for (const m of res.members) {
     const li = document.createElement('li');
-    li.textContent = (m.name === state.lobbyName ? '★ ' : '') + m.name;
+    li.textContent = (m.name === state.lobbyName ? '★ ' : '') + dn(m);
     ul.appendChild(li);
   }
   // The server lists up to 60 names (R50); the rest are counted, not listed.
@@ -3480,7 +3690,7 @@ async function lobbyPoll() {
     const m = msgs[i];
     const div = document.createElement('div');
     div.className = 'chat-msg' + (m.system ? ' system' : '');
-    div.innerHTML = `<b>${escapeHtml(m.name)}:</b> ${escapeHtml(m.text)}`;
+    div.innerHTML = `<b>${escapeHtml(m.system ? m.name : dn(m))}:</b> ${escapeHtml(m.text)}`;
     log.appendChild(div);
   }
   lobbyChatSeen = msgs.length;
@@ -3502,12 +3712,19 @@ function scoreBadge(n) {
   return `<span class="score-badge">${escapeHtml(String(n))}</span>`;
 }
 
+// R59 (Dec 13, 2026): a guest is shown as "Guest <name>" / "Invitado <name>"
+// in THIS viewer's language. The server sends the raw name plus guest: true.
+function dn(o) {
+  if (!o) return '';
+  const N = window.ChinchonNames;
+  return N ? N.displayName(o.name, !!o.guest, lang) : String(o.name || '');
+}
 function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
 $('btn-lobby-enter').onclick = enterLobby;
-$('lobby-name').addEventListener('keydown', (e) => { if (e.key === 'Enter') enterLobby(); });
+$('lobby-name').addEventListener('keydown', (e) => { if (e.key === 'Enter') landingGo(); });
 $('btn-lobby-chat-send').onclick = async () => {
   const input = $('lobby-chat-input');
   const text = input.value.trim();
@@ -3600,10 +3817,10 @@ $('btn-gameplay').onclick = () => {
 $('btn-solo-start').onclick = () => {
   if (creatingRoom) return;
   creatingRoom = true;
-  const deck = applyDeckChoice(chosenCardDeck('card-deck-solo'), true);
+  const deck = applyDeckChoice(currentDeckPref(), true);
   const btn = $('btn-solo-start');
   btn.disabled = true;
-  createRoom('private', 2, 'solo', deck).finally(() => {
+  createRoom('private', parseInt(($('solo-bots') || {}).value, 10) || 1, 'solo', deck).finally(() => {
     creatingRoom = false;
     btn.disabled = false;
   });
@@ -3647,6 +3864,19 @@ $('btn-leave-lobby').onclick = async () => {
 
 // Leave the lobby on this device: stop polling, forget the name + token and
 // show the landing (name-entry) screen with an optional note.
+// Dec 13, 2026: the account was suspended while this tab was open (the server
+// ended the session and removed the seat). Back to the start screen with the
+// server's message (EN or ES), shown as signed out.
+function suspendedOut(res) {
+  clearInterval(state.pollTimer);
+  if (typeof clearPlaying === 'function') clearPlaying();
+  state.code = null;
+  state.seatId = null;
+  state.sessionToken = null;
+  backToLanding(serverMsg(res));
+  refreshAccount();
+}
+
 function backToLanding(msg) {
   clearInterval(lobbyTimer);
   clearLobby();
@@ -3657,14 +3887,19 @@ function backToLanding(msg) {
   $('lobby-enter').classList.remove('hidden');
   $('lobby-name').value = state.account ? state.account.name : '';
   $('lobby-msg').textContent = msg || '';
+  hideNameConfirm(false);
+  updateNamePreview();
 }
 
 // ----------------------------------------------------------- names
-// Nov 29, 2026 (Dannel): names are plain letters and digits only (no spaces,
-// accents, dots or symbols), 3-14, and never a bot's name. The fields drop
-// anything else as you type (José -> Jose); the server checks again.
+// Nov 29, 2026 (Dannel): names 3-14, never a bot's name.
+// Dec 13, 2026 (R59): letters, n-tilde, digits and spaces; accents on vowels
+// fold as you type (Jose -> Jose). Symbols stay in the field so the check can
+// refuse them with "Use only letters, numbers and spaces." The rules live in
+// public/player-names.js, shared with the server.
+const Names = window.ChinchonNames;
 function filterNameValue(raw) {
-  return String(raw || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]/g, '').slice(0, 14);
+  return Names.filterNameInput(raw);
 }
 function filterNameField(e) {
   const el = e.target;
@@ -3674,6 +3909,16 @@ function filterNameField(e) {
 }
 $('lobby-name').addEventListener('input', filterNameField);
 $('auth-name-input').addEventListener('input', filterNameField);
+$('auth-name-input').addEventListener('input', () => {
+  const raw = $('auth-name-input').value;
+  const box = $('auth-name-preview');
+  if (!box) return;
+  if (!raw.trim()) { box.classList.add('hidden'); return; }
+  const pv = previewFor(raw, 'new-account');
+  box.classList.remove('hidden');
+  box.classList.toggle('error', !pv.ok);
+  box.textContent = pv.ok ? appearText(pv.display) : (pv.message[lang] || pv.message.en);
+});
 // A server error in the player's language: name errors carry { message: { en, es } }.
 function serverMsg(res) {
   if (!res) return '';
@@ -3681,8 +3926,83 @@ function serverMsg(res) {
   return res.error || '';
 }
 function savedNameOk(name) {
-  return filterNameValue(name) === String(name || '') && String(name || '').length >= 3;
+  const c = Names.checkPlayerName(name);
+  return !!c.name && c.name === String(name || '');
 }
+
+// ------------------------------------------------ R59 name preview + confirm
+// Landing page: after a name is typed, show the final display name exactly as
+// others will see it, and require Continue before entering. Signed-in players
+// see their locked name with Continue only.
+let nameConfirming = false;      // the confirm step is on screen
+let signedInNameConfirmed = false; // an existing account pressed Continue
+function previewFor(raw, kind) {
+  return Names.previewName(raw, kind, lang);
+}
+function appearText(display) {
+  return t('appearAs') + ' ' + display;
+}
+function landingKind() {
+  return state.account ? 'account' : 'guest';
+}
+function updateNamePreview() {
+  const box = $('name-preview');
+  const input = $('lobby-name');
+  if (state.account) {
+    box.textContent = appearText(state.account.name);
+    box.classList.remove('hidden', 'error');
+    return true;
+  }
+  const raw = input.value;
+  if (!raw.trim()) {
+    box.classList.add('hidden');
+    box.textContent = '';
+    return false;
+  }
+  const pv = previewFor(raw, 'guest');
+  box.classList.remove('hidden');
+  if (!pv.ok) {
+    box.textContent = pv.message[lang] || pv.message.en;
+    box.classList.add('error');
+    $('btn-name-continue').disabled = true;
+    return false;
+  }
+  box.textContent = appearText(pv.display);
+  box.classList.remove('error');
+  $('btn-name-continue').disabled = false;
+  return true;
+}
+function showNameConfirm() {
+  const ok = updateNamePreview();
+  if (!state.account && !$('lobby-name').value.trim()) { $('lobby-name').focus(); return; }
+  nameConfirming = true;
+  $('name-confirm').classList.remove('hidden');
+  $('btn-go-lobby').classList.add('hidden');
+  $('btn-name-edit').classList.toggle('hidden', !!state.account);
+  $('btn-name-continue').disabled = !ok;
+  $('lobby-name').readOnly = true;
+  if (ok) $('btn-name-continue').focus();
+}
+function hideNameConfirm(edit) {
+  nameConfirming = false;
+  $('name-confirm').classList.add('hidden');
+  $('btn-go-lobby').classList.remove('hidden');
+  if (!state.account) $('lobby-name').readOnly = false;
+  if (edit && !state.account) { $('lobby-name').focus(); }
+}
+function landingGo() {
+  if (state.account && signedInNameConfirmed) return enterLobby();
+  if (!nameConfirming) return showNameConfirm();
+  return undefined;
+}
+$('lobby-name').addEventListener('input', () => { if (!state.account) updateNamePreview(); });
+$('btn-name-continue').onclick = () => {
+  if (!updateNamePreview()) return;
+  if (state.account) signedInNameConfirmed = true;
+  hideNameConfirm(false);
+  enterLobby();
+};
+$('btn-name-edit').onclick = () => hideNameConfirm(true);
 
 // ----------------------------------------------------------- accounts
 // Nov 29, 2026: optional email sign-in (a 6-digit code, no password), one
@@ -3694,12 +4014,14 @@ const AUTH_ERRORS = {
   'name-chars': 'authNameChars', 'name-reserved': 'authNameReserved', 'name-bot': 'nameIsBot',
 };
 function authErrorText(res) {
+  // Dec 13, 2026: a suspended email is told so in the player's language (the server sends { en, es }).
+  if (res && res.error === 'suspended') return serverMsg(res);
   if (res && res.error === 'wrong-code') return t('authWrongCode').replace('{n}', String(res.triesLeft ?? 0));
   return t((res && AUTH_ERRORS[res.error]) || 'authError');
 }
 const authState = { email: '', name: '' };
 function authStep(id) {
-  ['auth-email', 'auth-code', 'auth-name', 'auth-confirm'].forEach((x) => $(x).classList.toggle('hidden', x !== id));
+  ['auth-email', 'auth-code', 'auth-name', 'auth-confirm', 'auth-appear-step'].forEach((x) => $(x).classList.toggle('hidden', x !== id));
   $('auth-msg').textContent = '';
   const input = $(id).querySelector('input');
   if (input) setTimeout(() => input.focus(), 0);
@@ -3716,7 +4038,9 @@ function closeAuth() {
 function renderAccount(me) {
   state.account = me && me.signedIn ? me.account : null;
   const a = state.account;
-  applyCardBack(savedBack()); // the reward backs follow the account level
+  if (!a) state.coins = state.coins && { ...state.coins, balance: 0, owned: [], equipped: null, history: [] };
+  applyCardBack(savedBack());
+  applyTable(savedTable());
   $('account-guest').classList.toggle('hidden', !!a);
   $('account-in').classList.toggle('hidden', !a);
   const nameInput = $('lobby-name');
@@ -3729,6 +4053,7 @@ function renderAccount(me) {
     nameInput.value = a.name;
     nameInput.readOnly = true;
     if (me.unlockedDecks) noteUnlockedDecks(me.unlockedDecks);
+    updateNamePreview(); // R59: signed-in players see their locked name
   } else {
     if (nameInput.readOnly) nameInput.value = '';
     nameInput.readOnly = false;
@@ -3737,6 +4062,7 @@ function renderAccount(me) {
 async function refreshAccount() {
   const me = await fetch('/api/auth/me').then((r) => r.json()).catch(() => null);
   renderAccount(me);
+  refreshCoins();
   if (me && !me.signedIn && me.needsName) openAuth('auth-name'); // verified, name not picked yet
   return me;
 }
@@ -3750,6 +4076,428 @@ function renderXpGained(g) {
   el.textContent = text;
   el.classList.remove('hidden');
 }
+// ----------------------------------------------------------- coins + shop
+// Dec 11, 2026: coins are bought with Stripe Checkout (test mode first) and
+// spent here on decks, card backs and tables. The server owns every check:
+// balance, price, ownership. Games give XP only, never coins.
+function shopName(it) { return (it && (lang === 'es' ? it.es : it.en)) || ''; }
+async function refreshCoins() {
+  const c = await fetch('/api/coins').then((r) => r.json()).catch(() => null);
+  state.coins = c && typeof c === 'object' ? c : null;
+  if ($('solo-pane') && !$('solo-pane').classList.contains('hidden')) fillSoloBots();
+  if (state.coins && state.coins.enabled && state.account) {
+    noteUnlockedDecks(state.coins.catalog.filter((x) => x.kind === 'deck' && x.open).map((x) => x.id));
+  }
+  renderCoins();
+  return state.coins;
+}
+function renderCoins() {
+  const c = state.coins;
+  const on = !!(c && c.enabled);
+  const line = $('coin-line');
+  if (line) line.classList.toggle('hidden', !on || !state.account);
+  const n = Number((c && c.balance) || 0).toLocaleString();
+  if ($('coin-balance')) $('coin-balance').textContent = t('coinsBalance').replace('{n}', n);
+  // Lobby coin button (Dec 13, 2026, Dannel): where Rules used to be. Signed in:
+  // coin icon + live balance; guests: "Shop" / "Tienda". Hidden with coins off.
+  const cb = $('btn-lobby-coins');
+  if (cb) {
+    const signed = !!state.account;
+    cb.classList.toggle('hidden', !on);
+    cb.classList.toggle('guest', !signed);
+    if ($('lobby-coin-balance')) $('lobby-coin-balance').textContent = signed ? n : t('shopOpen');
+    cb.setAttribute('aria-label', signed ? t('coinsOpenShop').replace('{n}', n) : t('shopOpen'));
+  }
+  // R60: small note while the account still holds welcome coins.
+  const bonus = on && state.account && c.signedIn ? Math.max(0, Number(c.bonusCoins) || 0) : 0;
+  const bonusText = bonus > 0 ? t(bonus === 1 ? 'welcomeCoinNote' : 'welcomeCoinsNote').replace('{n}', bonus.toLocaleString()) : '';
+  for (const id of ['lobby-coin-bonus', 'coin-bonus-note']) {
+    const el = $(id);
+    if (!el) continue;
+    el.textContent = bonusText;
+    el.classList.toggle('hidden', !bonusText || (id === 'lobby-coin-bonus' && !(cb && !cb.classList.contains('hidden'))));
+  }
+  if (cb && bonusText) cb.setAttribute('aria-label', `${cb.getAttribute('aria-label')}. ${bonusText}`);
+  if (!on) setShopOpen(false);
+  document.querySelectorAll('[data-open-shop]').forEach((b) => { b.disabled = !on; });
+  applyCardBack(savedBack());
+  applyTable(savedTable());
+  // Signed in: the deck saved on the account wins (and is remembered here).
+  applyDeckChoice(currentDeckPref(), !!(state.account && c && c.equipped && c.equipped.deck));
+  const gs = $('btn-shop-guest');
+  if (gs) gs.classList.toggle('hidden', !on || !!state.account);
+  if (shopIsOpen()) renderShop();
+}
+function shopMsg(key) { if ($('shop-msg')) $('shop-msg').textContent = key ? t(key) : ''; }
+function shopEl(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+// Shop tabs (Dec 13, 2026, Dannel): one section at a time. Catalog kinds in
+// public/deck-levels.js are 'deck', 'back', 'table', 'unlock' (Live Host: the
+// "Host live tables up to 7 players" unlock, R54) and 'pack' (bundles).
+const SHOP_TABS = [
+  { id: 'coins', key: 'shopTabCoins' },
+  { id: 'deck', key: 'shopTabDecks' },
+  { id: 'back', key: 'shopTabBacks' },
+  { id: 'table', key: 'shopTabTables' },
+  { id: 'unlock', key: 'shopTabLiveHost' },
+  // R59: the yearly All-access pass, after Live Host. Bundles are off sale (R58).
+  { id: 'pass', key: 'shopTabPass' },
+  { id: 'pack', key: 'shopTabBundles' },
+];
+// The tabs that have something to show, in order. A tab with no items is hidden.
+function shopTabsAvailable(c) {
+  if (!c) return [];
+  return SHOP_TABS.filter((tb) => tb.id === 'coins'
+    ? Array.isArray(c.packs) && c.packs.length > 0
+    // The Pass tab shows whenever coins are on (the shop is hidden when coins are off).
+    : tb.id === 'pass' ? !!c.enabled
+      : (c.catalog || []).some((it) => it.kind === tb.id)).map((tb) => tb.id);
+}
+// Which tab a freshly opened shop shows: Coins from "Get more coins", the
+// context's kind (e.g. card backs from the back button), otherwise Decks or
+// the first item tab that has items.
+function shopDefaultTab(want, tabs) {
+  if (want && tabs.includes(want)) return want;
+  if (tabs.includes('deck')) return 'deck';
+  const item = tabs.find((x) => x !== 'coins');
+  return item || tabs[0] || null;
+}
+function selectShopTab(id, focus) {
+  state.shopTab = id;
+  renderShop();
+  if (focus) { const b = document.getElementById(`shop-tab-${id}`); if (b) b.focus(); }
+}
+function renderShop() {
+  const c = state.coins;
+  const box = $('shop-body');
+  if (!box || !c) return;
+  // Keep keyboard focus on the tab being used across the re-render.
+  const focused = document.activeElement && document.activeElement.getAttribute && document.activeElement.getAttribute('role') === 'tab'
+    ? document.activeElement.id : null;
+  box.textContent = '';
+  const bal = $('shop-balance');
+  if (bal) {
+    bal.textContent = c.signedIn ? t('shopBalanceLine').replace('{n}', Number(c.balance || 0).toLocaleString()) : '';
+    bal.classList.toggle('hidden', !c.signedIn);
+  }
+  box.appendChild(shopEl('p', 'dim shop-rules', t('shopRules')));
+
+  // Tabs. The chosen tab is kept while the shop stays open, so a purchase or
+  // Use does not jump back to the default.
+  const tabs = shopTabsAvailable(c);
+  if (!tabs.includes(state.shopTab)) state.shopTab = shopDefaultTab(null, tabs);
+  const active = state.shopTab;
+  const bar = shopEl('div', 'shop-tabs');
+  bar.setAttribute('role', 'tablist');
+  bar.setAttribute('aria-label', t('shopTabsLabel'));
+  for (const id of tabs) {
+    const tb = SHOP_TABS.find((x) => x.id === id);
+    const b = shopEl('button', 'shop-tab' + (id === active ? ' active' : ''), t(tb.key));
+    b.type = 'button';
+    b.id = `shop-tab-${id}`;
+    b.setAttribute('role', 'tab');
+    b.setAttribute('aria-selected', id === active ? 'true' : 'false');
+    b.setAttribute('aria-controls', 'shop-tabpanel');
+    b.tabIndex = id === active ? 0 : -1;
+    b.addEventListener('click', () => selectShopTab(id, false));
+    b.addEventListener('keydown', (e) => {
+      const i = tabs.indexOf(id);
+      let next = null;
+      if (e.key === 'ArrowRight') next = tabs[(i + 1) % tabs.length];
+      else if (e.key === 'ArrowLeft') next = tabs[(i - 1 + tabs.length) % tabs.length];
+      else if (e.key === 'Home') next = tabs[0];
+      else if (e.key === 'End') next = tabs[tabs.length - 1];
+      if (next) { e.preventDefault(); selectShopTab(next, true); }
+    });
+    bar.appendChild(b);
+  }
+  box.appendChild(bar);
+  const panel = shopEl('div', 'shop-tabpanel');
+  panel.id = 'shop-tabpanel';
+  panel.setAttribute('role', 'tabpanel');
+  if (active) panel.setAttribute('aria-labelledby', `shop-tab-${active}`);
+
+  if (active === 'pass') {
+    renderPassTab(panel, c);
+  } else if (active === 'coins') {
+    // Coin packs.
+    panel.appendChild(shopEl('h4', '', t('shopPacks')));
+    if (!c.signedIn) panel.appendChild(shopEl('p', 'dim', t('shopSignIn')));
+    else if (!c.buyEnabled) panel.appendChild(shopEl('p', 'dim', t('shopBuyOff')));
+    else {
+      if (c.testMode) panel.appendChild(shopEl('p', 'dim shop-test', t('shopTestMode')));
+      const row = shopEl('div', 'shop-packs');
+      for (const p of c.packs) {
+        const b = shopEl('button', 'small primary', t('shopPackLine').replace('{coins}', p.coins.toLocaleString()).replace('{price}', p.price));
+        b.type = 'button';
+        b.addEventListener('click', () => buyPack(p.id, b));
+        row.appendChild(b);
+      }
+      panel.appendChild(row);
+    }
+    // R60: welcome coins note in the Coins tab.
+    const bonus = c.signedIn ? Math.max(0, Number(c.bonusCoins) || 0) : 0;
+    if (bonus > 0) {
+      const note = shopEl('p', 'coin-bonus-note', t(bonus === 1 ? 'welcomeCoinNote' : 'welcomeCoinsNote').replace('{n}', bonus.toLocaleString()));
+      note.id = 'shop-coin-bonus';
+      panel.appendChild(note);
+    }
+  } else if (active) {
+    // One catalog kind.
+    const list = shopEl('div', 'shop-list');
+    const eq = { ...(c.equipped || {}) };
+    // While hosting a waiting room, the deck "in use" is the table's deck.
+    if (state.hostPicksDeck && state.roomDeckShown) eq.deck = state.roomDeckShown;
+    for (const it of c.catalog) if (it.kind === active) list.appendChild(shopItemCard(it, c, eq));
+    panel.appendChild(list);
+    if (!c.signedIn) panel.appendChild(shopEl('p', 'dim', t('shopSignIn')));
+    fillClassicThumbs();
+  }
+  box.appendChild(panel);
+
+  // History.
+  if (c.signedIn && Array.isArray(c.history) && c.history.length) {
+    box.appendChild(shopEl('h4', '', t('shopHistory')));
+    const ul = shopEl('ul', 'shop-history');
+    for (const h of c.history) {
+      const when = new Date(h.at).toLocaleDateString(lang === 'es' ? 'es' : 'en-GB');
+      ul.appendChild(shopEl('li', '', `${when} · ${t('shopType_' + h.type)} ${h.amount > 0 ? '+' : ''}${h.amount.toLocaleString()} → ${h.balanceAfter.toLocaleString()}`));
+    }
+    box.appendChild(ul);
+  }
+  if (focused) { const f = document.getElementById(focused); if (f) f.focus(); }
+}
+// R55 (Dec 13, 2026, Dannel): shop deck preview. Four cards in the deck's own
+// art: the joker (the wild, 1 de Oros; this game has no separate joker card),
+// another 1 (Bastos), a 7 (Copas) and a king (rey, 12, Espadas).
+const DECK_SAMPLE_CARDS = [
+  { id: 'ds-joker', rank: 1, suit: 'Oros' }, { id: 'ds-1', rank: 1, suit: 'Bastos' },
+  { id: 'ds-7', rank: 7, suit: 'Copas' }, { id: 'ds-12', rank: 12, suit: 'Espadas' },
+];
+// The same face markup the table uses (cardFaceHtml), but for the deck being
+// previewed rather than the deck of the current game.
+function deckFaceClass(deck, card) {
+  const suit = String(card.suit || '').toLowerCase();
+  const wild = !!(window.__isWild && window.__isWild(card));
+  return suit + (wild ? ' has-wild' : '') + (ART_DECKS[deck] ? ' sg' : '');
+}
+function deckFaceHtml(deck, card) {
+  const wild = !!(window.__isWild && window.__isWild(card));
+  if (ART_DECKS[deck]) {
+    const suit = SG_SUIT_FILE[card.suit];
+    const nn = card.rank < 10 ? '0' + card.rank : String(card.rank);
+    return `<img class="sg-face" alt="${escapeHtml(card.rank + ' de ' + card.suit)}" src="/decks/${deck}/${nn}-${suit}.webp" draggable="false" decoding="async">` +
+      (wild ? '<span class="wild" title="wild (1 de Oros)">\u2605</span>' : '');
+  }
+  if (wild) return marcaFaceHtml();
+  return `<span class="rank">${card.rank}</span><span class="emblem-wrap">${suitEmblem(card.suit)}</span>`;
+}
+function setDeckPreview(card, btn, on) {
+  card.classList.toggle('preview-open', on);
+  btn.setAttribute('aria-expanded', on ? 'true' : 'false');
+}
+function closeDeckPreviews() {
+  document.querySelectorAll('.shop-item.preview-open, .shop-item.preview-pinned').forEach((c) => {
+    c.classList.remove('preview-open', 'preview-pinned');
+    const b = c.querySelector('.deck-preview-btn');
+    if (b) b.setAttribute('aria-expanded', 'false');
+  });
+}
+// A tap pins the sample open; a tap anywhere else closes it.
+document.addEventListener('click', (e) => {
+  if (!(e.target.closest && e.target.closest('.deck-preview-btn'))) {
+    document.querySelectorAll('.shop-item.preview-pinned').forEach((c) => c.classList.remove('preview-pinned'));
+    document.querySelectorAll('.shop-item.preview-open').forEach((c) => {
+      if (c.matches(':hover') && c.querySelector('.deck-preview-btn:hover')) return;
+      c.classList.remove('preview-open');
+      const b = c.querySelector('.deck-preview-btn');
+      if (b) b.setAttribute('aria-expanded', 'false');
+    });
+  }
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.querySelector('.shop-item.preview-open')) { closeDeckPreviews(); e.stopPropagation(); } }, true);
+
+function shopItemCard(it, c, eq) {
+  const card = shopEl('div', `shop-item shop-${it.kind}${it.owned || it.open ? ' owned' : ''}`);
+  card.dataset.item = it.id;
+  // Deck art is fetched only now, when the shop is open (never on page load).
+  if (it.kind === 'deck') {
+    // R55 (Dec 13, 2026): the deck picture is a preview button. Hover (mouse),
+    // keyboard focus or a tap shows 4 sample cards in this deck's own art.
+    const th = shopEl('button', it.id === 'classic' ? 'deck-thumb deck-thumb-classic shop-thumb deck-preview-btn' : 'deck-thumb shop-thumb deck-preview-btn');
+    th.type = 'button';
+    th.setAttribute('aria-label', t('deckPreviewLabel'));
+    th.setAttribute('aria-expanded', 'false');
+    if (it.id !== 'classic') {
+      const img = document.createElement('img');
+      img.alt = ''; img.width = 40; img.height = 66;
+      img.src = `/decks/${it.id}/preview.webp`;
+      th.appendChild(img);
+    }
+    th.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation(); // never reaches Buy / Use
+      const open = card.classList.contains('preview-open');
+      closeDeckPreviews();
+      if (!open) { setDeckPreview(card, th, true); card.classList.add('preview-pinned'); }
+    });
+    th.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') setDeckPreview(card, th, true); });
+    th.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && !card.classList.contains('preview-pinned')) setDeckPreview(card, th, false); });
+    th.addEventListener('focus', () => { if (th.matches(':focus-visible')) setDeckPreview(card, th, true); });
+    th.addEventListener('blur', () => { if (!card.classList.contains('preview-pinned')) setDeckPreview(card, th, false); });
+    card.appendChild(th);
+    const sample = shopEl('div', 'deck-sample');
+    sample.setAttribute('role', 'img');
+    sample.setAttribute('aria-label', t('deckPreviewLabel'));
+    sample.innerHTML = DECK_SAMPLE_CARDS.map((c) => `<span class="ds-card card ${deckFaceClass(it.id, c)}">${deckFaceHtml(it.id, c)}</span>`).join('');
+    card.appendChild(sample);
+  }
+  card.appendChild(shopEl('b', 'shop-name', shopName(it)));
+  if (it.kind === 'unlock') card.appendChild(shopEl('span', 'dim shop-includes', t(it.id === 'more-bots' ? 'shopMoreBotsNote' : 'shopUnlockNote')));
+  if (it.kind === 'pack') {
+    const names = it.items.map((i) => shopName(c.catalog.find((x) => x.id === i))).join(', ');
+    card.appendChild(shopEl('span', 'dim shop-includes', t('shopPackIncludes').replace('{items}', names)));
+  }
+  const act = shopEl('div', 'shop-act');
+  if (it.kind === 'unlock' && it.open) {
+    // An unlock is owned for good; there is nothing to "use".
+    act.appendChild(shopEl('span', 'shop-inuse', it.viaPass ? t('passIncluded') : t('shopOwned')));
+  } else if (it.kind !== 'pack' && it.open) {
+    if (eq[it.kind] === it.id) act.appendChild(shopEl('span', 'shop-inuse', t('shopInUse')));
+    else if (state.account || it.free) {
+      const b = shopEl('button', 'small', t('shopUse'));
+      b.type = 'button';
+      b.addEventListener('click', () => useItem(it));
+      act.appendChild(b);
+    }
+    act.appendChild(shopEl('span', 'dim', it.free ? t('shopFree') : it.viaPass ? t('passIncluded') : t('shopOwned')));
+  } else if (it.kind === 'pack' && it.owned) {
+    act.appendChild(shopEl('span', 'dim', t('shopOwned')));
+  } else {
+    const b = shopEl('button', 'small primary', t('buyForCoins').replace('{n}', it.price.toLocaleString()));
+    b.type = 'button';
+    b.disabled = !c.signedIn;
+    b.addEventListener('click', () => buyItem(it.id, b));
+    act.appendChild(b);
+    act.appendChild(shopEl('span', 'dim shop-dollars', t('shopAbout').replace('{d}', it.dollars)));
+    const short = it.price - Number(c.balance || 0);
+    if (c.signedIn && short > 0) act.appendChild(shopEl('span', 'dim shop-short', t('shopNeedMore').replace('{n}', short.toLocaleString())));
+  }
+  card.appendChild(act);
+  return card;
+}
+// R59: the Pass tab. Status and renewal/end date, buy, or manage/cancel in
+// Stripe's billing portal.
+function passDate(ms) {
+  return new Date(Number(ms)).toLocaleDateString(lang === 'es' ? 'es' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+}
+function renderPassTab(panel, c) {
+  const ps = c.pass || {};
+  panel.appendChild(shopEl('h4', '', t('passTitle')));
+  panel.appendChild(shopEl('p', 'dim', t('passBlurb')));
+  const card = shopEl('div', 'shop-item pass-card');
+  card.appendChild(shopEl('b', 'shop-name', t('passTitle')));
+  card.appendChild(shopEl('span', 'dim', t('passPriceLine').replace('{price}', ps.price || '$8.99')));
+  const act = shopEl('div', 'shop-act');
+  if (ps.active) {
+    const date = passDate(ps.status === 'ending' ? ps.endsAt : ps.renewsAt);
+    card.appendChild(shopEl('span', 'shop-inuse pass-status', t(ps.status === 'ending' ? 'passActiveEnds' : 'passActiveRenews').replace('{date}', date)));
+  } else if (c.signedIn && ps.status === 'ended') {
+    card.appendChild(shopEl('span', 'dim pass-status', t('passEnded')));
+  }
+  if (!ps.active) {
+    const b = shopEl('button', 'small primary', t('passGet'));
+    b.type = 'button';
+    b.disabled = !c.signedIn || !ps.buyEnabled;
+    b.addEventListener('click', () => passGo('/api/pass/checkout', b));
+    act.appendChild(b);
+  }
+  if (c.signedIn && ps.canManage && (ps.active || ps.status === 'ended')) {
+    const m = shopEl('button', 'small', t('passManage'));
+    m.type = 'button';
+    m.addEventListener('click', () => passGo('/api/pass/portal', m));
+    act.appendChild(m);
+  }
+  card.appendChild(act);
+  panel.appendChild(card);
+  if (ps.canManage && ps.active) panel.appendChild(shopEl('p', 'dim', t('passManageNote')));
+  if (!c.signedIn) panel.appendChild(shopEl('p', 'dim', t('passSignIn')));
+  else if (!ps.active && !ps.buyEnabled) panel.appendChild(shopEl('p', 'dim', t('passBuyOff')));
+  else if (c.testMode && !ps.active) panel.appendChild(shopEl('p', 'dim shop-test', t('shopTestMode')));
+}
+async function passGo(url, btn) {
+  shopMsg('');
+  btn.disabled = true;
+  const res = await postJson(url, {}).then((r) => r.json()).catch(() => null);
+  btn.disabled = false;
+  if (res && res.ok && res.url) { window.location.href = res.url; return; }
+  shopMsg(res && res.error === 'not-signed-in' ? 'passSignIn' : res && (res.error === 'buying-not-set-up' || res.error === 'pass-sandbox-only') ? 'passBuyOff' : 'shopError');
+}
+
+async function buyPack(pack, btn) {
+  shopMsg('');
+  btn.disabled = true;
+  const res = await postJson('/api/coins/checkout', { pack }).then((r) => r.json()).catch(() => null);
+  btn.disabled = false;
+  if (res && res.ok && res.url) { window.location.href = res.url; return; }
+  shopMsg(res && res.error === 'not-signed-in' ? 'shopSignIn' : res && res.error === 'buying-not-set-up' ? 'shopBuyOff' : 'shopError');
+}
+async function buyItem(item, btn) {
+  shopMsg('');
+  btn.disabled = true;
+  const res = await postJson('/api/shop/buy', { item }).then((r) => r.json()).catch(() => null);
+  btn.disabled = false;
+  if (!res || !res.ok) { shopMsg(res && res.error === 'not-enough-coins' ? 'shopNotEnough' : res && res.error === 'not-signed-in' ? 'shopSignIn' : 'shopError'); return; }
+  state.coins = res;
+  noteUnlockedDecks(res.catalog.filter((x) => x.kind === 'deck' && x.open).map((x) => x.id));
+  renderCoins();
+  if (tableView) renderTable(); // R54: a live host unlock opens the big tables at once
+  playSound('tap');
+}
+async function useItem(it) {
+  shopMsg('');
+  const ok = await equipItem(it.kind, it.id);
+  if (!ok) { shopMsg('shopError'); return; }
+  if (it.kind === 'deck') {
+    applyDeckChoice(it.id, true);
+    // The host's deck is used by the whole table: while the room is still
+    // waiting, using a deck here also picks it for the table.
+    if (state.code && state.seatId && state.hostPicksDeck) {
+      const res = await postJson('/api/room/deck', { code: state.code, seat: state.seatId, deck: it.id }).then((r) => r.json()).catch(() => null);
+      if (res && res.ok) { noteCardDeck(res.cardDeck); state.roomDeckShown = res.cardDeck; updateDeckLines(); }
+    }
+  }
+  renderCoins();
+}
+function shopIsOpen() { const p = $('shop-panel'); return !!p && !p.classList.contains('hidden'); }
+// `want` is the tab to show: 'coins' from "Get more coins", 'back' from the
+// back button, or nothing for the default (Decks).
+function setShopOpen(open, want) {
+  const panel = $('shop-panel');
+  if (!panel) return;
+  panel.classList.toggle('hidden', !open);
+  document.body.classList.toggle('shop-open', !!open);
+  if (open) {
+    shopMsg('');
+    state.shopTab = shopDefaultTab(want || null, shopTabsAvailable(state.coins));
+    renderShop();
+    refreshCoins();
+    const close = $('btn-shop-close');
+    if (close) close.focus();
+  }
+}
+// Every "Open shop" / "Shop" / "Get more coins" button opens the same dialog.
+document.querySelectorAll('[data-open-shop]').forEach((b) => {
+  b.addEventListener('click', () => setShopOpen(true, b.id === 'btn-more-coins' ? 'coins' : b.id === 'solo-bots-shop' ? 'unlock' : null));
+});
+if ($('btn-shop-close')) $('btn-shop-close').addEventListener('click', () => setShopOpen(false));
+if ($('shop-panel')) $('shop-panel').addEventListener('click', (e) => { if (e.target === $('shop-panel')) setShopOpen(false); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && shopIsOpen()) setShopOpen(false); });
+refreshCoins();
 async function authSend() {
   const email = $('auth-email-input').value.trim();
   if (!email) { $('auth-email-input').focus(); return; }
@@ -3774,8 +4522,31 @@ async function authVerify() {
   $('btn-auth-verify').disabled = false;
   if (!res || !res.ok) { $('auth-msg').textContent = authErrorText(res); return; }
   if (res.needsName) { $('auth-name-input').value = ''; authStep('auth-name'); return; }
+  // R59: an existing account must see "You will appear as: <locked name>" and
+  // press Continue before it can reach the lobby or a table.
+  await refreshAccount();
+  showExistingAppear();
+}
+
+function showExistingAppear() {
+  $('lobby-enter').classList.add('hidden');
+  $('auth-box').classList.remove('hidden');
+  $('btn-auth-back').classList.add('hidden');
+  authStep('auth-appear-step');
+  signedInNameConfirmed = false;
+  updateAuthAppear();
+}
+function updateAuthAppear() {
+  const a = state.account;
+  if ($('auth-appear-existing') && a) $('auth-appear-existing').textContent = appearText(a.name);
+  if ($('auth-appear') && authState.name) $('auth-appear').textContent = appearText(authState.name);
+}
+async function authAppearContinue() {
+  signedInNameConfirmed = true;
+  $('btn-auth-back').classList.remove('hidden');
   closeAuth();
   await refreshAccount();
+  updateNamePreview();
 }
 async function authCheckName() {
   const name = $('auth-name-input').value.trim();
@@ -3783,6 +4554,7 @@ async function authCheckName() {
   if (!res || !res.ok) { $('auth-msg').textContent = authErrorText(res); return; }
   authState.name = res.name;
   $('auth-confirm-name').textContent = res.name;
+  $('auth-appear').textContent = appearText(res.name);
   authStep('auth-confirm');
 }
 async function authConfirmName() {
@@ -3795,6 +4567,7 @@ async function authConfirmName() {
     return;
   }
   closeAuth();
+  signedInNameConfirmed = true; // the new name was just confirmed on the appear step
   await refreshAccount();
 }
 $('btn-signin').onclick = () => openAuth('auth-email');
@@ -3804,13 +4577,16 @@ $('btn-auth-verify').onclick = authVerify;
 $('btn-auth-name').onclick = authCheckName;
 $('btn-auth-confirm').onclick = authConfirmName;
 $('btn-auth-rename').onclick = () => authStep('auth-name');
+$('btn-auth-appear-continue').onclick = authAppearContinue;
 $('btn-auth-back').onclick = closeAuth;
 $('auth-email-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') authSend(); });
 $('auth-code-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') authVerify(); });
 $('auth-name-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') authCheckName(); });
 $('btn-signout').onclick = async () => {
   await postJson('/api/auth/signout', {}).catch(() => null);
+  signedInNameConfirmed = false;
   renderAccount(null);
+  refreshCoins();
 };
 
 // ----------------------------------------------------------- boot
@@ -3847,14 +4623,14 @@ function seatCardHtml(c) {
   const xp = typeof c.xpPct === 'number'
     ? `<span class="sc-xp" title="${escapeHtml(String(c.xp))} XP"><span class="sc-xp-fill" style="width:${Math.max(0, Math.min(100, c.xpPct))}%"></span></span>` : '';
   return `<span class="sc-dot" aria-hidden="true"></span>` +
-    `<span class="sc-main"><span class="sc-name">${c.isBot ? '🤖 ' : ''}${escapeHtml(c.name)}</span>${level}${tags.join('')}</span>` +
+    `<span class="sc-main"><span class="sc-name">${c.isBot ? '🤖 ' : ''}${escapeHtml(dn(c))}</span>${level}${tags.join('')}</span>` +
     xp + `<span class="sc-pop" aria-hidden="true"></span>`;
 }
 function renderSeatCards(res) {
   const ul = $('lobby-players');
   if (!ul) return;
   const cards = Array.isArray(res.seatCards) ? res.seatCards
-    : (res.lobby || []).map((p, i) => ({ seat: i, name: p.name, isBot: p.isBot, ready: !!p.isBot }));
+    : (res.lobby || []).map((p, i) => ({ seat: i, name: p.name, guest: !!p.guest, isBot: p.isBot, ready: !!p.isBot }));
   // Rebuild only what changed, so a reaction bubble in flight is not wiped.
   const want = cards.map((c) => String(c.seat));
   [...ul.children].forEach((li) => { if (!want.includes(li.dataset.seat)) li.remove(); });
@@ -3903,7 +4679,7 @@ function renderWaitingRoom(res) {
   joins.forEach((n) => state.wrSeen.add('j' + n.seq));
   const others = joins.filter((n) => !mine || n.seat !== mine.seat);
   if (others.length) {
-    showLobbyToast(others.map((n) => t('playerJoined').replace('{name}', n.name)).join(' · '));
+    showLobbyToast(others.map((n) => t('playerJoined').replace('{name}', dn(n))).join(' · '));
     playSound('chime');
   }
   for (const r of (res.reactions || [])) {
@@ -4099,7 +4875,7 @@ $('tip-card').onclick = () => {
 
 // Landing page: the single "Join lobby" button saves the name and opens the
 // lobby, where the player picks Play solo / Multiplayer room / Join room.
-$('btn-go-lobby').onclick = enterLobby;
+$('btn-go-lobby').onclick = landingGo;
 
 // Light the saved language's buttons, then translate the page.
 document.querySelectorAll('.lang-btn').forEach((x) => x.classList.toggle('active', x.dataset.lang === lang));

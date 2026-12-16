@@ -17,6 +17,14 @@ test that asserted the wrong behaviour.
 - Dannel's ruling of Dec 4, 2026 (R47; R46 withdrawn).
 - Dannel's rulings of Dec 4, 2026 (R48, R49).
 - Dannel's ruling of Dec 13, 2026 (R50, amends R49).
+- Dannel's coin rulings of Dec 11 and 13, 2026 (R51, R52, R53; first numbered R50 to R52 on the coins branch).
+- Dannel's ruling of Dec 13, 2026 (R54, live host limit; amends R50's 4-seat table to 2).
+- Dannel's ruling of Dec 13, 2026 (R55, locked decks only in the shop; 4-card deck preview).
+- Dannel's refund rulings of Dec 13, 2026 (R56, buyer covers the processing fee; R57, whole unused packs only, no partial refunds).
+- Dannel's shop pricing ruling of Dec 13, 2026 (R58, decks 200, backs 100, tables 50, no bundles).
+- Dannel's yearly pass ruling of Dec 13, 2026 (R59, All-access pass, USD 7.99 a year, auto-renews until cancelled).
+- Dannel's sign-up ruling of Dec 13, 2026 (R60, 200 welcome coins for every new account, not for tournaments).
+- Dannel's ruling of Dec 13, 2026 (R61, coins are not transferable; after 14 days non-refundable).
 
 **When sources disagree,** the newest statement from Dannel wins, and the disagreement
 is listed under [Open questions & resolved conflicts](#open-questions--resolved-conflicts).
@@ -496,7 +504,7 @@ Railway deployment `8281007748` (divine-fascination / production) succeeded at
 Amends R49. Dannel: "Fix the railway load, set to auto start after 7 and add 3 more tables one
 for 7 players one for 6 max players another with 5 max and another with 4 and make the tables note
 that players total and auto start each once the players have met". The lobby now has **four
-"Up for a game" / "Me apunto" tables, for 7, 6, 5 and 4 players**, in that order. Each shows its
+"Up for a game" / "Me apunto" tables, for 7, 6, 5 and 4 players**, in that order (R54, Dec 13, 2026, later made the 4-seat table a free 2-seat table and put it first: 2, 7, 6 and 5). Each shows its
 total ("3/7") and "Starts by itself at N". A player sits at **one table at a time**; tapping
 another table moves them. A table **deals by itself the moment its last seat is taken** (no
 countdown), as one private, humans-only multi room, and that table clears for a new group. The
@@ -507,7 +515,208 @@ with the tab hidden), and a poll that finds nothing new gets a tiny reply. *Code
 `test/lobby-tables-server-dec13.test.js`, `test/lobby-tables-ui-dec13.test.js`. Detail:
 `lobby-and-session.md` section 3c.
 
-**Total: 50 numbered house rules (R1–R50).** Presentation rules (suit emblems, colours,
+### K. Rulings confirmed by Dannel on Dec 11, 2026 (coins)
+
+**R51. Coins are bought only; games give XP, never coins (Dec 11, 2026).** Dannel:
+"finished games give only XP, never coins, for legal safety. Don't build any
+game-earning function or config at all." Coins come only from a paid Stripe pack
+(200 for $1.99, 500 for $4.99, 1,000 for $9.99), credited once by the verified
+webhook. They can't be cashed out, sold or sent to another player, they never
+expire, and unused bought coins are refundable within 14 days of the purchase.
+The ledger has four types only: bought, spent, refunded, adjust. No loot boxes,
+betting, prize pools or tournaments. **Status: In code on branch `coins-phase1`
+(`1cc2a96`), not merged, not deployed.** Tests: `test/coins-ledger-dec11.test.js`
+(the "no game ever earns coins" test and the four-type check),
+`test/coins-stripe-dec11.test.js`, `test/coins-admin-refund-dec11.test.js`. Detail:
+`lobby-and-session.md` section 7c and `docs/COINS.md`.
+
+**R52. Levels are status only; looks are bought in the coin shop (Dec 11, 2026).**
+Levels unlock nothing. Shop prices: card backs 200, tables 200, decks 500, theme
+pack (deck + back + table) 800, each shown with its real-money value (1 coin is about
+$0.01). Free for everyone: Classic deck and Dos esquinas back. For coins: Stained
+Glass and Birra decks, Horizonte Glow back, green felt table. A locked item says
+"Buy for 500 coins" / "Comprar por 500 monedas", with no level text. Ownership is
+checked on the server, and choices are saved per account (guests: free items only, on
+the device). Defaults chosen for Dannel to confirm: Negro and Rosa stay free, the blue
+table is free, no grandfathering, and the theme pack is Birra + Horizonte + green felt
+(never priced above the missing items). **Status: In code on branch `coins-phase1`
+(`1cc2a96`), not merged, not deployed.** Tests: `test/coins-shop-dec11.test.js`,
+`test/deck-unlock-levels-nov29.test.js`, `test/reward-backs-dec10.test.js`.
+
+**R53. Only Classic, Dos esquinas and the blue table are free (Dec 13, 2026).** Dannel:
+"Everything will be to shop except the classic deck and dos esquinas card back",
+then corrected the same evening: the blue table is free too. So the free items are
+the Classic deck, the Dos esquinas card back and the blue table (the default table).
+Every other deck, card back and table is bought with coins in the shop. Negro and
+Rosa, free by a Dec 11 build default (R52), now cost 200 coins, the backs price.
+Numbering: R50 is the lobby tables ruling on main (Dec 13); the coins rulings,
+first written as R50 to R52 on the coins branch, were renumbered R51 to R53 when
+main was merged in (Dec 13). **Status: In code
+on branch coins-with-lobby (coins work plus main), not merged to main, not deployed.**
+Test: test/free-items-dec13.test.js.
+
+**R54. Free live play is 2 players; "Host live tables up to 7 players" unlocks 3 to 7 (Dec 13, 2026).**
+Dannel: "the free version is now 2 players live, not 3. Without the unlock, a host can
+make private rooms of at most 2, and the free lobby table becomes 2 seats, so the lobby
+tables are 7, 6, 5 and 2. The unlock 'Host live tables up to 7 players' is needed to host
+3 to 7 and to sit at the 7, 6 and 5 tables." (Earlier the same evening the free size had
+been 3, with the unlock for 4 to 7; this replaces it.) The unlock is a **one-time 500-coin
+purchase**, owned for good, sold in its own shop tab **Live Host** / **Anfitrion en vivo**
+(tab order: Coins, Decks, Card backs, Tables, Live Host, Bundles). Player-facing name: **"Host
+live tables up to 7 players"** / **"Organiza mesas en vivo de hasta 7 jugadores"**, used in the
+shop, the server messages and the lock hint on greyed tables; the internal id stays
+`bigger-rooms`. Without it: a private multiplayer room holds at most 2 (asking for more gets
+"needs the live host unlock"; a 3rd person joining gets "This room is full" / "Esta sala esta
+llena"), and only the **2-seat lobby table** is open; the 7, 6 and 5 seat tables show greyed with
+"Unlock in the shop", which opens the Live Host tab. With it (or for full-access testers): rooms of
+up to 7 (the default) and every table. Only the host needs it; people who join a room play free.
+The lobby tables are now **7, 6, 5 and 2** (amends R50's 4-seat table). Later on Dec 13 Dannel put the free table first: the lobby shows **2, 7, 6 and 5**, in that order. A join that names no table still means the 7-table. The 2-seat table the 2-seat table follows
+R50 exactly: it deals itself the moment its 2nd seat is taken, no countdown, and the host's manual
+Start works as before. With coins off (`CHINCHON_COINS=off`) nothing is gated. Rooms dealt from a
+lobby table and rooms saved before this ruling keep R9's cap of 7. **Status: In code on branch
+coins-with-lobby, not merged to main, not deployed.** Tests: `test/live-host-dec13.test.js`,
+`test/lobby-tables-engine-dec13.test.js`, `test/lobby-tables-server-dec13.test.js`,
+`test/lobby-tables-ui-dec13.test.js`, `test/shop-tabs-dec13.test.js`. Code: `src/host-limits.js`,
+`src/lobby-table.js`, `server.js`, `public/deck-levels.js`, `public/app.js`.
+
+**R55. Locked decks show only in the shop; every shop deck has a 4-card preview (Dec 13, 2026).**
+Dannel: "Locked decks can show in the shop just shop-able, a hover over should bring 4 cards
+sample with joker, another 1, a 7 and a king." And: "It's the same spot where you will go if
+you want to use any of the decks or card backs or tables." The shop is the single place to use
+and buy decks, card backs and tables (shop-single-place rule, Dec 11). In the shop's Decks tab an
+owned or free deck shows **Use** / **In use**, and a locked deck shows its price with **Buy**.
+There is no deck list anywhere else: the solo screen and the waiting room show only the current
+deck's name and an "Open shop" button, so no locked deck is listed outside the shop and no
+change was needed there. The server's ownership checks are unchanged.
+
+Every deck in the shop, owned or locked, has a preview on its picture: **4 sample cards drawn in
+that deck's own art**, the joker, another 1, a 7 and a king (rey, 12). This game has no separate
+joker card: the joker is the wild, **1 de Oros** (R3), drawn as the game draws it (the brand mark
+in Classic, the deck's own 01-oros with the wild star in Stained Glass and Birra). The sample is
+**1 de Oros (joker), 1 de Bastos, 7 de Copas, 12 de Espadas**, one card of each suit. It shows on
+mouse hover, on keyboard focus, and on touch by tapping the picture, which toggles it; tapping
+elsewhere or Escape closes it. A preview tap never buys or uses anything. The picture is a button
+labelled "Preview: joker, 1, 7, king" / "Vista previa: comodin, 1, 7, rey". The four cards sit in
+one row under the deck, scaled down on a 390px phone. **Status: In code on branch coins-with-lobby,
+not merged to main, not deployed.** Test: `test/deck-preview-dec13.test.js`. Code: `public/app.js`,
+`public/style.css`.
+
+**R56. The buyer covers the payment processing fee on coin refunds (Dec 13, 2026).**
+*(The partial-refund part, refunding the unused share of a pack, was superseded by R57 the same
+evening: only a wholly unused pack can be refunded. The fee deduction itself stays.)*
+Dannel: "Make the percentage of the refund to be cover by the guest and put it in the policy."
+A refund of unused coins within 14 days returns the unused share of what was paid, minus the
+unused share of Stripe's fee. The fee is Stripe's standard US card pricing, 2.9% of the pack
+price plus 30 cents: `fee = round(price * 2.9%) + 30`, and
+`refund = floor((price - fee) * unused / coins)`. Both fee numbers are named defaults that
+`CHINCHON_STRIPE_FEE_PERCENT` and `CHINCHON_STRIPE_FEE_FIXED_CENTS` can override. Examples:
+$4.99 pack with 200 of 500 unused: $1.82; whole $4.99 pack unused: $4.55; whole $1.99 pack:
+$1.63; whole $9.99 pack: $9.40; $4.99 pack with 300 unused: $2.73 (was $2.99). The refund
+still takes back exactly the unused coins quoted. A refund made directly in the Stripe
+dashboard is mapped back to coins at the fee-adjusted rate; chargebacks are unchanged.
+**Status: In code on branch coins-with-lobby, not merged to main, not deployed.**
+Test: `test/coins-refund-fee-dec13.test.js`. Code: `src/refund-fee.js`, `src/coins.js`,
+`src/coin-routes.js`.
+
+**R57. A coin pack is refundable only if it is wholly unused; no partial refunds (Dec 13, 2026).**
+Dannel: "Put that the coins are refundable if the pack the shop is wholly unused, no partial
+refunds." A pack bought in the shop can be refunded within **14 days** of the purchase only if
+**none of its coins have been used**. If any coin of that pack has been used, the refund is
+refused; the proportional partial refunds of unused coins (oldest purchase first) are removed.
+The refund is the pack price minus the buyer's share of Stripe's fee, as in R56:
+$4.99 / 500 coins gives $4.55, $1.99 / 200 gives $1.63, $9.99 / 1,000 gives $9.40.
+**Which coins count as used from a pack:** spending uses adjust credits first, then the oldest
+pack first, so a newer pack can be wholly unused while an older one is partly spent; each pack
+is judged on its own coins. A pack that has already had some money refunded cannot be refunded
+again. A refund made directly in the Stripe dashboard (money already returned) removes that
+pack's unspent coins; a dashboard amount other than the fee-adjusted whole-pack refund or the
+full price is treated as a partial refund: it does not fail, the pack's unspent coins are
+removed and the account is flagged for review. Chargebacks are unchanged.
+**Status: In code on branch coins-with-lobby, not merged to main, not deployed.**
+Test: `test/coins-whole-pack-refund-dec13.test.js`. Code: `src/coins.js`, `src/coin-routes.js`,
+`scripts/refund-coins.js`.
+
+**R58. New shop prices; no bundles for now (Dec 13, 2026, 9:52 PM PT).**
+Dannel: "All decks 200 all card back 100 / Table cloth 50 coins _ no bundles for now _ access to
+all features published except tournaments entries USD 7.99 a year". **Every deck costs 200 coins,
+every card back 100 coins and every table cloth 50 coins. No bundles for now:** the Birra theme
+pack (800) is taken off sale and the empty Bundles tab is hidden, so the shop tabs are Coins,
+Decks, Card backs, Tables, Live Host. Free items stay free (R53: Classic deck, Dos esquinas back,
+blue table). The Live Host unlock stays 500 coins (R54). Anyone who bought the Birra theme pack
+keeps its items (buying a pack stored its items one by one); if an account ever holds the
+`pack-birra` id itself, it still counts as owning birra, horizonte and green felt.
+**Supersedes** the shop prices of R52 (decks 500, backs 200, tables 200, theme pack 800) and the
+backs price of 200 in R53 (Negro and Rosa now 100). Items already bought keep what was paid; no
+coins are refunded or charged for the change.
+**The yearly pass** ("access to all features published except tournament entries, USD 7.99 a
+year") was left pending here; Dannel then chose auto-renew yearly until cancelled, built as R59.
+**Status: In code on coins-with-lobby, not on main, not deployed.**
+Test: `test/repricing-r58-dec13.test.js` (plus updated price checks in
+`test/coins-shop-dec11.test.js`, `test/free-items-dec13.test.js`, `test/shop-tabs-dec13.test.js`).
+Code: `public/deck-levels.js`, `src/coins.js`.
+
+**R59. Yearly All-access pass, auto-renews until cancelled (Dec 13, 2026).**
+Dannel: "access to all features published except tournaments entries USD 7.99 a year", then
+chose "Auto-renew yearly until cancelled". Product name **"All-access pass"** / **"Pase de
+acceso total"**, **USD 7.99 a year**, sold as a Stripe subscription (Checkout Session in
+subscription mode), **Stripe sandbox only** for now (a live key refuses pass checkout). The
+price is sent inline unless `CHINCHON_STRIPE_PASS_PRICE_ID` is set. While the subscription is
+active, the account can use every published deck, card back, table and the Live Host unlock
+without buying them. **Tournament entries are excluded** (there are no tournaments yet; the
+entitlement hook `tournamentEntryIncluded()` always says no). The pass is kept apart from
+bought items, so when it lapses only items actually bought with coins (plus the free ones)
+remain. Cancelling happens in Stripe's customer billing portal; access continues until the
+paid period ends. Webhooks handled, idempotently and in order: `checkout.session.completed`
+(subscription mode), `invoice.paid`, `customer.subscription.updated` and
+`customer.subscription.deleted`. Shop tab **Pass** / **Pase**, after Live Host, hidden when
+coins are off; it shows the active status and the renewal or end date.
+**Status: In code on coins-with-lobby, not on main, not deployed.**
+Tests: `test/pass-entitlement-r59-dec13.test.js`, `test/pass-r59-dec13.test.js`.
+Code: `src/pass.js`, `src/coins.js`, `src/stripe.js`, `src/coin-routes.js`, `server.js`, `public/app.js`.
+
+**R59 price change (Dec 13, 2026): All-access pass USD 8.99 a year.**
+Dannel: the all-access pass ("Pase de acceso total") price goes from $7.99 a year to **$8.99 a year (899 cents)**. Logged as a price change to R59, not a new ruling. The inline Stripe Checkout price, the Pass tab price (EN "$8.99 a year", ES "$8.99 al ano") and the tests use 899. If `CHINCHON_STRIPE_PASS_PRICE_ID` is set, Stripe charges whatever that Stripe Price says instead of the inline price, so that Price must be 8.99 too. Everything else in R59 is unchanged.
+**Status: In code on coins-with-lobby, not on main, not deployed.**
+Tests: `test/pass-r59-dec13.test.js`, `test/pass-entitlement-r59-dec13.test.js`.
+
+**R60. 200 welcome coins for every new sign-up account, not for tournaments (Dec 13, 2026).**
+Dannel (10:07 PM PT): "start every sign up account with a 200 coin in their account, the free 200 cannot be used towards tournaments." Later confirmed: "one name one email one bonus".
+- Every account **created** at sign-up (the moment the permanent name is chosen after the email code) gets **200 welcome coins**, once.
+- **Once per email, forever.** The grant is recorded in the `bonus` table keyed to the normalised email (trimmed, lowercase, UNIQUE), so it is not granted again if the email is typed with different casing or spaces, or if the account is deleted and created again with the same email (a new account id). Retries and repeated grant calls never double-grant.
+- **No backfill:** accounts that already existed get nothing.
+- **Coins off** (`CHINCHON_COINS=off` or no node:sqlite): nothing is granted or recorded, and turning coins on later does not backfill.
+- Welcome coins are a **distinct ledger kind** (`bonus`). They are free, **not refundable**, never counted in a refund quote or clawback, and cannot be bought.
+- **Shop spending order:** welcome coins first, then admin adjust credits, then paid packs oldest first, so paid packs stay wholly unused and refundable under R57 for longer.
+- **Tournaments:** a spend tagged `tournament` (`coins.spendFor(account, cost, 'tournament')`) never uses welcome coins; it draws only admin adjust credits (treated like paid coins) and paid packs. If only welcome coins would cover it, it is refused with `bonus-not-for-tournaments`. There are no tournaments yet; the hook is tested directly.
+- **Shown:** the balance as usual, plus a small note by the lobby coin button, the lobby coin line and in the shop Coins tab while the account holds welcome coins, with the amount still left: EN "Includes 200 welcome coins (not for tournaments)", ES "Incluye 200 monedas de bienvenida (no validas para torneos)".
+- Abuse risk: extra accounts on other email addresses each get 200 welcome coins. They cannot be cashed out, transferred (R61) or used for tournaments, so the gain is limited to shop cosmetics.
+**Numbering:** R60 assumes the guest-name work (SM-23, branch guest-prefix) does not take R60 first; renumber if it does.
+**Status: In code on coins-with-lobby, not on main, not deployed.**
+Tests: `test/signup-bonus-r60-dec13.test.js`, `test/signup-bonus-server-r60-dec13.test.js`, `test/signup-bonus-coins-off-r60-dec13.test.js`, `test/signup-bonus-ui-r60-dec13.test.js`.
+Code: `src/coins.js`, `src/coin-routes.js`, `server.js`, `public/app.js`, `public/index.html`, `public/style.css`.
+
+**R61. Coins are not transferable; after 14 days non-refundable (Dec 13, 2026).**
+Dannel: "coins are not transferable and after 14 days non refundable".
+- Coins, bought packs and owned items can never move between accounts: no gift, transfer, send or merge, and no admin grant that moves coins from one account to another. Checked: the server has no such route or code, and `adjust` is not exposed by any route. Regression tests check that transfer-like routes answer 404/401 and change nothing, and that the source never reassigns an account on lots, owned items, balances, the ledger or welcome coins.
+- The 14-day limit already exists (R57 and earlier): a pack, even wholly unused, is not refundable more than 14 days after purchase (`outside-14-days`). Already covered by `test/coins-ledger-dec11.test.js` and `test/coins-admin-refund-dec11.test.js`.
+- Shop refund rules text adds: EN "Coins can't be transferred to another account." ES "Las monedas no se pueden transferir a otra cuenta."
+**Numbering:** after R60 and after any ruling from the guest-name work (SM-23); renumber if needed.
+**Status: In code on coins-with-lobby (text and tests; no transfer path existed), not on main, not deployed.**
+Test: `test/coins-not-transferable-dec13.test.js`.
+
+**R63. Account suspension: no harassment; we may suspend any account (Dec 13, 2026).**
+Dannel: a no-harassment policy, with the right to suspend any account for misconduct, using bots or
+cheating, or abusing other users. Built as an admin-only tool so the policy can be enforced.
+- **Who and how:** only the owner (Bearer `CHINCHON_ADMIN_TOKEN`, the same check as the coin admin routes) can suspend. `POST /api/admin/suspend {email, reason, until?}`, `POST /api/admin/unsuspend {email}`, `GET /api/admin/suspensions`, or `node scripts/suspend-account.js --url <host> --email a@b.com --reason "..." [--days 7 | --until 2026-12-31] | --lift | --list`. No `until` means permanent. The reason is for the owner only; the player never sees it.
+- **Store:** `suspensions.json` beside `accounts.json` (and in the daily backup), keyed by trimmed lower-case email; each entry has the reason, start, optional end and who set it ("admin"). A temporary suspension ends on its own at `until`.
+- **Effect:** the email cannot get a sign-in code or sign in; every live session ends at once; the player leaves the lobby, its table seat and any room not yet started (normal leave, host passes on); in a game under way the seat is handled exactly like a dropped player (the stand-in bot plays its turns, normal scoring decides it), it can never be reclaimed, earns no XP and does not carry into a rematch; it cannot buy coins or the pass, or spend coins. Coins, owned items and the account are kept, and the name stays locked to the email (suspending never frees a name).
+- **Player message:** EN "This account has been suspended for breaking the community rules." plus " until <date>" if temporary; ES "Esta cuenta ha sido suspendida por incumplir las normas de la comunidad." plus " hasta el <fecha>" (dates in UTC, Spanish without accents). Shown at sign-in and on an open tab, in the page's Baloo 2 font.
+- **Out of scope:** guests have no email, so they cannot be suspended; a suspended person could still play as a guest under a different name (their own name stays locked). The legal drafts stay frozen until Stripe decides; the policy wording goes in then.
+**Numbering:** R63 follows R62 (guest names, branch guest-prefix); renumber at merge if needed.
+**Status: In code on branch admin-ban (rebased on guest-prefix), not on main, not deployed.**
+Tests: `test/suspensions-engine-dec13.test.js`, `test/suspensions-server-dec13.test.js`, `test/suspensions-ui-dec13.test.js`.
+
+**Total: 62 numbered house rules (R1–R61 and R63; R62, guest names, is recorded in `../history/decision-log.md` and `lobby-and-session.md`).** Presentation rules (suit emblems, colours, Presentation rules (suit emblems, colours,
 card faces) aren't game rules and live in `../preferences/ui-and-design.md`. Lobby,
 room and session behaviour is in `lobby-and-session.md`.
 

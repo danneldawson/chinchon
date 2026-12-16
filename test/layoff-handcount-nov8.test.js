@@ -4,10 +4,13 @@
 const assert = require('node:assert');
 const { test } = require('node:test');
 const { rooms, _internals } = require('../server');
+// These games are 3-player solo games: allow 2 bots (Dec 14, 2026: solo is 1 bot
+// unless the player has the 'more-bots' unlock).
+require('../src/host-limits').canMoreBots = () => true;
 const { createRoom, serialize, seatHandCount } = _internals;
 
 test('seat hand count follows lay-off remaining, not the pre-close hand', () => {
-  const room = createRoom({ mode: 'solo', name: 'DAN' });
+  const room = createRoom({ mode: 'solo', bots: 2, name: 'DAN' });
   const hands = room.state.hands;
   room.state.phase = 'layoff';
   const c = (rank, suit) => ({ rank, suit, deckId: 0, id: `${rank}-${suit}-0` });
@@ -28,7 +31,7 @@ test('seat hand count follows lay-off remaining, not the pre-close hand', () => 
 });
 
 test('outside the lay-off the count is the live hand', () => {
-  const room = createRoom({ mode: 'solo', name: 'DAN' });
+  const room = createRoom({ mode: 'solo', bots: 2, name: 'DAN' });
   room.layoff = null;
   assert.strictEqual(seatHandCount(room, 1), room.state.hands[1].length);
   rooms.delete(room.code);

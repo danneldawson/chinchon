@@ -36,7 +36,7 @@ If the new server can't bind (EADDRINUSE), you're silently testing the **old** c
 | Endpoint | Method | Purpose |
 |---|---|---|
 | `/api/lobby/enter` | POST `{name}` | enter the lobby → `{token, name}` (CHINCHON and `*.Bot` reserved) |
-| `/api/lobby/state?token=&v=` | GET | lobby members (up to 60 names, plus `total` and `youIn`), chat, `tables` (7, 6, 5, 4) and `youTable`, a fingerprint `v`, and a one-shot `placed {code, seatId}` after a table deal (R49/R50). If `v` is unchanged: `{same:true, v, build}`. Stamps `lastSeen` |
+| `/api/lobby/state?token=&v=` | GET | lobby members (up to 60 names, plus `total` and `youIn`), chat, `tables` (7, 6, 5, 4; R54 on the coins branch: 2, 7, 6, 5 (free table first), each with `locked` for a viewer without the live host unlock) and `youTable`, a fingerprint `v`, and a one-shot `placed {code, seatId}` after a table deal (R49/R50). If `v` is unchanged: `{same:true, v, build}`. Stamps `lastSeen` |
 | `/api/lobby/table/join` · `/leave` · `/start` | POST `{token}` (`join`: `table: 7|6|5|4`, default 7, `deck?`; `start`: `deck?`) | Four "Up for a game" tables (R49, R50): `join` sits you (moving you off any other table); the last seat deals the game at once and the reply carries `started {code, seatId, players}`. `leave` is idempotent. `start` is host-only with 2+ names (400 `too-few`, 403 `not-host`). 403 if the token has no lobby name; 409 `full` / `in-room`; 400 for an unknown table |
 | `/api/room/new` | POST `{mode:'multi'\|'solo', name, visibility, bots, tutorial?, lobbyToken}` | create a room → `{code, seatId}`. `visibility` is ignored since R48: multi is always `private`, humans only |
 | `/api/room/join` | POST `{code, name, lobbyToken, seatId?}` | join (or resume with `seatId`) |

@@ -72,7 +72,7 @@ test('pre-start /api/state carries what the host Start rule needs (R48)', async 
     const still = (await call('GET', `/api/state?code=${r.code}&seat=${r.seatId}`)).json;
     assert.strictEqual(still.started, false);
     assert.ok(still.lobby.every((p) => !p.isBot), 'no bots were added');
-    await call('POST', '/api/room/join', { code: r.code, name: 'Guest' });
+    await call('POST', '/api/room/join', { code: r.code, name: 'Guestia' });
     const v2 = (await call('GET', `/api/state?code=${r.code}&seat=${r.seatId}`)).json;
     assert.strictEqual(showStart(v2), true, 'two humans: Start shows');
     assert.strictEqual((await call('POST', '/api/room/start', { code: r.code, seat: r.seatId })).status, 200);

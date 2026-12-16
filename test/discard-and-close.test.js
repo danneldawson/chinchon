@@ -14,6 +14,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const { createServer } = require('../server');
+// These games are 3-player solo games: allow 2 bots (Dec 14, 2026: solo is 1 bot
+// unless the player has the 'more-bots' unlock).
+require('../src/host-limits').canMoreBots = () => true;
 let server;
 let base;
 const api = (method, p, body) => fetch(base + p, {

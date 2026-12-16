@@ -208,12 +208,13 @@
       b.buffer = ctx.createBuffer(1, 1, 22050);
       b.connect(master); b.start(0);
       wake();
+      ambSync(); // the background can only start after the first tap (Safari)
     } catch (_) { ctx = null; }
   }
   function onVisibility() {
     if (!ctx || muted) return;
-    if (root.document.hidden) { if (ctx.state === 'running') ctx.suspend().catch(() => {}); }
-    else wake();
+    if (root.document.hidden) { ambStop(); if (ctx.state === 'running') ctx.suspend().catch(() => {}); }
+    else { wake(); ambSync(); }
   }
   function play(name) {
     if (muted || !ctx || !RECIPES[name]) return false;
@@ -228,10 +229,193 @@
   function setMuted(m) {
     muted = !!m;
     try { root.localStorage && root.localStorage.setItem(MUTE_KEY, muted ? '1' : '0'); } catch (_) { /* private mode */ }
+    if (muted) ambStop();
     if (muted && ctx && ctx.state === 'running') ctx.suspend().catch(() => {});
     if (!muted) unlock();
+    ambSync();
     return muted;
   }
+
+  // ---- card-room background (Dec 14, 2026, Dannel) ----
+  // Real recordings of the room around the table: betting chips, coins, dice, a drink poured, ice in a glass,
+  // a slot machine far off, and someone walking past and away. No voices,
+  // and no card sounds: those belong to the player's own table (Dannel).
+  // All clips live in one small mono sprite (public/ambience.m4a, CC0, built by
+  // tools/ambience/build.py), fetched only the first time the background
+  // plays. Everything goes through one distance chain (low-pass and a short,
+  // dark echo) over a faint far-off hiss, so it sits well behind the table.
+  // A light half-second scheduler runs only while wanted, unmuted and visible.
+  const AMB_KEY = 'chinchon-ambience-off';
+  const AMB_GAIN = 0.3;
+  let ambOff = false;
+  try { ambOff = root.localStorage && root.localStorage.getItem(AMB_KEY) === '1'; } catch (_) { /* private mode */ }
+  let ambWanted = () => false;
+  let amb = null;      // { bus, far, tone, timer, next }
+  let sprite = null;   // { buffer, map: { name: [[offset, secs], ...] } }
+  let spriteLoading = null;
+  const ambRand = Math.random;
+
+  function pan(c, out, x) {
+    if (!c.createStereoPanner) return out;
+    const p = c.createStereoPanner();
+    p.pan.value = Math.max(-1, Math.min(1, x));
+    p.connect(out);
+    return p;
+  }
+  function loadSprite(c) {
+    if (sprite || spriteLoading || !root.fetch) return spriteLoading;
+    spriteLoading = Promise.all([
+      root.fetch('ambience.json').then((r) => r.json()),
+      root.fetch('ambience.m4a').then((r) => r.arrayBuffer()).then((b) => new Promise((ok, no) => c.decodeAudioData(b, ok, no))),
+    ]).then(([map, buffer]) => { sprite = { map, buffer }; })
+      .catch(() => { spriteLoading = null; }); // offline: try again next time
+    return spriteLoading;
+  }
+  // Play one random take of `name` at time t; returns how long it lasts.
+  function clip(c, out, name, t, rate = 0.94 + ambRand() * 0.12) {
+    const takes = sprite && sprite.map[name];
+    if (!takes || !takes.length) return 0;
+    const [off, secs] = takes[Math.floor(ambRand() * takes.length)];
+    const s = c.createBufferSource();
+    s.buffer = sprite.buffer;
+    s.playbackRate.value = rate;
+    s.connect(out);
+    s.start(t, off, secs);
+    return secs / rate;
+  }
+  const AMB_EVENTS = {
+    coins(c, out, t) { return clip(c, out, 'coins', t); },
+    // Betting chips pushed in, collected, stacked: two or three handfuls.
+    chips(c, out, t) {
+      let d = 0;
+      for (let k = 1 + Math.floor(ambRand() * 3); k > 0; k--) d += clip(c, out, 'chips', t + d) + 0.15 + ambRand() * 0.4;
+      return d;
+    },
+    dice(c, out, t) { return clip(c, out, 'dice', t); },
+    pour(c, out, t) { return clip(c, out, 'pour', t, 0.97 + ambRand() * 0.06); },
+    ice(c, out, t) { return clip(c, out, 'ice', t, 0.97 + ambRand() * 0.06); },
+    // The slot machine is the furthest thing in the room: darker and quieter.
+    slot(c, out, t) {
+      const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1500;
+      lp.connect(out);
+      return clip(c, lp, 'slot', t, 1);
+    },
+    // Someone walks past: steps come closer, cross the room, then fade away,
+    // getting quieter and duller as they go.
+    steps(c, out, t) {
+      const n = 9 + Math.floor(ambRand() * 5);
+      const from = ambRand() < 0.5 ? -0.9 : 0.9;
+      const pace = 0.5 + ambRand() * 0.08;
+      const peak = Math.floor(n * 0.35);
+      for (let k = 0; k < n; k++) {
+        const x = k <= peak ? 0.35 + 0.65 * (k / peak) : Math.pow(0.78, k - peak); // near, then away
+        const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 600 + 3000 * x;
+        const g = c.createGain(); g.gain.value = x;
+        lp.connect(g); g.connect(pan(c, out, from - (from * 1.6 * k) / n));
+        clip(c, lp, 'step', t + k * pace + (ambRand() - 0.5) * 0.04);
+      }
+      return n * pace;
+    },
+  };
+  const AMB_NAMES = Object.keys(AMB_EVENTS);
+  // Rough share of each event and how loud each one is (its distance).
+  const AMB_WEIGHTS = { coins: 1, chips: 3, dice: 1, pour: 1, ice: 1, slot: 0.7, steps: 1.5 };
+  const AMB_LEVEL = { coins: 0.4, chips: 0.45, dice: 0.35, pour: 0.45, ice: 0.5, slot: 0.3, steps: 0.75 };
+  function pickAmbEvent(r) {
+    const total = AMB_NAMES.reduce((a, n) => a + AMB_WEIGHTS[n], 0);
+    let x = r * total;
+    for (const n of AMB_NAMES) { x -= AMB_WEIGHTS[n]; if (x < 0) return n; }
+    return AMB_NAMES[0];
+  }
+
+  function ambStart() {
+    if (amb || !ctx) return;
+    const c = ctx;
+    loadSprite(c);
+    const bus = c.createGain();
+    bus.gain.setValueAtTime(0.0001, c.currentTime);
+    bus.gain.exponentialRampToValueAtTime(AMB_GAIN, c.currentTime + 2.5); // fade in
+    bus.connect(master);
+    // Distance: a low-pass and a short, dark echo for the room.
+    const far = c.createBiquadFilter();
+    far.type = 'lowpass'; far.frequency.value = 3000; far.Q.value = 0.5;
+    const dly = c.createDelay(0.5); dly.delayTime.value = 0.13;
+    const fb = c.createGain(); fb.gain.value = 0.3;
+    const wet = c.createBiquadFilter(); wet.type = 'lowpass'; wet.frequency.value = 1400;
+    far.connect(bus); far.connect(dly); dly.connect(wet); wet.connect(fb); fb.connect(dly); wet.connect(bus);
+    // Room tone (Dannel: "make silent gaps filled slightly ... just low white
+    // noise in the very far"): a faint, distant hiss under everything, so the
+    // gaps between sounds are never dead silent.
+    const tone = c.createBufferSource();
+    tone.buffer = noise(c); tone.loop = true;
+    const tlp = c.createBiquadFilter(); tlp.type = 'lowpass'; tlp.frequency.value = 1200; tlp.Q.value = 0.3;
+    const thp = c.createBiquadFilter(); thp.type = 'highpass'; thp.frequency.value = 120;
+    const tg = c.createGain(); tg.gain.value = 0.1;
+    tone.connect(tlp); tlp.connect(thp); thp.connect(tg); tg.connect(bus);
+    tone.start(c.currentTime, 0.41);
+    amb = { bus, far, tone, next: c.currentTime + 2 + ambRand() * 3, timer: null };
+    amb.timer = setInterval(() => ambTick(), 500);
+  }
+  function ambStop() {
+    if (!amb) return;
+    const a = amb; amb = null;
+    clearInterval(a.timer);
+    try {
+      const t = ctx.currentTime;
+      a.bus.gain.cancelScheduledValues(t);
+      a.bus.gain.setTargetAtTime(0.0001, t, 0.3);
+      setTimeout(() => { try { a.tone.stop(); } catch (_) {} try { a.bus.disconnect(); } catch (_) {} }, 1500);
+    } catch (_) { /* context gone */ }
+  }
+  // Offline preview: render `secs` of the background on any context (tests,
+  // the audition files), given an already-decoded sprite. `order` plays the
+  // named events in that order instead of at random.
+  function renderAmbience(c, out, secs, opts = {}) {
+    const saved = { ctx, master, amb, sprite };
+    ctx = c; master = out; amb = null;
+    if (opts.sprite) sprite = opts.sprite;
+    const order = opts.order ? opts.order.slice() : null;
+    const realSet = root.setInterval;
+    try {
+      root.setInterval = () => 0;
+      ambStart();
+      amb.next = 1.5;
+      if (order) amb.order = order;
+      for (let t = 0; t < secs; t += 0.5) ambTick(t);
+    } finally {
+      root.setInterval = realSet;
+      ({ ctx, master, amb, sprite } = saved);
+    }
+  }
+  // Every half second: fire the next far-off event when it is due
+  // (1.5 to 5 seconds after the last one ends).
+  function ambTick(at) {
+    if (!amb || !ctx) return;
+    if (at == null && !ambWanted()) { ambStop(); return; }
+    const now = at == null ? ctx.currentTime : at;
+    if (now < amb.next) return;
+    if (!sprite) { amb.next = now + 1; return; } // still loading
+    const name = (amb.order && amb.order.shift()) || pickAmbEvent(ambRand());
+    const g = ctx.createGain();
+    g.gain.value = AMB_LEVEL[name] * (0.7 + ambRand() * 0.5); // each table at its own distance
+    g.connect(name === 'steps' ? amb.far : pan(ctx, amb.far, ambRand() * 1.6 - 0.8));
+    const len = AMB_EVENTS[name](ctx, g, now + 0.05);
+    amb.next = now + len + 1.5 + ambRand() * 3.5;
+  }
+  // Start or stop the background to match what is wanted right now.
+  function ambSync() {
+    const on = !muted && !ambOff && !!ctx && !(root.document && root.document.hidden) && !!ambWanted();
+    if (on) { wake(); ambStart(); } else ambStop();
+  }
+  function setAmbienceWanted(fn) { ambWanted = typeof fn === 'function' ? fn : () => false; ambSync(); }
+  function isAmbienceOff() { return ambOff; }
+  function setAmbienceOff(off) {
+    ambOff = !!off;
+    try { root.localStorage && root.localStorage.setItem(AMB_KEY, ambOff ? '1' : '0'); } catch (_) { /* private mode */ }
+    ambSync();
+    return ambOff;
+  }
+
   // ---- Dannel's beats (Dec 14, 2026, Dannel) ----
   // His own GarageBand beats: a "chin" plays whole as every hand is dealt (was the first hand of
   // a table is dealt (never on later shuffles), and a game over plays, whole,
@@ -306,6 +490,7 @@
   if (root.document && root.document.addEventListener) root.document.addEventListener('visibilitychange', onVisibility);
 
   const api = { soundForStep, shouldShuffle, schedule, play, isMuted, setMuted, unlock, NAMES, MUTE_KEY,
+    setAmbienceWanted, renderAmbience, isAmbienceOff, setAmbienceOff, ambSync, pickAmbEvent, AMB_NAMES, AMB_KEY, AMB_GAIN,
     BEATS, beatForView, nextBeat, playBeat };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.ChinchonSound = api;

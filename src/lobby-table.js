@@ -4,7 +4,8 @@
 // authority and tests can drive them.
 //
 // R49: one table. R50: the lobby has FOUR tables, holding at most 7, 6, 5 and
-// 4 players. A player taps once to put their existing name on a table (account
+// 4 players; R54 (Dec 13) made the last one a free 2-seat table and the 7, 6
+// and 5 seat tables need the live host unlock. A player taps once to put their existing name on a table (account
 // name, or the guest name they entered to join the lobby) and taps once to
 // take it off. A player sits at ONE table at a time: tapping another table
 // moves them. The FIRST name on a table is its host.
@@ -19,7 +20,12 @@
 
 const MAX_SEATS = 7;           // R9: 2 to 7 players
 const MIN_TO_START = 2;        // the host cannot start alone
-const TABLE_CAPS = [7, 6, 5, 4]; // R50: the four tables, in the order shown
+// R50 (7, 6, 5, 4), then R54 (Dec 13): the free table seats 2; later on Dec 13 Dannel put the
+// free 2-seat table first: 2, 7, 6, 5. Tables are found by their size (their id), never by position.
+const TABLE_CAPS = [2, 7, 6, 5];
+// The table a join with no table named goes to (R49 behaviour: the 7-table), whatever the order.
+const DEFAULT_TABLE = 7;
+const { tableNeedsUnlock } = require('./host-limits');
 // How often the lobby page polls (milliseconds). The page uses the same
 // numbers (public/app.js; a test keeps them equal). A seated player polls
 // fast so the hand-off into a dealt game feels instant; everyone else polls
@@ -89,11 +95,12 @@ function canStart(table, token) {
 }
 
 // What every lobby poll carries about one table, for one viewer.
-function view(table, members, viewerToken) {
+function view(table, members, viewerToken, opts = {}) {
   const cap = capOf(table);
   const names = table.entries.map((e, i) => {
     const m = members.get(e.token);
-    return { name: m ? m.name : '?', isHost: i === 0, isYou: e.token === viewerToken };
+    // R59: guests carry a flag; the client adds "Guest"/"Invitado".
+    return { name: m ? m.name : '?', isHost: i === 0, isYou: e.token === viewerToken, ...(m && !m.accountId && m.guest !== false ? { guest: true } : {}) };
   });
   const onTable = indexOf(table, viewerToken) >= 0;
   return {
@@ -105,6 +112,9 @@ function view(table, members, viewerToken) {
     full: names.length >= cap,
     youOn: onTable,
     youHost: onTable && hostToken(table) === viewerToken,
+    // R54: tables over the free size need the live host unlock (the key is
+    // only there for a viewer without it).
+    ...(opts.canBig === false && tableNeedsUnlock(cap) ? { locked: true } : {}),
   };
 }
 
@@ -137,11 +147,14 @@ function tableOf(board, token) {
 // step and handed back as `filled` (R50 auto-start): the caller deals it with no
 // await in between, so a table can never double-start or over-fill, and the
 // next tap finds an empty table. A full table never displaces anyone.
-function boardJoin(board, cap, token, accountId, deck) {
+// opts.canBig === false (R54): this player has no live host unlock, so the
+// 7, 6 and 5 seat tables refuse them. Leaving it out means no gating.
+function boardJoin(board, cap, token, accountId, deck, opts = {}) {
   if (!token) return { error: 'no-token', status: 400 };
   const table = tableByCap(board, cap);
   if (!table) return { error: 'no such table', status: 400, code: 'no-table' };
   if (indexOf(table, token) >= 0) return { ok: true, already: true, table };
+  if (tableNeedsUnlock(table.cap) && opts.canBig === false) return { error: 'needs the live host unlock', status: 403, code: 'needs-live-host' };
   if (table.entries.length >= capOf(table)) return { error: 'full', status: 409 };
   let moved = false;
   for (const other of board.tables) {
@@ -173,10 +186,10 @@ function boardCanStart(board, token) {
   return r.ok ? { ok: true, table } : r;
 }
 
-function boardView(board, members, viewerToken) {
+function boardView(board, members, viewerToken, opts = {}) {
   const on = tableOf(board, viewerToken);
   return {
-    tables: board.tables.map((t) => view(t, members, viewerToken)),
+    tables: board.tables.map((t) => view(t, members, viewerToken, opts)),
     youTable: on ? capOf(on) : null,
   };
 }
@@ -188,7 +201,7 @@ function boardSignature(board) {
 }
 
 module.exports = {
-  MAX_SEATS, MIN_TO_START, STALE_MS, TABLE_CAPS, POLL_SEATED_MS, POLL_IDLE_MS, POLL_HIDDEN_MS,
+  MAX_SEATS, MIN_TO_START, STALE_MS, TABLE_CAPS, DEFAULT_TABLE, POLL_SEATED_MS, POLL_IDLE_MS, POLL_HIDDEN_MS,
   createTable, join, leave, prune, hostToken, canStart, view, takeAll,
   createBoard, tableByCap, tableOf, boardJoin, boardLeave, boardPrune, boardCanStart, boardView, boardSignature,
 };

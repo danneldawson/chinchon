@@ -51,7 +51,7 @@ function load(lang = 'en') {
   const el = (id) => { if (!els.has(id)) els.set(id, makeEl(id)); return els.get(id); };
   const dict = lang === 'es' ? ES : EN;
   const src = APP.slice(APP.indexOf('var tableView = null;'), APP.indexOf('function tableMessage('));
-  const ctx = { $: el, t: (k) => (dict.has(k) ? dict.get(k) : k), document: { createElement: () => makeEl('') }, Math, String, Number };
+  const ctx = { $: el, t: (k) => (dict.has(k) ? dict.get(k) : k), document: { createElement: () => makeEl('') }, Math, String, Number, window: { ChinchonNames: require('../public/player-names.js') }, lang, dn: (o) => (o ? require('../public/player-names.js').displayName(o.name, !!o.guest, lang) : '') };
   vm.createContext(ctx);
   vm.runInContext(src, ctx);
   return { ctx, el };
@@ -63,11 +63,11 @@ const view = (cap, names, youIdx) => ({
 });
 const cardOf = (el, cap) => el('lt-grid').querySelector('.lt-card[data-cap="' + cap + '"]');
 
-test('renderTable: before the first poll it still draws four tables (7, 6, 5, 4) with 0/N totals and one seat per chair', () => {
+test('renderTable: before the first poll it still draws four tables (2, 7, 6, 5) with 0/N totals and one seat per chair', () => {
   const { ctx, el } = load();
   ctx.renderTable();
   const cards = el('lt-grid').querySelectorAll('.lt-card');
-  assert.deepStrictEqual(cards.map((c) => c.dataset.cap), ['7', '6', '5', '4']);
+  assert.deepStrictEqual(cards.map((c) => c.dataset.cap), ['2', '7', '6', '5']);
   for (const c of cards) {
     const cap = Number(c.dataset.cap);
     assert.strictEqual(c.querySelector('.lt-title').textContent, 'Table of ' + cap);

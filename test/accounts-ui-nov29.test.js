@@ -31,9 +31,9 @@ test('every sign-in string exists in English and Spanish, and the Spanish has no
 });
 
 test('the name hint says no spaces, in English and Spanish', () => {
-  assert.ok(APP.includes("3 to 14 letters or numbers, no spaces."));
-  assert.ok(APP.includes("3 a 14 letras o numeros, sin espacios."));
-  assert.ok(HTML.includes('3 to 14 letters or numbers, no spaces.'));
+  assert.ok(APP.includes("3 to 14 letters, numbers and single spaces."));
+  assert.ok(APP.includes("3 a 14 letras, numeros y espacios sencillos."));
+  assert.ok(HTML.includes('3 to 14 letters, numbers and single spaces.'));
 });
 
 test('the four steps are on the page: email, code, name, confirm with a can-never-change warning', () => {

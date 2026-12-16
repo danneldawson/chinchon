@@ -7,6 +7,9 @@ const assert = require('node:assert');
 const L = require('../src/layoff-interactive');
 const { applyRound, createMatch } = require('../src/match');
 const { rooms, _internals } = require('../server');
+// These games are 3-player solo games: allow 2 bots (Dec 14, 2026: solo is 1 bot
+// unless the player has the 'more-bots' unlock).
+require('../src/host-limits').canMoreBots = () => true;
 const { createRoom, serialize, finishLayoff } = _internals;
 
 const c = (r, s) => ({ rank: r, suit: s, deckId: 0, id: `${r}-${s}-0` });
@@ -34,7 +37,7 @@ test('an old saved match with no history starts one on its next round', () => {
 });
 
 test('a -10 close through the real lay-off takes exactly 10 off and shows in roundHistory', () => {
-  const room = createRoom({ mode: 'solo', name: 'Closer10' });
+  const room = createRoom({ mode: 'solo', bots: 2, name: 'Closer10' });
   room.match.players[0].total = 22;
   const lo = L.beginLayoff([closer, bot, bot2], 0, [0, 1, 2]);
   L.openPastCloser(lo);
@@ -51,7 +54,7 @@ test('a -10 close through the real lay-off takes exactly 10 off and shows in rou
 });
 
 test('no seat, or an unknown seat, sees no private cards', () => {
-  const room = createRoom({ mode: 'solo', name: 'Private' });
+  const room = createRoom({ mode: 'solo', bots: 2, name: 'Private' });
   assert.ok(serialize(room, room.players[0].id).yourHand.length >= 7, 'the real seat sees its hand');
   for (const seat of [undefined, null, '', 'nobody']) {
     const v = serialize(room, seat);

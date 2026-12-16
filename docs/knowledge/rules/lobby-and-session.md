@@ -49,7 +49,8 @@ noted alongside.
      room / Join room / Play solo buttons.
   2. **The tables** ("Up for a game" / "Me apunto"; R49 Dec 4, 2026, then four tables and auto-start
      R50, Dec 13, 2026, deployed; see sections 3b and 3c): four small round felts
-     (7, 6, 5 and 4 seats) with their totals, visually distinct from Players here.
+     (7, 6, 5 and 4 seats; R54 on the coins branch: 2, 7, 6 and 5, free table first, with 7, 6 and 5 needing the
+     "Host live tables up to 7 players" unlock) with their totals, visually distinct from Players here.
   3. General chat.
   - **Nov 29, 2026 (Dannel): the Active matches box was removed entirely.** The
     lobby state no longer carries a `matches` feed; `/api/activity` (deploy safety)
@@ -70,7 +71,7 @@ noted alongside.
 
 | Type | Behaviour |
 |---|---|
-| **Solo** (vs bots, **Play solo**) | Picks **2 random family bots** from the roster and **starts immediately** (Sep 7). There is no bot-picker dialog. The **only** way to play against bots (R48). |
+| **Solo** (vs bots, **Play solo**) | Picks random family bots from the roster and **starts immediately** (Sep 7). **Dec 14, 2026 (Dannel; sandbox only, not on main):** free solo is **1 bot**; the one-time unlock **Play solo with up to 6 bots** (`more-bots`, 300 coins, shop tab Extras) adds a picker of 1 to 6 bots (R9: 7 players at most). With coins off, the picker is open. The server clamps the request (`src/host-limits.js` `soloBotsFor`). Tests: `test/solo-bots-dec14.test.js`. The **only** way to play against bots (R48). |
 | **Create room** (multi, humans only) | **One** button, **Create room** / **Crear sala** (R48, Dec 4, 2026). Opens the waiting room: code, seat cards, Ready, the R40 60s countdown, and a host **Start** that appears once two humans are seated. Joined by code or room link only. Visibility is always `private` (the code is never published by `/api/activity`). No bots, ever. Countdown expiry with fewer than two humans deletes the room. Before Dec 4 this was two buttons, Create public room and Create private room. |
 | **Guided tutorial** (Dec 13, 2026, Dannel; branch guided-tutorial, not deployed) | The **Start tutorial** / **Empezar tutorial** button, on the landing page (under Join lobby) and at the top of the Rules overlay, opens three short scripted lessons instead of a whole game: (1) win with a Chinchon, (2) close for −10, (3) two melds of 3 plus one leftover worth 5 or less (R19). Fixed decks, one scripted opponent (Grisel.Bot draws the stock top and throws it), every meld and close judged by the real engine. It is **not a room**: solo, private, never in the lobby, not saved, no XP or coins. Skip tutorial at any time; the end screen returns to the lobby. Code: `src/guided-tutorial.js`, `/api/guided/new` and `/api/guided/act` in `server.js`, `public/guided-tutorial*.{js,css}`. Tests: `test/guided-tutorial-dec13.test.js`. No new house rule. |
 | **Tutorial / Learning session** (old practice match) | **Dropped Dec 13, 2026 (Dannel)** and replaced by the guided tutorial. The tutorial room, its rule-by-rule pauses, the /api/tutorial/ack route (now 404) and the R48 lone-host bot-start exception are removed; learning/tutorial flags on /api/room/new are ignored. |
@@ -148,7 +149,11 @@ no simultaneity (clients poll every 1.2-2s, there is no WebSocket) and is easy o
 
 *Status:* **Deployed** 13 Dec 2026, 1:28 PM PT (America/Los_Angeles), on Dannel's "Push". Live on `main` as `53213e3` (fast-forward from `8771fdc`). Railway deployment `a217a6a8-3d9e-46c5-a4dc-587e486ee6b9` (divine-fascination / production) succeeded at 1:28:54 PM PT. Tests: 743/743 on the merged result; 0 active games at push time. Amends R49 (section 3b).
 
-- **Four tables:** capacities **7, 6, 5 and 4** (R9's 7 is still the most). One table is shown as a
+- **Four tables:** capacities **7, 6, 5 and 4** (R9's 7 is still the most). **R54 (Dec 13, 2026, coins
+  branch, not deployed):** the 4-seat table became a free **2-seat** table, shown first (2, 7, 6 and 5); the 7, 6 and
+  5 seat tables need the "Host live tables up to 7 players" unlock and show greyed with "Unlock in the
+  shop" without it. The 2-seat table deals itself on its 2nd seat, same as the others. Private rooms
+  without the unlock hold at most 2. See house-rules R54. One table is shown as a
   card with its title ("Table of 7" / "Mesa de 7"), a total badge ("3/7"), a small felt, the names
   seated, "Starts by itself at N" / "Empieza sola con N" and one button.
 - **One seat per player.** The button says "Up for a game" (not seated), "Move here" (seated elsewhere)
@@ -263,8 +268,16 @@ no simultaneity (clients poll every 1.2-2s, there is no WebSocket) and is easy o
     turns through the same engine calls as every bot, so every ruling applies (R23, R41, R47...).
     It also finishes a committed close (arrange) and their lay-off turns. Control returns on their
     next poll. The seat shows "Away · bot playing". Only plays while another human is present.
+  - **Stand-in limit (Dec 14, 2026, Dannel; sandbox only):** once a stand-in has covered a seat
+    for **3 rounds** of a match (any round it played at least one turn), the bot keeps playing but
+    that player gets **no win XP, no XP and nothing else** for the match, even if they come back
+    (`STANDIN_XP_ROUNDS`, `countStandInRounds`, `lostXpToStandIn` in server.js). Stops people
+    leaving a bot to farm XP. A new match starts the count again. Test: `test/standin-xp-limit-dec14.test.js`.
   - The host's **Wait longer** holds the stand-in another 60s; **Let a bot play now** starts it at
     once. Nobody is ever made a spectator by being away.
+  - **Bot-takeover notice (Dec 14, 2026, Dannel; sandbox only):** when the stand-in starts, everyone
+    else at the table sees a toast, "NAME dropped. A bot is playing for them." / "NAME se desconecto.
+    Un bot juega en su lugar." (`backNotices` entry with `kind: 'standin'`).
   - **Return notice:** when an away player comes back mid-game, everyone else at the table sees a
     short toast on the felt, "NAME is back" / "NAME ha vuelto", once per return (`backNotices`).
   - The waiting banner floats over the reserved action slot and the toast over the felt, so
@@ -316,10 +329,9 @@ Dannel, Nov 29, 2026. Status: **In code on branch `accounts-xp`** (commits `24b7
   **100**. A **level every 1,000 XP** (0-999 = level 0).
   - Solo games against bots **do** award XP (confirmed by Dannel, Nov 29). Not awarded: tutorials;
     a game that ends with no winner (the away auto-end), kept as is.
-- **Deck unlocks** (one config, `public/deck-levels.js`): classic **0**, stained glass **1**,
-  birra **3** (Dannel corrected birra from 2 to 3 on Nov 29). `unlockedDecksFor` returns the decks
-  whose level is at or below the player's; locked decks say "Unlocks at level N" / "Se
-  desbloquea en nivel N". The host's deck is used by the whole table.
+- **Deck unlocks by level: replaced.** Nov 29: classic 0, stained glass 1, birra 3. Dec 10:
+  levels unlock nothing (all locked except Classic and Dos esquinas until the shop). Dec 11:
+  decks, backs and tables are bought with coins in the shop; see section 7c (R52).
 - **Storage:** `accounts.json` beside `rooms.json` on the Railway volume (`CHINCHON_STATE_FILE`
   folder, or `CHINCHON_ACCOUNTS_FILE`).
 - **Email:** `src/mailer.js` adapter. `CHINCHON_MAIL_PROVIDER=resend|postmark` plus its key and
@@ -331,7 +343,41 @@ Dannel, Nov 29, 2026. Status: **In code on branch `accounts-xp`** (commits `24b7
   `CHINCHON_MAIL_PROVIDER=resend`, `RESEND_API_KEY=re_...`,
   `CHINCHON_MAIL_FROM=Chinchon <login@THE-DOMAIN>`. Tests: `test/mailer-resend-nov29.test.js`.
 
-## 8. Rematch, Hold and sweeps [live]
+## 7c. Coins and the coin shop [branch coins-phase1, not deployed]
+
+Dannel, Dec 11, 2026 (house rules **R51** and **R52**). Status: **In code on branch
+`coins-phase1`** (`1cc2a96`); **not merged, not deployed**. Full detail, environment
+variables and the self-test: `docs/COINS.md`.
+
+- **Bought only (R51).** Games give XP only, never coins. Packs: 200 coins $1.99, 500 $4.99,
+  1,000 $9.99 (Stripe Checkout, test mode first). Credited only by the verified webhook, once per
+  payment. No cash-out, selling or sending. Coins never expire. Unused coins are refundable within
+  14 days (admin refund through Stripe); since R57 (Dec 13, 2026) only a pack that is wholly
+  unused can be refunded, with no partial refunds. A refund or chargeback takes back unused coins, never
+  below zero, and flags the account if they were already spent.
+- **Shop (R52).** Catalog in `public/deck-levels.js` (one entry per design). Decks 500, backs 200,
+  tables 200, theme pack 800. Free: Classic, Dos esquinas, Negro, Rosa, blue table. For coins:
+  Stained Glass, Birra, Horizonte Glow, green felt, Birra theme pack. (Prices and the theme pack
+  superseded by R58, Dec 13, 2026: decks 200, backs 100, tables 50, no bundles.) The real-money value is shown
+  beside each price. Levels are status only.
+- **The shop is the single place to choose (Dannel, Dec 11).** Deck, back and table pickers
+  elsewhere were removed. The solo screen and the waiting room show the current deck with an
+  "Open shop" / "Abrir tienda" button; the card-back button in the game opens the shop too.
+  The host still picks the table's deck (Use in the shop, server-checked).
+- **Server checks.** Balance, price and ownership are checked on the server. Spending is one atomic
+  transaction. The room deck pick, solo deck, back and table choices accept free or owned items
+  only (full-access accounts: everything).
+- **Choices** are saved per account (`/api/shop/equip`). Guests keep a per-device choice of free
+  items. The table skin is personal (each player sees their own); the deck is still the host's
+  for the whole table.
+- **Kill switch:** `CHINCHON_COINS=off` hides the shop and every buy route.
+- **Storage:** `coins.db` (SQLite, WAL) beside `accounts.json` on the volume. The ledger is
+  append-only. Daily backups of coins.db and accounts.json, newest 30 kept, also at boot when
+  stale.
+- **Node 24** is required (node:sqlite). It is pinned in `package.json`, `.nvmrc`,
+  `.node-version` and `railway.json`. Without it, coins stay off and the game runs.
+
+
 
 - **When a match ends,** the game-over screen offers **Rematch** and **Leave**.
 - **Rematch** opens a **90-second pending window**.
@@ -393,3 +439,13 @@ Dannel, Nov 29, 2026. Status: **In code on branch `accounts-xp`** (commits `24b7
 
 - **Pre-start countdown length** (was open question 2): **60s**, Dannel's ruling
   (house rule R40). The server still runs about 90s; that change is pending.
+
+## Ruling R62: guest label, new name characters, final-name preview, locked account names (Dannel, Dec 13, 2026)
+- **D (R62):** "make people who dont sign up to accrue xp for their user to start with the word Guest to whatever name they choose in the landing page". A player who is not signed in is shown to others as "Guest <name>" in English and "Invitado <name>" in Spanish, in each viewer's UI language: lobby list, lobby tables, waiting-room seats and join notices, table seats, scoreboard, score sheet, round reveal, chat (lobby and table), results, turn and waiting banners, false-close and back notices. The server stores the raw name and sends a guest flag; the prefix is never stored. Signed-in players have no prefix; a guest who signs in (same lobby entry or seat, same name as the locked account name) loses it. Bots keep their names.
+- **Fake prefix:** a leading "Guest" / "Invitado" word (any case, accents ignored) is removed from a newly typed name, repeatedly; "Guesty" stays.
+- **"no special characters allowed":** a newly typed name (guest names and new account names at sign-up) may use letters A-Z / a-z, n-tilde, digits 0-9 and single spaces (trimmed, repeats collapsed). Accented vowels and u-umlaut become plain letters. Anything else is refused: "Use only letters, numbers and spaces." / "Usa solo letras, numeros y espacios." 3-14 characters after cleaning. Replaces the Nov 29 "no spaces, no accents" rule for new names.
+- **"show them the final name before they continue with their selected user":** the landing page shows a live preview "You will appear as: Guest <name>" / "Apareceras como: Invitado <name>" and requires Continue / Edit (Continuar / Editar) before entering; a refused name shows the error and Continue stays disabled. Sign-up shows the cleaned new name with Continue / Edit. **Especially when signing in:** an existing account sees "You will appear as: <locked name>" with Continue only, and cannot reach the lobby until Continue is pressed (also on the landing page for a signed-in player). The preview uses the same module as the server (public/player-names.js).
+- **"one name one email one bonus":** a registered name is locked to its email, never altered, re-validated or migrated; there is no rename path (POST /api/auth/name refuses an account that already has a name; no other rename route exists), and one name cannot be claimed by another email.
+- Status: in code on branch guest-prefix, not merged, not deployed. Numbered R62 because R59-R61 were taken on origin/coins-phase1; may need renumbering at merge. Test: test/guest-prefix-r62-dec13.test.js.
+
+The Nov 29 name rules above (no spaces, no accents) are superseded for newly typed names by R62.
