@@ -2038,7 +2038,9 @@ body.table-rainbow-felt #game > #table::before {
 .shop-sheet { width: 100%; max-width: 520px; padding: 12px 14px 16px; border-radius: 12px; background: #1d2230; box-shadow: 0 12px 40px rgba(0,0,0,.6); text-align: left; }
 .shop-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .shop-head h3 { margin: 0; }
-.shop-balance { margin: 6px 0 0; font-weight: 700; }
+.shop-wallet { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 6px 0 0; }
+.shop-wallet .shop-packs.hidden { display: none; }
+.shop-balance { margin: 0; font-weight: 700; }
 .shop-balance.hidden { display: none; }
 .shop-short { font-size: .72rem; }
 .dim-link { opacity: .8; font-size: .85em; }

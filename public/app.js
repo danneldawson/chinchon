@@ -153,7 +153,6 @@ const I18N = {
     shopPacks: 'Buy coins',
     shopPackLine: '{coins} coins · {price}',
     shopItems: 'Decks, card backs and tables',
-    shopTabCoins: 'Coins',
     shopTabDecks: 'Decks',
     shopTabBacks: 'Card backs',
     shopTabTables: 'Tables',
@@ -415,7 +414,6 @@ const I18N = {
     shopPacks: 'Comprar monedas',
     shopPackLine: '{coins} monedas · {price}',
     shopItems: 'Barajas, reversos y mesas',
-    shopTabCoins: 'Monedas',
     shopTabDecks: 'Barajas',
     shopTabBacks: 'Reversos',
     shopTabTables: 'Mesas',
@@ -4203,8 +4201,9 @@ function shopEl(tag, cls, text) {
 // Shop tabs (Dec 13, 2026, Dannel): one section at a time. Catalog kinds in
 // public/deck-levels.js are 'deck', 'back', 'table', 'unlock' (Live Host: the
 // "Host live tables up to 7 players" unlock, R54) and 'pack' (bundles).
+// Dec 16, 2026 (Dannel): no Coins tab. The coin packs sit beside the balance
+// at the top of the shop (renderShopCoins), above the tabs.
 const SHOP_TABS = [
-  { id: 'coins', key: 'shopTabCoins' },
   { id: 'deck', key: 'shopTabDecks' },
   { id: 'back', key: 'shopTabBacks' },
   { id: 'table', key: 'shopTabTables' },
@@ -4216,20 +4215,43 @@ const SHOP_TABS = [
 // The tabs that have something to show, in order. A tab with no items is hidden.
 function shopTabsAvailable(c) {
   if (!c) return [];
-  return SHOP_TABS.filter((tb) => tb.id === 'coins'
-    ? Array.isArray(c.packs) && c.packs.length > 0
-    // The Pass tab shows whenever coins are on (the shop is hidden when coins are off).
-    : tb.id === 'pass' ? !!c.enabled
-      : (c.catalog || []).some((it) => it.kind === tb.id)).map((tb) => tb.id);
+  // The Pass tab shows whenever coins are on (the shop is hidden when coins are off).
+  return SHOP_TABS.filter((tb) => (tb.id === 'pass' ? !!c.enabled
+    : (c.catalog || []).some((it) => it.kind === tb.id))).map((tb) => tb.id);
 }
-// Which tab a freshly opened shop shows: Coins from "Get more coins", the
-// context's kind (e.g. card backs from the back button), otherwise Decks or
-// the first item tab that has items.
+// Which tab a freshly opened shop shows: the context's kind (e.g. card backs
+// from the back button), otherwise Decks or the first tab that has items.
 function shopDefaultTab(want, tabs) {
   if (want && tabs.includes(want)) return want;
   if (tabs.includes('deck')) return 'deck';
-  const item = tabs.find((x) => x !== 'coins');
-  return item || tabs[0] || null;
+  return tabs[0] || null;
+}
+// The coin packs, right beside "You have N coins" (#shop-coin-packs), with
+// the test-mode and welcome-coins notes just under them.
+function renderShopCoins(c, box) {
+  const row = $('shop-coin-packs');
+  if (row) row.textContent = '';
+  const packs = Array.isArray(c.packs) ? c.packs : [];
+  if (c.signedIn && c.buyEnabled && packs.length && row) {
+    for (const p of packs) {
+      const b = shopEl('button', 'small primary', t('shopPackLine').replace('{coins}', p.coins.toLocaleString()).replace('{price}', p.price));
+      b.type = 'button';
+      b.setAttribute('aria-label', `${t('shopPacks')}: ${b.textContent}`);
+      b.addEventListener('click', () => buyPack(p.id, b));
+      row.appendChild(b);
+    }
+    if (c.testMode) box.appendChild(shopEl('p', 'dim shop-test', t('shopTestMode')));
+  } else if (c.signedIn && !c.buyEnabled && packs.length) {
+    box.appendChild(shopEl('p', 'dim', t('shopBuyOff')));
+  }
+  if (row) row.classList.toggle('hidden', !row.childNodes.length);
+  // R60: welcome coins note.
+  const bonus = c.signedIn ? Math.max(0, Number(c.bonusCoins) || 0) : 0;
+  if (bonus > 0) {
+    const note = shopEl('p', 'coin-bonus-note', t(bonus === 1 ? 'welcomeCoinNote' : 'welcomeCoinsNote').replace('{n}', bonus.toLocaleString()));
+    note.id = 'shop-coin-bonus';
+    box.appendChild(note);
+  }
 }
 function selectShopTab(id, focus) {
   state.shopTab = id;
@@ -4249,6 +4271,7 @@ function renderShop() {
     bal.textContent = c.signedIn ? t('shopBalanceLine').replace('{n}', Number(c.balance || 0).toLocaleString()) : '';
     bal.classList.toggle('hidden', !c.signedIn);
   }
+  renderShopCoins(c, box);
   box.appendChild(shopEl('p', 'dim shop-rules', t('shopRules')));
 
   // Tabs. The chosen tab is kept while the shop stays open, so a purchase or
@@ -4288,29 +4311,6 @@ function renderShop() {
 
   if (active === 'pass') {
     renderPassTab(panel, c);
-  } else if (active === 'coins') {
-    // Coin packs.
-    panel.appendChild(shopEl('h4', '', t('shopPacks')));
-    if (!c.signedIn) panel.appendChild(shopEl('p', 'dim', t('shopSignIn')));
-    else if (!c.buyEnabled) panel.appendChild(shopEl('p', 'dim', t('shopBuyOff')));
-    else {
-      if (c.testMode) panel.appendChild(shopEl('p', 'dim shop-test', t('shopTestMode')));
-      const row = shopEl('div', 'shop-packs');
-      for (const p of c.packs) {
-        const b = shopEl('button', 'small primary', t('shopPackLine').replace('{coins}', p.coins.toLocaleString()).replace('{price}', p.price));
-        b.type = 'button';
-        b.addEventListener('click', () => buyPack(p.id, b));
-        row.appendChild(b);
-      }
-      panel.appendChild(row);
-    }
-    // R60: welcome coins note in the Coins tab.
-    const bonus = c.signedIn ? Math.max(0, Number(c.bonusCoins) || 0) : 0;
-    if (bonus > 0) {
-      const note = shopEl('p', 'coin-bonus-note', t(bonus === 1 ? 'welcomeCoinNote' : 'welcomeCoinsNote').replace('{n}', bonus.toLocaleString()));
-      note.id = 'shop-coin-bonus';
-      panel.appendChild(note);
-    }
   } else if (active) {
     // One catalog kind.
     const list = shopEl('div', 'shop-list');
@@ -4541,8 +4541,8 @@ async function useItem(it) {
   renderCoins();
 }
 function shopIsOpen() { const p = $('shop-panel'); return !!p && !p.classList.contains('hidden'); }
-// `want` is the tab to show: 'coins' from "Get more coins", 'back' from the
-// back button, or nothing for the default (Decks).
+// `want` is the tab to show: 'back' from the back button, or nothing for the
+// default (Decks). "Get more coins" opens the shop with the packs at the top.
 function setShopOpen(open, want) {
   const panel = $('shop-panel');
   if (!panel) return;
@@ -4559,7 +4559,7 @@ function setShopOpen(open, want) {
 }
 // Every "Open shop" / "Shop" / "Get more coins" button opens the same dialog.
 document.querySelectorAll('[data-open-shop]').forEach((b) => {
-  b.addEventListener('click', () => setShopOpen(true, b.id === 'btn-more-coins' ? 'coins' : null));
+  b.addEventListener('click', () => setShopOpen(true, null));
 });
 if ($('btn-shop-close')) $('btn-shop-close').addEventListener('click', () => setShopOpen(false));
 if ($('shop-panel')) $('shop-panel').addEventListener('click', (e) => { if (e.target === $('shop-panel')) setShopOpen(false); });
