@@ -659,7 +659,7 @@ Code: `public/deck-levels.js`, `src/coins.js`.
 Dannel: "access to all features published except tournaments entries USD 7.99 a year", then
 chose "Auto-renew yearly until cancelled". Product name **"All-access pass"** / **"Pase de
 acceso total"**, **USD 7.99 a year**, sold as a Stripe subscription (Checkout Session in
-subscription mode), **Stripe sandbox only** for now (a live key refuses pass checkout). The
+subscription mode), sandbox only at first; **sold live since Dec 15, 2026** (Dannel: "Yes, go ahead"). The
 price is sent inline unless `CHINCHON_STRIPE_PASS_PRICE_ID` is set. While the subscription is
 active, the account can use every published deck, card back, table and the Live Host unlock
 without buying them. **Tournament entries are excluded** (there are no tournaments yet; the

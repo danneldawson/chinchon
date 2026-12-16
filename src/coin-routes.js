@@ -55,8 +55,9 @@ function createCoinRoutes(deps) {
   }
   const liveKey = () => stripeMod.isLiveKey(key());
   const passPriceId = () => env.CHINCHON_STRIPE_PASS_PRICE_ID || '';
-  // R59: the pass is sold in the Stripe sandbox (test mode) only, for now.
-  const passBuyEnabled = () => !!coins() && !!key() && !liveKey();
+  // R59: the pass was sandbox-only at first; Dec 15, 2026 Dannel said yes to
+  // selling it with the live key too ("Yes, go ahead").
+  const passBuyEnabled = () => !!coins() && !!key();
 
   function passActiveFor(accountId) {
     return !!(coins() && accountId && passMod.isPassActive(coins().passFor(accountId)));
@@ -390,7 +391,7 @@ function createCoinRoutes(deps) {
         if (!a) return sendJson(res, 401, { error: 'not-signed-in' });
         const sus = suspendedReply(a);
         if (sus) return sendJson(res, sus.status, sus.body);
-        if (!passBuyEnabled()) return sendJson(res, 503, { error: liveKey() ? 'pass-sandbox-only' : 'buying-not-set-up' });
+        if (!passBuyEnabled()) return sendJson(res, 503, { error: 'buying-not-set-up' });
         if (passActiveFor(a.id)) return sendJson(res, 409, { error: 'pass-already-active' });
         const row = coins().passFor(a.id);
         const base = baseUrl(req);
