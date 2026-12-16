@@ -2317,3 +2317,83 @@ body.shop-open { overflow: hidden; }
 /* Dec 15, 2026: the host's owned-deck switch in the waiting room. */
 .room-deck-select { font: inherit; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 6px; padding: 2px 6px; margin-left: 4px; }
 .board-top-row > .sound-toggle.off { opacity: .45; }
+
+/* Family bot card (Dec 16, 2026). Absolute over the felt, so opening it does
+   not change the table size on a phone. #opponents stays pointer-events: none
+   (the piles stay tappable); only the name plate opts back in. */
+.seat-inspect {
+  pointer-events: auto;
+  touch-action: manipulation;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  max-width: 108px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.seat-inspect .seat-name { max-width: 108px; }
+#bot-card {
+  position: absolute;
+  z-index: 8;
+  left: 50%;
+  top: 46%;
+  transform: translate(-50%, -50%);
+  width: min(240px, 70%);
+  max-height: 46%;
+  overflow: auto;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 10px 12px 8px;
+  border-radius: 14px;
+  background: rgba(15, 17, 21, 0.94);
+  color: #f3efe2;
+  border: 1px solid rgba(255, 207, 77, 0.55);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  text-align: center;
+  pointer-events: auto;
+}
+#bot-card.hidden { display: none; }
+.bot-card-x {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #f3efe2;
+  font: inherit;
+  font-size: 1.1em;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.bot-card-head { display: flex; align-items: center; justify-content: center; gap: 6px; padding-right: 18px; }
+.bot-card-name { font-weight: 700; }
+.bot-card-level { margin-top: 4px; }
+.bot-card-record { margin: 2px 0 0; font-size: 0.85em; color: #c9d3e0; }
+.bot-card-blurb { margin: 6px 0 0; font-size: 0.88em; line-height: 1.3; }
+@media (max-width: 640px) {
+  .seat-inspect, .seat-inspect .seat-name { max-width: 66px; }
+  #bot-card { width: min(220px, calc(100% - 28px)); padding: 8px 10px 6px; font-size: 0.85em; }
+}
+@media (pointer: coarse) {
+  .seat-inspect { position: relative; }
+  .seat-inspect::after, .bot-card-x::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+}
