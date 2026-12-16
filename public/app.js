@@ -782,6 +782,7 @@ function showCreatePane() {
   $('solo-pane').classList.add('hidden');
   // Reset to the initial create choices (hide any in-progress private dialogue).
   $('create-choices').classList.remove('hidden');
+  updateDeckLines();
   $('room-info').classList.add('hidden');
   $('room-waiting').textContent = '';
   // Drop any pending learning-session intent when returning to a normal create.
@@ -921,7 +922,7 @@ function createRoomLocked(bots, mode = 'multi') {
   $('btn-create-room').disabled = true;
   const status = $('create-status');
   if (status) status.textContent = 'Creating room…';
-  createRoom('private', bots, mode).finally(() => {
+  createRoom('private', bots, mode, mode === 'multi' ? createDeckChoice() : undefined).finally(() => {
     creatingRoom = false;
     $('btn-create-room').disabled = false;
   });
@@ -933,9 +934,9 @@ async function createRoom(visibility, bots, mode = 'multi', deck) {
   const status = $('create-status');
   const name = state.lobbyName || 'Host';
   const payload = { mode, name, visibility, bots, lobbyToken: state.lobbyToken };
-  // Multiplayer rooms always open on Classic; the host picks in the waiting
-  // room. Solo may send a deck, but only if this player has unlocked it.
-  if ((deck === 'stained-glass' || deck === 'classic' || deck === 'birra') && deckIsUnlocked(deck)) {
+  // The host's deck from the Create room screen (Dec 16, 2026), or solo's
+  // deck: sent only if this player owns it (the server checks too).
+  if (deck && deckIsUnlocked(deck)) {
     payload.deck = deck;
   }
   const res = await postJson('/api/room/new', payload).then((r) => r.json()).catch(() => null);
@@ -949,7 +950,7 @@ async function createRoom(visibility, bots, mode = 'multi', deck) {
   $('room-code').textContent = res.code;
   showWaitingView();
   if (mode === 'multi') showShareLink(res.code);
-  renderRoomDeck({ isHost: true, cardDeck: 'classic', unlockedDecks: state.unlockedDecks });
+  renderRoomDeck({ isHost: true, cardDeck: res.cardDeck || payload.deck || 'classic', unlockedDecks: state.unlockedDecks });
   $('create-choices').classList.add('hidden');
   if (status) status.textContent = 'Room ' + res.code + ' — waiting for players…';
   const seatEl = $('room-seatid');
@@ -1845,30 +1846,34 @@ function updateDeckLines() {
   const room = document.getElementById('room-deck-name');
   const shown = artDeckOf(state.roomDeckShown || state.cardDeck || 'classic');
   if (room) room.textContent = deckNameOf(shown);
-  // Dec 15, 2026 (Dannel): the host may switch between decks they already
-  // own right in the waiting room. Owned decks only: no prices, no buying.
-  const pick = document.getElementById('room-deck-select');
-  if (!pick) return;
+  // Dec 16, 2026 (Dannel): the host picks the deck on the Create room screen,
+  // from decks they already own (moved from the waiting room, which now only
+  // shows it). Owned decks only: no prices, no buying.
+  const row = document.getElementById('create-deck-row');
+  const pick = document.getElementById('create-deck-select');
+  if (!row || !pick) return;
   const owned = viewerUnlockedDecks();
-  const canPick = !!state.hostPicksDeck && owned.length > 1;
-  pick.classList.toggle('hidden', !canPick);
-  if (room) room.classList.toggle('hidden', canPick);
+  const canPick = owned.length > 1;
+  row.classList.toggle('hidden', !canPick);
   if (!canPick) return;
   pick.setAttribute('aria-label', t('deckLabel'));
   const key = owned.join(',') + '|' + lang;
   if (pick.dataset.key !== key) {
+    const keep = pick.value;
     pick.replaceChildren(...owned.map((d) => { const o = document.createElement('option'); o.value = d; o.textContent = deckNameOf(d); return o; }));
     pick.dataset.key = key;
+    const pref = artDeckOf(keep || currentDeckPref());
+    pick.value = owned.includes(pref) ? pref : 'classic';
   }
-  pick.value = owned.includes(shown) ? shown : 'classic';
 }
-async function pickRoomDeck(deck) {
-  if (!state.code || !state.seatId || !state.hostPicksDeck || !deckIsUnlocked(deck)) { updateDeckLines(); return; }
-  const res = await postJson('/api/room/deck', { code: state.code, seat: state.seatId, deck }).then((r) => r.json()).catch(() => null);
-  if (res && res.ok) { noteCardDeck(res.cardDeck); state.roomDeckShown = res.cardDeck; playSound('tap'); }
-  updateDeckLines();
+// The deck the host chose for a new room (only an owned one; else Classic).
+function createDeckChoice() {
+  const pick = document.getElementById('create-deck-select');
+  const row = document.getElementById('create-deck-row');
+  const deck = pick && row && !row.classList.contains('hidden') ? pick.value : 'classic';
+  return deckIsUnlocked(deck) ? deck : 'classic';
 }
-document.getElementById('room-deck-select')?.addEventListener('change', (e) => pickRoomDeck(e.target.value));
+document.getElementById('create-deck-select')?.addEventListener('change', () => playSound('tap'));
 function renderRoomDeck(res) {
   if (Array.isArray(res && res.unlockedDecks)) noteUnlockedDecks(res.unlockedDecks);
   const deck = artDeckOf(res && res.cardDeck);
