@@ -19,7 +19,7 @@
     { id: 'rainbow-felt', kind: 'table', price: 50, en: 'Rainbow felt', es: 'Paño arcoiris' },
     // Live Host (R54, Dec 13, 2026): a one-time unlock, owned for good. The host
     // may open private rooms of 3 to 7 and sit at the 7, 6 and 5 seat tables.
-    { id: 'bigger-rooms', kind: 'unlock', price: 500, en: 'Host live tables up to 7 players', es: 'Organiza mesas en vivo de hasta 7 jugadores' },
+    { id: 'bigger-rooms', kind: 'unlock', price: 200, en: 'Host live tables of 5 to 7 players', es: 'Organiza mesas en vivo de 5 a 7 jugadores' },
     // Dec 14, 2026 (Dannel): solo is 1 bot for free; this one-time unlock lets
     // you pick 1 to 6 bots (R9 caps a table at 7 players). 300 coins, about $2.99.
     { id: 'more-bots', kind: 'unlock', price: 300, en: 'Play solo with up to 6 bots', es: 'Juega solo con hasta 6 bots' },

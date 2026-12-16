@@ -513,8 +513,8 @@ function canMoreBotsFor(accountId) {
 }
 // Bilingual messages for the limit (the page shows message[lang]).
 const LIVE_HOST_MSG = Object.freeze({
-  en: 'Rooms over 2 players and the 7, 6 and 5 seat tables need "Host live tables up to 7 players" (in the shop, Live Host).',
-  es: 'Las salas de mas de 2 jugadores y las mesas de 7, 6 y 5 necesitan "Organiza mesas en vivo de hasta 7 jugadores" (en la tienda, Anfitrion en vivo).',
+  en: 'Rooms of 5 to 7 players and the 7, 6 and 5 seat tables need "Host live tables of 5 to 7 players" (in the shop, Live Host).',
+  es: 'Las salas de 5 a 7 jugadores y las mesas de 7, 6 y 5 necesitan "Organiza mesas en vivo de 5 a 7 jugadores" (en la tienda, Anfitrion en vivo).',
 });
 const ROOM_FULL_MSG = Object.freeze({ en: 'This room is full.', es: 'Esta sala esta llena.' });
 // The lobby account behind a lobby token: the signed-in account when its name

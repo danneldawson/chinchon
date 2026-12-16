@@ -27,7 +27,7 @@ test('the catalog: prices (R58), free items, no bundles, and about-a-cent-per-co
   assert.deepStrictEqual(['classic', 'stained-glass', 'birra'].map(price), [0, 200, 200]);
   assert.deepStrictEqual(['dos-esquinas', 'horizonte', 'negro', 'rosa'].map(price), [0, 100, 100, 100]);
   assert.deepStrictEqual(['blue', 'green-felt'].map(price), [0, 50]);
-  assert.strictEqual(price('bigger-rooms'), 500, 'Live Host unlock unchanged (R54)');
+  assert.strictEqual(price('bigger-rooms'), 200, 'Live Host unlock: 200 since Dec 15 (was 500)');
   assert.strictEqual(shop.item('pack-birra'), null, 'R58: no bundles for now');
   assert.strictEqual(shop.CATALOG.filter((x) => x.kind === 'pack').length, 0);
   assert.strictEqual(shop.dollars(500), '$5.00');
@@ -60,9 +60,9 @@ test('guests see the catalog with no balance and cannot buy or equip', () => H.w
 test('buying spends coins atomically on the server and refuses what you cannot afford', () => H.withServer(createServer, async (base) => {
   const u = await H.signUp(base, mailer, 'shopper@x.co', 'Shopper');
   const buy = (item) => H.api(base, 'POST', '/api/shop/buy', { item }, u.cookie);
-  // R60: a new account starts with 200 welcome coins, so the refusal is checked on a 500-coin item.
-  const poor = await buy('bigger-rooms');
-  assert.deepStrictEqual([poor.status, poor.json.error, poor.json.need], [402, 'not-enough-coins', 500]);
+  // R60: a new account starts with 200 welcome coins, so the refusal is checked on the 300-coin more-bots unlock.
+  const poor = await buy('more-bots');
+  assert.deepStrictEqual([poor.status, poor.json.error, poor.json.need], [402, 'not-enough-coins', 300]);
   give(u.id, 'coins-600');
   const ok = await buy('horizonte');
   assert.strictEqual(ok.status, 200);
@@ -77,7 +77,7 @@ test('buying spends coins atomically on the server and refuses what you cannot a
   assert.strictEqual((await buy('negro')).status, 200);
   assert.strictEqual((await buy('rosa')).status, 200);
   assert.strictEqual(coins().balance(u.id), 100);
-  assert.deepStrictEqual([(await buy('bigger-rooms')).status, (await buy('bigger-rooms')).json.need], [402, 500], '100 < 500');
+  assert.deepStrictEqual([(await buy('bigger-rooms')).status, (await buy('bigger-rooms')).json.need], [402, 200], '100 < 200');
   // R58: the retired bundle can no longer be bought; nothing is charged.
   give(u.id, 'coins-600');
   const pack = await buy('pack-birra');

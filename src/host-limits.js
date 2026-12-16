@@ -2,13 +2,14 @@
 // Live Host limits (Dec 13, 2026, Dannel). Pure helpers, no I/O.
 //
 // Without the one-time "Host live tables up to 7 players" unlock (catalog id
-// 'bigger-rooms', kind 'unlock', 500 coins), a host may open private rooms of
+// 'bigger-rooms', kind 'unlock', 200 coins since Dec 15, 2026; was 500), a host may open private rooms of
 // at most FREE_ROOM_MAX players and may only sit at the free lobby table
 // (FREE_ROOM_MAX seats). With it: rooms of up to BIG_ROOM_MAX and every table.
 // Only the host needs it; people who join play free. With coins switched off
 // nothing is gated.
 
-const FREE_ROOM_MAX = 2;
+// Dec 15, 2026 (Dannel): rooms of 2 to 4 players are free for everyone.
+const FREE_ROOM_MAX = 4;
 const BIG_ROOM_MAX = 7; // R9: 2 to 7 players
 const UNLOCK_ID = 'bigger-rooms';
 // Solo bots (Dec 14, 2026, Dannel): 1 bot free; the 'more-bots' unlock lets a

@@ -30,9 +30,9 @@ test('R58 prices: every deck 200, every card back 100, every table cloth 50', ()
   assert.deepStrictEqual(shop.itemsOfKind('table').map((x) => x.price), [0, 50, 50]); // + rainbow felt (Dec 14)
 });
 
-test('R58: free items stay free (R53) and the Live Host unlock stays 500 (R54)', () => {
+test('R58: free items stay free (R53); the Live Host unlock is 200 since Dec 15 (was 500, R54)', () => {
   assert.deepStrictEqual(shop.CATALOG.filter((x) => x.price === 0).map((x) => x.id).sort(), ['blue', 'classic', 'dos-esquinas']);
-  assert.strictEqual(shop.item('bigger-rooms').price, 500);
+  assert.strictEqual(shop.item('bigger-rooms').price, 200);
 });
 
 test('R58: no bundles for now; the retired bundle id is handled safely', () => {

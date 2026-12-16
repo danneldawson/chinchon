@@ -2182,8 +2182,9 @@ body.shop-open { overflow: hidden; }
 /* iPad and desktop (the panel is at most 760px wide): all four tables in one
    row, each card about as wide as a phone card. Phones, and phones on their
    side, keep the 2 x 2 grid. */
+/* Dec 15, 2026: six tables, so three per row on iPad and desktop (free 2, 3, 4 on top). */
 @media (min-width: 641px) and (min-height: 501px) {
-  #lobby-table .lt-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  #lobby-table .lt-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   #lobby-table .lt-card { padding: 7px 6px 9px; }
   #lobby-table .lt-card .lt-board { padding: 16px 9px 16px; }
   #lobby-table .lt-title { font-size: 0.88em; }
