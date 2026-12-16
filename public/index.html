@@ -479,9 +479,11 @@
       <h3 id="shop-title" data-i18n="shopTitle">Coin shop</h3>
       <button id="btn-shop-close" class="small" type="button" data-i18n="shopClose">Close shop</button>
     </div>
-    <div class="shop-wallet">
-      <p id="shop-balance" class="shop-balance"></p>
-      <div id="shop-coin-packs" class="shop-packs hidden"></div>
+    <p id="shop-balance" class="shop-balance"></p>
+    <!-- Dec 16, 2026 (Dannel): the yellow Coins pill with the buy buttons beside it. -->
+    <div id="shop-coin-row" class="shop-coin-row hidden">
+      <span class="shop-tab active shop-coins-pill" data-i18n="shopTabCoins">Coins</span>
+      <div id="shop-coin-packs" class="shop-packs"></div>
     </div>
     <p id="shop-msg" class="msg"></p>
     <div id="shop-body"></div>

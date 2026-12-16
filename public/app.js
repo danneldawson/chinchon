@@ -142,6 +142,7 @@ const I18N = {
     openShop: 'Open shop',
     getMoreCoins: 'Get more coins',
     shopBalanceLine: 'You have {n} coins',
+    shopTabCoins: 'Coins',
     shopNeedMore: 'You need {n} more coins',
     shopHostDeck: 'Using it picks the deck for this table.',
     coinsBalance: '{n} coins',
@@ -403,6 +404,7 @@ const I18N = {
     openShop: 'Abrir tienda',
     getMoreCoins: 'Conseguir mas monedas',
     shopBalanceLine: 'Tienes {n} monedas',
+    shopTabCoins: 'Monedas',
     shopNeedMore: 'Te faltan {n} monedas',
     shopHostDeck: 'Al usarla eliges la baraja de esta mesa.',
     coinsBalance: '{n} monedas',
@@ -4201,15 +4203,16 @@ function shopEl(tag, cls, text) {
 // Shop tabs (Dec 13, 2026, Dannel): one section at a time. Catalog kinds in
 // public/deck-levels.js are 'deck', 'back', 'table', 'unlock' (Live Host: the
 // "Host live tables up to 7 players" unlock, R54) and 'pack' (bundles).
-// Dec 16, 2026 (Dannel): no Coins tab. The coin packs sit beside the balance
-// at the top of the shop (renderShopCoins), above the tabs.
+// Dec 16, 2026 (Dannel): Coins is a yellow pill on its own row under the
+// balance, with the buy buttons beside it (renderShopCoins). The tabs below
+// start with the Pass.
 const SHOP_TABS = [
+  { id: 'pass', key: 'shopTabPass' },
   { id: 'deck', key: 'shopTabDecks' },
   { id: 'back', key: 'shopTabBacks' },
   { id: 'table', key: 'shopTabTables' },
   { id: 'unlock', key: 'shopTabLiveHost' },
-  // R59: the yearly All-access pass, after Live Host. Bundles are off sale (R58).
-  { id: 'pass', key: 'shopTabPass' },
+  // Bundles are off sale (R58).
   { id: 'pack', key: 'shopTabBundles' },
 ];
 // The tabs that have something to show, in order. A tab with no items is hidden.
@@ -4226,8 +4229,8 @@ function shopDefaultTab(want, tabs) {
   if (tabs.includes('deck')) return 'deck';
   return tabs[0] || null;
 }
-// The coin packs, right beside "You have N coins" (#shop-coin-packs), with
-// the test-mode and welcome-coins notes just under them.
+// The Coins pill and the coin packs beside it, under "You have N coins"
+// (#shop-coin-row), with the test-mode and welcome-coins notes just under.
 function renderShopCoins(c, box) {
   const row = $('shop-coin-packs');
   if (row) row.textContent = '';
@@ -4244,7 +4247,8 @@ function renderShopCoins(c, box) {
   } else if (c.signedIn && !c.buyEnabled && packs.length) {
     box.appendChild(shopEl('p', 'dim', t('shopBuyOff')));
   }
-  if (row) row.classList.toggle('hidden', !row.childNodes.length);
+  const coinRow = $('shop-coin-row');
+  if (coinRow) coinRow.classList.toggle('hidden', !(row && row.childNodes.length));
   // R60: welcome coins note.
   const bonus = c.signedIn ? Math.max(0, Number(c.bonusCoins) || 0) : 0;
   if (bonus > 0) {
