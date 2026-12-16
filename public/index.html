@@ -259,9 +259,10 @@
         </div>
         <div id="deck-preview" class="deck-preview" aria-hidden="true"></div>
         <!-- Dec 15, 2026 (Dannel): the shop lives only in the lobby and on the
-             landing page; here everyone just sees the chosen deck name. -->
+             landing page; here everyone sees the chosen deck name, and the
+             host may switch between decks they already own (no prices). -->
         <div id="room-deck-row" class="room-deck-row">
-          <p id="room-deck-chosen" class="room-deck-chosen"><span data-i18n="deckLabel">Card deck</span>: <b id="room-deck-name"></b></p>
+          <p id="room-deck-chosen" class="room-deck-chosen"><span data-i18n="deckLabel">Card deck</span>: <b id="room-deck-name"></b><select id="room-deck-select" class="room-deck-select hidden" aria-label="Card deck"></select></p>
         </div>
         <!-- Voice-call link (Nov 3, 2026; Nov 28, 2026: any seated human may
              paste or change it, here and at the table once the game starts). -->
