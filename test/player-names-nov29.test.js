@@ -11,8 +11,8 @@ const { checkPlayerName, filterNameInput, NAME_MSGS } = require('../src/player-n
 const { createServer, rooms, _internals } = require('../server');
 const APP = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
 
-test('the reserved list is every bot the server seats (10 family bots, Grisel included)', () => {
-  assert.deepStrictEqual([...BOT_BASE_NAMES], ['Sunilde', 'Grisel', 'Flor', 'Clavillazo', 'Yoya', 'Ernesto', 'Barrabah', 'Tibursio', 'Chon', 'Matea', 'ChinOne', 'AnaLorena']);
+test('the reserved list is every bot the server seats (11 family bots plus ChinOne)', () => {
+  assert.deepStrictEqual([...BOT_BASE_NAMES], ['Sunilde', 'Grisel', 'Flor', 'Clavillazo', 'Yoya', 'Ernesto', 'Barrabah', 'Tibursio', 'Chon', 'Matea', 'AnaLorena', 'ChinOne']);
   assert.strictEqual(_internals.FAMILY_BOTS, FAMILY_BOTS, 'server and name check share one roster');
   for (const b of FAMILY_BOTS) assert.match(b.name, /^[A-Za-z]+\.Bot$/);
 });
@@ -21,7 +21,7 @@ test('a bot name is caught with or without Bot, any case, accents or punctuation
   for (const n of ['grisel', 'Grisel', 'GRISEL', 'Grisel Bot', 'Grisel.Bot', 'GriselBot', 'grisel-bot', 'Grisél', 'Chon', 'chonbot', 'Matea', 'TIBURSIO', 'Barrabáh']) {
     assert.ok(isBotName(n), n);
   }
-  for (const n of ['Griselda', 'Florencia', 'Chona', 'Ana', 'Bot', 'Dannel']) assert.ok(!isBotName(n), n);
+  for (const n of ['Griselda', 'Florencia', 'Chona', 'Ana', 'Bot', 'Dannel', 'Lorena']) assert.ok(!isBotName(n), n);
   for (const b of BOT_BASE_NAMES) assert.strictEqual(checkPlayerName(b).error, 'name-bot', b);
 });
 

@@ -1,6 +1,7 @@
 'use strict';
 // Dec 9, 2026 (Dannel): "above or under peoples name should state their level".
-// A signed-in player's level is served on their seat; guests and bots get null.
+// A signed-in player's level is served on their seat. Guests get null.
+// Dec 16, 2026: a family bot shows its own level; ChinOne stays null.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -8,8 +9,9 @@ const path = require('node:path');
 const { rooms, _internals } = require('../server');
 const { createRoom, serialize, accounts } = _internals;
 
-test('signed-in seats carry their level; bots and guests carry none', () => {
-  const room = createRoom({ mode: 'solo', name: 'Leveller' });
+test('signed-in seats carry their level; family bots carry theirs; guests and ChinOne carry none', () => {
+  const room = createRoom({ mode: 'solo', name: 'Leveller', family: true });
+  const free = createRoom({ mode: 'solo', name: 'Leveller', family: false });
   const realLevelOf = accounts.levelOf;
   accounts.levelOf = (id) => (id === 'acct-dec9' ? 4 : realLevelOf(id));
   try {
@@ -17,13 +19,21 @@ test('signed-in seats carry their level; bots and guests carry none', () => {
     const v = serialize(room, room.players[0].id);
     const me = v.opponents.find((o) => o.isYou);
     assert.strictEqual(me.level, 4);
-    for (const o of v.opponents.filter((x) => !x.isYou)) assert.strictEqual(o.level, null, `${o.name} shows no level`);
+    for (const o of v.opponents.filter((x) => !x.isYou)) {
+      assert.strictEqual(o.family, true, o.name);
+      assert.strictEqual(typeof o.level, 'number', `${o.name} shows a level`);
+    }
     delete room.players[0].accountId;
     const guest = serialize(room, room.players[0].id).opponents.find((o) => o.isYou);
     assert.strictEqual(guest.level, null);
+    const chin = serialize(free, free.players[0].id).opponents.find((o) => !o.isYou);
+    assert.strictEqual(chin.name, 'ChinOne.Bot');
+    assert.strictEqual(chin.level, null, 'ChinOne never shows a level');
+    assert.strictEqual(chin.family, false);
   } finally {
     accounts.levelOf = realLevelOf;
     rooms.delete(room.code);
+    rooms.delete(free.code);
   }
 });
 

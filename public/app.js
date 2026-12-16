@@ -310,6 +310,9 @@ const I18N = {
     hostTag: 'Host',
     youTag: 'you',
     levelTag: 'Lv {n}',
+    botCardOpen: 'About {name}',
+    botCardClose: 'Close',
+    botCardRecord: '{g} games · {w} wins',
     reactVamos: 'Vamos!',
     reactSuerte: 'Suerte',
     reactOle: 'Ole',
@@ -590,6 +593,9 @@ const I18N = {
     hostTag: 'Anfitrion',
     youTag: 'tu',
     levelTag: 'Nv {n}',
+    botCardOpen: 'Sobre {name}',
+    botCardClose: 'Cerrar',
+    botCardRecord: '{g} partidas · {w} victorias',
     reactVamos: 'Vamos!',
     reactSuerte: 'Suerte',
     reactOle: 'Ole',
@@ -684,6 +690,7 @@ const state = {
   sessionToken: null,
   cardDeck: 'classic',
   unlockedDecks: ['classic'],
+  botCardSeat: null,
 };
 
 const $ = (id) => {
@@ -2924,7 +2931,18 @@ window.addEventListener('resize', placeChatBubble);
 if (window.ResizeObserver) new ResizeObserver(placeChatBubble).observe($('table'));
 $('chat-bubble').addEventListener('click', () => setChatOpen(!chatIsOpen()));
 $('btn-chat-close').addEventListener('click', () => setChatOpen(false));
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && chatIsOpen()) setChatOpen(false); });
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && state.botCardSeat != null) { closeBotCard(); return; }
+  if (e.key === 'Escape' && chatIsOpen()) setChatOpen(false);
+});
+document.addEventListener('click', (ev) => {
+  if (state.botCardSeat == null) return;
+  const t = ev.target;
+  if (t && t.closest && (t.closest('#bot-card') || t.closest('.seat-inspect'))) return;
+  closeBotCard();
+  ev.preventDefault();
+  ev.stopPropagation();
+}, true);
 
 // Seat index -> player name, for the whose-turn marker. `lobby` is
 // players.map(...) on the server, so its index IS the seat.
@@ -2985,6 +3003,48 @@ function seatLevelHtml(o, tag) {
   if (!o || o.level == null) return '';
   return `<${tag} class="seat-level">${escapeHtml(t('levelTag').replace('{n}', String(o.level)))}</${tag}>`;
 }
+
+// Tap a family bot's name to read who they are. The card is position:absolute
+// over the felt, so it never changes the table's size. A tap outside, the
+// close button, or Escape puts it away. The outside tap is caught first so
+// it does not also draw a card.
+function closeBotCard() {
+  state.botCardSeat = null;
+  const el = $('bot-card');
+  if (!el || !el.classList) return;
+  el.classList.add('hidden');
+  el.setAttribute('aria-hidden', 'true');
+  if (el.dataset) delete el.dataset.key;
+  if ('innerHTML' in el) el.innerHTML = '';
+}
+function renderBotCard(v) {
+  const el = $('bot-card');
+  if (!el || !('innerHTML' in el)) return;
+  const o = (state.botCardSeat == null || !v || !Array.isArray(v.opponents))
+    ? null
+    : v.opponents.find((x) => x.seat === state.botCardSeat && x.family);
+  if (!o) {
+    if (state.botCardSeat != null) closeBotCard();
+    return;
+  }
+  const blurb = (o.blurb && (o.blurb[lang] || o.blurb.en)) || '';
+  const games = o.record && Number.isFinite(o.record.games) ? o.record.games : 0;
+  const wins = o.record && Number.isFinite(o.record.wins) ? o.record.wins : 0;
+  const key = [o.name, o.level, games, wins, lang, blurb].join('|');
+  if (el.dataset && el.dataset.key === key && !el.classList.contains('hidden')) return;
+  if (el.dataset) el.dataset.key = key;
+  el.classList.remove('hidden');
+  el.setAttribute('aria-hidden', 'false');
+  el.innerHTML =
+    `<button type="button" class="bot-card-x" aria-label="${escapeHtml(t('botCardClose'))}">×</button>` +
+    `<div class="bot-card-head"><span class="bot-avatar" style="background:${o.botColor || '#7c4dff'}">${o.botEmoji || ''}</span>` +
+    `<strong class="bot-card-name">${escapeHtml(dn(o))}</strong></div>` +
+    `<div class="bot-card-level">${escapeHtml(t('levelTag').replace('{n}', String(o.level)))}</div>` +
+    `<p class="bot-card-record">${escapeHtml(t('botCardRecord').replace('{g}', String(games)).replace('{w}', String(wins)))}</p>` +
+    `<p class="bot-card-blurb">${escapeHtml(blurb)}</p>`;
+  const x = el.querySelector && el.querySelector('.bot-card-x');
+  if (x) x.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); closeBotCard(); });
+}
 function renderTableSeats(v) {
   const wrap = $('opponents');
   if (!wrap || !Array.isArray(v.opponents)) return;
@@ -3028,15 +3088,30 @@ function renderTableSeats(v) {
       : '';
     const closing = isClosingSeat(v, o);
     if (closing) el.classList.add('closing');
+    const nameInner = `${avatar}${escapeHtml(dn(o))}`;
+    // Family bots: the name plate is the tap target (not the fan, not the
+    // piles). ChinOne is not a family bot, so his seat stays untappable.
+    const plate = o.family
+      ? `<button type="button" class="seat-inspect" aria-expanded="${state.botCardSeat === o.seat ? 'true' : 'false'}" aria-label="${escapeHtml(t('botCardOpen').replace('{name}', dn(o)))}"><span class="seat-name">${nameInner}</span>${seatLevelHtml(o, 'span')}</button>`
+      : `<div class="seat-name">${nameInner}</div>${seatLevelHtml(o, 'div')}`;
     el.innerHTML =
       (closing ? `<div class="closing-badge">${t('closingBadge')}</div>` : '') +
       `<div class="seat-fan">${fan}</div>` +
-      `<div class="seat-name">${avatar}${escapeHtml(dn(o))}</div>` +
-      seatLevelHtml(o, 'div') +
+      plate +
       (o.out ? `<div class="seat-count">${t('out')}</div>` : '') +
       awayTagHtml(o);
+    if (o.family) {
+      const btn = el.querySelector('.seat-inspect');
+      if (btn) btn.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        state.botCardSeat = state.botCardSeat === o.seat ? null : o.seat;
+        renderBotCard(v);
+      });
+    }
     wrap.appendChild(el);
   });
+  renderBotCard(v);
   // You, at the near rim. Your own hand stays big and tappable below the table.
   const meEl = $('me-seat');
   if (meEl && meEl.classList) {
@@ -3813,6 +3888,7 @@ $('btn-go-join').onclick = () => {
 };
 $('back-to-create').onclick = showCreatePane;
 function goToLobby() {
+  closeBotCard();
   clearInterval(state.pollTimer);
   clearPlaying();
   state.code = null;
@@ -3828,6 +3904,7 @@ function goToLobby() {
 // Hard-disconnect: another device reclaimed this seat mid-game. Stop polling
 // the game and show a one-screen displaced view with a "make a new game" action.
 function showDisplaced() {
+  closeBotCard();
   clearInterval(state.pollTimer);
   clearPlaying();
   state.code = null;
