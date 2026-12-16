@@ -1807,8 +1807,32 @@ function updateDeckLines() {
   const solo = document.getElementById('solo-deck-name');
   if (solo) solo.textContent = deckNameOf(state.soloDeck || 'classic');
   const room = document.getElementById('room-deck-name');
-  if (room) room.textContent = deckNameOf(state.roomDeckShown || state.cardDeck || 'classic');
+  const shown = artDeckOf(state.roomDeckShown || state.cardDeck || 'classic');
+  if (room) room.textContent = deckNameOf(shown);
+  // Dec 15, 2026 (Dannel): the host may switch between decks they already
+  // own right in the waiting room. Owned decks only: no prices, no buying.
+  const pick = document.getElementById('room-deck-select');
+  if (!pick) return;
+  const owned = viewerUnlockedDecks();
+  const canPick = !!state.hostPicksDeck && owned.length > 1;
+  pick.classList.toggle('hidden', !canPick);
+  if (room) room.classList.toggle('hidden', canPick);
+  if (!canPick) return;
+  pick.setAttribute('aria-label', t('deckLabel'));
+  const key = owned.join(',') + '|' + lang;
+  if (pick.dataset.key !== key) {
+    pick.replaceChildren(...owned.map((d) => { const o = document.createElement('option'); o.value = d; o.textContent = deckNameOf(d); return o; }));
+    pick.dataset.key = key;
+  }
+  pick.value = owned.includes(shown) ? shown : 'classic';
 }
+async function pickRoomDeck(deck) {
+  if (!state.code || !state.seatId || !state.hostPicksDeck || !deckIsUnlocked(deck)) { updateDeckLines(); return; }
+  const res = await postJson('/api/room/deck', { code: state.code, seat: state.seatId, deck }).then((r) => r.json()).catch(() => null);
+  if (res && res.ok) { noteCardDeck(res.cardDeck); state.roomDeckShown = res.cardDeck; playSound('tap'); }
+  updateDeckLines();
+}
+document.getElementById('room-deck-select')?.addEventListener('change', (e) => pickRoomDeck(e.target.value));
 function renderRoomDeck(res) {
   if (Array.isArray(res && res.unlockedDecks)) noteUnlockedDecks(res.unlockedDecks);
   const deck = artDeckOf(res && res.cardDeck);
