@@ -2310,3 +2310,4 @@ body.shop-open { overflow: hidden; }
 }
 /* Dec 15, 2026: the host's owned-deck switch in the waiting room. */
 .room-deck-select { font: inherit; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 6px; padding: 2px 6px; margin-left: 4px; }
+.board-top-row > .sound-toggle.off { opacity: .45; }

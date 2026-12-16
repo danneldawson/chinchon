@@ -283,6 +283,8 @@ const I18N = {
     nextRound: 'Next round',
     soundOn: 'Sound on (tap to mute)',
     soundOff: 'Sound off (tap to turn on)',
+    ambienceOn: 'Background on (tap to turn off)',
+    ambienceOff: 'Background off (tap to turn on)',
     'backName_dos-esquinas': 'Dos esquinas',
     backName_horizonte: 'Horizonte Glow',
     backName_negro: 'Negro',
@@ -561,6 +563,8 @@ const I18N = {
     nextRound: 'Siguiente ronda',
     soundOn: 'Sonido activado (toca para silenciar)',
     soundOff: 'Sonido desactivado (toca para activarlo)',
+    ambienceOn: 'Ambiente activado (toca para quitarlo)',
+    ambienceOff: 'Ambiente desactivado (toca para activarlo)',
     'backName_dos-esquinas': 'Dos esquinas',
     backName_horizonte: 'Horizonte Glow',
     backName_negro: 'Negro',
@@ -1710,6 +1714,8 @@ function renderSoundToggle() {
   const label = t(muted ? 'soundOff' : 'soundOn');
   b.setAttribute('aria-label', label);
   b.title = label;
+  renderAmbienceToggle();
+  if (window.ChinchonSound.ambSync) window.ChinchonSound.ambSync();
 }
 $('btn-sound').addEventListener('click', () => {
   if (!window.ChinchonSound) return;
@@ -1717,6 +1723,29 @@ $('btn-sound').addEventListener('click', () => {
   renderSoundToggle();
   playSound('tap');
 });
+
+// Card-room background (Dec 16, 2026, Dannel's GarageBand loop): plays at a
+// table once the game has started, after the hand's intro chin, until the game
+// ends. Its own on/off button sits next to the sound button (remembered).
+function renderAmbienceToggle() {
+  const b = $('btn-ambience');
+  if (!b || !window.ChinchonSound) return;
+  const off = window.ChinchonSound.isAmbienceOff();
+  b.classList.toggle('off', off);
+  b.setAttribute('aria-pressed', off ? 'false' : 'true');
+  const label = t(off ? 'ambienceOff' : 'ambienceOn');
+  b.setAttribute('aria-label', label);
+  b.title = label;
+}
+if ($('btn-ambience')) $('btn-ambience').addEventListener('click', () => {
+  if (!window.ChinchonSound) return;
+  window.ChinchonSound.setAmbienceOff(!window.ChinchonSound.isAmbienceOff());
+  renderAmbienceToggle();
+  playSound('tap');
+});
+if (window.ChinchonSound && window.ChinchonSound.setAmbienceWanted) {
+  window.ChinchonSound.setAmbienceWanted(() => !!(state.view && state.view.started && !state.view.gameOver && state.code));
+}
 
 // Visual deck. 'classic' is the original rank + suit-emblem cards. 'stained-glass'
 // swaps every face (hand, discard, tray, melds, reveal, the card in flight) for
