@@ -451,7 +451,7 @@ function newSessionToken() {
 // The 10 family bots. Solo games (placement a) draw 2 random opponents from
 // this roster. Each keeps its own name, look, and play-style; language mirrors
 // the last chat message (handled client-side).
-const { FAMILY_BOTS, isBotName } = require('./src/family-bots');
+const { FAMILY_BOTS, CHIN_ONE, isBotName } = require('./src/family-bots');
 const { checkPlayerName, NAME_MSGS } = require('./src/player-names');
 
 // Pick n distinct family bots at random (Fisher-Yates partial shuffle).
@@ -573,7 +573,7 @@ function requestedDeckForNewHost(deck, player) {
   return unlockedDecksFor(player).includes(value) ? value : 'classic';
 }
 
-function createRoom({ mode, name, bots, lobbyToken, visibility, countdownMs, deck, maxPlayers }) {
+function createRoom({ mode, name, bots, lobbyToken, visibility, countdownMs, deck, maxPlayers, family }) {
   const cardDeck = cardDeckOf(deck);
   const code = makeCode();
   const players = [];
@@ -583,7 +583,9 @@ function createRoom({ mode, name, bots, lobbyToken, visibility, countdownMs, dec
     // 'more-bots' unlock (Dec 14, 2026; checked in /api/room/new). Starts at once.
     const nBots = Math.max(1, Math.min(hostLimits.SOLO_MAX_BOTS, parseInt(bots, 10) || 1));
     players.push({ id: newSeatId(), name: name || 'You', seat: 0, isBot: false, connected: true, lastSeen: Date.now(), lastActive: Date.now(), lobbyToken: lobbyToken || null, sessionToken: newSessionToken() });
-    const fam = pickFamilyBots(nBots);
+    // Dec 16, 2026: without The Unpredictable Family (or with coins off and no
+    // flag) solo is ChinOne.Bot; with it, random family bots.
+    const fam = family === false ? [CHIN_ONE] : pickFamilyBots(nBots);
     fam.forEach((fb, i) => {
       players.push({ id: newSeatId(), name: fb.name, seat: i + 1, isBot: true, connected: true, lastSeen: Date.now(), lobbyToken: null, bot: fb, sessionToken: null });
     });
@@ -2351,8 +2353,9 @@ function handleApi(req, res, url) {
       const deck = requestedDeckForNewHost(body.deck, me ? { accountId: me.id } : null);
       const stampHost = (room) => { if (me) room.players[0].accountId = me.id; return room; };
       if (mode === 'solo') {
-        const nBots = hostLimits.soloBotsFor(body.bots, canMoreBotsFor(me ? me.id : null));
-        const room = stampHost(createRoom({ mode, name: body.name, bots: nBots, lobbyToken: body.lobbyToken, deck }));
+        const family = canMoreBotsFor(me ? me.id : null);
+        const nBots = hostLimits.soloBotsFor(body.bots, family);
+        const room = stampHost(createRoom({ mode, name: body.name, bots: nBots, lobbyToken: body.lobbyToken, deck, family: !!family }));
         runBotTurns(room);
         return sendJson(res, 200, { code: room.code, seatId: room.players[0].id, shareUrl: `${publicBase(req)}/?code=${room.code}` });
       }

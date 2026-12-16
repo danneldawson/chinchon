@@ -26,7 +26,7 @@ const botsIn = (code) => rooms.get(code).players.filter((p) => p.isBot).length;
 
 test('catalog: "Play solo with up to 6 bots" is a 300-coin unlock, EN and ES without accents', () => {
   const it = shop.item('more-bots');
-  assert.deepStrictEqual([it.kind, it.price, it.en, it.es], ['unlock', 300, 'Play solo with up to 6 bots', 'Juega solo con hasta 6 bots']);
+  assert.deepStrictEqual([it.kind, it.price, it.en, it.es], ['unlock', 300, 'The Unpredictable Family', 'La Familia Impredecible']);
   assert.doesNotMatch(it.es, /[áéíóú]/);
 });
 
@@ -64,7 +64,23 @@ test('page: the solo screen has a bots picker and points to the lobby shop; the 
   assert.doesNotMatch(HTML, /id="solo-bots-shop"[^>]*data-open-shop/);
   assert.match(APP, /soloBotsMore: 'More bots in the lobby shop'/);
   assert.match(APP, /soloBotsMore: 'Mas bots en la tienda del lobby'/);
-  assert.match(APP, /shopMoreBotsNote: 'One-time unlock\. Play solo against 1 to 6 bots\. Free: solo with 1 bot\.'/);
-  assert.match(APP, /shopMoreBotsNote: 'Se desbloquea una vez\. Juega solo contra 1 a 6 bots\. Gratis: solo con 1 bot\.'/);
+  assert.match(APP, /shopMoreBotsNote: 'Advanced bots that learn with every game they play\. .*Free: solo with ChinOne\.Bot\.'/);
+  assert.match(APP, /shopMoreBotsNote: 'Bots avanzados que aprenden con cada partida\. Nunca sabes que haran\. .*Gratis: solo con ChinOne\.Bot\.'/);
   assert.match(APP, /for \(let n = 1; n <= \(more \? 6 : 1\); n\+\+\)/);
+});
+
+// Dec 16, 2026 (Dannel): ChinOne.Bot is the free solo bot; the family comes with the pack.
+test('solo without The Unpredictable Family plays ChinOne.Bot; with it, family bots', () => {
+  const { _internals: I } = require('../server.js');
+  const free = I.createRoom({ mode: 'solo', name: 'Ana', bots: 1, family: false });
+  assert.deepStrictEqual(free.players.filter((p) => p.isBot).map((p) => p.name), ['ChinOne.Bot']);
+  const fam = I.createRoom({ mode: 'solo', name: 'Ana', bots: 3, family: true });
+  const names = fam.players.filter((p) => p.isBot).map((p) => p.name);
+  assert.strictEqual(names.length, 3);
+  assert.ok(!names.includes('ChinOne.Bot'));
+  const { isBotName } = require('../src/family-bots');
+  assert.ok(isBotName('ChinOne') && isBotName('AnaLorena.Bot') && isBotName('analorena'));
+  assert.ok(!isBotName('Lorena'), 'the real tester keeps her name');
+  const { rooms } = require('../server.js');
+  rooms.delete(free.code); rooms.delete(fam.code);
 });

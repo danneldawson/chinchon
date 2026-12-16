@@ -21,7 +21,14 @@ const FAMILY_BOTS = [
 // accents, spaces and punctuation, and an optional trailing "bot", it equals
 // a bot's first name: "grisel", "Grisel Bot", "Grisel.Bot", "GriselBot",
 // "Grisél" are all Grisel.
-const BOT_BASE_NAMES = Object.freeze(FAMILY_BOTS.map((b) => b.name.replace(/\.Bot$/i, '')));
+// Dec 16, 2026 (Dannel): ChinOne.Bot is the one free solo bot for everyone. It
+// stays a beginner for good (no levels). The Unpredictable Family (the
+// 'more-bots' unlock) brings the family roster instead.
+const CHIN_ONE = Object.freeze({ name: 'ChinOne.Bot', role: 'beginner', persona: 'friendly-beginner', skill: 'cautious', color: '#B8B8B8', emoji: '🃏', quirk: 'always a beginner', beginner: true });
+// AnaLorena.Bot (family, Dannel Dec 15) is reserved now and joins the roster
+// with her own play-style; plain "Lorena" stays free for the real tester.
+const RESERVED_BOT_NAMES = ['ChinOne.Bot', 'AnaLorena.Bot'];
+const BOT_BASE_NAMES = Object.freeze(FAMILY_BOTS.map((b) => b.name).concat(RESERVED_BOT_NAMES).map((n) => n.replace(/\.Bot$/i, '')));
 
 function foldName(name) {
   return String(name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -36,4 +43,4 @@ function isBotName(name) {
 }
 
 
-module.exports = { FAMILY_BOTS, BOT_BASE_NAMES, isBotName, foldName };
+module.exports = { FAMILY_BOTS, CHIN_ONE, BOT_BASE_NAMES, isBotName, foldName };
