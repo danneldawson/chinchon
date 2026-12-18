@@ -243,6 +243,7 @@
   // time it plays. It runs only while wanted, unmuted, switched on and visible.
   const AMB_KEY = 'chinchon-ambience-off';
   const AMB_GAIN = 0.125; // Dec 16: Dannel asked for half the loudness (was 0.25)
+  const AMB_GAP_MS = 20000; // Dec 18: 20 s of silence between each repeat
   const AMB_URL = 'ambience.m4a';
   let ambOff = false;
   try { ambOff = root.localStorage && root.localStorage.getItem(AMB_KEY) === '1'; } catch (_) { /* private mode */ }
@@ -265,26 +266,39 @@
     const bus = ctx.createGain();
     bus.gain.value = AMB_GAIN;
     bus.connect(master);
-    amb = { bus, src: null, timer: null };
+    amb = { bus, src: null, timer: null, gapTimer: null };
     amb.timer = setInterval(ambTick, 500);
     ambTick();
   }
-  // Wait for the file and for the intro chin to finish, then loop it.
+  // Wait for the file and for the intro chin to finish, then play it whole
+  // with AMB_GAP_MS of silence before each repeat.
   function ambTick() {
     if (!amb || !ctx) return;
     if (!ambWanted()) { ambStop(); return; }
+    if (amb.gapTimer) return;
     if (amb.src || !ambBuf || beatBusy()) return;
+    const myAmb = amb;
     const src = ctx.createBufferSource();
-    src.buffer = ambBuf; src.loop = true;
-    src.connect(amb.bus);
+    src.buffer = ambBuf;
+    src.connect(myAmb.bus);
+    src.onended = () => {
+      if (amb !== myAmb) return;
+      myAmb.src = null;
+      myAmb.gapTimer = setTimeout(() => {
+        if (amb !== myAmb) return;
+        myAmb.gapTimer = null;
+        ambTick();
+      }, AMB_GAP_MS);
+    };
     src.start(ctx.currentTime + 0.05);
-    amb.src = src;
-    clearInterval(amb.timer); amb.timer = setInterval(ambTick, 2000); // only checks it is still wanted
+    myAmb.src = src;
+    clearInterval(myAmb.timer); myAmb.timer = setInterval(ambTick, 2000); // only checks it is still wanted
   }
   function ambStop() {
     if (!amb) return;
     const a = amb; amb = null;
     clearInterval(a.timer);
+    clearTimeout(a.gapTimer);
     try {
       const t = ctx.currentTime;
       a.bus.gain.cancelScheduledValues(t);
@@ -384,7 +398,7 @@
   if (root.document && root.document.addEventListener) root.document.addEventListener('visibilitychange', onVisibility);
 
   const api = { soundForStep, shouldShuffle, schedule, play, isMuted, setMuted, unlock, NAMES, MUTE_KEY,
-    setAmbienceWanted, isAmbienceOff, isAmbiencePlaying, setAmbienceOff, ambSync, AMB_KEY, AMB_GAIN, AMB_URL,
+    setAmbienceWanted, isAmbienceOff, isAmbiencePlaying, setAmbienceOff, ambSync, AMB_KEY, AMB_GAIN, AMB_GAP_MS, AMB_URL,
     BEATS, beatForView, nextBeat, playBeat };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.ChinchonSound = api;

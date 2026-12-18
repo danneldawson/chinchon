@@ -1137,11 +1137,9 @@ button, .card, .pile, input { touch-action: manipulation; }
   width: 46px; height: 66px; border-radius: 6px; background: #f7f3e8; color: #222;
   box-shadow: 0 8px 18px rgba(0,0,0,.4); font-weight: 800;
 }
-.fly-card.face-down { background: #f7f3e9 var(--card-back) center/cover no-repeat; }
-.fly-card .fly-back {
-  width: 70%; height: 74%; border-radius: 3px;
-  background: repeating-linear-gradient(45deg, #1d4e3a, #1d4e3a 4px, #245c44 4px, #245c44 8px);
-  border: 1px solid #ffcf4d;
+.fly-card.face-down {
+  background: #f7f3e9 var(--card-back) center/cover no-repeat;
+  border: 1px solid #d8cfb8;
 }
 .fly-card { --face-w: 46px; }
 .fly-card .rank { line-height: 1; letter-spacing: -1px; }

@@ -213,3 +213,15 @@ test('client replays steps, keeps one pace constant, and does not add a skip con
   assert.ok(!/skip|fast-forward|btn-speed/i.test(html), 'no skip control');
   assert.ok(!html.includes('btn-watch-skip'));
 });
+
+test('bot turns stay at one steady pace and face-down draws show only the card back', () => {
+  const js = fs.readFileSync(path.join(__dirname, '../public/app.js'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '../public/style.css'), 'utf8');
+  // Fresh batches are stamped on ingest so a 6-bot circuit does not speed up mid-way.
+  assert.ok(js.includes('stale: s.t != null && (now - s.t) > 3000'), 'steps stamped stale on ingest');
+  assert.ok(js.includes('if (turns > 1 && q.some((s) => s.stale)) return CATCHUP_MS;'), 'watchDelay uses ingest staleness');
+  // No legacy green-striped .fly-back square painted on top of --card-back.
+  assert.ok(!js.includes('fly-back'), 'flyCard no longer injects legacy fly-back span');
+  assert.ok(!css.includes('.fly-back'), 'style.css no longer has green .fly-back overlay');
+  assert.ok(css.includes('.fly-card.face-down') && css.includes('var(--card-back)'), 'face-down fly-card uses --card-back');
+});
