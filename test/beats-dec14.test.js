@@ -45,3 +45,34 @@ test('beats come shuffled, each once per round of the bag, no back-to-back repea
     last = got[got.length - 1];
   }
 });
+
+test('win beats exist and come one at random from a shuffled bag (Dec 18, 2026)', () => {
+  for (const f of S.BEATS.win) assert.ok(fs.existsSync(path.join(__dirname, '..', 'public', f)), f);
+  assert.strictEqual(S.BEATS.win.length, 3);
+  let seed = 13;
+  const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  let last = null;
+  for (let pass = 0; pass < 4; pass++) {
+    const got = S.BEATS.win.map(() => S.nextBeat('win', rand));
+    assert.deepStrictEqual([...got].sort(), [...S.BEATS.win].sort());
+    assert.notStrictEqual(got[0], last);
+    last = got[got.length - 1];
+  }
+});
+
+test('winner hears win beat and loser hears game-over beat on their own device (Dec 18, 2026)', () => {
+  const opps = (mine) => [0, 1, 2].map((seat) => ({ seat, name: 'P' + seat, isYou: seat === mine }));
+  // Seat 0 wins, Seat 1 goes over 101, Seat 2 was already out earlier
+  const prev = v({ scoreboard: sb([0, 0, 1]), opponents: opps(0) });
+  const nextBase = { gameOver: true, winner: 'P0', winnerSeat: 0, scoreboard: sb([0, 2, 1]) };
+  assert.strictEqual(S.beatForView(prev, v({ ...nextBase, opponents: opps(0) })), 'win', 'winner hears win');
+  assert.strictEqual(S.beatForView(v({ scoreboard: sb([0, 0, 1]), opponents: opps(1) }), v({ ...nextBase, opponents: opps(1) })), 'over', 'loser hears over');
+  assert.strictEqual(S.beatForView(v({ scoreboard: sb([0, 0, 1]), opponents: opps(2) }), v({ ...nextBase, opponents: opps(2) })), null, 'already-eliminated player does not hear over twice');
+  // Chinchon win while everyone is still under 101
+  const chWin = { gameOver: true, winner: 'P0', winnerSeat: 0, scoreboard: sb([0, 0, 0]) };
+  assert.strictEqual(S.beatForView(v({ opponents: opps(0) }), v({ ...chWin, opponents: opps(0) })), 'win');
+  assert.strictEqual(S.beatForView(v({ opponents: opps(1) }), v({ ...chWin, opponents: opps(1) })), 'over');
+  // Mid-match elimination in 3-player game: only the eliminated player hears over
+  assert.strictEqual(S.beatForView(v({ opponents: opps(0) }), v({ scoreboard: sb([0, 1, 0]), opponents: opps(0) })), null);
+  assert.strictEqual(S.beatForView(v({ opponents: opps(1) }), v({ scoreboard: sb([0, 1, 0]), opponents: opps(1) })), 'over');
+});

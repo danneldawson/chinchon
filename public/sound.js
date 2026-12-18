@@ -330,10 +330,11 @@
   const BEATS = {
     chin: ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11'].map((n) => 'beats/chin-' + n + '.m4a'),
     over: ['01', '02', '03'].map((n) => 'beats/over-' + n + '.m4a'),
+    win: ['01', '02', '03'].map((n) => 'beats/win-' + n + '.m4a'),
   };
   const BEAT_GAIN = 0.55;
-  const beatBags = { chin: [], over: [] };
-  let beatLast = { chin: null, over: null };
+  const beatBags = { chin: [], over: [], win: [] };
+  let beatLast = { chin: null, over: null, win: null };
   let beatNow = null;
   let beatPending = 0; // a beat is being fetched
   function beatBusy() { return !!beatNow || beatPending > 0; }
@@ -361,7 +362,24 @@
     const same = prev && prev.code === next.code && prev.started;
     if (same) {
       const was = new Map((prev.scoreboard || []).map((p) => [p.id, p.eliminatedRank || 0]));
-      if ((next.scoreboard || []).some((p) => (p.eliminatedRank || 0) > 0 && was.get(p.id) === 0)) return 'over';
+      const me = Array.isArray(next.opponents) ? next.opponents.find((o) => o && o.isYou) : null;
+      const mySeat = me && typeof me.seat === 'number' ? me.seat : null;
+      if (mySeat !== null) {
+        const myRow = (next.scoreboard || [])[mySeat];
+        const myPrev = myRow ? (was.get(myRow.id) || 0) : 0;
+        const myNow = myRow ? (myRow.eliminatedRank || 0) : 0;
+        if (!prev.gameOver && next.gameOver) {
+          const iWon = next.winnerSeat != null
+            ? next.winnerSeat === mySeat
+            : ((me && next.winner != null && me.name === next.winner) || (!!myRow && myNow === 0));
+          if (iWon) return 'win';
+          if (myPrev === 0) return 'over';
+          return null;
+        }
+        if (myNow > 0 && myPrev === 0) return 'over';
+      } else {
+        if ((next.scoreboard || []).some((p) => (p.eliminatedRank || 0) > 0 && was.get(p.id) === 0)) return 'over';
+      }
     }
     if (next.gameOver || next.roundEnd) return null;
     const hand = (next.roundHistory || []).length;

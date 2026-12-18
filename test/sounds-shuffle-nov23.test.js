@@ -112,5 +112,5 @@ test('client wiring: steps sound once in playWatch, shuffle is gated, non-intera
   // Game sounds stay synthesised. The only audio files are the background
   // sprite and Dannel's own beats (Dec 14, 2026), all small m4a.
   const audio = fs.readdirSync(PUB, { recursive: true }).filter((f) => /\.(mp3|wav|ogg|m4a|aac)$/i.test(f));
-  assert.ok(audio.every((f) => f === 'ambience.m4a' || /^beats[\\/](chin|over)-\d\d\.m4a$/.test(f)), audio.join(', '));
+  assert.ok(audio.every((f) => f === 'ambience.m4a' || /^beats[\\/](chin|over|win)-\d\d\.m4a$/.test(f)), audio.join(', '));
 });
