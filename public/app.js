@@ -4213,6 +4213,7 @@ async function refreshCoins() {
   if ($('solo-pane') && !$('solo-pane').classList.contains('hidden')) fillSoloBots();
   if (state.coins && state.coins.enabled && state.account) {
     noteUnlockedDecks(state.coins.catalog.filter((x) => x.kind === 'deck' && x.open).map((x) => x.id));
+    updateDeckLines();
   }
   renderCoins();
   return state.coins;
