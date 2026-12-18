@@ -1260,6 +1260,19 @@ window.__yourTurnShown = (live, replaying) => !!(live && live.isYourTurn) && !re
 // Dec 15, 2026 (Dannel): while a watched turn replays, the lay-off board (which
 // replaces your hand) waits for the replayed close to reach the table.
 window.__layoffShown = (live, shown, replaying) => [live, replaying ? shown : live].every((x) => !!(x && x.layoff && (x.layoff.phase === 'layoff' || x.layoff.done)));
+// Dec 18, 2026 (Dannel): any card already laid onto the table (during your own
+// close, lay-off, or the replay into round-end) must never flash back into #hand.
+window.__tabledHandIds = (live, shown) => {
+  const ids = new Set();
+  for (const src of [live && live.layoff, live && live.finalTable, shown && shown.layoff]) {
+    if (!src || !Array.isArray(src.table)) continue;
+    for (const meld of src.table) {
+      if (!Array.isArray(meld)) continue;
+      for (const c of meld) if (c && c.id) ids.add(c.id);
+    }
+  }
+  return ids;
+};
 function mySeat() {
   const v = state.view;
   const me = v && v.opponents && v.opponents.find((o) => o.isYou);
@@ -1369,7 +1382,7 @@ async function playWatch() {
       // Your own draw and discard are already on your screen. Apply them with
       // no travel and no wait, then keep going.
       const snd = window.ChinchonSound ? window.ChinchonSound.soundForStep(step) : null;
-      if (mine && step.type !== 'close' && step.type !== 'falseClose' && step.type !== 'lay' && step.type !== 'attach') {
+      if (mine && step.type !== 'falseClose' && step.type !== 'lay' && step.type !== 'attach') {
         playSound(snd);
         applyWatchStep(state.shadow, step);
         saveStepCursor(step.seq);
@@ -2234,6 +2247,7 @@ function render() {
   const cm = state.closeMode;
   const grouped = new Set(cm ? cm.groups.flat() : []);
   if (pendingClose && state.closeMode.pendingDiscard) grouped.add(state.closeMode.pendingDiscard);
+  for (const id of window.__tabledHandIds(live, v)) grouped.add(id);
 
   const reorderable = !cm && !pickClose && (!canAct || phase === 'draw');
   const onHandClick = (c) => {
