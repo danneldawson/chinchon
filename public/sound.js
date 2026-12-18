@@ -373,6 +373,7 @@
   function playBeat(kind) {
     if (muted || !ctx || !BEATS[kind]) return false;
     if (root.document && root.document.hidden) return false;
+    ambStop();
     const url = nextBeat(kind);
     wake();
     beatPending++;

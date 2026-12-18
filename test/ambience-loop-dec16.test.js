@@ -38,3 +38,14 @@ test('the background pauses 20 seconds of silence between repeats (Dec 18, 2026)
   assert.ok(src.includes('src.onended = () =>'), 'schedules gap after each pass ends');
   assert.ok(src.includes('clearTimeout(a.gapTimer)'), 'clears pending gap timer on stop');
 });
+
+test('the background stops when a hand ends so it never clashes with the next hand' + 's intro beat (Dec 18, 2026)', () => {
+  const app = fs.readFileSync(pub('app.js'), 'utf8');
+  assert.ok(
+    /setAmbienceWanted\(\(\) => !!\(state\.view && state\.view\.started && !state\.view\.gameOver && !state\.view\.roundEnd && state\.code\)\)/.test(app),
+    'ambience wanted predicate must turn off on roundEnd'
+  );
+  const src = fs.readFileSync(pub('sound.js'), 'utf8');
+  const playBeatBlock = src.slice(src.indexOf('function playBeat(kind)'));
+  assert.ok(playBeatBlock.includes('ambStop();'), 'playBeat stops any running ambience before playing a beat');
+});
