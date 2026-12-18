@@ -2039,6 +2039,12 @@ body.table-rainbow-felt #game > #table::before {
 .shop-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .shop-head h3 { margin: 0; }
 .shop-balance { margin: 6px 0 0; font-weight: 700; }
+/* Dec 16, 2026: the Coins pill (tab look) and the buy buttons beside it, in a
+   squarer shape so they read as buttons that spend money. */
+.shop-coin-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 0; }
+.shop-coin-row.hidden { display: none; }
+.shop-coins-pill { cursor: default; }
+.shop-coin-row .shop-packs button { border-radius: 6px; }
 .shop-balance.hidden { display: none; }
 .shop-short { font-size: .72rem; }
 .dim-link { opacity: .8; font-size: .85em; }

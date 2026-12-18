@@ -142,6 +142,7 @@ const I18N = {
     openShop: 'Open shop',
     getMoreCoins: 'Get more coins',
     shopBalanceLine: 'You have {n} coins',
+    shopTabCoins: 'Coins',
     shopNeedMore: 'You need {n} more coins',
     shopHostDeck: 'Using it picks the deck for this table.',
     coinsBalance: '{n} coins',
@@ -153,7 +154,6 @@ const I18N = {
     shopPacks: 'Buy coins',
     shopPackLine: '{coins} coins · {price}',
     shopItems: 'Decks, card backs and tables',
-    shopTabCoins: 'Coins',
     shopTabDecks: 'Decks',
     shopTabBacks: 'Card backs',
     shopTabTables: 'Tables',
@@ -162,7 +162,7 @@ const I18N = {
     soloBotsLabel: 'Bots',
     soloBotsMore: 'More bots in the lobby shop',
     deckFromLobbyShop: 'Change it in the lobby shop',
-    shopMoreBotsNote: 'One-time unlock. Play solo against 1 to 6 bots. Free: solo with 1 bot.',
+    shopMoreBotsNote: 'Advanced bots that learn with every game they play. You never know what they’ll do next. One-time unlock: play solo against 1 to 6 of them. Free: solo with ChinOne.Bot.',
     shopTabPass: 'Pass',
     passTitle: 'All-access pass',
     passBlurb: 'Use every deck, card back and table, and host live tables of 5 to 7 players, while your pass is active. Tournament entries are not included.',
@@ -404,6 +404,7 @@ const I18N = {
     openShop: 'Abrir tienda',
     getMoreCoins: 'Conseguir mas monedas',
     shopBalanceLine: 'Tienes {n} monedas',
+    shopTabCoins: 'Monedas',
     shopNeedMore: 'Te faltan {n} monedas',
     shopHostDeck: 'Al usarla eliges la baraja de esta mesa.',
     coinsBalance: '{n} monedas',
@@ -415,7 +416,6 @@ const I18N = {
     shopPacks: 'Comprar monedas',
     shopPackLine: '{coins} monedas · {price}',
     shopItems: 'Barajas, reversos y mesas',
-    shopTabCoins: 'Monedas',
     shopTabDecks: 'Barajas',
     shopTabBacks: 'Reversos',
     shopTabTables: 'Mesas',
@@ -424,7 +424,7 @@ const I18N = {
     soloBotsLabel: 'Bots',
     soloBotsMore: 'Mas bots en la tienda del lobby',
     deckFromLobbyShop: 'Cambialo en la tienda del lobby',
-    shopMoreBotsNote: 'Se desbloquea una vez. Juega solo contra 1 a 6 bots. Gratis: solo con 1 bot.',
+    shopMoreBotsNote: 'Bots avanzados que aprenden con cada partida. Nunca sabes que haran. Se desbloquea una vez: juega solo contra 1 a 6 de ellos. Gratis: solo con ChinOne.Bot.',
     shopTabPass: 'Pase',
     passTitle: 'Pase de acceso total',
     passBlurb: 'Usa todas las barajas, reversos y mesas, y organiza mesas en vivo de 5 a 7 jugadores, mientras tu pase este activo. No incluye entradas a torneos.',
@@ -782,6 +782,7 @@ function showCreatePane() {
   $('solo-pane').classList.add('hidden');
   // Reset to the initial create choices (hide any in-progress private dialogue).
   $('create-choices').classList.remove('hidden');
+  updateDeckLines();
   $('room-info').classList.add('hidden');
   $('room-waiting').textContent = '';
   // Drop any pending learning-session intent when returning to a normal create.
@@ -921,7 +922,7 @@ function createRoomLocked(bots, mode = 'multi') {
   $('btn-create-room').disabled = true;
   const status = $('create-status');
   if (status) status.textContent = 'Creating room…';
-  createRoom('private', bots, mode).finally(() => {
+  createRoom('private', bots, mode, mode === 'multi' ? createDeckChoice() : undefined).finally(() => {
     creatingRoom = false;
     $('btn-create-room').disabled = false;
   });
@@ -933,9 +934,9 @@ async function createRoom(visibility, bots, mode = 'multi', deck) {
   const status = $('create-status');
   const name = state.lobbyName || 'Host';
   const payload = { mode, name, visibility, bots, lobbyToken: state.lobbyToken };
-  // Multiplayer rooms always open on Classic; the host picks in the waiting
-  // room. Solo may send a deck, but only if this player has unlocked it.
-  if ((deck === 'stained-glass' || deck === 'classic' || deck === 'birra') && deckIsUnlocked(deck)) {
+  // The host's deck from the Create room screen (Dec 16, 2026), or solo's
+  // deck: sent only if this player owns it (the server checks too).
+  if (deck && deckIsUnlocked(deck)) {
     payload.deck = deck;
   }
   const res = await postJson('/api/room/new', payload).then((r) => r.json()).catch(() => null);
@@ -949,7 +950,7 @@ async function createRoom(visibility, bots, mode = 'multi', deck) {
   $('room-code').textContent = res.code;
   showWaitingView();
   if (mode === 'multi') showShareLink(res.code);
-  renderRoomDeck({ isHost: true, cardDeck: 'classic', unlockedDecks: state.unlockedDecks });
+  renderRoomDeck({ isHost: true, cardDeck: res.cardDeck || payload.deck || 'classic', unlockedDecks: state.unlockedDecks });
   $('create-choices').classList.add('hidden');
   if (status) status.textContent = 'Room ' + res.code + ' — waiting for players…';
   const seatEl = $('room-seatid');
@@ -1845,30 +1846,34 @@ function updateDeckLines() {
   const room = document.getElementById('room-deck-name');
   const shown = artDeckOf(state.roomDeckShown || state.cardDeck || 'classic');
   if (room) room.textContent = deckNameOf(shown);
-  // Dec 15, 2026 (Dannel): the host may switch between decks they already
-  // own right in the waiting room. Owned decks only: no prices, no buying.
-  const pick = document.getElementById('room-deck-select');
-  if (!pick) return;
+  // Dec 16, 2026 (Dannel): the host picks the deck on the Create room screen,
+  // from decks they already own (moved from the waiting room, which now only
+  // shows it). Owned decks only: no prices, no buying.
+  const row = document.getElementById('create-deck-row');
+  const pick = document.getElementById('create-deck-select');
+  if (!row || !pick) return;
   const owned = viewerUnlockedDecks();
-  const canPick = !!state.hostPicksDeck && owned.length > 1;
-  pick.classList.toggle('hidden', !canPick);
-  if (room) room.classList.toggle('hidden', canPick);
+  const canPick = owned.length > 1;
+  row.classList.toggle('hidden', !canPick);
   if (!canPick) return;
   pick.setAttribute('aria-label', t('deckLabel'));
   const key = owned.join(',') + '|' + lang;
   if (pick.dataset.key !== key) {
+    const keep = pick.value;
     pick.replaceChildren(...owned.map((d) => { const o = document.createElement('option'); o.value = d; o.textContent = deckNameOf(d); return o; }));
     pick.dataset.key = key;
+    const pref = artDeckOf(keep || currentDeckPref());
+    pick.value = owned.includes(pref) ? pref : 'classic';
   }
-  pick.value = owned.includes(shown) ? shown : 'classic';
 }
-async function pickRoomDeck(deck) {
-  if (!state.code || !state.seatId || !state.hostPicksDeck || !deckIsUnlocked(deck)) { updateDeckLines(); return; }
-  const res = await postJson('/api/room/deck', { code: state.code, seat: state.seatId, deck }).then((r) => r.json()).catch(() => null);
-  if (res && res.ok) { noteCardDeck(res.cardDeck); state.roomDeckShown = res.cardDeck; playSound('tap'); }
-  updateDeckLines();
+// The deck the host chose for a new room (only an owned one; else Classic).
+function createDeckChoice() {
+  const pick = document.getElementById('create-deck-select');
+  const row = document.getElementById('create-deck-row');
+  const deck = pick && row && !row.classList.contains('hidden') ? pick.value : 'classic';
+  return deckIsUnlocked(deck) ? deck : 'classic';
 }
-document.getElementById('room-deck-select')?.addEventListener('change', (e) => pickRoomDeck(e.target.value));
+document.getElementById('create-deck-select')?.addEventListener('change', () => playSound('tap'));
 function renderRoomDeck(res) {
   if (Array.isArray(res && res.unlockedDecks)) noteUnlockedDecks(res.unlockedDecks);
   const deck = artDeckOf(res && res.cardDeck);
@@ -4198,33 +4203,59 @@ function shopEl(tag, cls, text) {
 // Shop tabs (Dec 13, 2026, Dannel): one section at a time. Catalog kinds in
 // public/deck-levels.js are 'deck', 'back', 'table', 'unlock' (Live Host: the
 // "Host live tables up to 7 players" unlock, R54) and 'pack' (bundles).
+// Dec 16, 2026 (Dannel): Coins is a yellow pill on its own row under the
+// balance, with the buy buttons beside it (renderShopCoins). The tabs below
+// start with the Pass.
 const SHOP_TABS = [
-  { id: 'coins', key: 'shopTabCoins' },
+  { id: 'pass', key: 'shopTabPass' },
   { id: 'deck', key: 'shopTabDecks' },
   { id: 'back', key: 'shopTabBacks' },
   { id: 'table', key: 'shopTabTables' },
   { id: 'unlock', key: 'shopTabLiveHost' },
-  // R59: the yearly All-access pass, after Live Host. Bundles are off sale (R58).
-  { id: 'pass', key: 'shopTabPass' },
+  // Bundles are off sale (R58).
   { id: 'pack', key: 'shopTabBundles' },
 ];
 // The tabs that have something to show, in order. A tab with no items is hidden.
 function shopTabsAvailable(c) {
   if (!c) return [];
-  return SHOP_TABS.filter((tb) => tb.id === 'coins'
-    ? Array.isArray(c.packs) && c.packs.length > 0
-    // The Pass tab shows whenever coins are on (the shop is hidden when coins are off).
-    : tb.id === 'pass' ? !!c.enabled
-      : (c.catalog || []).some((it) => it.kind === tb.id)).map((tb) => tb.id);
+  // The Pass tab shows whenever coins are on (the shop is hidden when coins are off).
+  return SHOP_TABS.filter((tb) => (tb.id === 'pass' ? !!c.enabled
+    : (c.catalog || []).some((it) => it.kind === tb.id))).map((tb) => tb.id);
 }
-// Which tab a freshly opened shop shows: Coins from "Get more coins", the
-// context's kind (e.g. card backs from the back button), otherwise Decks or
-// the first item tab that has items.
+// Which tab a freshly opened shop shows: the context's kind (e.g. card backs
+// from the back button), otherwise Decks or the first tab that has items.
 function shopDefaultTab(want, tabs) {
   if (want && tabs.includes(want)) return want;
   if (tabs.includes('deck')) return 'deck';
-  const item = tabs.find((x) => x !== 'coins');
-  return item || tabs[0] || null;
+  return tabs[0] || null;
+}
+// The Coins pill and the coin packs beside it, under "You have N coins"
+// (#shop-coin-row), with the test-mode and welcome-coins notes just under.
+function renderShopCoins(c, box) {
+  const row = $('shop-coin-packs');
+  if (row) row.textContent = '';
+  const packs = Array.isArray(c.packs) ? c.packs : [];
+  if (c.signedIn && c.buyEnabled && packs.length && row) {
+    for (const p of packs) {
+      const b = shopEl('button', 'small primary', t('shopPackLine').replace('{coins}', p.coins.toLocaleString()).replace('{price}', p.price));
+      b.type = 'button';
+      b.setAttribute('aria-label', `${t('shopPacks')}: ${b.textContent}`);
+      b.addEventListener('click', () => buyPack(p.id, b));
+      row.appendChild(b);
+    }
+    if (c.testMode) box.appendChild(shopEl('p', 'dim shop-test', t('shopTestMode')));
+  } else if (c.signedIn && !c.buyEnabled && packs.length) {
+    box.appendChild(shopEl('p', 'dim', t('shopBuyOff')));
+  }
+  const coinRow = $('shop-coin-row');
+  if (coinRow) coinRow.classList.toggle('hidden', !(row && row.childNodes.length));
+  // R60: welcome coins note.
+  const bonus = c.signedIn ? Math.max(0, Number(c.bonusCoins) || 0) : 0;
+  if (bonus > 0) {
+    const note = shopEl('p', 'coin-bonus-note', t(bonus === 1 ? 'welcomeCoinNote' : 'welcomeCoinsNote').replace('{n}', bonus.toLocaleString()));
+    note.id = 'shop-coin-bonus';
+    box.appendChild(note);
+  }
 }
 function selectShopTab(id, focus) {
   state.shopTab = id;
@@ -4244,6 +4275,7 @@ function renderShop() {
     bal.textContent = c.signedIn ? t('shopBalanceLine').replace('{n}', Number(c.balance || 0).toLocaleString()) : '';
     bal.classList.toggle('hidden', !c.signedIn);
   }
+  renderShopCoins(c, box);
   box.appendChild(shopEl('p', 'dim shop-rules', t('shopRules')));
 
   // Tabs. The chosen tab is kept while the shop stays open, so a purchase or
@@ -4283,29 +4315,6 @@ function renderShop() {
 
   if (active === 'pass') {
     renderPassTab(panel, c);
-  } else if (active === 'coins') {
-    // Coin packs.
-    panel.appendChild(shopEl('h4', '', t('shopPacks')));
-    if (!c.signedIn) panel.appendChild(shopEl('p', 'dim', t('shopSignIn')));
-    else if (!c.buyEnabled) panel.appendChild(shopEl('p', 'dim', t('shopBuyOff')));
-    else {
-      if (c.testMode) panel.appendChild(shopEl('p', 'dim shop-test', t('shopTestMode')));
-      const row = shopEl('div', 'shop-packs');
-      for (const p of c.packs) {
-        const b = shopEl('button', 'small primary', t('shopPackLine').replace('{coins}', p.coins.toLocaleString()).replace('{price}', p.price));
-        b.type = 'button';
-        b.addEventListener('click', () => buyPack(p.id, b));
-        row.appendChild(b);
-      }
-      panel.appendChild(row);
-    }
-    // R60: welcome coins note in the Coins tab.
-    const bonus = c.signedIn ? Math.max(0, Number(c.bonusCoins) || 0) : 0;
-    if (bonus > 0) {
-      const note = shopEl('p', 'coin-bonus-note', t(bonus === 1 ? 'welcomeCoinNote' : 'welcomeCoinsNote').replace('{n}', bonus.toLocaleString()));
-      note.id = 'shop-coin-bonus';
-      panel.appendChild(note);
-    }
   } else if (active) {
     // One catalog kind.
     const list = shopEl('div', 'shop-list');
@@ -4392,7 +4401,9 @@ function shopItemCard(it, c, eq) {
     th.type = 'button';
     th.setAttribute('aria-label', t('deckPreviewLabel'));
     th.setAttribute('aria-expanded', 'false');
-    if (it.id !== 'classic') {
+    // Dec 16, 2026 (Dannel): Classic showed a blank card; it wears its brand-mark wild.
+    if (it.id === 'classic') th.innerHTML = MARCA_SMALL + '<span class="dt-horizon"></span>';
+    else {
       const img = document.createElement('img');
       img.alt = ''; img.width = 40; img.height = 66;
       img.src = `/decks/${it.id}/preview.webp`;
@@ -4534,8 +4545,8 @@ async function useItem(it) {
   renderCoins();
 }
 function shopIsOpen() { const p = $('shop-panel'); return !!p && !p.classList.contains('hidden'); }
-// `want` is the tab to show: 'coins' from "Get more coins", 'back' from the
-// back button, or nothing for the default (Decks).
+// `want` is the tab to show: 'back' from the back button, or nothing for the
+// default (Decks). "Get more coins" opens the shop with the packs at the top.
 function setShopOpen(open, want) {
   const panel = $('shop-panel');
   if (!panel) return;
@@ -4552,7 +4563,7 @@ function setShopOpen(open, want) {
 }
 // Every "Open shop" / "Shop" / "Get more coins" button opens the same dialog.
 document.querySelectorAll('[data-open-shop]').forEach((b) => {
-  b.addEventListener('click', () => setShopOpen(true, b.id === 'btn-more-coins' ? 'coins' : null));
+  b.addEventListener('click', () => setShopOpen(true, null));
 });
 if ($('btn-shop-close')) $('btn-shop-close').addEventListener('click', () => setShopOpen(false));
 if ($('shop-panel')) $('shop-panel').addEventListener('click', (e) => { if (e.target === $('shop-panel')) setShopOpen(false); });

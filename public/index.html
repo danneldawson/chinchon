@@ -192,6 +192,9 @@
         <h3 id="create-h" data-i18n="createRoom">Create a room</h3>
 
         <div id="create-choices">
+          <!-- Dec 16, 2026 (Dannel): the host picks the deck here, from decks they
+               own (shown only with 2 or more). No prices or buying. -->
+          <p id="create-deck-row" class="room-deck-chosen hidden"><label for="create-deck-select" data-i18n="deckLabel">Card deck</label>: <select id="create-deck-select" class="room-deck-select"></select></p>
           <button id="btn-create-room" class="primary" data-i18n="createRoom">Create room</button>
         </div>
 
@@ -262,7 +265,7 @@
              landing page; here everyone sees the chosen deck name, and the
              host may switch between decks they already own (no prices). -->
         <div id="room-deck-row" class="room-deck-row">
-          <p id="room-deck-chosen" class="room-deck-chosen"><span data-i18n="deckLabel">Card deck</span>: <b id="room-deck-name"></b><select id="room-deck-select" class="room-deck-select hidden" aria-label="Card deck"></select></p>
+          <p id="room-deck-chosen" class="room-deck-chosen"><span data-i18n="deckLabel">Card deck</span>: <b id="room-deck-name"></b></p>
         </div>
         <!-- Voice-call link (Nov 3, 2026; Nov 28, 2026: any seated human may
              paste or change it, here and at the table once the game starts). -->
@@ -477,6 +480,11 @@
       <button id="btn-shop-close" class="small" type="button" data-i18n="shopClose">Close shop</button>
     </div>
     <p id="shop-balance" class="shop-balance"></p>
+    <!-- Dec 16, 2026 (Dannel): the yellow Coins pill with the buy buttons beside it. -->
+    <div id="shop-coin-row" class="shop-coin-row hidden">
+      <span class="shop-tab active shop-coins-pill" data-i18n="shopTabCoins">Coins</span>
+      <div id="shop-coin-packs" class="shop-packs"></div>
+    </div>
     <p id="shop-msg" class="msg"></p>
     <div id="shop-body"></div>
   </div>

@@ -160,11 +160,11 @@ test('R59 subscription events for unknown subscriptions or other apps are ignore
   assert.strictEqual(bad.status, 400);
 }));
 
-test('R59 page: Pass tab after Live Host, hidden with coins off; status text EN/ES without accents', () => {
+test('R59 page: Pass tab first (Dec 16, Dannel), hidden with coins off; status text EN/ES without accents', () => {
   const fs = require('fs');
   const app = fs.readFileSync(require('path').join(__dirname, '..', 'public/app.js'), 'utf8');
   const tabs = app.slice(app.indexOf('const SHOP_TABS = ['), app.indexOf('];', app.indexOf('const SHOP_TABS = [')));
-  assert.ok(tabs.indexOf("id: 'unlock'") < tabs.indexOf("id: 'pass'"));
+  assert.ok(tabs.indexOf("id: 'pass'") < tabs.indexOf("id: 'deck'"));
   assert.match(app, /tb\.id === 'pass' \? !!c\.enabled/);
   assert.match(app, /shopTabPass: 'Pass'/);
   assert.match(app, /shopTabPass: 'Pase'/);

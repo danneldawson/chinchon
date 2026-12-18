@@ -112,7 +112,8 @@ test('the shop is the one place to choose a deck: solo and the waiting room only
   ]) {
     assert.ok(APP.includes(line), line);
   }
-  assert.match(APP, /createRoom\('private', bots, mode\)\.finally/);
+  // Dec 16, 2026 (Dannel): the host's owned-deck choice goes with the new room.
+  assert.match(APP, /createRoom\('private', bots, mode, mode === 'multi' \? createDeckChoice\(\) : undefined\)\.finally/);
   assert.match(APP, /function renderRoomDeck\(/);
   assert.match(APP, /postJson\('\/api\/room\/deck'/);
   // The table still uses the host's deck.
