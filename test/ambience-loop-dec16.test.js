@@ -29,3 +29,12 @@ test('the background waits for the intro chin', () => {
   const src = fs.readFileSync(pub('sound.js'), 'utf8');
   assert.ok(/if \(amb\.src \|\| !ambBuf \|\| beatBusy\(\)\) return;/.test(src));
 });
+
+test('the background pauses 20 seconds of silence between repeats (Dec 18, 2026)', () => {
+  const S = require('../public/sound.js');
+  assert.strictEqual(S.AMB_GAP_MS, 20000);
+  const src = fs.readFileSync(pub('sound.js'), 'utf8');
+  assert.ok(!src.includes('src.loop = true'), 'does not loop back-to-back without silence');
+  assert.ok(src.includes('src.onended = () =>'), 'schedules gap after each pass ends');
+  assert.ok(src.includes('clearTimeout(a.gapTimer)'), 'clears pending gap timer on stop');
+});

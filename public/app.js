@@ -1318,22 +1318,20 @@ function applyWatchStep(sh, step) {
 function watchDelay() {
   const q = state.watchQueue || [];
   const turns = q.filter((s) => s.type === 'draw' || s.type === 'close').length;
-  const oldest = q.reduce((m, s) => Math.min(m, s.t || Date.now()), Date.now());
-  // Fresh steps (the bots that just played) stay at STEP_MS so a turn reads as
-  // ~1.6s. A backlog from a refresh or a missed poll, of more than one turn,
-  // catches up at CATCHUP_MS. The server snaps anything older than the log or
-  // more than one circuit behind, so this queue never replays a whole round.
-  if (Date.now() - oldest > 3000 && turns > 1) return CATCHUP_MS;
+  // Fresh steps (the bots that just played) stay at STEP_MS for the whole
+  // circuit so every bot draws and discards at the same pace, even with six
+  // bots at the table. Only a backlog that arrived >3s late (from a refresh or
+  // a missed poll), of more than one turn, catches up at CATCHUP_MS.
+  if (turns > 1 && q.some((s) => s.stale)) return CATCHUP_MS;
   return STEP_MS;
 }
 function flyCard(fromEl, toEl, card, faceDown, travel) {
   return new Promise((resolve) => {
     if (reducedMotion() || !fromEl || !toEl || !travel) { resolve(); return; }
+    const isBack = faceDown || !card;
     const flyer = document.createElement('div');
-    flyer.className = 'fly-card' + (faceDown ? ' face-down' : (card ? ' ' + faceClass(card) : ''));
-    flyer.innerHTML = (faceDown || !card)
-      ? '<span class="fly-back"></span>'
-      : cardFaceHtml(card);
+    flyer.className = 'fly-card' + (isBack ? ' face-down' : ' ' + faceClass(card));
+    flyer.innerHTML = isBack ? '' : cardFaceHtml(card);
     const a = fromEl.getBoundingClientRect();
     const b = toEl.getBoundingClientRect();
     const w = 46;
@@ -1433,8 +1431,9 @@ function ingestSteps(v) {
   const fresh = (v.steps || []).filter((s) => s.seq > cur && !queued.has(s.seq) && !seen.has(s.seq));
   if (!fresh.length) return;
   if (!state.shadow) state.shadow = cloneTable(state.shownTable || v);
+  const now = Date.now();
   state.watchQueue = state.watchQueue || [];
-  state.watchQueue.push(...fresh);
+  state.watchQueue.push(...fresh.map((s) => ({ ...s, stale: s.t != null && (now - s.t) > 3000 })));
   if (!state.watchPlaying) playWatch();
 }
 
