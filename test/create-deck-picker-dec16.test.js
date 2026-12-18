@@ -36,3 +36,11 @@ test('the picker lists only owned decks (2 or more) and the room is created with
 test('the shop Classic tile shows its brand-mark wild, not a blank card', () => {
   assert.match(APP, /if \(it\.id === 'classic'\) th\.innerHTML = MARCA_SMALL \+ '<span class="dt-horizon"><\/span>';/);
 });
+
+test('the Solo screen also lets players pick from owned decks (Dec 18, 2026)', () => {
+  const pane = HTML.slice(HTML.indexOf('id="solo-pane"'), HTML.indexOf('id="join-pane"'));
+  assert.match(pane, /<p id="solo-deck-row" class="[^"]*hidden"[^>]*>.*<select id="solo-deck-select"/);
+  assert.ok(pane.indexOf('solo-deck-select') < pane.indexOf('btn-solo-start'));
+  assert.ok(APP.includes("function soloDeckChoice()"), 'soloDeckChoice helper exists');
+  assert.ok(APP.includes("const deck = applyDeckChoice(soloDeckChoice(), true);"), 'btn-solo-start uses soloDeckChoice()');
+});

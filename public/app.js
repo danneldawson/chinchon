@@ -1852,21 +1852,25 @@ function updateDeckLines() {
   // Dec 16, 2026 (Dannel): the host picks the deck on the Create room screen,
   // from decks they already own (moved from the waiting room, which now only
   // shows it). Owned decks only: no prices, no buying.
-  const row = document.getElementById('create-deck-row');
-  const pick = document.getElementById('create-deck-select');
-  if (!row || !pick) return;
   const owned = viewerUnlockedDecks();
   const canPick = owned.length > 1;
-  row.classList.toggle('hidden', !canPick);
-  if (!canPick) return;
-  pick.setAttribute('aria-label', t('deckLabel'));
+  const soloLine = document.getElementById('deck-picker-solo');
+  if (soloLine) soloLine.classList.toggle('hidden', canPick);
   const key = owned.join(',') + '|' + lang;
-  if (pick.dataset.key !== key) {
-    const keep = pick.value;
-    pick.replaceChildren(...owned.map((d) => { const o = document.createElement('option'); o.value = d; o.textContent = deckNameOf(d); return o; }));
-    pick.dataset.key = key;
-    const pref = artDeckOf(keep || currentDeckPref());
-    pick.value = owned.includes(pref) ? pref : 'classic';
+  for (const [rowId, pickId] of [['create-deck-row', 'create-deck-select'], ['solo-deck-row', 'solo-deck-select']]) {
+    const row = document.getElementById(rowId);
+    const pick = document.getElementById(pickId);
+    if (!row || !pick) continue;
+    row.classList.toggle('hidden', !canPick);
+    if (!canPick) continue;
+    pick.setAttribute('aria-label', t('deckLabel'));
+    if (pick.dataset.key !== key) {
+      const keep = pick.value;
+      pick.replaceChildren(...owned.map((d) => { const o = document.createElement('option'); o.value = d; o.textContent = deckNameOf(d); return o; }));
+      pick.dataset.key = key;
+      const pref = artDeckOf(keep || currentDeckPref());
+      pick.value = owned.includes(pref) ? pref : 'classic';
+    }
   }
 }
 // The deck the host chose for a new room (only an owned one; else Classic).
@@ -1877,6 +1881,16 @@ function createDeckChoice() {
   return deckIsUnlocked(deck) ? deck : 'classic';
 }
 document.getElementById('create-deck-select')?.addEventListener('change', () => playSound('tap'));
+function soloDeckChoice() {
+  const pick = document.getElementById('solo-deck-select');
+  const row = document.getElementById('solo-deck-row');
+  const deck = pick && row && !row.classList.contains('hidden') ? pick.value : currentDeckPref();
+  return deckIsUnlocked(deck) ? deck : 'classic';
+}
+document.getElementById('solo-deck-select')?.addEventListener('change', (e) => {
+  playSound('tap');
+  applyDeckChoice(e.target.value, true);
+});
 function renderRoomDeck(res) {
   if (Array.isArray(res && res.unlockedDecks)) noteUnlockedDecks(res.unlockedDecks);
   const deck = artDeckOf(res && res.cardDeck);
@@ -3929,7 +3943,7 @@ $('btn-gameplay').onclick = () => {
 $('btn-solo-start').onclick = () => {
   if (creatingRoom) return;
   creatingRoom = true;
-  const deck = applyDeckChoice(currentDeckPref(), true);
+  const deck = applyDeckChoice(soloDeckChoice(), true);
   const btn = $('btn-solo-start');
   btn.disabled = true;
   createRoom('private', parseInt(($('solo-bots') || {}).value, 10) || 1, 'solo', deck).finally(() => {
