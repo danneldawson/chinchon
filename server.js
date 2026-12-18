@@ -1595,6 +1595,7 @@ function serialize(room, seatId, since) {
         pending: room.pending ? pendingView(room) : null,
         chinchonWin: false,
         winner: null,
+        winnerSeat: null,
         hostId: null,
         isHost: !!viewer && viewer.id === room.hostId,
         spectator: !!viewer && !!viewer.spectator,
@@ -1705,6 +1706,7 @@ function serialize(room, seatId, since) {
       : null,
     chinchonWin: !!match.chinchonWinner,
     winner: match.winner !== null ? players[match.winner].name : null,
+    winnerSeat: match.winner !== null ? match.winner : null,
     xpGained: viewerXp(match, viewer),
     hostId: null, // never broadcast — isHost below is the only signal clients need
     isHost: !!viewer && viewer.id === room.hostId,
