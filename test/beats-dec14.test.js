@@ -48,7 +48,7 @@ test('beats come shuffled, each once per round of the bag, no back-to-back repea
 
 test('win beats exist and come one at random from a shuffled bag (Dec 18, 2026)', () => {
   for (const f of S.BEATS.win) assert.ok(fs.existsSync(path.join(__dirname, '..', 'public', f)), f);
-  assert.strictEqual(S.BEATS.win.length, 4);
+  assert.strictEqual(S.BEATS.win.length, 3);
   let seed = 13;
   const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   let last = null;

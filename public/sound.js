@@ -330,7 +330,7 @@
   const BEATS = {
     chin: ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11'].map((n) => 'beats/chin-' + n + '.m4a'),
     over: ['01', '02', '03'].map((n) => 'beats/over-' + n + '.m4a'),
-    win: ['01', '02', '03', '04'].map((n) => 'beats/win-' + n + '.m4a'),
+    win: ['01', '02', '03'].map((n) => 'beats/win-' + n + '.m4a'),
   };
   const BEAT_GAIN = 0.55;
   const beatBags = { chin: [], over: [], win: [] };
