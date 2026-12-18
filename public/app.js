@@ -1748,7 +1748,7 @@ if ($('btn-ambience')) $('btn-ambience').addEventListener('click', () => {
   playSound('tap');
 });
 if (window.ChinchonSound && window.ChinchonSound.setAmbienceWanted) {
-  window.ChinchonSound.setAmbienceWanted(() => !!(state.view && state.view.started && !state.view.gameOver && state.code));
+  window.ChinchonSound.setAmbienceWanted(() => !!(state.view && state.view.started && !state.view.gameOver && !state.view.roundEnd && state.code));
 }
 
 // Visual deck. 'classic' is the original rank + suit-emblem cards. 'stained-glass'
