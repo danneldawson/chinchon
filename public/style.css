@@ -2317,3 +2317,48 @@ body.shop-open { overflow: hidden; }
 /* Dec 15, 2026: the host's owned-deck switch in the waiting room. */
 .room-deck-select { font: inherit; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 6px; padding: 2px 6px; margin-left: 4px; }
 .board-top-row > .sound-toggle.off { opacity: .45; }
+
+/* Drawn-card slot on phones (Dec 15, 2026, Dannel: "put the 8th card on the
+   corner above all the cards", "a card rectangular drawing"): in portrait the
+   just-drawn card leaves the row and sits in a dashed card-shaped slot at the
+   tray's top-right corner, so the seven cards keep their 50% size. Same DOM
+   and handlers as before; only its place on screen changes. Close and
+   arrange modes keep the flat row of eight above. */
+@media (max-width: 640px) and (orientation: portrait) {
+  #hand { position: relative; overflow: visible; }
+  #hand::after {
+    content: ""; position: absolute; right: 8px; bottom: calc(100% + 6px);
+    width: var(--hc-w); height: calc(var(--hc-w) * 1.4545); box-sizing: border-box;
+    border: 2px dashed rgba(255, 207, 77, .45); border-radius: 8px; pointer-events: none;
+  }
+  #hand.close-mode::after, #your-area:not(.my-turn) #hand::after { display: none; }
+  /* The close buttons sit at the right of the action row, under the slot, so
+     the row keeps a slot's width (the same size sum as #hand) free there. */
+  #action-slot {
+    padding-right: calc(clamp(36px, calc((100cqw - 8 * clamp(3px, 1cqw, 10px) - 10px) / 8.4 * 1.5), 114px) + 14px);
+  }
+  #hand:has(> .drawn-locked) { --hc-k: 1.5; --hc-o: 0.25; }
+  #hand:has(> .drawn-locked) .hand-sep { display: none; }
+  #hand > .card.drawn-locked {
+    position: absolute; right: 8px; bottom: calc(100% + 6px); margin: 0; z-index: 2;
+  }
+}
+
+/* Family bot description card (Dec 18, 2026): floats over the felt so the
+   table size never changes on phone or desktop. */
+.seat.opp.bot-clickable { cursor: pointer; }
+.bot-card-pop {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  z-index: 30; width: min(250px, 82%); padding: 12px 14px; border-radius: 12px;
+  background: rgba(18, 24, 20, .96); color: #f6f3e8;
+  border: 1px solid rgba(255, 207, 77, .35); box-shadow: 0 10px 28px rgba(0, 0, 0, .5);
+  text-align: left; font-size: .84rem; line-height: 1.35;
+}
+.bot-card-x {
+  position: absolute; top: 6px; right: 8px; background: none; border: 0;
+  color: rgba(246, 243, 232, .7); font-size: 1.1rem; line-height: 1; cursor: pointer; padding: 2px 6px;
+}
+.bot-card-head { display: flex; align-items: center; gap: 10px; padding-right: 18px; }
+.bot-card-name { font-weight: 700; font-size: .92rem; }
+.bot-card-meta { font-size: .74rem; opacity: .78; margin-top: 2px; }
+.bot-card-bio { margin: 8px 0 0; font-size: .8rem; opacity: .92; }

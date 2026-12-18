@@ -17,7 +17,12 @@ test('signed-in seats carry their level; bots and guests carry none', () => {
     const v = serialize(room, room.players[0].id);
     const me = v.opponents.find((o) => o.isYou);
     assert.strictEqual(me.level, 4);
-    for (const o of v.opponents.filter((x) => !x.isYou)) assert.strictEqual(o.level, null, `${o.name} shows no level`);
+    for (const o of v.opponents.filter((x) => !x.isYou)) assert.strictEqual(typeof o.level, 'number', `${o.name} carries a family bot level`);
+    const freeRoom = createRoom({ mode: 'solo', name: 'Leveller', family: false });
+    try {
+      const fv = serialize(freeRoom, freeRoom.players[0].id);
+      for (const o of fv.opponents.filter((x) => !x.isYou)) assert.strictEqual(o.level, null, `${o.name} shows no level`);
+    } finally { rooms.delete(freeRoom.code); }
     delete room.players[0].accountId;
     const guest = serialize(room, room.players[0].id).opponents.find((o) => o.isYou);
     assert.strictEqual(guest.level, null);

@@ -401,6 +401,8 @@ function startPendingMatch(room) {
   room.pending = null;
   room.startedAt = Date.now();
   room.started = true;
+  room.recentTakenRanks = [];
+  rollRoomBotMoods(room);
   // Chat is kept across rematches (same room, same players) — no clearing.
   lobbySystem(`Room ${room.code} started a new match.`, room.code);
   runBotTurns(room);
@@ -451,7 +453,27 @@ function newSessionToken() {
 // The 10 family bots. Solo games (placement a) draw 2 random opponents from
 // this roster. Each keeps its own name, look, and play-style; language mirrors
 // the last chat message (handled client-side).
-const { FAMILY_BOTS, CHIN_ONE, isBotName } = require('./src/family-bots');
+const { FAMILY_BOTS, CHIN_ONE, isBotName, rollBotMood, createBotRecords } = require('./src/family-bots');
+const botRecords = createBotRecords();
+function rollRoomBotMoods(room) {
+  for (const p of room.players) {
+    if (p && p.isBot && p.bot) p.botMood = rollBotMood(p.bot);
+  }
+}
+function noteTakenDiscard(room, card) {
+  if (!room || !card || card.rank == null) return;
+  if (!Array.isArray(room.recentTakenRanks)) room.recentTakenRanks = [];
+  room.recentTakenRanks.push(card.rank);
+  if (room.recentTakenRanks.length > 4) room.recentTakenRanks.shift();
+}
+function botOptsFor(room, p) {
+  if (p && p.isBot && p.bot && !p.bot.beginner) {
+    const rec = botRecords.get(p.bot.name);
+    const mood = p.botMood || (p.botMood = rollBotMood(p.bot));
+    return { skill: mood.skill, level: rec ? rec.level : 0, risky: !!mood.risky, lostKid: !!p.bot.lostKid, recentTakenRanks: room.recentTakenRanks || [] };
+  }
+  return { skill: seatSkill(p), level: 0, risky: false, lostKid: false, recentTakenRanks: [] };
+}
 const { checkPlayerName, NAME_MSGS } = require('./src/player-names');
 
 // Pick n distinct family bots at random (Fisher-Yates partial shuffle).
@@ -587,7 +609,7 @@ function createRoom({ mode, name, bots, lobbyToken, visibility, countdownMs, dec
     // flag) solo is ChinOne.Bot; with it, random family bots.
     const fam = family === false ? [CHIN_ONE] : pickFamilyBots(nBots);
     fam.forEach((fb, i) => {
-      players.push({ id: newSeatId(), name: fb.name, seat: i + 1, isBot: true, connected: true, lastSeen: Date.now(), lobbyToken: null, bot: fb, sessionToken: null });
+      players.push({ id: newSeatId(), name: fb.name, seat: i + 1, isBot: true, connected: true, lastSeen: Date.now(), lobbyToken: null, bot: fb, botMood: rollBotMood(fb), sessionToken: null });
     });
     const host = players[0];
     const match = matchMod.createMatch(players.map((p) => p.name));
@@ -627,6 +649,7 @@ function runBotTurns(room) {
   const { state, players } = room;
   syncTotals(room);
   let guard = 0;
+  let noStockStreak = 0;
   while (state && (state.phase === 'draw' || state.phase === 'discard') && guard < 500) {
     guard++;
     const seat = state.turn;
@@ -636,19 +659,22 @@ function runBotTurns(room) {
     if (!p || !(p.isBot || p.standIn)) return; // hand back to a human
     if (seatIsOut(room, seat)) { state.turn = turn.nextActiveTurn(state); continue; }
 
+    const bOpts = botOptsFor(room, p);
     // Bot draw. Recorded after it happens; the turn itself is not delayed.
     if (state.phase === 'draw') {
-      const src = bot.chooseDraw(state, seatSkill(p));
-      const fromDiscard = src === 'discard' && topOfDiscardOk(state);
+      const src = bot.chooseDraw(state, bOpts.skill, bOpts);
+      const fromDiscard = src === 'discard' && noStockStreak < 12 && !!turn.topOfDiscard(state);
       const r = fromDiscard ? turn.drawFromDiscard(state) : turn.drawFromStock(state);
+      noStockStreak = fromDiscard ? noStockStreak + 1 : 0;
       if (!fromDiscard && r.reshuffled) room.lastReshuffle = Date.now();
       if (!r.ok) return; // stock exhausted; round over
+      if (fromDiscard) noteTakenDiscard(room, r.card);
       steps.pushStep(room, { type: 'draw', seat, from: fromDiscard ? 'discard' : 'stock', card: r.card });
     }
     // Bot discard / close.
     if (state.phase === 'discard') {
       syncTotals(room);
-      const decision = bot.chooseTurn(state, seatSkill(p));
+      const decision = bot.chooseTurn(state, bOpts.skill, bOpts);
       const res = turn.discardCard(state, decision.card, decision.close);
       if (!res.ok) return;
       steps.recordDiscard(room, seat, decision.card, res);
@@ -1143,6 +1169,7 @@ function snapshot() {
     savedAt: Date.now(),
     rooms: [...rooms.values()].filter((r) => !r.gone),
     lobby: { members: [...lobby.members.values()], chat: lobby.chat, idleRemoved: [...lobby.idleRemoved] },
+    familyBots: botRecords.snapshot(),
   };
 }
 
@@ -1215,6 +1242,7 @@ function loadRooms(file = STATE_FILE, now = Date.now()) {
     lobby.members.set(m.token, m);
   }
   if (lob && Array.isArray(lob.chat)) lobby.chat = lob.chat;
+  if (snap.familyBots) botRecords.restore(snap.familyBots);
   // Nov 8, 2026: the idle-removed list used to live in memory only, so after
   // every restart (each deploy) an old tab still polling with its removed
   // token was no longer told "removed", self-healed by re-entering, and came
@@ -1364,6 +1392,7 @@ function awardMatchXp(room) {
     const r = accounts.addXp(a.accountId, a.xp, key) || {};
     return { seat: a.seat, accountId: a.accountId, xp: a.xp, reason: a.reason, total: r.xp || 0, level: r.level || 0, levelUp: !!r.levelUp };
   });
+  if (!match.botXp) match.botXp = botRecords.recordMatch(match, room.players);
   return match.xp;
 }
 
@@ -1611,7 +1640,9 @@ function serialize(room, seatId, since) {
     botEmoji: p.bot ? p.bot.emoji : (/\.Bot$/i.test(p.name || '') ? '🤖' : ''),
     botColor: p.bot ? p.bot.color : (/\.Bot$/i.test(p.name || '') ? '#7c4dff' : ''),
     // Dec 9 (Dannel): a signed-in player's level shows under their name.
-    level: (p.accountId && !p.isBot) ? accounts.levelOf(p.accountId) : null,
+    // Dec 18 (Dannel): family bots show their level and seat card too (ChinOne never levels).
+    level: (p.accountId && !p.isBot) ? accounts.levelOf(p.accountId) : (p.isBot && p.bot && !p.bot.beginner ? (botRecords.get(p.bot.name) || { level: 0 }).level : null),
+    botCard: (p.isBot && p.bot && !p.bot.beginner) ? (() => { const rec = botRecords.get(p.bot.name) || { games: 0, wins: 0, xp: 0, level: 0 }; return { name: p.bot.name, emoji: p.bot.emoji, color: p.bot.color, level: rec.level, games: rec.games, wins: rec.wins, xp: rec.xp, bio: p.bot.bio || null }; })() : null,
     out: match.players[i].out,
     spectator: !!p.spectator,
     away: isAway(p),
@@ -2771,6 +2802,7 @@ function handleApi(req, res, url) {
       if (room.state.phase !== 'draw') return sendJson(res, 400, { error: 'not the draw phase' });
       const fromDiscard = body.from === 'discard';
       const r = fromDiscard ? turn.drawFromDiscard(room.state) : turn.drawFromStock(room.state);
+      if (fromDiscard && r.ok) noteTakenDiscard(room, r.card);
       if (r.reshuffled) room.lastReshuffle = Date.now();
       if (!r.ok) return sendJson(res, 400, { error: r.reason });
       steps.pushStep(room, { type: 'draw', seat: viewer.seat, from: fromDiscard ? 'discard' : 'stock', card: r.card });
@@ -3105,4 +3137,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { createServer, rooms, _internals: { guidedSessions, guidedSweep, GUIDED_TTL_MS, continueRound, finishLayoff, beginLayoffForRoom, seatHandCount, roomChatEnabled, createRoom, runBotTurns, maybeRedeal, serialize, sweepRooms, sweepLobby, sweepLobbyChat, runCleanup, CLEANUP, humanSeats, verifySeatClaim, applySeatClaim, evaluateStandIn, evaluateWaiting, DROPPED_MS, STANDIN_WAIT_MS, lobbyRef: lobby, lobbyTable, pruneTable, saveRooms, loadRooms, snapshot, activitySummary, visitors, cardDeckOf, isCardDeck, unlockedDecksFor, requestedDeckForNewHost, CARD_DECKS, DEFAULT_UNLOCKED_DECKS, accounts, suspensions, enforceSuspension, suspensionRoutes, coinsRef: () => coins, coinsEnabled, canHostBigFor, hostLimits, buyEnabled, coinRoutes, mailer, awardMatchXp, STANDIN_XP_ROUNDS, countStandInRounds, lostXpToStandIn, startStandIn, SESSION_COOKIE, isReservedName, FAMILY_BOTS } };
+module.exports = { createServer, rooms, _internals: { guidedSessions, guidedSweep, GUIDED_TTL_MS, continueRound, finishLayoff, beginLayoffForRoom, seatHandCount, roomChatEnabled, createRoom, runBotTurns, maybeRedeal, serialize, sweepRooms, sweepLobby, sweepLobbyChat, runCleanup, CLEANUP, humanSeats, verifySeatClaim, applySeatClaim, evaluateStandIn, evaluateWaiting, DROPPED_MS, STANDIN_WAIT_MS, lobbyRef: lobby, lobbyTable, pruneTable, saveRooms, loadRooms, snapshot, activitySummary, visitors, cardDeckOf, isCardDeck, unlockedDecksFor, requestedDeckForNewHost, CARD_DECKS, DEFAULT_UNLOCKED_DECKS, accounts, suspensions, enforceSuspension, suspensionRoutes, coinsRef: () => coins, coinsEnabled, canHostBigFor, hostLimits, buyEnabled, coinRoutes, mailer, awardMatchXp, STANDIN_XP_ROUNDS, countStandInRounds, lostXpToStandIn, startStandIn, SESSION_COOKIE, isReservedName, FAMILY_BOTS, botRecords } };

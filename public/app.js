@@ -310,6 +310,8 @@ const I18N = {
     hostTag: 'Host',
     youTag: 'you',
     levelTag: 'Lv {n}',
+    botCardRecord: '{g} games · {w} wins',
+    botCardClose: 'Close',
     reactVamos: 'Vamos!',
     reactSuerte: 'Suerte',
     reactOle: 'Ole',
@@ -590,6 +592,8 @@ const I18N = {
     hostTag: 'Anfitrion',
     youTag: 'tu',
     levelTag: 'Nv {n}',
+    botCardRecord: '{g} partidas · {w} victorias',
+    botCardClose: 'Cerrar',
     reactVamos: 'Vamos!',
     reactSuerte: 'Suerte',
     reactOle: 'Ole',
@@ -2981,6 +2985,43 @@ function syncCloseIntent() {
 
 // Dec 9 (Dannel): a signed-in player's level, under their name. Guests and
 // bots have no level (null), so nothing shows for them.
+
+let openBotCardData = null;
+function closeBotCard() {
+  openBotCardData = null;
+  const el = document.getElementById("bot-card-pop");
+  if (el) el.remove();
+}
+function openBotCard(card) {
+  if (!card) return;
+  if (openBotCardData && openBotCardData.name === card.name) { closeBotCard(); return; }
+  closeBotCard();
+  openBotCardData = card;
+  const host = document.getElementById("table") || document.body;
+  const pop = document.createElement("div");
+  pop.id = "bot-card-pop";
+  pop.className = "bot-card-pop";
+  pop.setAttribute("role", "dialog");
+  pop.setAttribute("aria-label", card.name || "Bot");
+  const bio = card.bio ? (card.bio[lang] || card.bio.en || "") : "";
+  const rec = t("botCardRecord").replace("{g}", String(card.games || 0)).replace("{w}", String(card.wins || 0));
+  const lv = t("levelTag").replace("{n}", String(card.level || 0));
+  pop.innerHTML =
+    "<button type=\"button\" class=\"bot-card-x\" aria-label=\"" + escapeHtml(t("botCardClose")) + "\">×</button>" +
+    "<div class=\"bot-card-head\"><span class=\"bot-avatar\" style=\"background:" + escapeHtml(card.color || "#7c4dff") + "\">" + escapeHtml(card.emoji || "🤖") + "</span>" +
+    "<div><div class=\"bot-card-name\">" + escapeHtml(card.name || "") + "</div>" +
+    "<div class=\"bot-card-meta\">" + escapeHtml(lv) + " · " + escapeHtml(rec) + "</div></div></div>" +
+    (bio ? "<p class=\"bot-card-bio\">" + escapeHtml(bio) + "</p>" : "");
+  pop.addEventListener("click", (ev) => ev.stopPropagation());
+  const x = pop.querySelector(".bot-card-x");
+  if (x) x.addEventListener("click", closeBotCard);
+  host.appendChild(pop);
+}
+if (typeof document !== "undefined") {
+  document.addEventListener("click", () => { if (openBotCardData) closeBotCard(); });
+  document.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && openBotCardData) closeBotCard(); });
+}
+
 function seatLevelHtml(o, tag) {
   if (!o || o.level == null) return '';
   return `<${tag} class="seat-level">${escapeHtml(t('levelTag').replace('{n}', String(o.level)))}</${tag}>`;
@@ -3035,6 +3076,13 @@ function renderTableSeats(v) {
       seatLevelHtml(o, 'div') +
       (o.out ? `<div class="seat-count">${t('out')}</div>` : '') +
       awayTagHtml(o);
+    if (o.botCard) {
+      el.classList.add("bot-clickable");
+      el.setAttribute("role", "button");
+      el.setAttribute("tabindex", "0");
+      el.addEventListener("click", (ev) => { ev.stopPropagation(); openBotCard(o.botCard); });
+      el.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); ev.stopPropagation(); openBotCard(o.botCard); } });
+    }
     wrap.appendChild(el);
   });
   // You, at the near rim. Your own hand stays big and tappable below the table.
