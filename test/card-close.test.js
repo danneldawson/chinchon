@@ -347,8 +347,10 @@ test('client: close mode sends the player-built melds; tap-to-attach posts to /a
   assert.match(js, /apiPost\('\/api\/close-confirm', \{ melds \}\)/);
   assert.match(js, /doLayoffAction\('attach', \{ cardId: \[\.\.\.state\.selected\]\[0\], meldIndex \}\)/);
   assert.ok(html.includes('id="felt-melds"') && html.includes('id="false-close"'));
-  // Selecting a throw, and the arrange step, only happen when a close exists.
-  assert.match(js, /const pickClose = discarding && v\.yourHand\.length === 8 && \(!!v\.canClose \|\| alwaysClose\) && !pendingClose;/);
+  // Close is offered when a close exists; a tap still discards. The throw is
+  // chosen after Close, then the arrange step builds the melds.
+  assert.match(js, /const pickClose = discarding && v\.yourHand\.length === 8 && \(!!v\.canClose \|\| alwaysClose\) && !pendingClose && !pickingThrow;/);
+  assert.match(js, /if \(discarding\) \{ doDiscard\(c, false\); return; \}/);
   assert.match(js, /if \(arranging && cm && cm\.arrange\) \{/);
 });
 

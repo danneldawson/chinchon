@@ -66,7 +66,7 @@ test('Lay does not close while too much is still loose', () => {
 });
 
 test('the arrange screen shows Confirm only as a fallback when all is placed', () => {
-  assert.match(APP, /if \(!cm\.sel\.size && arrangeComplete\(cm, v\.yourHand\)\) btn\('btn-close-confirm'/);
+  assert.match(APP, /if \(!cm\.pickingThrow && !cm\.sel\.size && arrangeComplete\(cm, v\.yourHand\)\) btn\('btn-close-confirm'/);
 });
 
 test('Lay refuses cards that are not a group and keeps them raised', () => {
