@@ -65,6 +65,10 @@ newest winning. Status is **[live]** unless marked otherwise. Lobby flow is in
   piles, and does not resize the table. Minus 10 lettering includes the lay-off
   rule (`Lay off on melds (not -10)` / `Pega en juegos (no en -10)`). Chinchon
   mode lettering says `Out +76` / `Sale +76`.
+- **Game modes shop gate (Dec 19, 2026):** Solo and Create room lock Minus 10
+  and Chinchon until the player owns Extra Game Modes. The hint points to the
+  lobby shop and shows no coin price. Coins still appear only in the lobby and
+  shop, never at the table.
 - **False-close toast (Dec 19, 2026):** the green felt toast is short
   (`{name}: false close` / `{name}: cierre falso`) and may wrap onto two lines
   on a phone instead of clipping with an ellipsis.

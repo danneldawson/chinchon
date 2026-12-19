@@ -171,6 +171,8 @@ const I18N = {
     soloBotsMore: 'More bots in the lobby shop',
     deckFromLobbyShop: 'Change it in the lobby shop',
     shopMoreBotsNote: 'Advanced bots that learn with every game they play. You never know what they’ll do next. One-time unlock: play solo against 1 to 6 of them. Free: solo with ChinOne.Bot.',
+    shopGameModesNote: 'One-time unlock: Minus 10 and Chinchon. Classic stays free.',
+    modesLockedShop: 'Unlock Extra Game Modes in the lobby shop',
     shopTabPass: 'Pass',
     passTitle: 'All-access pass',
     passBlurb: 'Use every deck, card back and table, and host live tables of 5 to 7 players, while your pass is active. Tournament entries are not included.',
@@ -445,6 +447,8 @@ const I18N = {
     soloBotsMore: 'Mas bots en la tienda del lobby',
     deckFromLobbyShop: 'Cambialo en la tienda del lobby',
     shopMoreBotsNote: 'Bots avanzados que aprenden con cada partida. Nunca sabes que haran. Se desbloquea una vez: juega solo contra 1 a 6 de ellos. Gratis: solo con ChinOne.Bot.',
+    shopGameModesNote: 'Se desbloquea una vez: Menos 10 y Chinchon. Clasico sigue gratis.',
+    modesLockedShop: 'Desbloquea Modos de Juego en la tienda del lobby',
     shopTabPass: 'Pase',
     passTitle: 'Pase de acceso total',
     passBlurb: 'Usa todas las barajas, reversos y mesas, y organiza mesas en vivo de 5 a 7 jugadores, mientras tu pase este activo. No incluye entradas a torneos.',
@@ -823,6 +827,7 @@ function showCreatePane() {
   // Reset to the initial create choices (hide any in-progress private dialogue).
   $('create-choices').classList.remove('hidden');
   updateDeckLines();
+  fillGameModes();
   $('room-info').classList.add('hidden');
   $('room-waiting').textContent = '';
   // Drop any pending learning-session intent when returning to a normal create.
@@ -835,6 +840,7 @@ function showSoloPane() {
   $('room-info').classList.add('hidden');
   updateDeckLines();
   fillSoloBots();
+  fillGameModes();
 }
 // Solo bots (Dec 14, 2026): 1 is free; 2 to 6 need the 'more-bots' unlock
 // (or coins off, full access, the pass). The server checks again.
@@ -843,6 +849,29 @@ function canMoreBots() {
   if (!c || !c.enabled) return true;
   const it = Array.isArray(c.catalog) ? c.catalog.find((x) => x.id === 'more-bots') : null;
   return !!(it && it.open);
+}
+// Minus 10 and Chinchon need the 'game-modes' unlock (or coins off, full
+// access, the pass). Classic stays free. The server checks again.
+function canExtraModes() {
+  const c = state.coins;
+  if (!c || !c.enabled) return true;
+  const it = Array.isArray(c.catalog) ? c.catalog.find((x) => x.id === 'game-modes') : null;
+  return !!(it && it.open);
+}
+function fillGameModes() {
+  const open = canExtraModes();
+  for (const id of ['solo-game-mode', 'create-game-mode']) {
+    const sel = $(id);
+    if (!sel || !sel.options) continue;
+    for (const opt of sel.options) {
+      if (opt.value === 'minus10' || opt.value === 'chinchon') opt.disabled = !open;
+    }
+    if (!open && (sel.value === 'minus10' || sel.value === 'chinchon')) sel.value = 'classic';
+  }
+  const soloHint = $('solo-modes-shop');
+  const createHint = $('create-modes-shop');
+  if (soloHint) soloHint.classList.toggle('hidden', open);
+  if (createHint) createHint.classList.toggle('hidden', open);
 }
 function fillSoloBots() {
   const sel = $('solo-bots');
@@ -974,7 +1003,8 @@ function selectedGameMode(roomKind) {
   const id = roomKind === 'solo' ? 'solo-game-mode' : 'create-game-mode';
   const el = $(id);
   const value = el && el.value;
-  return value === 'minus10' || value === 'chinchon' ? value : 'classic';
+  if ((value === 'minus10' || value === 'chinchon') && canExtraModes()) return value;
+  return 'classic';
 }
 
 async function createRoom(visibility, bots, mode = 'multi', deck) {
@@ -987,7 +1017,11 @@ async function createRoom(visibility, bots, mode = 'multi', deck) {
     payload.deck = deck;
   }
   const res = await postJson('/api/room/new', payload).then((r) => r.json()).catch(() => null);
-  if (!res || !res.code) { if (status) status.textContent = t('createRoomError'); return; }
+  if (!res || !res.code) {
+    const msg = res && res.message && (res.message[lang] || res.message.en);
+    if (status) status.textContent = msg || t('createRoomError');
+    return;
+  }
   state.code = res.code;
   state.seatId = res.seatId;
   state.sessionToken = null; // a new seat adopts its own token on the first poll
@@ -4311,6 +4345,7 @@ async function refreshCoins() {
   const c = await fetch('/api/coins').then((r) => r.json()).catch(() => null);
   state.coins = c && typeof c === 'object' ? c : null;
   if ($('solo-pane') && !$('solo-pane').classList.contains('hidden')) fillSoloBots();
+  fillGameModes();
   if (state.coins && state.coins.enabled && state.account) {
     noteUnlockedDecks(state.coins.catalog.filter((x) => x.kind === 'deck' && x.open).map((x) => x.id));
     updateDeckLines();
@@ -4632,7 +4667,7 @@ function shopItemCard(it, c, eq) {
     card.appendChild(sample);
   }
   card.appendChild(shopEl('b', 'shop-name', shopName(it)));
-  if (it.kind === 'unlock') card.appendChild(shopEl('span', 'dim shop-includes', t(it.id === 'more-bots' ? 'shopMoreBotsNote' : 'shopUnlockNote')));
+  if (it.kind === 'unlock') card.appendChild(shopEl('span', 'dim shop-includes', t(it.id === 'more-bots' ? 'shopMoreBotsNote' : it.id === 'game-modes' ? 'shopGameModesNote' : 'shopUnlockNote')));
   if (it.kind === 'pack') {
     const names = it.items.map((i) => shopName(c.catalog.find((x) => x.id === i))).join(', ');
     card.appendChild(shopEl('span', 'dim shop-includes', t('shopPackIncludes').replace('{items}', names)));

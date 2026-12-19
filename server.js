@@ -536,12 +536,24 @@ function canMoreBotsFor(accountId) {
     full: !!(accountId && accounts.hasFullAccess(accountId)) || passRules.passCovers('unlock', passActiveOf(accountId)),
   });
 }
+// Minus 10 and Chinchon need the 'game-modes' unlock (Dec 19, 2026).
+function canExtraModesFor(accountId) {
+  return hostLimits.canExtraModes({
+    coinsOn: coinsEnabled(),
+    owned: ownedItemsOf(accountId),
+    full: !!(accountId && accounts.hasFullAccess(accountId)) || passRules.passCovers('unlock', passActiveOf(accountId)),
+  });
+}
 // Bilingual messages for the limit (the page shows message[lang]).
 const LIVE_HOST_MSG = Object.freeze({
   en: 'Rooms of 5 to 7 players and the 7, 6 and 5 seat tables need "Host live tables of 5 to 7 players" (in the shop, Live Host).',
   es: 'Las salas de 5 a 7 jugadores y las mesas de 7, 6 y 5 necesitan "Organiza mesas en vivo de 5 a 7 jugadores" (en la tienda, Anfitrion en vivo).',
 });
 const ROOM_FULL_MSG = Object.freeze({ en: 'This room is full.', es: 'Esta sala esta llena.' });
+const GAME_MODES_MSG = Object.freeze({
+  en: 'Minus 10 and Chinchon need "Extra Game Modes" (in the shop, Extras). Classic is free.',
+  es: 'Menos 10 y Chinchon necesitan "Modos de Juego" (en la tienda, Extras). Clasico es gratis.',
+});
 // The lobby account behind a lobby token: the signed-in account when its name
 // matches the lobby name (the same rule the table join uses), else none.
 // R59: a guest who signs in (same lobby entry, same name as the locked
@@ -2441,6 +2453,10 @@ function handleApi(req, res, url) {
       if (me) body.name = me.name; // a signed-in player always plays as their account name
       const deck = requestedDeckForNewHost(body.deck, me ? { accountId: me.id } : null);
       const gameMode = gameModes.normalize(body.gameMode);
+      // Classic is free. Minus 10 and Chinchon need the host's pack; joiners do not.
+      if (hostLimits.modeNeedsUnlock(gameMode) && !canExtraModesFor(me ? me.id : null)) {
+        return sendJson(res, 403, { error: 'needs the game modes pack', code: 'needs-game-modes', message: GAME_MODES_MSG });
+      }
       const stampHost = (room) => { if (me) room.players[0].accountId = me.id; return room; };
       if (mode === 'solo') {
         const family = canMoreBotsFor(me ? me.id : null);

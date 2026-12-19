@@ -65,4 +65,12 @@ test('Minus 10 and Chinchon keep Close available and show exposed hands without 
   assert.match(CSS, /#false-close-toast\.back-toast \{[^}]*white-space:\s*normal/);
   assert.match(CSS, /#false-close-toast\.back-toast \{[^}]*overflow:\s*visible/);
   assert.match(APP, /lo\.yourLastTurn === false \? t\('doneRound'\) : t\('ready'\)/);
+  assert.match(HTML, /id="solo-modes-shop"/);
+  assert.match(HTML, /id="create-modes-shop"/);
+  assert.match(APP, /function canExtraModes/);
+  assert.match(APP, /modesLockedShop: 'Unlock Extra Game Modes in the lobby shop'/);
+  assert.match(APP, /modesLockedShop: 'Desbloquea Modos de Juego en la tienda del lobby'/);
+  assert.match(APP, /shopGameModesNote: 'One-time unlock: Minus 10 and Chinchon. Classic stays free.'/);
+  assert.match(APP, /shopGameModesNote: 'Se desbloquea una vez: Menos 10 y Chinchon. Clasico sigue gratis.'/);
+  assert.doesNotMatch(APP.match(/modesLockedShop: '([^']+)'/g).join(' '), /[áéíóúÁÉÍÓÚüÜ]/);
 });

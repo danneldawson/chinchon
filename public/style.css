@@ -2344,6 +2344,7 @@ body.shop-open { overflow: hidden; }
 /* Dec 15, 2026: the host's owned-deck switch in the waiting room. */
 .room-deck-select { font: inherit; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 6px; padding: 2px 6px; margin-left: 4px; }
 .game-mode-row { margin: 8px 0; }
+.game-mode-row .modes-shop-hint { display: block; margin-top: 4px; }
 .seat.exposed .seat-fan { display: flex; flex-wrap: wrap; justify-content: center; gap: 1px; max-width: 92px; }
 .seat.exposed .fm-card { width: 18px; height: 26px; font-size: 9px; }
 .board-top-row > .sound-toggle.off { opacity: .45; }

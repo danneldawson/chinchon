@@ -1,6 +1,8 @@
 'use strict';
 
 // Server/state coverage for Classic + Minus 10 (Dec 19, 2026).
+// Coins off: these tests cover rules, not the shop gate (see game-modes-shop).
+process.env.CHINCHON_COINS = 'off';
 
 const test = require('node:test');
 const assert = require('node:assert');

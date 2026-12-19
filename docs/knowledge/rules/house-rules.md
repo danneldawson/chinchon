@@ -722,7 +722,10 @@ Tests: `test/suspensions-engine-dec13.test.js`, `test/suspensions-server-dec13.t
 The current family ruleset is **Classic** (EN `Classic`, ES `Clasico`) and stays the
 default for existing rooms, snapshots without a mode field, and public lobby tables.
 **Minus 10** (EN `Minus 10`, ES `Menos 10`) and **Chinchon** (EN `Chinchon`, ES
-`Chinchon`) are chosen on Solo and Create room only.
+`Chinchon`) are chosen on Solo and Create room only. Classic stays free.
+Minus 10 and Chinchon need the 300-coin Extras pack **Extra Game Modes**
+(ES `Modos de Juego`). Only the host needs the pack; people who join that
+room play free. With coins off, every mode is open.
 - Closing: only a valid **−10** (all 7 kept cards melded, 0 deadwood). A leftover
   close is a false close.
 - A 7-card meld (Chinchon) does **not** win the match on the spot. It closes the
