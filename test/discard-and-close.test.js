@@ -140,7 +140,7 @@ test('the arrange step offers Lay (once 3 are raised), Confirm and Cancel', () =
   const arrange = js.slice(js.indexOf('if (arranging && cm && cm.arrange)'), js.indexOf('} else {', js.indexOf('if (arranging && cm && cm.arrange)')));
   assert.match(arrange, /btn-close-confirm/);
   assert.match(arrange, /btn-close-cancel/, 'Cancel is offered only while the closing discard is still just set aside');
-  assert.match(arrange, /cm\.pendingDiscard && !cm\.committing/, 'Cancel is not offered after the server has the throw');
+  assert.match(arrange, /\(cm\.pendingDiscard \|\| cm\.pickingThrow\) && !cm\.committing/, 'Cancel is not offered after the server has the throw');
   assert.ok(!/btn-make-meld|btn-discard-close|btn-discard-plain|btn-close-mode|undo/.test(arrange), arrange);
   assert.match(arrange, /cm\.sel\.size >= 3\) btn\('btn-lay'/);
   assert.match(js, /if \(!legalMeld\(chosen\)\)/);

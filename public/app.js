@@ -2326,42 +2326,41 @@ function render() {
   const byId = new Map(seven.map((c) => [c.id, c]));
   const ordered = state.handOrder.map((id) => byId.get(id)).filter(Boolean);
 
-  // Close flow (Nov 28, 2026): with 8 cards and a legal close somewhere, a
-  // tap selects the throw. Discard or Close (in a bar above the hand) is the
-  // first action. Close sets that card aside and then the player builds
-  // melds; Confirm is what calls the server. Server validation is unchanged.
+  // Close flow (Dec 19, 2026): a tap discards. When Close is offered, that
+  // button sits alone above the hand. Close then asks for the throw, sets
+  // that card aside, and the player builds melds; Confirm calls the server.
   const discarding = canAct && phase === 'discard';
   const pendingClose = !!(state.closeMode && state.closeMode.pendingDiscard && discarding && v.yourHand.length === 8);
-  const arranging = (canAct && phase === 'arrange') || pendingClose;
+  const pickingThrow = !!(state.closeMode && state.closeMode.pickingThrow && !state.closeMode.pendingDiscard && discarding && v.yourHand.length === 8);
+  const arranging = (canAct && phase === 'arrange') || pendingClose || pickingThrow;
   const alwaysClose = v.gameMode === 'minus10' || v.gameMode === 'chinchon';
-  const pickClose = discarding && v.yourHand.length === 8 && (!!v.canClose || alwaysClose) && !pendingClose;
+  const pickClose = discarding && v.yourHand.length === 8 && (!!v.canClose || alwaysClose) && !pendingClose && !pickingThrow;
   const handKey = v.yourHand.map((c) => c.id).sort().join(',');
   if (arranging) {
-    if (!state.closeMode || !state.closeMode.arrange || (state.closeMode.handKey !== handKey && !pendingClose)) {
+    if (!state.closeMode || !state.closeMode.arrange || (state.closeMode.handKey !== handKey && !pendingClose && !pickingThrow)) {
       const kept = Array.isArray(state.pendingCloseMelds)
         ? state.pendingCloseMelds.map((g) => [...g])
         : (state.closeMode && state.closeMode.arrange && state.closeMode.handKey === handKey ? state.closeMode.groups : []);
-      state.closeMode = { groups: kept, sel: new Set(), handKey, msg: (state.closeMode && state.closeMode.msg) || '', arrange: true };
+      state.closeMode = {
+        groups: kept, sel: new Set(), handKey, msg: (state.closeMode && state.closeMode.msg) || '', arrange: true,
+        pickingThrow: !!(state.closeMode && state.closeMode.pickingThrow),
+        pendingDiscard: state.closeMode && state.closeMode.pendingDiscard,
+      };
     }
   } else if (state.closeMode) {
     state.closeMode = null;
   }
-  if (!pickClose) state.closePick = null;
+  if (!pickClose && !pickingThrow) state.closePick = null;
   else if (state.closePick && !v.yourHand.some((c) => c.id === state.closePick)) state.closePick = null;
   const cm = state.closeMode;
   const grouped = new Set(cm ? cm.groups.flat() : []);
   if (pendingClose && state.closeMode.pendingDiscard) grouped.add(state.closeMode.pendingDiscard);
   for (const id of window.__tabledHandIds(live, v)) grouped.add(id);
 
-  const reorderable = !cm && !pickClose && (!canAct || phase === 'draw');
+  const reorderable = !cm && !pickingThrow && (!canAct || phase === 'draw');
   const onHandClick = (c) => {
+    if (pickingThrow) { pickCloseThrow(c); return; }
     if (arranging) { arrangeTap(c.id); return; }
-    if (pickClose) {
-      state.closePick = state.closePick === c.id ? null : c.id;
-      state.swapPick = null;
-      render();
-      return;
-    }
     if (discarding) { doDiscard(c, false); return; }
     if (state.swapPick === c.id) { state.swapPick = null; return; }
     if (!state.swapPick) { state.swapPick = c.id; return; }
@@ -2382,7 +2381,6 @@ function render() {
     if (reorderable && state.swapPick === c.id) el.classList.add('picked');
     if (reorderable) el.classList.add('reorderable');
     if (cm && cm.sel.has(c.id)) el.classList.add('selected');
-    if (pickClose && state.closePick === c.id) el.classList.add('selected');
     placeHandCard(el, c);
   }
 
@@ -2390,10 +2388,10 @@ function render() {
   // identity after drawing, so it must be a valid throw) — but not reorderable.
   // Close mode (Nov 3, 2026, Dannel): the 8th card is just another card in the
   // row while you build your melds: no arrow, no gap, no dashed slot.
-  const flatHand = pickClose || arranging;
+  const flatHand = arranging;
   if (handWrap.classList) {
     handWrap.classList.toggle('close-mode', flatHand);
-    handWrap.classList.toggle('close-pick', !!(pickClose && state.closePick));
+    handWrap.classList.toggle('close-pick', !!pickingThrow);
   }
   if (drawn && !grouped.has(drawn.id)) {
     if (!flatHand) {
@@ -2408,17 +2406,15 @@ function render() {
     });
     if (!flatHand) el.classList.add('drawn-locked');
     if (cm && cm.sel.has(drawn.id)) el.classList.add('selected');
-    if (pickClose && state.closePick === drawn.id) el.classList.add('selected');
     placeHandCard(el, drawn);
   }
 
   const actionBar = $('close-actions');
   if (actionBar && actionBar.classList) {
-    if (pickClose && state.closePick) {
-      const card = v.yourHand.find((c) => c.id === state.closePick);
+    if (pickClose) {
       actionBar.classList.remove('hidden');
       actionBar.innerHTML = '';
-      if (card) actionBar.appendChild(closeThrowControl(card, v));
+      actionBar.appendChild(closeThrowControl(v));
     } else {
       actionBar.classList.add('hidden');
       actionBar.innerHTML = '';
@@ -2495,8 +2491,8 @@ function render() {
       wait.textContent = t('closingBadge');
       co.appendChild(wait);
     }
-    if (!cm.sel.size && arrangeComplete(cm, v.yourHand)) btn('btn-close-confirm', 'close-btn', t('confirmMelds'), confirmArrange);
-    if (cm.pendingDiscard && !cm.committing && !state.closeCommitting) btn('btn-close-cancel', 'close-cancel', t('cancel'), cancelPendingClose);
+    if (!cm.pickingThrow && !cm.sel.size && arrangeComplete(cm, v.yourHand)) btn('btn-close-confirm', 'close-btn', t('confirmMelds'), confirmArrange);
+    if ((cm.pendingDiscard || cm.pickingThrow) && !cm.committing && !state.closeCommitting) btn('btn-close-cancel', 'close-cancel', t('cancel'), cancelPendingClose);
   } else {
     _animState.close = false;
   }
@@ -2730,37 +2726,49 @@ async function confirmArrangeInner() {
   await apiPost('/api/close-confirm', { melds });
 }
 
-// The selected card, while 8 cards can close. Close is enabled only when
-// throwing this card leaves a legal close. Discard still throws it normally.
-// Close sets the card aside and opens the meld-building step; the server is
-// called only when the player confirms the melds.
-function closeThrowControl(card, v) {
-  const info = (v.closeCards || []).find((c) => c.id === card.id);
-  const ok = (v.gameMode === 'minus10' || v.gameMode === 'chinchon') || !!(info && info.ok);
+// Close sits alone above the hand while a close is offered. A tap on a card
+// discards it. Close asks which card to throw, then opens the meld-building
+// step; the server is called only when the player confirms the melds.
+function closeThrowControl(v) {
   const wrap = document.createElement('div');
   wrap.className = 'close-act';
-  if (!ok) {
-    const why = document.createElement('div');
-    why.className = 'close-why';
-    why.textContent = info && info.reason === 'over' ? t('errOver100') : t('closeThrowNo');
-    wrap.appendChild(why);
-  }
-  const plain = document.createElement('button');
-  plain.id = 'btn-discard-plain';
-  plain.type = 'button';
-  plain.className = 'close-plain';
-  plain.textContent = t('discardPlain');
-  plain.onclick = (e) => { e.stopPropagation(); doDiscard(card, false); };
   const go = document.createElement('button');
   go.id = 'btn-discard-close';
   go.type = 'button';
   go.className = 'close-btn';
   go.textContent = t('close');
-  go.disabled = !ok;
-  go.onclick = (e) => { e.stopPropagation(); if (ok) startPendingClose(card); };
-  wrap.appendChild(plain);
+  go.onclick = (e) => { e.stopPropagation(); startClosePick(); };
   wrap.appendChild(go);
   return wrap;
+}
+
+function startClosePick() {
+  const v = state.view;
+  if (!v || v.yourHand.length !== 8) return;
+  const handKey = v.yourHand.map((c) => c.id).sort().join(',');
+  state.closeMode = { groups: [], sel: new Set(), handKey, msg: '', arrange: true, pickingThrow: true, pendingDiscard: null };
+  state.closePick = null;
+  render();
+}
+
+function closeThrowAllowed(card, v) {
+  if (!card || !v) return false;
+  if (v.gameMode === 'minus10' || v.gameMode === 'chinchon') return true;
+  const info = (v.closeCards || []).find((c) => c.id === card.id);
+  return !!(info && info.ok);
+}
+
+function pickCloseThrow(card) {
+  const v = state.view;
+  const cm = state.closeMode;
+  if (!v || !card || !cm || !cm.pickingThrow) return;
+  if (!closeThrowAllowed(card, v)) {
+    const info = (v.closeCards || []).find((c) => c.id === card.id);
+    cm.msg = info && info.reason === 'over' ? t('errOver100') : t('closeThrowNo');
+    render();
+    return;
+  }
+  startPendingClose(card);
 }
 
 function startPendingClose(card) {
@@ -2773,9 +2781,8 @@ function startPendingClose(card) {
 }
 
 function cancelPendingClose() {
-  const pending = state.closeMode && state.closeMode.pendingDiscard;
   state.closeMode = null;
-  state.closePick = pending || null;
+  state.closePick = null;
   render();
 }
 

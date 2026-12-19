@@ -1,8 +1,9 @@
 'use strict';
 
-// Nov 28, 2026 (Dannel): Discard and Close sit in a bar above the hand (big,
-// labelled, well separated, 44px tap targets), not floating on the card.
-// Close is the first action: it sets the card aside, then the player builds
+// Nov 28, 2026 (Dannel): Close sits in a bar above the hand (big, labelled,
+// 44px tap target), not floating on the card. Dec 19, 2026: the Discard
+// button is gone from that bar; a tap on a card discards. Close is the first
+// action: it asks for the throw, sets that card aside, then the player builds
 // melds, with Cancel to go back. The server is only called on Confirm.
 // The discard top stays in full colour even when the pile is not tappable.
 
@@ -16,7 +17,7 @@ const APP = fs.readFileSync(path.join(pub, 'app.js'), 'utf8');
 const CSS = fs.readFileSync(path.join(pub, 'style.css'), 'utf8');
 const HTML = fs.readFileSync(path.join(pub, 'index.html'), 'utf8');
 
-test('Discard and Close live in a bar above the hand, not on the card', () => {
+test('Close lives in a bar above the hand, not on the card, and Discard is a card tap', () => {
   assert.match(HTML, /id="close-actions"/);
   assert.match(HTML, /id="closing-aside"/);
   assert.ok(HTML.indexOf('id="close-actions"') < HTML.indexOf('id="hand"'), 'the bar is above the hand');
@@ -24,12 +25,12 @@ test('Discard and Close live in a bar above the hand, not on the card', () => {
   assert.match(CSS, /min-height: 44px/);
   assert.match(CSS, /#close-actions \.close-btn \{\s*background: var\(--bastos\)/);
   assert.ok(!/#hand \.close-act \{[^}]*position:\s*absolute/.test(CSS), 'no longer floated over the card');
-  const ctrl = APP.slice(APP.indexOf('function closeThrowControl('), APP.indexOf('function startPendingClose('));
-  assert.match(ctrl, /plain\.textContent = t\('discardPlain'\)/);
+  const ctrl = APP.slice(APP.indexOf('function closeThrowControl('), APP.indexOf('function startClosePick('));
   assert.match(ctrl, /go\.textContent = t\('close'\)/);
-  assert.match(ctrl, /go\.disabled = !ok/);
-  assert.match(ctrl, /if \(ok\) startPendingClose\(card\)/);
+  assert.match(ctrl, /startClosePick\(\)/);
+  assert.ok(!/btn-discard-plain/.test(ctrl), 'Discard is not offered next to Close');
   assert.ok(!/doDiscard\(card, true\)/.test(ctrl), 'Close does not commit the throw itself');
+  assert.match(APP, /if \(discarding\) \{ doDiscard\(c, false\); return; \}/);
 });
 
 test('Close sets the card aside, then Confirm sends the existing API; Cancel goes back', () => {
