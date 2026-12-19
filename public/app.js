@@ -39,6 +39,14 @@ const I18N = {
     joinLobby: 'Join lobby',
     yourName: 'Your name',
     createRoom: 'Create room',
+    gameModeLabel: 'Game mode',
+    modeClassic: 'Classic',
+    modeMinus10: 'Minus 10',
+    modeChinchon: 'Chinchon',
+    feltRulesMinus10: 'MINUS 10 · Close -10 only · Lay off on melds (not -10) · Win -50 · Out +51 · False close exposes hand',
+    feltRulesChinchon: 'CHINCHON · Close with Chinchon only (0 pts) · No lay-offs · Out +76 · False close exposes hand',
+    falseCloseToast: '{name}: false close',
+    tiebreakRound: 'Tiebreaker round',
     createRoomBtn: 'Multiplayer',
     roomCode: 'Room code:',
     copy: 'Copy',
@@ -163,6 +171,8 @@ const I18N = {
     soloBotsMore: 'More bots in the lobby shop',
     deckFromLobbyShop: 'Change it in the lobby shop',
     shopMoreBotsNote: 'Advanced bots that learn with every game they play. You never know what they’ll do next. One-time unlock: play solo against 1 to 6 of them. Free: solo with ChinOne.Bot.',
+    shopGameModesNote: 'One-time unlock: Minus 10 and Chinchon. Classic stays free.',
+    modesLockedShop: 'Unlock Extra Game Modes in the lobby shop',
     shopTabPass: 'Pass',
     passTitle: 'All-access pass',
     passBlurb: 'Use every deck, card back and table, and host live tables of 5 to 7 players, while your pass is active. Tournament entries are not included.',
@@ -437,6 +447,8 @@ const I18N = {
     soloBotsMore: 'Mas bots en la tienda del lobby',
     deckFromLobbyShop: 'Cambialo en la tienda del lobby',
     shopMoreBotsNote: 'Bots avanzados que aprenden con cada partida. Nunca sabes que haran. Se desbloquea una vez: juega solo contra 1 a 6 de ellos. Gratis: solo con ChinOne.Bot.',
+    shopGameModesNote: 'Se desbloquea una vez: Menos 10 y Chinchon. Clasico sigue gratis.',
+    modesLockedShop: 'Desbloquea Modos de Juego en la tienda del lobby',
     shopTabPass: 'Pase',
     passTitle: 'Pase de acceso total',
     passBlurb: 'Usa todas las barajas, reversos y mesas, y organiza mesas en vivo de 5 a 7 jugadores, mientras tu pase este activo. No incluye entradas a torneos.',
@@ -540,6 +552,14 @@ const I18N = {
     backToCreate: '← Volver a crear',
     yourName: 'Tu nombre',
     createRoom: 'Crear sala',
+    gameModeLabel: 'Modo de juego',
+    modeClassic: 'Clasico',
+    modeMinus10: 'Menos 10',
+    modeChinchon: 'Chinchon',
+    feltRulesMinus10: 'MENOS 10 · Solo cierra -10 · Pega en juegos (no en -10) · Gana -50 · Sale +51 · Cierre falso muestra cartas',
+    feltRulesChinchon: 'CHINCHON · Solo cierra Chinchon (0 pts) · Sin pegar cartas · Sale +76 · Cierre falso muestra cartas',
+    falseCloseToast: '{name}: cierre falso',
+    tiebreakRound: 'Ronda de desempate',
     createRoomBtn: 'Multijugador',
     roomCode: 'Codigo de sala:',
     copy: 'Copiar',
@@ -807,6 +827,7 @@ function showCreatePane() {
   // Reset to the initial create choices (hide any in-progress private dialogue).
   $('create-choices').classList.remove('hidden');
   updateDeckLines();
+  fillGameModes();
   $('room-info').classList.add('hidden');
   $('room-waiting').textContent = '';
   // Drop any pending learning-session intent when returning to a normal create.
@@ -819,6 +840,7 @@ function showSoloPane() {
   $('room-info').classList.add('hidden');
   updateDeckLines();
   fillSoloBots();
+  fillGameModes();
 }
 // Solo bots (Dec 14, 2026): 1 is free; 2 to 6 need the 'more-bots' unlock
 // (or coins off, full access, the pass). The server checks again.
@@ -827,6 +849,29 @@ function canMoreBots() {
   if (!c || !c.enabled) return true;
   const it = Array.isArray(c.catalog) ? c.catalog.find((x) => x.id === 'more-bots') : null;
   return !!(it && it.open);
+}
+// Minus 10 and Chinchon need the 'game-modes' unlock (or coins off, full
+// access, the pass). Classic stays free. The server checks again.
+function canExtraModes() {
+  const c = state.coins;
+  if (!c || !c.enabled) return true;
+  const it = Array.isArray(c.catalog) ? c.catalog.find((x) => x.id === 'game-modes') : null;
+  return !!(it && it.open);
+}
+function fillGameModes() {
+  const open = canExtraModes();
+  for (const id of ['solo-game-mode', 'create-game-mode']) {
+    const sel = $(id);
+    if (!sel || !sel.options) continue;
+    for (const opt of sel.options) {
+      if (opt.value === 'minus10' || opt.value === 'chinchon') opt.disabled = !open;
+    }
+    if (!open && (sel.value === 'minus10' || sel.value === 'chinchon')) sel.value = 'classic';
+  }
+  const soloHint = $('solo-modes-shop');
+  const createHint = $('create-modes-shop');
+  if (soloHint) soloHint.classList.toggle('hidden', open);
+  if (createHint) createHint.classList.toggle('hidden', open);
 }
 function fillSoloBots() {
   const sel = $('solo-bots');
@@ -954,17 +999,29 @@ function createRoomLocked(bots, mode = 'multi') {
 // One Create room button (R48, Dec 4, 2026): humans only, join by code or link.
 $('btn-create-room').onclick = () => createRoomLocked(0);
 
+function selectedGameMode(roomKind) {
+  const id = roomKind === 'solo' ? 'solo-game-mode' : 'create-game-mode';
+  const el = $(id);
+  const value = el && el.value;
+  if ((value === 'minus10' || value === 'chinchon') && canExtraModes()) return value;
+  return 'classic';
+}
+
 async function createRoom(visibility, bots, mode = 'multi', deck) {
   const status = $('create-status');
   const name = state.lobbyName || 'Host';
-  const payload = { mode, name, visibility, bots, lobbyToken: state.lobbyToken };
+  const payload = { mode, name, visibility, bots, lobbyToken: state.lobbyToken, gameMode: selectedGameMode(mode) };
   // The host's deck from the Create room screen (Dec 16, 2026), or solo's
   // deck: sent only if this player owns it (the server checks too).
   if (deck && deckIsUnlocked(deck)) {
     payload.deck = deck;
   }
   const res = await postJson('/api/room/new', payload).then((r) => r.json()).catch(() => null);
-  if (!res || !res.code) { if (status) status.textContent = t('createRoomError'); return; }
+  if (!res || !res.code) {
+    const msg = res && res.message && (res.message[lang] || res.message.en);
+    if (status) status.textContent = msg || t('createRoomError');
+    return;
+  }
   state.code = res.code;
   state.seatId = res.seatId;
   state.sessionToken = null; // a new seat adopts its own token on the first poll
@@ -1543,6 +1600,7 @@ async function poll() {
   ingestSteps(res);
   render();
   showBackNotices(res);
+  showFalseCloseToast(res);
 }
 
 // Dannel's beats (Dec 14, 2026): a chin as a table's first hand is dealt,
@@ -1569,6 +1627,28 @@ function playBeatFor(prev, v) {
 // few seconds; every client shows each one once, as a toast floating on the
 // felt (absolute, so nothing moves). Your own return is not announced to you.
 const BACK_TOAST_MS = 3500;
+function showFalseCloseToast(v) {
+  const fc = v && v.falseClose;
+  if (!fc) { state.falseCloseToastKey = ''; return; }
+  const key = (state.code || '') + '|' + fc.seat + '|' + (fc.hand || []).map((c) => c.id).join(',');
+  if (state.falseCloseToastKey === key) return;
+  state.falseCloseToastKey = key;
+  const table = document.getElementById('table');
+  if (!table) return;
+  let el = document.getElementById('false-close-toast');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'false-close-toast';
+    el.className = 'back-toast';
+    el.setAttribute('role', 'status');
+    table.appendChild(el);
+  }
+  el.textContent = t('falseCloseToast').replace('{name}', dn(fc));
+  el.classList.add('show');
+  clearTimeout(state.falseCloseToastTimer);
+  state.falseCloseToastTimer = setTimeout(() => el.classList.remove('show'), 3500);
+}
+
 function showBackNotices(v) {
   const list = (v && v.backNotices) || [];
   if (state.backSeenCode !== state.code) { state.backSeenCode = state.code; state.backSeen = new Set(); }
@@ -2079,6 +2159,8 @@ function render() {
   // Turn banner: include phase context so players know what to do next.
   if (v.gameOver) {
     $('turn-banner').textContent = `🏆 ${winnerShown(v)} ${t('gameOver')}`;
+  } else if (v.tiebreak) {
+    $('turn-banner').textContent = t('tiebreakRound');
   } else if (mineShown) {
     const phaseLabel = phase === 'draw'
       ? (lang === 'es' ? '— Roba' : '— Draw')
@@ -2180,6 +2262,7 @@ function render() {
   // Table seats: opponents around the rim (face-down fans + name, counts only,
   // never their cards), you at the near rim. The turn ring orbits the active seat.
   renderTableSeats(v);
+  renderFeltRules(v);
 
   // Center piles
   $('stock-count').textContent = v.stockCount;
@@ -2250,7 +2333,8 @@ function render() {
   const discarding = canAct && phase === 'discard';
   const pendingClose = !!(state.closeMode && state.closeMode.pendingDiscard && discarding && v.yourHand.length === 8);
   const arranging = (canAct && phase === 'arrange') || pendingClose;
-  const pickClose = discarding && v.yourHand.length === 8 && !!v.canClose && !pendingClose;
+  const alwaysClose = v.gameMode === 'minus10' || v.gameMode === 'chinchon';
+  const pickClose = discarding && v.yourHand.length === 8 && (!!v.canClose || alwaysClose) && !pendingClose;
   const handKey = v.yourHand.map((c) => c.id).sort().join(',');
   if (arranging) {
     if (!state.closeMode || !state.closeMode.arrange || (state.closeMode.handKey !== handKey && !pendingClose)) {
@@ -2585,7 +2669,10 @@ function looseCards(cm, hand) {
 }
 
 function arrangeComplete(cm, hand) {
-  if (!cm || !cm.groups.length || cm.committing || state.closeCommitting) return false;
+  if (!cm || cm.committing || state.closeCommitting) return false;
+  // Minus 10: Confirm is always offered so a miss can become a false close.
+  if (state.view && (state.view.gameMode === 'minus10' || state.view.gameMode === 'chinchon')) return true;
+  if (!cm.groups.length) return false;
   const loose = looseCards(cm, hand);
   return loose.length === 0 || (loose.length === 1 && closeCardValue(loose[0]) <= 5);
 }
@@ -2617,7 +2704,7 @@ async function confirmArrange() {
 async function confirmArrangeInner() {
   const cm = state.closeMode;
   if (!cm || !cm.arrange || !state.view) return;
-  if (!cm.groups.length) { cm.msg = t('needMeld'); render(); return; }
+  if (!cm.groups.length && !(state.view && (state.view.gameMode === 'minus10' || state.view.gameMode === 'chinchon'))) { cm.msg = t('needMeld'); render(); return; }
   const melds = cm.groups.map((g) => [...g]);
   if (cm.pendingDiscard) {
     const card = state.view.yourHand.find((c) => c.id === cm.pendingDiscard);
@@ -2649,7 +2736,7 @@ async function confirmArrangeInner() {
 // called only when the player confirms the melds.
 function closeThrowControl(card, v) {
   const info = (v.closeCards || []).find((c) => c.id === card.id);
-  const ok = !!(info && info.ok);
+  const ok = (v.gameMode === 'minus10' || v.gameMode === 'chinchon') || !!(info && info.ok);
   const wrap = document.createElement('div');
   wrap.className = 'close-act';
   if (!ok) {
@@ -2769,7 +2856,7 @@ function renderFelt(v, cm, lo) {
         cards: m,
         owner: Array.isArray(lo.owners) ? lo.owners[i] : lo.closerIndex,
         locked,
-        tap: myTurn && !locked ? () => attachTo(i) : null,
+        tap: myTurn && !locked && lo.allowLayoffs !== false ? () => attachTo(i) : null,
       };
     });
   }
@@ -3073,6 +3160,15 @@ function seatLevelHtml(o, tag) {
   if (!o || o.level == null) return '';
   return `<${tag} class="seat-level">${escapeHtml(t('levelTag').replace('{n}', String(o.level)))}</${tag}>`;
 }
+function renderFeltRules(v) {
+  const el = $('felt-rules');
+  if (!el || !('textContent' in el)) return;
+  const mode = v && v.gameMode;
+  const key = mode === 'minus10' ? 'feltRulesMinus10' : mode === 'chinchon' ? 'feltRulesChinchon' : '';
+  el.classList.toggle('hidden', !key);
+  el.textContent = key ? t(key) : '';
+}
+
 function renderTableSeats(v) {
   const wrap = $('opponents');
   if (!wrap || !Array.isArray(v.opponents)) return;
@@ -3099,7 +3195,7 @@ function renderTableSeats(v) {
     const rad = ((seatAngle(i, others.length, narrow ? 140 : 160) - (sideSeat ? 90 : 0)) * Math.PI) / 180;
     const el = document.createElement('div');
     const turn = activeSeat != null && activeSeat === o.seat;
-    el.className = 'seat opp' + (turn ? ' turn active' : '') + (turn && midMove ? ' mid-move' : '') + (o.out ? ' out' : '');
+    el.className = 'seat opp' + (turn ? ' turn active' : '') + (turn && midMove ? ' mid-move' : '') + (o.out ? ' out' : '') + (o.exposed ? ' exposed' : '');
     el.dataset.seat = String(o.seat);
     // Round table (Nov 29, 2026): on the circle, in cqmin (1% of the
     // table's shorter side), so the seats sit on the round felt.
@@ -3107,9 +3203,13 @@ function renderTableSeats(v) {
     el.style.top = `calc(50% + ${(ry * Math.sin(rad)).toFixed(2)}cqmin)`;
     const shown = Math.min(o.handCount || 0, 8);
     let fan = '';
-    for (let k = 0; k < shown; k++) {
-      const off = k - (shown - 1) / 2;
-      fan += `<span class="mini-back" style="left:calc(50% + ${(off * 6).toFixed(1)}px);transform:translateX(-50%) rotate(${(off * 8).toFixed(1)}deg)"></span>`;
+    if (Array.isArray(o.exposedHand) && o.exposedHand.length) {
+      fan = o.exposedHand.map((c) => feltCard(c)).join('');
+    } else {
+      for (let k = 0; k < shown; k++) {
+        const off = k - (shown - 1) / 2;
+        fan += `<span class="mini-back" style="left:calc(50% + ${(off * 6).toFixed(1)}px);transform:translateX(-50%) rotate(${(off * 8).toFixed(1)}deg)"></span>`;
+      }
     }
     const avatar = o.botEmoji
       ? `<span class="bot-avatar" style="background:${o.botColor || '#7c4dff'}">${o.botEmoji}</span>`
@@ -4245,6 +4345,7 @@ async function refreshCoins() {
   const c = await fetch('/api/coins').then((r) => r.json()).catch(() => null);
   state.coins = c && typeof c === 'object' ? c : null;
   if ($('solo-pane') && !$('solo-pane').classList.contains('hidden')) fillSoloBots();
+  fillGameModes();
   if (state.coins && state.coins.enabled && state.account) {
     noteUnlockedDecks(state.coins.catalog.filter((x) => x.kind === 'deck' && x.open).map((x) => x.id));
     updateDeckLines();
@@ -4566,7 +4667,7 @@ function shopItemCard(it, c, eq) {
     card.appendChild(sample);
   }
   card.appendChild(shopEl('b', 'shop-name', shopName(it)));
-  if (it.kind === 'unlock') card.appendChild(shopEl('span', 'dim shop-includes', t(it.id === 'more-bots' ? 'shopMoreBotsNote' : 'shopUnlockNote')));
+  if (it.kind === 'unlock') card.appendChild(shopEl('span', 'dim shop-includes', t(it.id === 'more-bots' ? 'shopMoreBotsNote' : it.id === 'game-modes' ? 'shopGameModesNote' : 'shopUnlockNote')));
   if (it.kind === 'pack') {
     const names = it.items.map((i) => shopName(c.catalog.find((x) => x.id === i))).join(', ');
     card.appendChild(shopEl('span', 'dim shop-includes', t('shopPackIncludes').replace('{items}', names)));

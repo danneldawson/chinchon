@@ -59,6 +59,19 @@ newest winning. Status is **[live]** unless marked otherwise. Lobby flow is in
     `../engineering/testing.md` §12.
   - A later memory consolidation dropped this note, but only to save space; the photo
     is still the newest decision.
+- **Mode rules on the felt (Dec 19, 2026):** Minus 10 and Chinchon print a short
+  muted grey rules line on the table felt. Classic stays clean. The line is
+  `pointer-events: none` and `user-select: none`, sits in the open felt above the
+  piles, and does not resize the table. Minus 10 lettering includes the lay-off
+  rule (`Lay off on melds (not -10)` / `Pega en juegos (no en -10)`). Chinchon
+  mode lettering says `Out +76` / `Sale +76`.
+- **Game modes shop gate (Dec 19, 2026):** Solo and Create room lock Minus 10
+  and Chinchon until the player owns Extra Game Modes. The hint points to the
+  lobby shop and shows no coin price. Coins still appear only in the lobby and
+  shop, never at the table.
+- **False-close toast (Dec 19, 2026):** the green felt toast is short
+  (`{name}: false close` / `{name}: cierre falso`) and may wrap onto two lines
+  on a phone instead of clipping with an ellipsis.
 - **Turn marker:** **YOUR TURN** or **WAITING FOR *name***, placed **above the piles**
   (Sep 12).
   - It also shows whose turn it is during the lay-off rotation.

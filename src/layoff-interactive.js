@@ -2,8 +2,9 @@
 
 const { cardValue } = require('./cards');
 const { isValidMeld, orderRun } = require('./melds');
-const { canClose, bestSplit, validateDeclaredClose, CLOSE_BONUS } = require('./scoring');
+const { canClose, bestSplit, validateDeclaredClose } = require('./scoring');
 const { canAttach, isLocked, layoffOrder } = require('./layoff');
+const modes = require('./game-modes');
 
 // INTERACTIVE LAY-OFF
 //
@@ -45,13 +46,13 @@ function removeCards(hand, cards) {
 // table exactly as declared and the closer's leftover is whatever they did NOT
 // declare -- never the engine's own split. Without a declaration (bots) the
 // engine's best split is used.
-function beginLayoff(hands, closerIndex, active = null, declared = null) {
+function beginLayoff(hands, closerIndex, active = null, declared = null, mode = null) {
   const closerHand = hands[closerIndex];
   let verdict = null;
   if (Array.isArray(declared) && declared.length) {
-    verdict = validateDeclaredClose(closerHand, declared);
+    verdict = validateDeclaredClose(closerHand, declared, null, mode);
   } else if (declared && Array.isArray(declared.melds)) {
-    verdict = declared.ok === false ? declared : validateDeclaredClose(closerHand, declared.melds);
+    verdict = declared.ok === false ? declared : validateDeclaredClose(closerHand, declared.melds, null, mode);
   }
 
   let melds;
@@ -65,7 +66,7 @@ function beginLayoff(hands, closerIndex, active = null, declared = null) {
     melds = verdict.melds.map((m) => orderRun(m.map((c) => ({ ...c }))));
     leftovers = [...verdict.leftovers];
   } else {
-    const check = canClose(closerHand);
+    const check = canClose(closerHand, null, mode);
     if (!check.ok) {
       return {
         valid: false,
@@ -79,7 +80,7 @@ function beginLayoff(hands, closerIndex, active = null, declared = null) {
     leftovers = chinchon ? [] : [...check.split.leftovers];
   }
 
-  if (chinchon) {
+  if (chinchon && modes.chinchonWinsMatch(mode)) {
     return {
       valid: true,
       phase: 'done',
@@ -130,7 +131,14 @@ function beginLayoff(hands, closerIndex, active = null, declared = null) {
     scores: hands.map(() => null),
     gameOver: false,
     declared: !!verdict,
+    gameMode: modes.normalize(mode),
+    allowLayoffs: modes.allowLayoffs(mode),
+    layoffTurns: modes.layoffTurns(mode),
   };
+}
+
+function closerCleanScore(state) {
+  return modes.cleanCloseScore(state && state.gameMode);
 }
 
 // R44 (Nov 3, 2026, Dannel: "once this step of laying down melds is done, the
@@ -153,7 +161,7 @@ function openPastCloser(lo, opts = {}) {
   turnsOf(lo)[c] = 1; // laying the close was the closer's first turn
   if (lo.closerLeftovers.length === 0) {
     lo.ready[c] = true;
-    lo.scores[c] = CLOSE_BONUS;
+    lo.scores[c] = closerCleanScore(lo);
   }
   advance(lo);
   return lo;
@@ -190,7 +198,7 @@ function closerLastWord(state) {
   const p = state.closerIndex;
   ensureWorking(state, p);
   const shed = [];
-  let progressed = true;
+  let progressed = state.allowLayoffs !== false;
   while (progressed) {
     progressed = false;
     for (const card of state.remaining[p]) {
@@ -205,7 +213,7 @@ function closerLastWord(state) {
   }
   state.ready[p] = true;
   state.scores[p] = closerLeftoversOf(state).length === 0
-    ? CLOSE_BONUS
+    ? closerCleanScore(state)
     : state.remaining[p].reduce((s, c) => s + cardValue(c), 0);
   state.closerAuto = { shed, score: state.scores[p] };
 }
@@ -260,6 +268,9 @@ function attachCard(state, card, meldIndex) {
   }
   const meld = state.table[meldIndex];
   if (!meld) return { ok: false, reason: 'no such combination on the table' };
+  if (state.allowLayoffs === false || (state.gameMode && !modes.allowLayoffs(state.gameMode))) {
+    return { ok: false, reason: 'lay-offs are not allowed in this mode' };
+  }
   if (isLocked(state.locked, meldIndex)) {
     return { ok: false, reason: 'the closer went out for -10: nothing can be added to those melds' };
   }
@@ -275,7 +286,13 @@ function attachCard(state, card, meldIndex) {
 // Lay-off turns per player (Dec 15, 2026, Dannel: "auto rounds 2 after
 // someone closes"). Ending a turn counts you only on your second turn, or at
 // once if your hand is empty; otherwise you wait for the second round.
+// Chinchon mode has no lay-offs, so one turn is enough (Dec 19, 2026).
 const LAYOFF_TURNS = 2;
+
+function layoffTurnsFor(state) {
+  if (state && Number.isInteger(state.layoffTurns)) return state.layoffTurns;
+  return modes.layoffTurns(state && state.gameMode);
+}
 
 function turnsOf(state) {
   if (!Array.isArray(state.turns)) {
@@ -289,7 +306,7 @@ function countPlayer(state, p) {
   const stuck = state.remaining[p];
   state.ready[p] = true;
   state.scores[p] = p === state.closerIndex && closerLeftoversOf(state).length === 0
-    ? CLOSE_BONUS // clean close: nothing left over
+    ? closerCleanScore(state) // clean close: nothing left over (-10, or 0 in Chinchon mode)
     : stuck.reduce((s, c) => s + cardValue(c), 0);
 }
 
@@ -301,7 +318,7 @@ function declareReady(state) {
   ensureWorking(state, p);
   const turns = turnsOf(state);
   turns[p] += 1;
-  const counted = turns[p] >= LAYOFF_TURNS || state.remaining[p].length === 0;
+  const counted = turns[p] >= layoffTurnsFor(state) || state.remaining[p].length === 0;
   if (counted) countPlayer(state, p);
 
   advance(state);
@@ -347,5 +364,6 @@ module.exports = {
   passTurn,
   suggest,
   LAYOFF_TURNS,
+  layoffTurnsFor,
   hasCards,
 };

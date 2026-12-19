@@ -25,6 +25,7 @@ test that asserted the wrong behaviour.
 - Dannel's yearly pass ruling of Dec 13, 2026 (R59, All-access pass, USD 7.99 a year, auto-renews until cancelled).
 - Dannel's sign-up ruling of Dec 13, 2026 (R60, 200 welcome coins for every new account, not for tournaments).
 - Dannel's ruling of Dec 13, 2026 (R61, coins are not transferable; after 14 days non-refundable).
+- Dannel's game-mode ruling of Dec 19, 2026 (R64, Classic and Minus 10).
 
 **When sources disagree,** the newest statement from Dannel wins, and the disagreement
 is listed under [Open questions & resolved conflicts](#open-questions--resolved-conflicts).
@@ -67,6 +68,7 @@ file disagree, **ask Dannel** rather than "fixing" either one quietly.
 | Score floor | totals never go below **−50** |
 | Winner | last player standing (or a chinchon); exactly one winner |
 | Pre-start countdown | **60 s** before a game starts (R40) |
+| Game modes | **Classic** (default), **Minus 10**, and **Chinchon** (R64). Public lobby tables stay Classic |
 
 ---
 
@@ -716,7 +718,60 @@ cheating, or abusing other users. Built as an admin-only tool so the policy can 
 **Status: In code on branch admin-ban (rebased on guest-prefix), not on main, not deployed.**
 Tests: `test/suspensions-engine-dec13.test.js`, `test/suspensions-server-dec13.test.js`, `test/suspensions-ui-dec13.test.js`.
 
-**Total: 62 numbered house rules (R1–R61 and R63; R62, guest names, is recorded in `../history/decision-log.md` and `lobby-and-session.md`).** Presentation rules (suit emblems, colours, Presentation rules (suit emblems, colours,
+**R64. Game modes: Classic, Minus 10, and Chinchon (Dec 19, 2026).**
+The current family ruleset is **Classic** (EN `Classic`, ES `Clasico`) and stays the
+default for existing rooms, snapshots without a mode field, and public lobby tables.
+**Minus 10** (EN `Minus 10`, ES `Menos 10`) and **Chinchon** (EN `Chinchon`, ES
+`Chinchon`) are chosen on Solo and Create room only. Classic stays free.
+Minus 10 and Chinchon need the 300-coin Extras pack **Extra Game Modes**
+(ES `Modos de Juego`). Only the host needs the pack; people who join that
+room play free. With coins off, every mode is open.
+- Closing: only a valid **−10** (all 7 kept cards melded, 0 deadwood). A leftover
+  close is a false close.
+- A 7-card meld (Chinchon) does **not** win the match on the spot. It closes the
+  round and scores **−10**, with the usual −10 lay-off (R42 locks those melds).
+- If you do not close, you still lay your formed melds. After a −10 close,
+  non-closers lay their own melds and score only remaining unmatched deadwood,
+  never the whole 7-card hand.
+- Lay-offs follow the existing −10 rule (R42): leftover cards may be attached
+  onto other non-closers' melds, never onto the −10 closer's melds.
+- Hitting **−50 or lower** wins the match immediately. If every other player is
+  eliminated, the last player standing still wins.
+- Hitting **+51 or higher** eliminates the player for good. No re-entry.
+- On the discard turn the Close button is **always available**. The game does not
+  pre-check or disable it. A Close without a valid −10 still discards, exposes that
+  hand face up to everyone for the **rest of the round** (cleared on the next deal),
+  and play continues. The table gets a short EN/ES notice.
+- Empty stock still follows **R16**: reshuffle the discard pile, keep the top card
+  face up, and continue. Running out of stock never ends a Minus 10 round.
+- Bots follow the same Minus 10 rules as humans.
+
+**Chinchon mode**
+- The only legal close is a 7-card Chinchon (R23: one 7-card meld, wilds as usual,
+  wrap 12 to 1 per R37/R43). A −10 hand is a false close.
+- Making a Chinchon closes the round and scores **0** for the closer. It does
+  **not** win the match on the spot.
+- Non-closers still lay their formed melds and score remaining deadwood.
+  No lay-offs onto anyone's melds, closer or non-closer. Classic lay-off is unchanged.
+- Because nothing can be laid off, the lay-off is **one round**: lay your melds
+  and count. The second-round "Done — one more round" button is not shown.
+  Classic and Minus 10 keep two lay-off rounds.
+- Play continues to the next round. At **75 or under** you stay in. At **76 or
+  higher** you are out for good; no re-entry.
+- If the last two active players both go out on the same round **and are tied**
+  (same total, so there is no lower-score winner), those two play **one
+  additional sudden-death tiebreaker round**. Whoever wins that round wins the
+  match. If they go out together with different totals, the lower total wins.
+- Close is always available. A false close discards, exposes the hand for the
+  rest of the round, and play continues.
+- Empty stock still follows R16.
+- Bots close only when they hold a valid Chinchon.
+*Code:* `src/game-modes.js`, scoring/match/turn/layoff, `server.js` (`gameMode` on
+the room; `room.mode` stays solo/multi), Solo and Create room selectors. Tests:
+`test/game-modes-minus10.test.js`, `test/game-modes-server-dec19.test.js`,
+`test/game-modes-ui-dec19.test.js`.
+
+**Total: 63 numbered house rules (R1–R61, R63 and R64; R62, guest names, is recorded in `../history/decision-log.md` and `lobby-and-session.md`).** Presentation rules (suit emblems, colours, Presentation rules (suit emblems, colours,
 card faces) aren't game rules and live in `../preferences/ui-and-design.md`. Lobby,
 room and session behaviour is in `lobby-and-session.md`.
 

@@ -17,6 +17,9 @@ const UNLOCK_ID = 'bigger-rooms';
 const SOLO_FREE_BOTS = 1;
 const SOLO_MAX_BOTS = BIG_ROOM_MAX - 1;
 const MORE_BOTS_ID = 'more-bots';
+// Minus 10 and Chinchon (Dec 19, 2026): one 300-coin Extras unlock. Classic
+// stays free. Only the host needs the pack; people who join play free.
+const GAME_MODES_ID = 'game-modes';
 
 // coinsOn: the coin system is running. owned: item ids the account owns.
 // full: a full-access (tester) account.
@@ -62,6 +65,18 @@ function canMoreBots({ coinsOn, owned, full } = {}) {
   return Array.isArray(owned) && owned.includes(MORE_BOTS_ID);
 }
 
+// May this player start Minus 10 or Chinchon? Same gate as the other Extras
+// unlocks: coins off, full access (or the pass), or the pack bought.
+function canExtraModes({ coinsOn, owned, full } = {}) {
+  if (!coinsOn) return true;
+  if (full) return true;
+  return Array.isArray(owned) && owned.includes(GAME_MODES_ID);
+}
+
+function modeNeedsUnlock(gameMode) {
+  return gameMode === 'minus10' || gameMode === 'chinchon';
+}
+
 // Bots for a new solo game: the request clamped to what this player may have
 // (1 free, up to SOLO_MAX_BOTS with the unlock). Missing or bad means 1. Never
 // refuses, so an older page that still asks for 2 gets a game with 1.
@@ -72,4 +87,4 @@ function soloBotsFor(requested, canMore) {
   return Math.min(n, limit);
 }
 
-module.exports = { FREE_ROOM_MAX, BIG_ROOM_MAX, UNLOCK_ID, SOLO_FREE_BOTS, SOLO_MAX_BOTS, MORE_BOTS_ID, canMoreBots, soloBotsFor, canHostBig, roomMaxFor, checkRoomSize, tableNeedsUnlock, roomHasSpace };
+module.exports = { FREE_ROOM_MAX, BIG_ROOM_MAX, UNLOCK_ID, SOLO_FREE_BOTS, SOLO_MAX_BOTS, MORE_BOTS_ID, GAME_MODES_ID, canMoreBots, canExtraModes, modeNeedsUnlock, soloBotsFor, canHostBig, roomMaxFor, checkRoomSize, tableNeedsUnlock, roomHasSpace };

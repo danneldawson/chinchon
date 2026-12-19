@@ -24,7 +24,8 @@ distilled from Hermes' `chinchon-engineering`, `game-rules-engine-first` and
 | `src/turn.js` | `startRound(playerCount, rng, dealer, active)`, draw/discard state machine (`'draw'`→`'discard'`), `closeOptions`, false close, `nextDealer`, stock reshuffle |
 | `src/layoff.js` | greedy `resolveRound` (bots and simulation), `layoffOrder` |
 | `src/layoff-interactive.js` | human lay-off rotation: `beginLayoff` (takes the closer's declared melds), `layMeld`, `attachCard`, `passTurn`, `declareReady`; `suggest` only for `play.js` |
-| `src/match.js` | `createMatch`, `applyRound`, `isEliminated` (≥101), `MIN_SCORE=-50`, `activePlayers` |
+| `src/match.js` | `createMatch`, `applyRound`, `isEliminated` (≥101 Classic, ≥51 Minus 10, ≥76 Chinchon), last-2 Chinchon tiebreak, `MIN_SCORE=-50`, `activePlayers` |
+| `src/game-modes.js` | `classic` / `minus10` / `chinchon` helpers: close, elimination, win, false-close exposure |
 | `src/bot.js` | `chooseDraw`/`chooseTurn`/`planLayoff`/`findAttach`/`shouldClose`, by skill |
 | `src/room-words.js` | 4-letter EN/ES room-code words |
 | `src/render.js`, `play.js`, `src/input.js` | terminal game (CLI) and piped-stdin shim |

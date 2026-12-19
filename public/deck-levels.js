@@ -24,6 +24,9 @@
     // you pick 1 to 6 bots (R9 caps a table at 7 players). 300 coins, about $2.99.
     // Dec 16, 2026 (Dannel): renamed The Unpredictable Family (same id, owners keep it).
     { id: 'more-bots', kind: 'unlock', price: 300, en: 'The Unpredictable Family', es: 'La Familia Impredecible' },
+    // Dec 19, 2026 (Dannel): Minus 10 and Chinchon are sold together as one
+    // 300-coin Extras unlock. Classic stays free. Joiners play the host's mode.
+    { id: 'game-modes', kind: 'unlock', price: 300, en: 'Extra Game Modes', es: 'Modos de Juego' },
     // R58 (Dec 13, 2026): no bundles for now. The Birra theme pack (pack-birra,
     // birra + horizonte + green-felt) is no longer sold; see RETIRED_PACKS.
   ].map((x) => Object.freeze(x)));

@@ -20,6 +20,7 @@ const { validateVoiceLink } = require('./src/voice-link');
 const turn = require('./src/turn');
 const scoring = require('./src/scoring');
 const matchMod = require('./src/match');
+const gameModes = require('./src/game-modes');
 const bot = require('./src/bot');
 const layoffInteractive = require('./src/layoff-interactive');
 const steps = require('./src/steps');
@@ -381,8 +382,9 @@ function startFreshMatch(room) {
     return false;
   }
   // Solo mode rooms are started immediately in createRoom, so we should never get here.
-  room.match = matchMod.createMatch(room.players.map((p) => p.name));
+  room.match = matchMod.createMatch(room.players.map((p) => p.name), roomGameMode(room));
   room.state = turn.startRound(room.players.length, dealRng);
+  stampGameMode(room);
   room.pending = null;
   room.started = true;
   room.startedAt = Date.now();
@@ -395,8 +397,9 @@ function startPendingMatch(room) {
   // A suspended player's seat never carries into a rematch (Dec 13, 2026).
   for (const s of room.players.filter((pl) => pl.suspended)) removePlayer(room, s.id);
   if (room.mode === 'multi' && humanSeats(room).length < 2) { room.gone = true; rooms.delete(room.code); return; }
-  room.match = matchMod.createMatch(room.players.map((pl) => pl.name));
+  room.match = matchMod.createMatch(room.players.map((pl) => pl.name), roomGameMode(room));
   room.state = turn.startRound(room.players.length, dealRng);
+  stampGameMode(room);
   room.layoff = null;
   room.pending = null;
   room.startedAt = Date.now();
@@ -533,12 +536,24 @@ function canMoreBotsFor(accountId) {
     full: !!(accountId && accounts.hasFullAccess(accountId)) || passRules.passCovers('unlock', passActiveOf(accountId)),
   });
 }
+// Minus 10 and Chinchon need the 'game-modes' unlock (Dec 19, 2026).
+function canExtraModesFor(accountId) {
+  return hostLimits.canExtraModes({
+    coinsOn: coinsEnabled(),
+    owned: ownedItemsOf(accountId),
+    full: !!(accountId && accounts.hasFullAccess(accountId)) || passRules.passCovers('unlock', passActiveOf(accountId)),
+  });
+}
 // Bilingual messages for the limit (the page shows message[lang]).
 const LIVE_HOST_MSG = Object.freeze({
   en: 'Rooms of 5 to 7 players and the 7, 6 and 5 seat tables need "Host live tables of 5 to 7 players" (in the shop, Live Host).',
   es: 'Las salas de 5 a 7 jugadores y las mesas de 7, 6 y 5 necesitan "Organiza mesas en vivo de 5 a 7 jugadores" (en la tienda, Anfitrion en vivo).',
 });
 const ROOM_FULL_MSG = Object.freeze({ en: 'This room is full.', es: 'Esta sala esta llena.' });
+const GAME_MODES_MSG = Object.freeze({
+  en: 'Minus 10 and Chinchon need "Extra Game Modes" (in the shop, Extras). Classic is free.',
+  es: 'Menos 10 y Chinchon necesitan "Modos de Juego" (en la tienda, Extras). Clasico es gratis.',
+});
 // The lobby account behind a lobby token: the signed-in account when its name
 // matches the lobby name (the same rule the table join uses), else none.
 // R59: a guest who signs in (same lobby entry, same name as the locked
@@ -595,8 +610,21 @@ function requestedDeckForNewHost(deck, player) {
   return unlockedDecksFor(player).includes(value) ? value : 'classic';
 }
 
-function createRoom({ mode, name, bots, lobbyToken, visibility, countdownMs, deck, maxPlayers, family }) {
+function roomGameMode(room) {
+  return gameModes.normalize(room && (room.gameMode || (room.match && room.match.gameMode)));
+}
+
+function stampGameMode(room) {
+  if (!room) return 'classic';
+  room.gameMode = gameModes.normalize(room.gameMode);
+  if (room.match) room.match.gameMode = room.gameMode;
+  if (room.state) room.state.gameMode = room.gameMode;
+  return room.gameMode;
+}
+
+function createRoom({ mode, name, bots, lobbyToken, visibility, countdownMs, deck, maxPlayers, family, gameMode }) {
   const cardDeck = cardDeckOf(deck);
+  const rulesMode = gameModes.normalize(gameMode);
   const code = makeCode();
   const players = [];
 
@@ -612,9 +640,10 @@ function createRoom({ mode, name, bots, lobbyToken, visibility, countdownMs, dec
       players.push({ id: newSeatId(), name: fb.name, seat: i + 1, isBot: true, connected: true, lastSeen: Date.now(), lobbyToken: null, bot: fb, botMood: rollBotMood(fb), sessionToken: null });
     });
     const host = players[0];
-    const match = matchMod.createMatch(players.map((p) => p.name));
+    const match = matchMod.createMatch(players.map((p) => p.name), rulesMode);
     const state = turn.startRound(players.length, dealRng);
-    const room = { code, mode, players, match, state, started: true, startedAt: Date.now(), hostId: host.id, chat: [], pending: null, banned: [], visibility: 'private', cardDeck };
+    state.gameMode = rulesMode;
+    const room = { code, mode, gameMode: rulesMode, players, match, state, started: true, startedAt: Date.now(), hostId: host.id, chat: [], pending: null, banned: [], visibility: 'private', cardDeck };
     rooms.set(code, room);
     return room;
   }
@@ -635,7 +664,7 @@ function createRoom({ mode, name, bots, lobbyToken, visibility, countdownMs, dec
   const until = Date.now() + (countdownMs || MULTI_COUNTDOWN_MS);
   pending = { until, hold: false, hostName: host.name, startedBy: host.id, type: 'fresh', visibility: vis };
 
-  const room = { code, mode, players, match, state, started, startedAt, hostId: host.id, chat: [], pending, banned: [], visibility: vis, cardDeck };
+  const room = { code, mode, gameMode: rulesMode, players, match, state, started, startedAt, hostId: host.id, chat: [], pending, banned: [], visibility: vis, cardDeck };
   // R54: the most players this room takes (set by /api/room/new from the host's
   // live host unlock). Rooms without it (tables, older saves) keep the cap of 7.
   if (maxPlayers) room.maxPlayers = maxPlayers;
@@ -783,11 +812,22 @@ function standInArrange(room) {
   if (!p || !p.standIn || st.phase !== 'arrange') return false;
   const hand = st.hands[seat];
   const total = room.match.players[seat].total;
-  const best = scoring.canClose(hand, total);
+  const modeNow = roomGameMode(room);
+  const best = scoring.canClose(hand, total, modeNow);
   const groups = best.ok ? (best.split.chinchon ? [hand.slice()] : best.split.melds) : [];
-  const verdict = groups.length ? scoring.validateDeclaredClose(hand, groups, total) : { ok: false };
-  room.pendingCloseChoice = verdict.ok ? verdict : null;
+  const verdict = groups.length ? scoring.validateDeclaredClose(hand, groups, total, modeNow) : { ok: false };
   room.closing = null;
+  if (!verdict.ok && gameModes.falseCloseOnBadConfirm(modeNow)) {
+    room.pendingCloseChoice = null;
+    st.falseClose = { seat, hand: [...hand], reason: verdict.reason || best.reason, untilRoundEnd: true };
+    st.closerIndex = null;
+    st.phase = 'draw';
+    st.turn = turn.nextActiveTurn(st);
+    steps.pushStep(room, { type: 'falseClose', seat, hand: [...hand] });
+    runBotTurns(room);
+    return true;
+  }
+  room.pendingCloseChoice = verdict.ok ? verdict : null;
   st.phase = 'closed';
   steps.pushStep(room, { type: 'close', seat, melds: verdict.ok ? groups : [] });
   beginLayoffForRoom(room);
@@ -1229,6 +1269,8 @@ function loadRooms(file = STATE_FILE, now = Date.now()) {
     }
     // Rooms saved before decks existed have no cardDeck; they stay classic.
     room.cardDeck = cardDeckOf(room.cardDeck);
+    // Snapshots without a game mode stay Classic.
+    stampGameMode(room);
     rooms.set(room.code, room);
     n++;
   }
@@ -1275,7 +1317,7 @@ function beginLayoffForRoom(room) {
   const active = playingSeats(room);
   const chosen = room.pendingCloseChoice || null;
   room.pendingCloseChoice = null;
-  const lo = layoffInteractive.beginLayoff(state.hands, state.closerIndex, active, chosen);
+  const lo = layoffInteractive.beginLayoff(state.hands, state.closerIndex, active, chosen, roomGameMode(room));
   if (!lo.valid) { state.phase = 'discard'; return; }
   // R44: the closer's melds were their turn; play moves straight on.
   // Dec 9, 2026 (Dannel): a human closer with a leftover gets a real lay-off
@@ -1311,19 +1353,22 @@ function runBotLayoffTurns(room) {
       const r = layoffInteractive.layMeld(lo, meld);
       if (r.ok) steps.pushStep(room, { type: 'lay', seat, cards: meld });
     }
-    // Greedily attach leftovers the engine says fit.
-    let progressed = true;
-    while (progressed) {
-      progressed = false;
-      const split = scoring.bestSplit(lo.remaining[seat]);
-      for (const card of split.leftovers) {
-        const idx = bot.findAttach(lo.table, card, lo.locked);
-        if (idx !== -1) {
-          const r = layoffInteractive.attachCard(lo, card, idx);
-          if (r.ok) {
-            steps.pushStep(room, { type: 'attach', seat, card, meldIndex: idx });
-            progressed = true;
-            break;
+    // Greedily attach leftovers the engine says fit. Chinchon mode skips
+    // this: players lay their own melds and keep leftover cards.
+    if (lo.allowLayoffs !== false) {
+      let progressed = true;
+      while (progressed) {
+        progressed = false;
+        const split = scoring.bestSplit(lo.remaining[seat]);
+        for (const card of split.leftovers) {
+          const idx = bot.findAttach(lo.table, card, lo.locked);
+          if (idx !== -1) {
+            const r = layoffInteractive.attachCard(lo, card, idx);
+            if (r.ok) {
+              steps.pushStep(room, { type: 'attach', seat, card, meldIndex: idx });
+              progressed = true;
+              break;
+            }
           }
         }
       }
@@ -1418,6 +1463,7 @@ function roundReveal(room, lo, scores) {
 // close). Totals are no longer used to block a close (R47).
 function syncTotals(room) {
   if (room.state && room.match) room.state.totals = room.match.players.map((p) => p.total);
+  stampGameMode(room);
 }
 
 // Humans still in the match: they may move a paused round on.
@@ -1442,6 +1488,7 @@ function maybeRedeal(room) {
   const active = playingSeats(room);
   // The deal (and so the first turn) moves one seat to the left (R12).
   room.state = turn.startNextRound(state, players.length, Math.random, active);
+  stampGameMode(room);
   runBotTurns(room);
 }
 
@@ -1474,11 +1521,13 @@ function rigHand(state, seat, cardIds) {
 // The hand here is 8 cards (drawn, not yet discarded), so every possible
 // discard is tried. It uses allCloseSplits, the most permissive check, so the
 // button never hides a close the declared-close validator would accept.
-function closeAvailable(hand, total = null) {
+function closeAvailable(hand, total = null, mode = null) {
   if (!Array.isArray(hand) || hand.length !== scoring.HAND_SIZE + 1) return false;
+  // Minus 10: Close is always offered on the discard turn. The player decides.
+  if (gameModes.closeAlwaysAvailable(mode)) return true;
   for (let i = 0; i < hand.length; i++) {
     const kept = [...hand.slice(0, i), ...hand.slice(i + 1)];
-    if (scoring.allCloseSplits(kept, total).length > 0) return true;
+    if (scoring.allCloseSplits(kept, total, mode).length > 0) return true;
   }
   return false;
 }
@@ -1486,14 +1535,21 @@ function closeAvailable(hand, total = null) {
 // Per-card gate for "Discard & close". Ids only, plus a short reason code when
 // throwing that card does not leave a legal close of the other seven. No meld
 // lists. null unless this is an 8-card discard turn.
-function closeCardsFor(hand, total = null) {
+function closeCardsFor(hand, total = null, mode = null) {
   if (!Array.isArray(hand) || hand.length !== scoring.HAND_SIZE + 1) return null;
   return hand.map((card) => {
+    if (gameModes.closeAlwaysAvailable(mode)) return { id: card.id, ok: true };
     const kept = hand.filter((c) => c.id !== card.id);
-    const check = scoring.canClose(kept, total);
+    const check = scoring.canClose(kept, total, mode);
     if (check.ok) return { id: card.id, ok: true };
     return { id: card.id, ok: false, reason: 'no' };
   });
+}
+
+function exposedHandFor(room, seat) {
+  const fc = room && room.state && room.state.falseClose;
+  if (!fc || fc.seat !== seat || !Array.isArray(fc.hand)) return null;
+  return fc.hand;
 }
 
 // Nov 3, 2026 (Dannel: "place a distinctive marker when someone is in the
@@ -1587,6 +1643,7 @@ function serialize(room, seatId, since) {
       return {
         code: room.code,
         mode: room.mode,
+        gameMode: roomGameMode(room),
         cardDeck: cardDeckOf(room.cardDeck),
         unlockedDecks: unlockedDecksFor(viewer),
         visibility: room.visibility || 'private', // always 'private' for new rooms (R48); older saved rooms may say 'public'
@@ -1614,6 +1671,7 @@ function serialize(room, seatId, since) {
         yourDeadwood: [],
         canClose: false,
         falseClose: null,
+        exposedHands: [],
         opponents,
         scoreboard,
         chat: roomChatOut(room),
@@ -1653,10 +1711,14 @@ function serialize(room, seatId, since) {
     handCount: seatHandCount(room, i),
     isYou: p.id === seatId,
     closing: closingSeatOf(room) === i,
+    exposed: !!exposedHandFor(room, i),
+    // Face-up cards for a currently exposed hand. Hidden hands stay hidden.
+    exposedHand: (i !== viewerSeat && exposedHandFor(room, i)) ? exposedHandFor(room, i) : null,
   }));
 
   const split = scoring.bestSplit(hand);
-  const canCloseNow = state.turn === viewerSeat && state.phase === 'discard' && closeAvailable(hand, match.players[viewerSeat] ? match.players[viewerSeat].total : null);
+  const modeNow = roomGameMode(room);
+  const canCloseNow = state.turn === viewerSeat && state.phase === 'discard' && closeAvailable(hand, match.players[viewerSeat] ? match.players[viewerSeat].total : null, modeNow);
 
   // Lay-off view (Slice 2): only show each player their own remaining cards.
   let layoffView = null;
@@ -1670,11 +1732,12 @@ function serialize(room, seatId, since) {
       table: lo.table,
       owners: lo.owners || lo.table.map(() => lo.closerIndex),
       locked: lo.locked || lo.table.map(() => false),
+      allowLayoffs: lo.allowLayoffs !== false,
       currentSeat: cur,
       isYourTurn: layoffYourTurn,
       yourRemaining: lo.remaining[viewerSeat] || [],
       // Dec 15, 2026: two lay-off rounds; on your last turn the button counts you.
-      yourLastTurn: Array.isArray(lo.turns) ? (lo.turns[viewerSeat] || 0) >= layoffInteractive.LAYOFF_TURNS - 1 : true,
+      yourLastTurn: Array.isArray(lo.turns) ? (lo.turns[viewerSeat] || 0) >= layoffInteractive.layoffTurnsFor(lo) - 1 : true,
       order: lo.order,
       ready: lo.ready,
       scores: lo.scores,
@@ -1694,10 +1757,12 @@ function serialize(room, seatId, since) {
     build: assetVersion(),
     code: room.code,
     mode: room.mode,
+    gameMode: modeNow,
     cardDeck: cardDeckOf(room.cardDeck),
     unlockedDecks: unlockedDecksFor(viewer),
     started: room.started,
     gameOver: match.gameOver,
+    tiebreak: !!(match.tiebreak && match.tiebreak.pending),
     pending: room.pending
       ? {
           ...pendingView(room),
@@ -1734,13 +1799,16 @@ function serialize(room, seatId, since) {
     canClose: canCloseNow,
     // Which of YOUR 8 cards may be the closing discard. Absent for everyone else.
     closeCards: (state.turn === viewerSeat && state.phase === 'discard')
-      ? closeCardsFor(hand, match.players[viewerSeat] ? match.players[viewerSeat].total : null)
+      ? closeCardsFor(hand, match.players[viewerSeat] ? match.players[viewerSeat].total : null, modeNow)
       : null,
     // R24: a false close shows that player's hand to everyone until their next
-    // discard (or the end of the round).
+    // discard (Classic) or the end of the round (Minus 10).
     falseClose: state.falseClose
-      ? { seat: state.falseClose.seat, name: players[state.falseClose.seat] ? players[state.falseClose.seat].name : '', ...G(guestOfSeat(room, state.falseClose.seat)), hand: state.falseClose.hand }
+      ? { seat: state.falseClose.seat, name: players[state.falseClose.seat] ? players[state.falseClose.seat].name : '', ...G(guestOfSeat(room, state.falseClose.seat)), hand: state.falseClose.hand, untilRoundEnd: !!state.falseClose.untilRoundEnd }
       : null,
+    exposedHands: state.falseClose
+      ? [{ seat: state.falseClose.seat, hand: state.falseClose.hand }]
+      : [],
     opponents,
     // Dec 9, 2026: what each round added, oldest first (public: totals are).
     roundHistory: (match.history || []).map((h) => ({ round: h.round, closer: h.closer, chinchon: h.chinchon, scores: h.scores, totals: h.totals })),
@@ -2384,11 +2452,16 @@ function handleApi(req, res, url) {
       if (!me && guestNameTaken(req, body.name)) return sendJson(res, 400, { error: 'name-registered', message: NAME_REGISTERED_MSG });
       if (me) body.name = me.name; // a signed-in player always plays as their account name
       const deck = requestedDeckForNewHost(body.deck, me ? { accountId: me.id } : null);
+      const gameMode = gameModes.normalize(body.gameMode);
+      // Classic is free. Minus 10 and Chinchon need the host's pack; joiners do not.
+      if (hostLimits.modeNeedsUnlock(gameMode) && !canExtraModesFor(me ? me.id : null)) {
+        return sendJson(res, 403, { error: 'needs the game modes pack', code: 'needs-game-modes', message: GAME_MODES_MSG });
+      }
       const stampHost = (room) => { if (me) room.players[0].accountId = me.id; return room; };
       if (mode === 'solo') {
         const family = canMoreBotsFor(me ? me.id : null);
         const nBots = hostLimits.soloBotsFor(body.bots, family);
-        const room = stampHost(createRoom({ mode, name: body.name, bots: nBots, lobbyToken: body.lobbyToken, deck, family: !!family }));
+        const room = stampHost(createRoom({ mode, name: body.name, bots: nBots, lobbyToken: body.lobbyToken, deck, family: !!family, gameMode }));
         runBotTurns(room);
         return sendJson(res, 200, { code: room.code, seatId: room.players[0].id, shareUrl: `${publicBase(req)}/?code=${room.code}` });
       }
@@ -2396,7 +2469,7 @@ function handleApi(req, res, url) {
       // most 2 players; with it (or with coins off) up to 7. Only the host needs it.
       const size = hostLimits.checkRoomSize(body.maxPlayers, canHostBigFor(me ? me.id : null));
       if (size.error) return sendJson(res, size.status, { error: size.error, code: size.code, limit: size.limit, message: LIVE_HOST_MSG });
-      const room = stampHost(createRoom({ mode, name: body.name, bots, lobbyToken: body.lobbyToken, visibility, countdownMs: body.countdownMs, deck, maxPlayers: size.max }));
+      const room = stampHost(createRoom({ mode, name: body.name, bots, lobbyToken: body.lobbyToken, visibility, countdownMs: body.countdownMs, deck, maxPlayers: size.max, gameMode }));
       // Private + bots starts immediately (no pending); others wait for the countdown.
       if (!room.pending) runBotTurns(room);
       return sendJson(res, 200, { code: room.code, seatId: room.players[0].id, shareUrl: `${publicBase(req)}/?code=${room.code}`, pending: room.pending ? pendingView(room) : null, visibility: room.visibility, maxPlayers: room.maxPlayers });
@@ -2519,8 +2592,9 @@ function handleApi(req, res, url) {
       room.started = true;
       room.startedAt = Date.now();
       room.pending = null;
-      room.match = matchMod.createMatch(room.players.map((pl) => pl.name));
+      room.match = matchMod.createMatch(room.players.map((pl) => pl.name), roomGameMode(room));
       room.state = turn.startRound(room.players.length, dealRng);
+      stampGameMode(room);
       runBotTurns(room);
       return sendJson(res, 200, { ok: true });
     });
@@ -2851,8 +2925,10 @@ function handleApi(req, res, url) {
       if (body.close && !Array.isArray(body.melds)) {
         if (hand.length !== scoring.HAND_SIZE + 1) return sendJson(res, 400, { error: 'draw a card before closing' });
         const kept = hand.filter((x) => x.id !== card.id);
-        const check = scoring.canClose(kept, room.match.players[viewer.seat].total);
-        if (!check.ok) {
+        const modeNow = roomGameMode(room);
+        const check = scoring.canClose(kept, room.match.players[viewer.seat].total, modeNow);
+        // Minus 10 never pre-checks: Close is always allowed, and a miss is a false close later.
+        if (!check.ok && !gameModes.closeAlwaysAvailable(modeNow)) {
           return sendJson(res, 400, { error: 'throwing this card does not close' });
         }
         room.state.hands[viewer.seat] = kept;
@@ -2884,7 +2960,7 @@ function handleApi(req, res, url) {
           groups.push(g);
         }
         const kept = hand.filter((x) => x.id !== card.id);
-        verdict = scoring.validateDeclaredClose(kept, groups, room.match.players[viewer.seat].total);
+        verdict = scoring.validateDeclaredClose(kept, groups, room.match.players[viewer.seat].total, roomGameMode(room));
       }
       syncTotals(room);
       const res2 = turn.discardCard(room.state, card, !!body.close, verdict);
@@ -2905,7 +2981,7 @@ function handleApi(req, res, url) {
         return sendJson(res, 400, { error: 'not your turn' });
       }
       if (room.state.phase !== 'arrange') return sendJson(res, 400, { error: 'not arranging a close' });
-      if (!Array.isArray(body.melds) || !body.melds.length || !body.melds.every(Array.isArray)) {
+      if (!Array.isArray(body.melds) || !body.melds.every(Array.isArray) || (!body.melds.length && !gameModes.falseCloseOnBadConfirm(roomGameMode(room)))) {
         return sendJson(res, 400, { error: 'lay out your combinations to close' });
       }
       const hand = room.state.hands[viewer.seat];
@@ -2922,8 +2998,28 @@ function handleApi(req, res, url) {
         }
         groups.push(g);
       }
-      const verdict = scoring.validateDeclaredClose(hand, groups, room.match.players[viewer.seat].total);
-      if (!verdict.ok) return sendJson(res, 400, { error: verdict.reason });
+      const modeNow = roomGameMode(room);
+      const verdict = scoring.validateDeclaredClose(hand, groups, room.match.players[viewer.seat].total, modeNow);
+      if (!verdict.ok) {
+        // Classic still refuses a bad grouping at confirm. Minus 10 and
+        // Chinchon treat a miss as a false close: the discard already landed,
+        // the hand is shown for the rest of the round, and play continues.
+        if (!gameModes.falseCloseOnBadConfirm(modeNow)) return sendJson(res, 400, { error: verdict.reason });
+        room.closing = null;
+        room.pendingCloseChoice = null;
+        room.state.falseClose = {
+          seat: viewer.seat,
+          hand: [...hand],
+          reason: verdict.reason,
+          untilRoundEnd: true,
+        };
+        room.state.closerIndex = null;
+        room.state.phase = 'draw';
+        room.state.turn = turn.nextActiveTurn(room.state);
+        steps.pushStep(room, { type: 'falseClose', seat: viewer.seat, hand: [...hand] });
+        runBotTurns(room);
+        return sendJson(res, 200, serialize(room, body.seat));
+      }
       room.pendingCloseChoice = verdict;
       room.closing = null;
       room.state.phase = 'closed';

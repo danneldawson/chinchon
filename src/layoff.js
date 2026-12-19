@@ -3,6 +3,7 @@
 const { cardValue } = require('./cards');
 const { isValidMeld } = require('./melds');
 const { bestSplit, canClose } = require('./scoring');
+const modes = require('./game-modes');
 
 // Cards in `hand` not present in `subset` (by id).
 function without(cards, subset) {
@@ -91,8 +92,8 @@ function layoffOrder(playerCount, closerIndex, active = null) {
 //               for the table instead of the engine's auto bestSplit. This is a
 //               real strategic choice: opponents lay off onto the closer's
 //               revealed melds, so hiding vs. exposing a card matters.
-function resolveRound(hands, closerIndex, active = null, chosenMelds = null) {
-  const closeCheck = canClose(hands[closerIndex]);
+function resolveRound(hands, closerIndex, active = null, chosenMelds = null, mode = null) {
+  const closeCheck = canClose(hands[closerIndex], null, mode);
 
   // FALSE CLOSE: the closer does not actually have a game.
   // Nobody is scored. Their hand is exposed and play continues.
@@ -106,7 +107,9 @@ function resolveRound(hands, closerIndex, active = null, chosenMelds = null) {
   }
 
   // CHINCHON: instant win of the entire game. No lay-off, no scoring.
-  if (closeCheck.reason === 'chinchon') {
+  // Minus 10: a 7-card meld is a clean -10 close, so lay-off still happens.
+  // Chinchon mode: the closer scores 0 and others still lay off.
+  if (closeCheck.reason === 'chinchon' && modes.chinchonWinsMatch(mode)) {
     return {
       valid: true,
       chinchon: true,
@@ -120,12 +123,13 @@ function resolveRound(hands, closerIndex, active = null, chosenMelds = null) {
 
   // Closer's combinations go on the table. Use their explicit choice if given,
   // otherwise fall back to the engine's best split.
+  const chinchonClose = closeCheck.reason === 'chinchon';
   const melds = chosenMelds && chosenMelds.length
     ? chosenMelds.map((m) => m.map((c) => ({ ...c })))
-    : closeCheck.split.melds.map((m) => [...m]);
+    : (chinchonClose ? [hands[closerIndex].map((c) => ({ ...c }))] : closeCheck.split.melds.map((m) => [...m]));
   const closerLeftovers = chosenMelds && chosenMelds.length
     ? without(hands[closerIndex], melds.flat())
-    : [...closeCheck.split.leftovers];
+    : (chinchonClose ? [] : [...closeCheck.split.leftovers]);
 
   const table = melds.map((m) => [...m]);
   // R42: a clean close (-10) locks the closer's melds; later melds stay open.
@@ -138,11 +142,14 @@ function resolveRound(hands, closerIndex, active = null, chosenMelds = null) {
   for (const p of layoffOrder(hands.length, closerIndex, active)) {
     const split = bestSplit(hands[p]);
 
-    // Their own combinations go face-up, becoming available to everyone after.
+    // Their own combinations go face-up. Classic and Minus 10 then let later
+    // players attach leftovers onto those melds. Chinchon mode does not.
     for (const meld of split.melds) { table.push([...meld]); locked.push(false); }
 
-    // Then they shed whatever leftovers they can.
-    const stuck = shedOnto(table, split.leftovers, locked);
+    // Then they shed whatever leftovers they can, unless this mode forbids lay-offs.
+    const stuck = modes.allowLayoffs(mode)
+      ? shedOnto(table, split.leftovers, locked)
+      : [...split.leftovers];
 
     laidOff[p] = {
       melds: split.melds,
@@ -153,10 +160,14 @@ function resolveRound(hands, closerIndex, active = null, chosenMelds = null) {
   }
 
   // Closer's final chance to dump their leftover into a gap someone opened.
-  const closerStuck = shedOnto(table, closerLeftovers, locked);
+  // Chinchon mode skips that lay-off: leftovers stay and score.
+  const closerStuck = modes.allowLayoffs(mode)
+    ? shedOnto(table, closerLeftovers, locked)
+    : [...closerLeftovers];
 
   if (closerLeftovers.length === 0) {
-    scores[closerIndex] = -10; // clean close, all seven cards used
+    // Clean -10, except Chinchon mode where a 7-card close scores 0.
+    scores[closerIndex] = modes.cleanCloseScore(mode);
   } else if (closerStuck.length === 0) {
     scores[closerIndex] = 0; // leftover successfully shed during lay-off
   } else {
