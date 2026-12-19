@@ -54,6 +54,18 @@ function nameKey(name) {
 // is unique and cannot be taken by anyone else.
 // Dec 10, 2026 (Dannel): Lorena helps test the game, so she has full access too.
 const FULL_ACCESS_NAMES = new Set(['dannel', 'lorena']);
+// Dec 18, 2026 (Dannel): one-time family access codes grant permanent fullAccess.
+const ACCESS_CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const REDEEM_WINDOW_MS = 15 * 60 * 1000;
+const REDEEM_MAX_TRIES = 10;
+function normAccessCode(raw) {
+  return String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+}
+function makeAccessCode() {
+  let s = '';
+  for (let i = 0; i < 8; i++) s += ACCESS_CODE_CHARS[crypto.randomInt(0, ACCESS_CODE_CHARS.length)];
+  return `${s.slice(0, 4)}-${s.slice(4)}`;
+}
 function checkName(raw, reserved = () => false) {
   const c = checkPlayerName(raw);
   if (c.error) return c;
@@ -87,7 +99,7 @@ function createStore(opts = {}) {
     return Math.max(a.xp || 0, floor * xpMod.XP_PER_LEVEL);
   }
 
-  let data = { version: FILE_VERSION, accounts: {}, sessions: {} };
+  let data = { version: FILE_VERSION, accounts: {}, sessions: {}, accessCodes: {} };
   const codes = new Map();     // email -> { hash, expiresAt, tries, sentAt }
   const sent = new Map();      // email -> [timestamps]
   const ipHits = new Map();    // 'req:'+ip / 'ver:'+ip -> [timestamps]
@@ -123,7 +135,7 @@ function createStore(opts = {}) {
     try {
       const raw = JSON.parse(text);
       if (raw && typeof raw.accounts === 'object' && raw.accounts && typeof raw.sessions === 'object' && raw.sessions) {
-        data = { version: FILE_VERSION, accounts: raw.accounts, sessions: raw.sessions };
+        data = { version: FILE_VERSION, accounts: raw.accounts, sessions: raw.sessions, accessCodes: (raw.accessCodes && typeof raw.accessCodes === 'object') ? raw.accessCodes : {} };
         idx = index();
         refuseSave = false;
         return true;
@@ -327,11 +339,61 @@ function createStore(opts = {}) {
   }
   function hasFullAccess(accountId) {
     const a = data.accounts[accountId];
-    return !!a && FULL_ACCESS_NAMES.has(nameKey(a.name));
+    return !!a && (!!a.fullAccess || FULL_ACCESS_NAMES.has(nameKey(a.name)));
   }
   function publicAccount(a) {
     if (!a) return null;
-    return { id: a.id, name: a.name, email: maskEmail(a.email), ...xpMod.levelProgress(effXp(a)), fullAccess: FULL_ACCESS_NAMES.has(nameKey(a.name)) };
+    return { id: a.id, name: a.name, email: maskEmail(a.email), ...xpMod.levelProgress(effXp(a)), fullAccess: !!(a.fullAccess || FULL_ACCESS_NAMES.has(nameKey(a.name))) };
+  }
+  function createAccessCode(note = '') {
+    if (!data.accessCodes || typeof data.accessCodes !== 'object') data.accessCodes = {};
+    let code = makeAccessCode();
+    let key = normAccessCode(code);
+    while (data.accessCodes[key]) { code = makeAccessCode(); key = normAccessCode(code); }
+    const entry = {
+      code,
+      note: String(note || '').trim().slice(0, 80),
+      createdAt: now(),
+      usedAt: null,
+      usedBy: null,
+      usedByName: null,
+      revokedAt: null,
+    };
+    data.accessCodes[key] = entry;
+    save();
+    return { ...entry };
+  }
+  function listAccessCodes() {
+    const map = (data.accessCodes && typeof data.accessCodes === 'object') ? data.accessCodes : {};
+    return Object.values(map).map((x) => ({ ...x })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  }
+  function revokeAccessCode(rawCode) {
+    const key = normAccessCode(rawCode);
+    const entry = key && data.accessCodes && data.accessCodes[key];
+    if (!entry) return { error: 'not-found' };
+    if (entry.usedAt) return { error: 'already-used' };
+    if (!entry.revokedAt) { entry.revokedAt = now(); save(); }
+    return { ok: true, code: entry.code, revokedAt: entry.revokedAt };
+  }
+  function redeemAccessCode(accountId, rawCode, ip = '') {
+    const a = data.accounts[accountId];
+    if (!a) return { error: 'not-signed-in' };
+    const t = now();
+    const tries = hit(ipHits, `redeem:${ip || accountId}`, REDEEM_WINDOW_MS);
+    if (tries.length >= REDEEM_MAX_TRIES) return { error: 'too-many-tries' };
+    if (hasFullAccess(accountId)) return { error: 'already-full-access' };
+    const key = normAccessCode(rawCode);
+    const entry = key && data.accessCodes && data.accessCodes[key];
+    if (!entry || entry.revokedAt) { tries.push(t); return { error: 'invalid-code' }; }
+    if (entry.usedAt) { tries.push(t); return { error: 'code-used' }; }
+    entry.usedAt = t;
+    entry.usedBy = a.id;
+    entry.usedByName = a.name || a.email;
+    a.fullAccess = true;
+    a.fullAccessAt = t;
+    a.fullAccessCode = entry.code;
+    save();
+    return { ok: true, account: publicAccount(a) };
   }
   function sweep() {
     const t = now();
@@ -346,6 +408,7 @@ function createStore(opts = {}) {
     file, load, save, saveRefused, corruptCopyPath, requestCode, verifyCode, sessionOf, accountForToken, claimName, signOut,
     nameAvailable, isRegisteredName, addXp, levelOf, get, hasFullAccess, publicAccount, sweep,
     suspensionForAccount, endSessionsFor, accountByEmail,
+    createAccessCode, listAccessCodes, revokeAccessCode, redeemAccessCode,
     _data: () => data,
   };
 }

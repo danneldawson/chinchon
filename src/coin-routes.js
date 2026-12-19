@@ -353,7 +353,7 @@ function createCoinRoutes(deps) {
   function handle(req, res, url) {
     const p = url.pathname;
     const method = req.method;
-    if (!/^\/api\/(coins|shop|stripe|pass)(\/|$)/.test(p) && !/^\/api\/admin\/(coins|refund)$/.test(p)) return null;
+    if (!/^\/api\/(coins|shop|stripe|pass)(\/|$)/.test(p) && !/^\/api\/admin\/(coins|refund|access-codes)(\/revoke)?$/.test(p)) return null;
     if (method === 'POST' && p === '/api/stripe/webhook') return webhook(req, res);
     if (method === 'GET' && p === '/api/coins') return sendJson(res, 200, summary(requestAccount(req)));
     if (!coins()) {
@@ -463,8 +463,23 @@ function createCoinRoutes(deps) {
         return sendJson(res, 200, { ok: true, equipped: equippedFor(a) });
       });
     }
-    // Only the coin admin routes; /api/admin/backup and the suspension routes live elsewhere.
-    if (p === '/api/admin/coins' || p === '/api/admin/refund') {
+    if (method === 'POST' && p === '/api/shop/redeem') {
+      return readBody(req).then((body) => {
+        const a = requestAccount(req);
+        if (!a) return sendJson(res, 401, { error: 'not-signed-in' });
+        const sus = suspendedReply(a);
+        if (sus) return sendJson(res, sus.status, sus.body);
+        const ip = String(req.headers['x-forwarded-for'] || (req.socket && req.socket.remoteAddress) || '').split(',')[0].trim();
+        const r = accounts.redeemAccessCode(a.id, body.code, ip);
+        if (!r.ok) {
+          const st = r.error === 'too-many-tries' ? 429 : (r.error === 'code-used' || r.error === 'already-full-access' ? 409 : 400);
+          return sendJson(res, st, { error: r.error });
+        }
+        return sendJson(res, 200, { ok: true, ...summary(a) });
+      });
+    }
+    // Only the coin & family-code admin routes; /api/admin/backup and the suspension routes live elsewhere.
+    if (p === '/api/admin/coins' || p === '/api/admin/refund' || p === '/api/admin/access-codes' || p === '/api/admin/access-codes/revoke') {
       if (!adminToken()) return readBody(req).then(() => sendJson(res, 404, { error: 'not found' }));
       if (!isAdmin(req)) return readBody(req).then(() => sendJson(res, 401, { error: 'unauthorised' }));
       if (method === 'GET' && p === '/api/admin/coins') {
@@ -473,6 +488,25 @@ function createCoinRoutes(deps) {
         return sendJson(res, 200, { balance: coins().balance(id), lots: coins().lots(id), history: coins().history(id, 200), flags: coins().flags(id), owned: coins().owned(id) });
       }
       if (method === 'POST' && p === '/api/admin/refund') return adminRefund(req, res);
+      if (method === 'GET' && p === '/api/admin/access-codes') {
+        return sendJson(res, 200, { codes: accounts.listAccessCodes() });
+      }
+      if (method === 'POST' && p === '/api/admin/access-codes') {
+        return readBody(req).then((body) => {
+          const count = Math.max(1, Math.min(20, Math.floor(Number(body.count) || 1)));
+          const note = body.note || '';
+          const created = [];
+          for (let i = 0; i < count; i++) created.push(accounts.createAccessCode(note));
+          return sendJson(res, 200, { ok: true, codes: created });
+        });
+      }
+      if (method === 'POST' && p === '/api/admin/access-codes/revoke') {
+        return readBody(req).then((body) => {
+          const r = accounts.revokeAccessCode(body.code);
+          if (!r.ok) return sendJson(res, r.error === 'already-used' ? 409 : 404, { error: r.error });
+          return sendJson(res, 200, r);
+        });
+      }
     }
     return readBody(req).then(() => sendJson(res, 404, { error: 'not found' }));
   }
