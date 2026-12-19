@@ -133,6 +133,7 @@ function beginLayoff(hands, closerIndex, active = null, declared = null, mode = 
     declared: !!verdict,
     gameMode: modes.normalize(mode),
     allowLayoffs: modes.allowLayoffs(mode),
+    layoffTurns: modes.layoffTurns(mode),
   };
 }
 
@@ -285,7 +286,13 @@ function attachCard(state, card, meldIndex) {
 // Lay-off turns per player (Dec 15, 2026, Dannel: "auto rounds 2 after
 // someone closes"). Ending a turn counts you only on your second turn, or at
 // once if your hand is empty; otherwise you wait for the second round.
+// Chinchon mode has no lay-offs, so one turn is enough (Dec 19, 2026).
 const LAYOFF_TURNS = 2;
+
+function layoffTurnsFor(state) {
+  if (state && Number.isInteger(state.layoffTurns)) return state.layoffTurns;
+  return modes.layoffTurns(state && state.gameMode);
+}
 
 function turnsOf(state) {
   if (!Array.isArray(state.turns)) {
@@ -311,7 +318,7 @@ function declareReady(state) {
   ensureWorking(state, p);
   const turns = turnsOf(state);
   turns[p] += 1;
-  const counted = turns[p] >= LAYOFF_TURNS || state.remaining[p].length === 0;
+  const counted = turns[p] >= layoffTurnsFor(state) || state.remaining[p].length === 0;
   if (counted) countPlayer(state, p);
 
   advance(state);
@@ -357,5 +364,6 @@ module.exports = {
   passTurn,
   suggest,
   LAYOFF_TURNS,
+  layoffTurnsFor,
   hasCards,
 };

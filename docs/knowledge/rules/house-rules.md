@@ -750,8 +750,15 @@ default for existing rooms, snapshots without a mode field, and public lobby tab
   **not** win the match on the spot.
 - Non-closers still lay their formed melds and score remaining deadwood.
   No lay-offs onto anyone's melds, closer or non-closer. Classic lay-off is unchanged.
-- Play continues to the next round. Elimination stays **+101**; last player
-  standing wins.
+- Because nothing can be laid off, the lay-off is **one round**: lay your melds
+  and count. The second-round "Done — one more round" button is not shown.
+  Classic and Minus 10 keep two lay-off rounds.
+- Play continues to the next round. At **75 or under** you stay in. At **76 or
+  higher** you are out for good; no re-entry.
+- If the last two active players both go out on the same round **and are tied**
+  (same total, so there is no lower-score winner), those two play **one
+  additional sudden-death tiebreaker round**. Whoever wins that round wins the
+  match. If they go out together with different totals, the lower total wins.
 - Close is always available. A false close discards, exposes the hand for the
   rest of the round, and play continues.
 - Empty stock still follows R16.

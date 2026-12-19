@@ -210,11 +210,13 @@ test('Chinchon mode HTTP: a Chinchon scores 0, others lay off, match continues',
   assert.strictEqual(closed.json.chinchonWin, false);
   let v = await state(code, other);
   assert.strictEqual(v.phase, 'layoff');
+  assert.strictEqual(v.layoff.yourLastTurn, true, 'Chinchon has no second lay-off round');
+  assert.strictEqual(v.layoff.allowLayoffs, false);
   if (v.isYourTurn) {
     await api('POST', '/api/layoff/lay', { code, seat: other, cardIds: ['1-Copas-0', '2-Copas-0', '3-Copas-0'] });
     await api('POST', '/api/layoff/ready', { code, seat: other });
     v = await state(code, other);
-    if (v.phase === 'layoff' && v.isYourTurn) await api('POST', '/api/layoff/ready', { code, seat: other });
+    assert.ok(!v.isYourTurn || v.phase !== 'layoff', 'one Ready counts the Chinchon hand');
   }
   for (let i = 0; i < 6; i++) {
     const a = await state(code, me);

@@ -175,8 +175,8 @@ ul#lobby-players { padding-left: 18px; color: var(--ink); }
 /* Mode rules on the felt: muted casino lettering. Absolute, so the table
    never grows or shrinks; pointer-events none, so piles and seats stay tappable. */
 .felt-rules {
-  position: absolute; left: 12%; right: 12%; top: 33%;
-  z-index: 1; margin: 0; padding: 0 6px;
+  position: absolute; left: 10%; right: 10%; top: 30%;
+  z-index: 1; margin: 0; padding: 0 4px;
   color: rgba(214, 222, 232, 0.52);
   font-size: clamp(8px, 2.3cqw, 12px);
   font-weight: 600; letter-spacing: 0.03em; line-height: 1.25;
@@ -1486,6 +1486,16 @@ body.back-rosa { --card-back: url("/card-back-rosa.webp?v=20261210"); }
   transition: opacity .25s ease, transform .25s ease;
 }
 .back-toast.show { opacity: 1; transform: translate(-50%, 0); }
+/* False-close toast: wrap onto two lines on a phone instead of clipping. */
+#false-close-toast.back-toast {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: unset;
+  border-radius: 12px;
+  max-width: 92%;
+  line-height: 1.25;
+  text-align: center;
+}
 
 /* ---- Live waiting room (Nov 29, 2026, Dannel) ----
    Seat cards, ready-up, quick reactions, the deck preview, the tip of the day

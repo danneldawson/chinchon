@@ -95,7 +95,9 @@ start (the history below is kept for context); see the lobby doc, section 3b.
   This is mode-agnostic (R16) and is what keeps long Minus 10 rounds moving.
 - **Game modes (R64):** `room.mode` stays `solo`/`multi`. The ruleset is
   `room.gameMode` (`classic` default, `minus10`, or `chinchon`), copied onto match
-  and round state and restored from snapshots (missing = Classic).
+  and round state and restored from snapshots (missing = Classic). Chinchon mode
+  knocks a player out at 76; a tied last-two bust starts one sudden-death round
+  (`match.tiebreak`).
 
 ## 5. The lay-off rotation (Sep 12 model, `c314ca9`)
 
@@ -120,6 +122,8 @@ start (the history below is kept for context); see the lobby doc, section 3b.
   `table`) records which seat laid each meld.
 - **Bots confirm in the same visit they act** (`runBotLayoffTurns`), which gives up the
   wrap by design. The human `/api/layoff/auto` route was removed on Oct 8, 2026.
+- **Chinchon mode (Dec 19, 2026):** `layoffTurns` is 1. One Ready counts the hand.
+  Classic and Minus 10 stay at 2 (`LAYOFF_TURNS`).
 - `resolveRound` (greedy, used by bots and the soak) still scores others first and the
   closer last. That's fine, because turn order and scoring order are separate concerns.
 - **No timer.** Dannel confirmed on Oct 2, 2026 that there's no lay-off timer, nudge

@@ -38,10 +38,12 @@ test('mode labels exist in English and Spanish with no accents', () => {
   assert.doesNotMatch(block('es').match(/modeMinus10: '([^']+)'/)[1], /[áéíóúÁÉÍÓÚüÜ]/);
   assert.doesNotMatch(block('es').match(/gameModeLabel: '([^']+)'/)[1], /[áéíóúÁÉÍÓÚüÜ]/);
   assert.doesNotMatch(block('es').match(/falseCloseToast: '([^']+)'/)[1], /[áéíóúÁÉÍÓÚüÜ]/);
-  assert.match(block('en'), /feltRulesMinus10: 'MINUS 10 · Close -10 only · Win -50 · Out \+51 · False close exposes hand'/);
-  assert.match(block('es'), /feltRulesMinus10: 'MENOS 10 · Solo cierra -10 · Gana -50 · Sale \+51 · Cierre falso muestra cartas'/);
-  assert.match(block('en'), /feltRulesChinchon: 'CHINCHON · Close with Chinchon only \(0 pts\) · No lay-offs · Out \+101 · False close exposes hand'/);
-  assert.match(block('es'), /feltRulesChinchon: 'CHINCHON · Solo cierra Chinchon \(0 pts\) · Sin pegar cartas · Sale \+101 · Cierre falso muestra cartas'/);
+  assert.match(block('en'), /feltRulesMinus10: 'MINUS 10 · Close -10 only · Lay off on melds \(not -10\) · Win -50 · Out \+51 · False close exposes hand'/);
+  assert.match(block('es'), /feltRulesMinus10: 'MENOS 10 · Solo cierra -10 · Pega en juegos \(no en -10\) · Gana -50 · Sale \+51 · Cierre falso muestra cartas'/);
+  assert.match(block('en'), /feltRulesChinchon: 'CHINCHON · Close with Chinchon only \(0 pts\) · No lay-offs · Out \+76 · False close exposes hand'/);
+  assert.match(block('es'), /feltRulesChinchon: 'CHINCHON · Solo cierra Chinchon \(0 pts\) · Sin pegar cartas · Sale \+76 · Cierre falso muestra cartas'/);
+  assert.match(block('en'), /falseCloseToast: '\{name\}: false close'/);
+  assert.match(block('es'), /falseCloseToast: '\{name\}: cierre falso'/);
   assert.doesNotMatch(block('es').match(/feltRulesMinus10: '([^']+)'/)[1], /[áéíóúÁÉÍÓÚüÜ]/);
   assert.doesNotMatch(block('es').match(/feltRulesChinchon: '([^']+)'/)[1], /[áéíóúÁÉÍÓÚüÜ]/);
 });
@@ -60,4 +62,7 @@ test('Minus 10 and Chinchon keep Close available and show exposed hands without 
   assert.match(APP, /o\.exposedHand/);
   assert.match(APP, /falseCloseToast/);
   assert.ok(HTML.includes('id="false-close"'));
+  assert.match(CSS, /#false-close-toast\.back-toast \{[^}]*white-space:\s*normal/);
+  assert.match(CSS, /#false-close-toast\.back-toast \{[^}]*overflow:\s*visible/);
+  assert.match(APP, /lo\.yourLastTurn === false \? t\('doneRound'\) : t\('ready'\)/);
 });

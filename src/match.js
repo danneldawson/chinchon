@@ -10,9 +10,54 @@ const HISTORY_MAX = 200; // rounds kept in match.history
 const MAX_PLAYERS = 7;
 
 // A player is out at 101 or more in Classic (exactly 100 survives). Minus 10
-// knocks a player out at 51 or more. No buyback in either mode.
+// knocks a player out at 51 or more. Chinchon mode knocks a player out at 76
+// or more (75 stays in). No buyback in any mode.
 function isEliminated(total, gameMode) {
   return total >= modes.eliminationScore(gameMode);
+}
+
+function roundWinnerSeat(roundResult) {
+  if (Number.isInteger(roundResult.closerIndex)) return roundResult.closerIndex;
+  if (Number.isInteger(roundResult.winner)) return roundResult.winner;
+  return null;
+}
+
+function startLastTwoTiebreak(match, seats) {
+  match.tiebreak = { seats: seats.slice(), pending: true };
+  for (const i of seats) {
+    match.players[i].out = false;
+  }
+  match.eliminatedOrder = (match.eliminatedOrder || []).filter((i) => !seats.includes(i));
+  match.winner = null;
+  match.gameOver = false;
+}
+
+function finishTiebreak(match, roundResult) {
+  const seats = (match.tiebreak && match.tiebreak.seats) || [];
+  let winner = roundWinnerSeat(roundResult);
+  if (!seats.includes(winner)) {
+    const scores = Array.isArray(roundResult.scores) ? roundResult.scores : [];
+    winner = seats.reduce((best, i) => {
+      if (best == null) return i;
+      const a = scores[i] == null ? Infinity : scores[i];
+      const b = scores[best] == null ? Infinity : scores[best];
+      if (a < b) return i;
+      if (a > b) return best;
+      return match.players[i].total <= match.players[best].total ? i : best;
+    }, null);
+  }
+  match.winner = winner;
+  match.gameOver = true;
+  match.tiebreak = { seats: seats.slice(), pending: false };
+  for (const i of seats) {
+    if (i === winner) {
+      match.players[i].out = false;
+    } else {
+      match.players[i].out = true;
+      if (!Array.isArray(match.eliminatedOrder)) match.eliminatedOrder = [];
+      if (!match.eliminatedOrder.includes(i)) match.eliminatedOrder.push(i);
+    }
+  }
 }
 
 function createMatch(playerNames, gameMode) {
@@ -28,6 +73,7 @@ function createMatch(playerNames, gameMode) {
     eliminatedOrder: [], // seat indices in the order they were knocked out (first = earliest)
     gameOver: false,
     gameMode: modes.normalize(gameMode),
+    tiebreak: null, // Chinchon last-2 sudden death: { seats, pending }
   };
 }
 
@@ -58,6 +104,7 @@ function applyRound(match, roundResult) {
     if (match.history.length > HISTORY_MAX) match.history.splice(0, match.history.length - HISTORY_MAX);
   };
   const wasOut = match.players.map((p) => p.out);
+  const wasActive = match.players.map((p, i) => i).filter((i) => !wasOut[i]);
 
   // Classic: Chinchon ends the match outright, whatever the scores are.
   // Minus 10: a 7-card meld is scored as a -10 close like any other clean close.
@@ -82,6 +129,12 @@ function applyRound(match, roundResult) {
   });
   logRound();
 
+  // The sudden-death round itself: whoever wins that round wins the match.
+  if (match.tiebreak && match.tiebreak.pending) {
+    finishTiebreak(match, roundResult);
+    return match;
+  }
+
   const remaining = activePlayers(match);
   if (modes.winsAtFloor(mode)) {
     const atFloor = remaining.filter((p) => p.total <= MIN_SCORE);
@@ -96,6 +149,16 @@ function applyRound(match, roundResult) {
     match.winner = match.players.indexOf(remaining[0]);
     match.gameOver = true;
   } else if (remaining.length === 0) {
+    // Chinchon mode: last two active players both out on the same round and
+    // tied. They play one more sudden-death round; winning that round wins.
+    if (
+      modes.lastTwoTiebreak(mode)
+      && wasActive.length === 2
+      && match.players[wasActive[0]].total === match.players[wasActive[1]].total
+    ) {
+      startLastTwoTiebreak(match, wasActive);
+      return match;
+    }
     // R47 makes this reachable again: a closer may go over 100 on their own
     // close, so everyone can be eliminated in the same round. The Nov 8
     // "lowest total wins" fallback was withdrawn only because R46 made it

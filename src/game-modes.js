@@ -4,7 +4,7 @@
 // default for every existing room, snapshot without a mode field, and public
 // lobby table. Minus 10: only a clean -10 close, no Chinchon instant win, out
 // at 51, win at -50 or lower. Chinchon: only a 7-card Chinchon close, which
-// scores 0 and does not win the match; +101 elimination as in Classic.
+// scores 0 and does not win the match; out at 76.
 
 const CLASSIC = 'classic';
 const MINUS10 = 'minus10';
@@ -12,6 +12,7 @@ const CHINCHON = 'chinchon';
 
 const CLASSIC_ELIMINATION = 101;
 const MINUS10_ELIMINATION = 51;
+const CHINCHON_ELIMINATION = 76;
 const MIN_SCORE = -50;
 
 function normalize(mode) {
@@ -29,7 +30,15 @@ function isChinchonMode(mode) {
 }
 
 function eliminationScore(mode) {
-  return isMinus10(mode) ? MINUS10_ELIMINATION : CLASSIC_ELIMINATION;
+  if (isMinus10(mode)) return MINUS10_ELIMINATION;
+  if (isChinchonMode(mode)) return CHINCHON_ELIMINATION;
+  return CLASSIC_ELIMINATION;
+}
+
+// Chinchon mode: if the last two active players both go out on the same
+// round with the same total, they play one sudden-death round.
+function lastTwoTiebreak(mode) {
+  return isChinchonMode(mode);
 }
 
 // Classic only: a Chinchon wins the match on the spot.
@@ -86,6 +95,13 @@ function allowLayoffs(mode) {
   return !isChinchonMode(mode);
 }
 
+// Classic and Minus 10 keep two lay-off rounds so leftover cards can still
+// fit after others lay. Chinchon mode never allows lay-offs, so one round
+// is enough: lay your melds and count.
+function layoffTurns(mode) {
+  return allowLayoffs(mode) ? 2 : 1;
+}
+
 function labels(mode) {
   if (isMinus10(mode)) return { en: 'Minus 10', es: 'Menos 10' };
   if (isChinchonMode(mode)) return { en: 'Chinchon', es: 'Chinchon' };
@@ -98,11 +114,13 @@ module.exports = {
   CHINCHON,
   CLASSIC_ELIMINATION,
   MINUS10_ELIMINATION,
+  CHINCHON_ELIMINATION,
   MIN_SCORE,
   normalize,
   isMinus10,
   isChinchonMode,
   eliminationScore,
+  lastTwoTiebreak,
   chinchonWinsMatch,
   chinchonCloseScore,
   cleanCloseScore,
@@ -113,5 +131,6 @@ module.exports = {
   falseCloseOnBadConfirm,
   winsAtFloor,
   allowLayoffs,
+  layoffTurns,
   labels,
 };

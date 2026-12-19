@@ -62,7 +62,12 @@ newest winning. Status is **[live]** unless marked otherwise. Lobby flow is in
 - **Mode rules on the felt (Dec 19, 2026):** Minus 10 and Chinchon print a short
   muted grey rules line on the table felt. Classic stays clean. The line is
   `pointer-events: none` and `user-select: none`, sits in the open felt above the
-  piles, and does not resize the table.
+  piles, and does not resize the table. Minus 10 lettering includes the lay-off
+  rule (`Lay off on melds (not -10)` / `Pega en juegos (no en -10)`). Chinchon
+  mode lettering says `Out +76` / `Sale +76`.
+- **False-close toast (Dec 19, 2026):** the green felt toast is short
+  (`{name}: false close` / `{name}: cierre falso`) and may wrap onto two lines
+  on a phone instead of clipping with an ellipsis.
 - **Turn marker:** **YOUR TURN** or **WAITING FOR *name***, placed **above the piles**
   (Sep 12).
   - It also shows whose turn it is during the lay-off rotation.

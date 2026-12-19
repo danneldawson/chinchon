@@ -43,9 +43,10 @@ const I18N = {
     modeClassic: 'Classic',
     modeMinus10: 'Minus 10',
     modeChinchon: 'Chinchon',
-    feltRulesMinus10: 'MINUS 10 · Close -10 only · Win -50 · Out +51 · False close exposes hand',
-    feltRulesChinchon: 'CHINCHON · Close with Chinchon only (0 pts) · No lay-offs · Out +101 · False close exposes hand',
-    falseCloseToast: '{name}: false close. Their cards are face up.',
+    feltRulesMinus10: 'MINUS 10 · Close -10 only · Lay off on melds (not -10) · Win -50 · Out +51 · False close exposes hand',
+    feltRulesChinchon: 'CHINCHON · Close with Chinchon only (0 pts) · No lay-offs · Out +76 · False close exposes hand',
+    falseCloseToast: '{name}: false close',
+    tiebreakRound: 'Tiebreaker round',
     createRoomBtn: 'Multiplayer',
     roomCode: 'Room code:',
     copy: 'Copy',
@@ -551,9 +552,10 @@ const I18N = {
     modeClassic: 'Clasico',
     modeMinus10: 'Menos 10',
     modeChinchon: 'Chinchon',
-    feltRulesMinus10: 'MENOS 10 · Solo cierra -10 · Gana -50 · Sale +51 · Cierre falso muestra cartas',
-    feltRulesChinchon: 'CHINCHON · Solo cierra Chinchon (0 pts) · Sin pegar cartas · Sale +101 · Cierre falso muestra cartas',
-    falseCloseToast: '{name}: cierre falso. Sus cartas estan a la vista.',
+    feltRulesMinus10: 'MENOS 10 · Solo cierra -10 · Pega en juegos (no en -10) · Gana -50 · Sale +51 · Cierre falso muestra cartas',
+    feltRulesChinchon: 'CHINCHON · Solo cierra Chinchon (0 pts) · Sin pegar cartas · Sale +76 · Cierre falso muestra cartas',
+    falseCloseToast: '{name}: cierre falso',
+    tiebreakRound: 'Ronda de desempate',
     createRoomBtn: 'Multijugador',
     roomCode: 'Codigo de sala:',
     copy: 'Copiar',
@@ -2123,6 +2125,8 @@ function render() {
   // Turn banner: include phase context so players know what to do next.
   if (v.gameOver) {
     $('turn-banner').textContent = `🏆 ${winnerShown(v)} ${t('gameOver')}`;
+  } else if (v.tiebreak) {
+    $('turn-banner').textContent = t('tiebreakRound');
   } else if (mineShown) {
     const phaseLabel = phase === 'draw'
       ? (lang === 'es' ? '— Roba' : '— Draw')

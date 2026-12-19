@@ -1341,8 +1341,8 @@ function runBotLayoffTurns(room) {
       const r = layoffInteractive.layMeld(lo, meld);
       if (r.ok) steps.pushStep(room, { type: 'lay', seat, cards: meld });
     }
-    // Greedily attach leftovers the engine says fit. Minus 10 and Chinchon
-    // skip this: players lay their own melds and keep leftover cards.
+    // Greedily attach leftovers the engine says fit. Chinchon mode skips
+    // this: players lay their own melds and keep leftover cards.
     if (lo.allowLayoffs !== false) {
       let progressed = true;
       while (progressed) {
@@ -1725,7 +1725,7 @@ function serialize(room, seatId, since) {
       isYourTurn: layoffYourTurn,
       yourRemaining: lo.remaining[viewerSeat] || [],
       // Dec 15, 2026: two lay-off rounds; on your last turn the button counts you.
-      yourLastTurn: Array.isArray(lo.turns) ? (lo.turns[viewerSeat] || 0) >= layoffInteractive.LAYOFF_TURNS - 1 : true,
+      yourLastTurn: Array.isArray(lo.turns) ? (lo.turns[viewerSeat] || 0) >= layoffInteractive.layoffTurnsFor(lo) - 1 : true,
       order: lo.order,
       ready: lo.ready,
       scores: lo.scores,
@@ -1750,6 +1750,7 @@ function serialize(room, seatId, since) {
     unlockedDecks: unlockedDecksFor(viewer),
     started: room.started,
     gameOver: match.gameOver,
+    tiebreak: !!(match.tiebreak && match.tiebreak.pending),
     pending: room.pending
       ? {
           ...pendingView(room),

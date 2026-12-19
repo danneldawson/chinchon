@@ -371,6 +371,40 @@ test('Chinchon mode: non-closers lay melds; no lay-offs onto anyone', () => {
   assert.ok(lo.remaining[2].some((card) => card.id === '5-Copas-0'));
 });
 
+test('Chinchon mode: one lay-off turn counts you; Classic and Minus 10 still take two', () => {
+  const chinCloser = chinchonHand();
+  const other = meldHand();
+  const chin = beginLayoff([chinCloser, other], 0, [0, 1], {
+    ok: true, kind: 'chinchon', melds: [chinCloser], leftovers: [],
+  }, 'chinchon');
+  assert.strictEqual(chin.layoffTurns, 1);
+  openPastCloser(chin, { manualCloser: true });
+  assert.strictEqual(currentPlayer(chin), 1);
+  assert.ok(layMeld(chin, other.slice(0, 3)).ok);
+  const first = declareReady(chin);
+  assert.strictEqual(first.scoredPlayer, 1, 'Chinchon counts on the first Ready');
+  assert.strictEqual(chin.scores[1], 7 + 10 + 10 + 10);
+  assert.notStrictEqual(currentPlayer(chin), 1, 'no second Chinchon lay-off round');
+
+  const classicCloser = cleanHand();
+  const classic = beginLayoff([classicCloser, other], 0, [0, 1], {
+    ok: true, kind: 'clean', melds: [classicCloser.slice(0, 4), classicCloser.slice(4)], leftovers: [],
+  }, 'classic');
+  assert.strictEqual(classic.layoffTurns, 2);
+  openPastCloser(classic, { manualCloser: true });
+  const classicFirst = declareReady(classic);
+  assert.ok(classicFirst.passed === 1, 'Classic first Ready waits for the second round');
+  assert.strictEqual(classic.scores[1], null);
+
+  const minus = beginLayoff([classicCloser, other], 0, [0, 1], {
+    ok: true, kind: 'clean', melds: [classicCloser.slice(0, 4), classicCloser.slice(4)], leftovers: [],
+  }, 'minus10');
+  assert.strictEqual(minus.layoffTurns, 2);
+  openPastCloser(minus, { manualCloser: true });
+  const minusFirst = declareReady(minus);
+  assert.ok(minusFirst.passed === 1, 'Minus 10 first Ready waits for the second round');
+});
+
 test('Classic still allows a lay-off onto another player meld after a leftover close', () => {
   const layer = [
     c(2, 'Copas'), c(3, 'Copas'), c(4, 'Copas'),
@@ -426,7 +460,7 @@ test('Chinchon mode: a wild Chinchon and a 12-to-1 wrap close for 0', () => {
   assert.ok(canClose(wrap, null, 'chinchon').ok);
 });
 
-test('Chinchon mode: closing scores 0, opponents pay deadwood, match continues, out at 101', () => {
+test('Chinchon mode: closing scores 0, opponents pay deadwood, match continues, out at 76', () => {
   const closer = chinchonHand();
   const other = meldHand();
   const resolved = resolveRound([closer, other], 0, [0, 1], [closer], 'chinchon');
@@ -459,14 +493,76 @@ test('Chinchon mode: closing scores 0, opponents pay deadwood, match continues, 
   assert.strictEqual(match.players[0].total, 0);
   assert.strictEqual(match.players[1].total, 7);
 
-  match.players[1].total = 100;
+  match.players[1].total = 75;
   applyRound(match, { valid: true, chinchon: false, closerIndex: 0, scores: [0, 1] });
-  assert.strictEqual(match.players[1].total, 101);
+  assert.strictEqual(match.players[1].total, 76);
   assert.strictEqual(match.players[1].out, true);
   assert.strictEqual(match.gameOver, true);
   assert.strictEqual(match.winner, 0);
-  assert.ok(!isEliminated(100, 'chinchon'));
-  assert.ok(isEliminated(101, 'chinchon'));
+  assert.ok(!isEliminated(75, 'chinchon'));
+  assert.ok(isEliminated(76, 'chinchon'));
+});
+
+test('Chinchon mode: 75 stays in and 76 is out', () => {
+  const stay = createMatch(['Ana', 'Beto'], 'chinchon');
+  stay.players[1].total = 74;
+  applyRound(stay, { valid: true, chinchon: false, closerIndex: 0, scores: [0, 1] });
+  assert.strictEqual(stay.players[1].total, 75);
+  assert.strictEqual(stay.players[1].out, false);
+  assert.strictEqual(stay.gameOver, false);
+
+  const out = createMatch(['Ana', 'Beto'], 'chinchon');
+  out.players[1].total = 75;
+  applyRound(out, { valid: true, chinchon: false, closerIndex: 0, scores: [0, 1] });
+  assert.strictEqual(out.players[1].total, 76);
+  assert.strictEqual(out.players[1].out, true);
+  assert.strictEqual(out.gameOver, true);
+  assert.strictEqual(out.winner, 0);
+});
+
+test('Chinchon mode: last two tied bust play one sudden-death round; winning it wins the match', () => {
+  const match = createMatch(['Ana', 'Beto'], 'chinchon');
+  match.players[0].total = 70;
+  match.players[1].total = 70;
+  applyRound(match, { valid: true, chinchon: true, winner: 0, closerIndex: 0, scores: [6, 6] });
+  assert.strictEqual(match.players[0].total, 76);
+  assert.strictEqual(match.players[1].total, 76);
+  assert.strictEqual(match.gameOver, false, 'tied last-two bust does not end the match');
+  assert.ok(match.tiebreak && match.tiebreak.pending);
+  assert.deepStrictEqual(match.tiebreak.seats, [0, 1]);
+  assert.strictEqual(match.players[0].out, false);
+  assert.strictEqual(match.players[1].out, false);
+
+  applyRound(match, { valid: true, chinchon: true, winner: 1, closerIndex: 1, scores: [0, 8] });
+  assert.strictEqual(match.gameOver, true);
+  assert.strictEqual(match.winner, 1, 'winning the tiebreaker round wins the match');
+  assert.ok(match.tiebreak && match.tiebreak.pending === false);
+});
+
+test('Chinchon mode: last two of three tied bust still get the sudden-death round', () => {
+  const match = createMatch(['Ana', 'Beto', 'Cami'], 'chinchon');
+  match.players[2].total = 76;
+  match.players[2].out = true;
+  match.eliminatedOrder = [2];
+  match.players[0].total = 70;
+  match.players[1].total = 70;
+  applyRound(match, { valid: true, chinchon: true, winner: 0, closerIndex: 0, scores: [6, 6, 0] });
+  assert.strictEqual(match.gameOver, false);
+  assert.ok(match.tiebreak && match.tiebreak.pending);
+  assert.deepStrictEqual(match.tiebreak.seats, [0, 1]);
+  assert.strictEqual(match.players[2].out, true);
+});
+
+test('Chinchon mode: last two bust with different totals, lower score wins, no tiebreak', () => {
+  const match = createMatch(['Ana', 'Beto'], 'chinchon');
+  match.players[0].total = 70;
+  match.players[1].total = 72;
+  applyRound(match, { valid: true, chinchon: false, closerIndex: 0, scores: [6, 6] });
+  assert.strictEqual(match.players[0].total, 76);
+  assert.strictEqual(match.players[1].total, 78);
+  assert.strictEqual(match.gameOver, true);
+  assert.strictEqual(match.winner, 0);
+  assert.ok(!match.tiebreak || !match.tiebreak.pending);
 });
 
 test('Chinchon mode false close: a -10 hand exposes cards and the round continues', () => {
