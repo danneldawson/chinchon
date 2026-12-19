@@ -92,6 +92,10 @@ start (the history below is kept for context); see the lobby doc, section 3b.
   advancing, so `revealedBy` is correct.
 - **Stock reshuffle** happens inside `drawFromStock`, which keeps the top discard,
   reshuffles the rest, and returns `reshuffled:true`. The client shows a 3s note.
+  This is mode-agnostic (R16) and is what keeps long Minus 10 rounds moving.
+- **Game modes (R64):** `room.mode` stays `solo`/`multi`. The ruleset is
+  `room.gameMode` (`classic` default, `minus10`, or `chinchon`), copied onto match
+  and round state and restored from snapshots (missing = Classic).
 
 ## 5. The lay-off rotation (Sep 12 model, `c314ca9`)
 

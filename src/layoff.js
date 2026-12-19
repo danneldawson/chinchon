@@ -108,6 +108,7 @@ function resolveRound(hands, closerIndex, active = null, chosenMelds = null, mod
 
   // CHINCHON: instant win of the entire game. No lay-off, no scoring.
   // Minus 10: a 7-card meld is a clean -10 close, so lay-off still happens.
+  // Chinchon mode: the closer scores 0 and others still lay off.
   if (closeCheck.reason === 'chinchon' && modes.chinchonWinsMatch(mode)) {
     return {
       valid: true,
@@ -141,11 +142,14 @@ function resolveRound(hands, closerIndex, active = null, chosenMelds = null, mod
   for (const p of layoffOrder(hands.length, closerIndex, active)) {
     const split = bestSplit(hands[p]);
 
-    // Their own combinations go face-up, becoming available to everyone after.
+    // Their own combinations go face-up. Classic and Minus 10 then let later
+    // players attach leftovers onto those melds. Chinchon mode does not.
     for (const meld of split.melds) { table.push([...meld]); locked.push(false); }
 
-    // Then they shed whatever leftovers they can.
-    const stuck = shedOnto(table, split.leftovers, locked);
+    // Then they shed whatever leftovers they can, unless this mode forbids lay-offs.
+    const stuck = modes.allowLayoffs(mode)
+      ? shedOnto(table, split.leftovers, locked)
+      : [...split.leftovers];
 
     laidOff[p] = {
       melds: split.melds,
@@ -156,10 +160,14 @@ function resolveRound(hands, closerIndex, active = null, chosenMelds = null, mod
   }
 
   // Closer's final chance to dump their leftover into a gap someone opened.
-  const closerStuck = shedOnto(table, closerLeftovers, locked);
+  // Chinchon mode skips that lay-off: leftovers stay and score.
+  const closerStuck = modes.allowLayoffs(mode)
+    ? shedOnto(table, closerLeftovers, locked)
+    : [...closerLeftovers];
 
   if (closerLeftovers.length === 0) {
-    scores[closerIndex] = -10; // clean close, all seven cards used
+    // Clean -10, except Chinchon mode where a 7-card close scores 0.
+    scores[closerIndex] = modes.cleanCloseScore(mode);
   } else if (closerStuck.length === 0) {
     scores[closerIndex] = 0; // leftover successfully shed during lay-off
   } else {

@@ -195,6 +195,12 @@
           <!-- Dec 16, 2026 (Dannel): the host picks the deck here, from decks they
                own (shown only with 2 or more). No prices or buying. -->
           <p id="create-deck-row" class="room-deck-chosen hidden"><label for="create-deck-select" data-i18n="deckLabel">Card deck</label>: <select id="create-deck-select" class="room-deck-select"></select></p>
+          <p id="create-mode-row" class="game-mode-row"><label for="create-game-mode" data-i18n="gameModeLabel">Game mode</label>
+            <select id="create-game-mode" class="room-deck-select">
+              <option value="classic" data-i18n="modeClassic">Classic</option>
+              <option value="minus10" data-i18n="modeMinus10">Minus 10</option>
+              <option value="chinchon" data-i18n="modeChinchon">Chinchon</option>
+            </select></p>
           <button id="btn-create-room" class="primary" data-i18n="createRoom">Create room</button>
         </div>
 
@@ -215,6 +221,12 @@
         <p class="solo-bots-line"><label for="solo-bots" data-i18n="soloBotsLabel">Bots</label>
           <select id="solo-bots"></select>
           <span id="solo-bots-shop" class="dim hidden" data-i18n="soloBotsMore">More bots in the lobby shop</span></p>
+        <p id="solo-mode-row" class="game-mode-row"><label for="solo-game-mode" data-i18n="gameModeLabel">Game mode</label>
+          <select id="solo-game-mode" class="room-deck-select">
+            <option value="classic" data-i18n="modeClassic">Classic</option>
+            <option value="minus10" data-i18n="modeMinus10">Minus 10</option>
+            <option value="chinchon" data-i18n="modeChinchon">Chinchon</option>
+          </select></p>
         <button id="btn-solo-start" class="primary" data-i18n="startGameShort">Start game</button>
       </div>
 
@@ -322,6 +334,8 @@
            + name), the stock and the discard tray in the open centre, and you at
            the near rim (your big hand stays below the table). -->
       <div id="table" class="table">
+      <!-- Mode rules printed on the felt for Minus 10 and Chinchon. Classic stays clean. -->
+      <div id="felt-rules" class="felt-rules hidden" aria-hidden="true"></div>
       <!-- Melds face up on the felt: the closer's own groups while closing, then
            every table meld (with the seat that laid it) during the lay-off. -->
       <div id="felt-melds" class="felt-melds hidden"></div>

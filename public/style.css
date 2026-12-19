@@ -172,6 +172,19 @@ ul#lobby-players { padding-left: 18px; color: var(--ink); }
 }
 #table .pile { border-color: rgba(255,255,255,.22); background: rgba(0,0,0,.12); }
 #table .pile-label { color: #f3efe2; }
+/* Mode rules on the felt: muted casino lettering. Absolute, so the table
+   never grows or shrinks; pointer-events none, so piles and seats stay tappable. */
+.felt-rules {
+  position: absolute; left: 12%; right: 12%; top: 33%;
+  z-index: 1; margin: 0; padding: 0 6px;
+  color: rgba(214, 222, 232, 0.52);
+  font-size: clamp(8px, 2.3cqw, 12px);
+  font-weight: 600; letter-spacing: 0.03em; line-height: 1.25;
+  text-align: center; text-wrap: balance;
+  pointer-events: none; user-select: none;
+}
+#table.melds-mode .felt-rules { display: none; }
+#center { z-index: 2; }
 
 /* Discard tray: the last few discards, face up, overlapping like coins. */
 .discard-zone { display: flex; align-items: flex-start; }
@@ -2320,6 +2333,9 @@ body.shop-open { overflow: hidden; }
 }
 /* Dec 15, 2026: the host's owned-deck switch in the waiting room. */
 .room-deck-select { font: inherit; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 6px; padding: 2px 6px; margin-left: 4px; }
+.game-mode-row { margin: 8px 0; }
+.seat.exposed .seat-fan { display: flex; flex-wrap: wrap; justify-content: center; gap: 1px; max-width: 92px; }
+.seat.exposed .fm-card { width: 18px; height: 26px; font-size: 9px; }
 .board-top-row > .sound-toggle.off { opacity: .45; }
 
 /* Drawn-card slot on phones (Dec 15, 2026, Dannel: "put the 8th card on the

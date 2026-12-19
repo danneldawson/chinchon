@@ -59,6 +59,10 @@ newest winning. Status is **[live]** unless marked otherwise. Lobby flow is in
     `../engineering/testing.md` §12.
   - A later memory consolidation dropped this note, but only to save space; the photo
     is still the newest decision.
+- **Mode rules on the felt (Dec 19, 2026):** Minus 10 and Chinchon print a short
+  muted grey rules line on the table felt. Classic stays clean. The line is
+  `pointer-events: none` and `user-select: none`, sits in the open felt above the
+  piles, and does not resize the table.
 - **Turn marker:** **YOUR TURN** or **WAITING FOR *name***, placed **above the piles**
   (Sep 12).
   - It also shows whose turn it is during the lay-off rotation.

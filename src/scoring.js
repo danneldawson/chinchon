@@ -136,9 +136,10 @@ function allCloseSplits(hand, total = null, mode = null) {
 
   if (isChinchon(hand)) {
     // Minus 10: a 7-card meld is a clean -10 close, not an instant match win.
-    const score = modes.chinchonWinsMatch(mode) ? 0 : CLOSE_BONUS;
+    const score = modes.chinchonCloseScore(mode);
     return [{ melds: [hand], leftovers: [], score, kind: 'chinchon' }];
   }
+  if (modes.closeRequiresChinchon(mode)) return [];
 
   const seen = new Set();
   const out = [];
@@ -204,8 +205,11 @@ const CLOSE_REASON = { chinchon: 'chinchon', clean: 'closed clean', leftover: 'c
 function judgeSplit(split, total = null, mode = null) {
   void total; // R47: accepted for compatibility; no longer limits the close
   if (split.chinchon) {
-    const score = modes.chinchonWinsMatch(mode) ? 0 : CLOSE_BONUS;
+    const score = modes.chinchonCloseScore(mode);
     return { ok: true, reason: 'chinchon', score, split };
+  }
+  if (modes.closeRequiresChinchon(mode)) {
+    return { ok: false, reason: 'chinchon mode needs a chinchon', split };
   }
 
   if (split.melds.length < 2) {
@@ -290,8 +294,11 @@ function validateDeclaredClose(kept, groups, total = null, mode = null) {
   const melds = groups.map((g) => [...g]);
   const leftovers = kept.filter((c) => !used.has(c.id));
   if (melds.length === 1 && melds[0].length === HAND_SIZE) {
-    const score = modes.chinchonWinsMatch(mode) ? 0 : CLOSE_BONUS;
+    const score = modes.chinchonCloseScore(mode);
     return { ok: true, kind: 'chinchon', score, melds, leftovers: [] };
+  }
+  if (modes.closeRequiresChinchon(mode)) {
+    return { ok: false, reason: 'chinchon mode needs a chinchon' };
   }
   if (leftovers.length === 0) {
     return { ok: true, kind: 'clean', score: CLOSE_BONUS, melds, leftovers };
