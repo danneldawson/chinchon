@@ -2002,6 +2002,8 @@ body.table-rainbow-felt #game > #table::before {
 .shop-sheet h3 { margin: 0 0 4px; font-size: 1rem; }
 .shop-sheet h4 { margin: 12px 0 6px; font-size: .9rem; }
 .shop-rules { font-size: .8rem; margin: 2px 0 6px; }
+.shop-support { font-size: .8rem; margin: 12px 0 2px; }
+.shop-support-link { color: var(--accent); text-decoration: underline; }
 .shop-test { font-size: .8rem; }
 /* Shop tabs (Dec 13, 2026): one section at a time; the active tab is filled yellow. */
 /* The row wraps onto a second line when the tabs don't fit (Spanish on a

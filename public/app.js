@@ -197,6 +197,8 @@ const I18N = {
     shopError: 'Something went wrong. Please try again.',
     shopHistory: 'Recent coin activity',
     shopRules: "Coins are bought only, never expire and cannot be cashed out or sent to other players. A coin pack can be refunded within 14 days only if none of its coins have been used. No partial refunds. Coins can't be transferred to another account.",
+    shopSupportLabel: 'Need help?',
+    shopSupportEmail: 'support@playchinchon.com',
     'shopType_bought': 'Bought',
     'shopType_spent': 'Spent',
     'shopType_refunded': 'Refunded',
@@ -461,6 +463,8 @@ const I18N = {
     shopError: 'Algo salio mal. Intentalo de nuevo.',
     shopHistory: 'Movimientos recientes',
     shopRules: 'Las monedas solo se compran, no caducan y no se pueden cobrar ni enviar a otros jugadores. Un paquete de monedas se puede reembolsar dentro de 14 dias solo si no se ha usado ninguna moneda. No hay reembolsos parciales. Las monedas no se pueden transferir a otra cuenta.',
+    shopSupportLabel: 'Ayuda:',
+    shopSupportEmail: 'soporte@playchinchon.com',
     'shopType_bought': 'Compra',
     'shopType_spent': 'Gasto',
     'shopType_refunded': 'Reembolso',
@@ -4414,6 +4418,11 @@ function renderShop() {
     }
     box.appendChild(ul);
   }
+  const sup = shopEl('p', 'dim shop-support', `${t('shopSupportLabel')} `);
+  const supLink = shopEl('a', 'shop-support-link', t('shopSupportEmail'));
+  supLink.href = `mailto:${t('shopSupportEmail')}`;
+  sup.appendChild(supLink);
+  box.appendChild(sup);
   if (focused) { const f = document.getElementById(focused); if (f) f.focus(); }
 }
 // R55 (Dec 13, 2026, Dannel): shop deck preview. Four cards in the deck's own
