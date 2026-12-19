@@ -72,6 +72,7 @@ test('timings are named constants', () => {
   assert.strictEqual(CLEANUP.FINISHED_TTL_MS, 15 * MIN);
   assert.strictEqual(CLEANUP.GAME_IDLE_MS, 15 * MIN);
   assert.strictEqual(CLEANUP.SOLO_IDLE_MS, 30 * MIN);
+  assert.strictEqual(CLEANUP.SOLO_PAUSE_MS, 24 * 60 * MIN);
   assert.strictEqual(CLEANUP.LOBBY_IDLE_MS, 30 * MIN);
 });
 

@@ -134,6 +134,10 @@
         <section id="lobby-players-panel" class="lobby-panel">
           <h3><span id="lobby-players-label" data-i18n="playersHere">Players here</span> (<span id="lobby-total">0</span>)</h3>
           <ul id="lobby-members" class="members"></ul>
+          <div id="paused-solo-banner" class="paused-solo-banner hidden" role="status">
+            <span id="paused-solo-text" data-i18n="pausedSoloBanner">Your solo game is paused.</span>
+            <button id="btn-resume-solo" class="primary" type="button" data-i18n="resumeSolo">Resume</button>
+          </div>
           <div class="lobby-actions">
             <button id="btn-go-create" class="primary" data-i18n="createRoomBtn">Multiplayer</button>
             <button id="btn-go-join" class="primary" data-i18n="waitingRoomCode">Join room</button>
@@ -317,6 +321,7 @@
           <div id="room-code-tag" class="dim"></div>
           <span id="xp-to-win" class="xp-to-win dim"></span>
           <a id="btn-voice-call" class="voice-call hidden" target="_blank" rel="noopener noreferrer"></a>
+          <button id="btn-pause-match" class="small hidden" type="button" data-i18n="pauseSolo">Pause</button>
           <button id="btn-leave-match" class="small danger" data-i18n="leaveMatch">Leave match</button>
           <div id="scoreboard"></div>
           <button id="btn-sound" class="small sound-toggle" type="button" aria-pressed="false" aria-label="Sound on (tap to mute)" title="Sound on (tap to mute)">🔊</button>
@@ -324,6 +329,16 @@
         </div>
         <div id="turn-banner"></div>
       </header>
+
+      <!-- Solo pause overlay: floats over the table so the felt does not resize. -->
+      <div id="solo-pause" class="solo-pause hidden" role="dialog" aria-live="polite">
+        <div class="solo-pause-card">
+          <p id="solo-pause-title" data-i18n="soloPausedTitle">Game paused</p>
+          <p id="solo-pause-note" class="dim" data-i18n="soloPausedNote">You can resume this solo game for 24 hours.</p>
+          <button id="btn-resume-match" class="primary" type="button" data-i18n="resumeSolo">Resume</button>
+          <button id="btn-pause-lobby" class="small" type="button" data-i18n="pauseToLobby">Back to lobby</button>
+        </div>
+      </div>
 
       <!-- Big whose-turn marker: YOUR TURN / WAITING FOR <name>. It sits ABOVE
            the piles in normal flow — never floated over them — so it cannot

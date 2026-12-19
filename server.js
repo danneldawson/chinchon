@@ -114,6 +114,7 @@ const CLEANUP = {
   FINISHED_TTL_MS: 15 * 60 * 1000,       // finished match (no rematch pending) goes this long after game over
   GAME_IDLE_MS: 15 * 60 * 1000,          // multiplayer game in progress with every human idle this long goes
   SOLO_IDLE_MS: 30 * 60 * 1000,          // solo game in progress with its human idle this long goes
+  SOLO_PAUSE_MS: 24 * 60 * 60 * 1000,    // paused solo game stays this long from the pause timestamp
   // Nov 3, 2026 (Dannel: "past games and abandoned tables and users stay
   // lingering"). A tab left open keeps polling, so "no poll" alone never fires
   // for it. lastActive is stamped only by real input (a tap/key reported with
@@ -123,6 +124,80 @@ const CLEANUP = {
   LOBBY_SYSTEM_TTL_MS: 2 * 60 * 60 * 1000, // lobby "Room X started." lines older than this go
   LOBBY_CHAT_TTL_MS: 24 * 60 * 60 * 1000,  // any lobby chat line older than this goes
 };
+
+// Solo pause (human vs bots): freeze the table for up to 24 hours. Multiplayer
+// rooms never use this path.
+const SOLO_PAUSE_MS = CLEANUP.SOLO_PAUSE_MS;
+const SOLO_PAUSE_MSG = Object.freeze({
+  en: 'This solo game is paused.',
+  es: 'Esta partida en solitario esta en pausa.',
+});
+const SOLO_PAUSE_ONLY_MSG = Object.freeze({
+  en: 'Only a solo game can be paused.',
+  es: 'Solo se puede pausar una partida en solitario.',
+});
+
+function soloPauseActive(room, now = Date.now()) {
+  if (!room || room.mode !== 'solo' || !room.started) return false;
+  if (room.match && room.match.gameOver) return false;
+  const at = room.pausedAt;
+  return typeof at === 'number' && at > 0 && now - at < SOLO_PAUSE_MS;
+}
+
+function soloPauseExpired(room, now = Date.now()) {
+  if (!room || room.mode !== 'solo') return false;
+  const at = room.pausedAt;
+  return typeof at === 'number' && at > 0 && now - at >= SOLO_PAUSE_MS;
+}
+
+function expireSoloPause(room, now = Date.now()) {
+  if (!soloPauseExpired(room, now)) return false;
+  rooms.delete(room.code);
+  lobby.rev++;
+  return true;
+}
+
+function pauseView(room, now = Date.now()) {
+  const paused = soloPauseActive(room, now);
+  const liveSolo = !!(room && room.mode === 'solo' && room.started && !(room.match && room.match.gameOver));
+  return {
+    paused,
+    canPause: liveSolo && !paused,
+    pausedAt: paused ? room.pausedAt : null,
+    pauseExpiresAt: paused ? room.pausedAt + SOLO_PAUSE_MS : null,
+  };
+}
+
+function pausedSoloFor(token, now = Date.now()) {
+  if (!token) return null;
+  for (const room of rooms.values()) {
+    if (!soloPauseActive(room, now)) continue;
+    const seat = room.players.find((p) => !p.isBot && p.lobbyToken === token);
+    if (!seat) continue;
+    return {
+      code: room.code,
+      seatId: seat.id,
+      gameMode: room.gameMode || 'classic',
+      pausedAt: room.pausedAt,
+      expiresAt: room.pausedAt + SOLO_PAUSE_MS,
+    };
+  }
+  return null;
+}
+
+function resumeSoloRoom(room, now = Date.now()) {
+  room.pausedAt = null;
+  room.waiting = null;
+  for (const p of room.players) {
+    if (p.isBot) continue;
+    p.lastSeen = now;
+    p.lastActive = now;
+  }
+}
+
+function pausedActionReply(res) {
+  return sendJson(res, 409, { error: SOLO_PAUSE_MSG.en, code: 'solo-paused', message: SOLO_PAUSE_MSG });
+}
 
 function lobbyEnter(name, priorToken, accountId) {
   // An idle-removed tab must not mint a fresh member. A person who types
@@ -281,6 +356,7 @@ function lobbyState(token, canBig) {
     ...lobbyTable.boardView(lobby.board, lobby.members, token, { canBig }),
     // Nov 29, 2026 (Dannel): the Active matches section is gone from the
     // lobby, so the lobby state no longer carries a matches feed.
+    pausedSolo: pausedSoloFor(token),
   };
 }
 
@@ -675,6 +751,7 @@ function createRoom({ mode, name, bots, lobbyToken, visibility, countdownMs, dec
 // Advance the round state by auto-playing any bot seats. Returns when the
 // next actor is a human, or the round phase is no longer 'draw'/'discard'.
 function runBotTurns(room) {
+  if (soloPauseActive(room)) return;
   const { state, players } = room;
   syncTotals(room);
   let guard = 0;
@@ -774,6 +851,7 @@ function standInDueAt(room, seat) {
 // Never eliminates, never makes anyone a spectator: the seat keeps its hand
 // and score; only normal scoring can put it out.
 function evaluateStandIn(room, now = Date.now()) {
+  if (soloPauseActive(room, now)) return false;
   const seat = actingSeat(room);
   if (seat == null) return false;
   const p = room.players[seat];
@@ -1002,6 +1080,8 @@ function promoteHost(room) {
 // Called on every poll/action: update waiting state, host grace, rejoins.
 function evaluateWaiting(room, now = Date.now()) {
   if (!room.started || !room.state) return;
+  // A paused solo game freezes stand-in, away-end and host-grace clocks.
+  if (soloPauseActive(room, now)) return;
   evaluateStandIn(room, now);
   const phase = room.state.phase;
   if (phase !== 'draw' && phase !== 'discard') { room.waiting = null; }
@@ -1099,6 +1179,13 @@ function sweepRooms(now = Date.now(), opts = {}) {
       // results tab stayed open; now it goes once nobody has tapped anything
       // for ROOM_IDLE_MS.
       if (expired || !humans.length || allIdle(humans, c.ROOM_IDLE_MS) || allInactive(humans, c.ROOM_IDLE_MS)) evict(code);
+      continue;
+    }
+    // Paused solo: keep the room for 24h from the pause timestamp, even if
+    // the human is idle or disconnected. After that the room goes.
+    if (room.mode === 'solo' && typeof room.pausedAt === 'number' && room.pausedAt > 0) {
+      const pauseMs = c.SOLO_PAUSE_MS || SOLO_PAUSE_MS;
+      if (now - room.pausedAt >= pauseMs) { evict(code); lobby.rev++; }
       continue;
     }
     // Game in progress.
@@ -1258,6 +1345,7 @@ function loadRooms(file = STATE_FILE, now = Date.now()) {
     shiftTime(room, 'hostGraceSince', gap);
     shiftTime(room, 'startedAt', gap);
     shiftTime(room, 'gameOverAt', gap);
+    shiftTime(room, 'pausedAt', gap);
     shiftTime(room.waiting, 'holdUntil', gap);
     if (Array.isArray(room.backNotices)) room.backNotices.forEach((n) => shiftTime(n, 'at', gap));
     for (const p of room.players) { shiftTime(p, 'lastSeen', gap); shiftTime(p, 'lastActive', gap); shiftTime(p, 'standInSince', gap); }
@@ -1333,6 +1421,7 @@ function beginLayoffForRoom(room) {
 // every attachable leftover, then declares ready. Stops when it's a human's turn
 // or the lay-off is done.
 function runBotLayoffTurns(room) {
+  if (soloPauseActive(room)) return;
   const { layoff: lo, players } = room;
   let guard = 0;
   while (lo && lo.phase === 'layoff' && guard < 200) {
@@ -1484,6 +1573,7 @@ function roundEndHumans(room) {
 
 // Leave the round-end pause and deal the next round.
 function continueRound(room) {
+  if (soloPauseActive(room)) return false;
   if (!room.state || room.state.phase !== 'roundEnd') return false;
   room.state.phase = 'over';
   room.roundEndAt = null;
@@ -1670,6 +1760,7 @@ function serialize(room, seatId, since) {
         spectator: !!viewer && !!viewer.spectator,
         voiceLink: room.voiceLink || null,
         waiting: waitingView(room),
+        ...pauseView(room),
         phase: null,
         turnSeat: null,
         isYourTurn: false,
@@ -1794,11 +1885,12 @@ function serialize(room, seatId, since) {
     finalTable: (match.gameOver || state.phase === 'roundEnd') && room.lastTable ? room.lastTable : null,
     roundEnd: state.phase === 'roundEnd',
     roundReveal: (state.phase === 'roundEnd' || match.gameOver) && room.lastRound ? room.lastRound : null,
-    canContinueRound: state.phase === 'roundEnd' && !!viewer && roundEndHumans(room).includes(viewer.seat),
+    canContinueRound: state.phase === 'roundEnd' && !!viewer && roundEndHumans(room).includes(viewer.seat) && !soloPauseActive(room),
     waiting: waitingView(room),
+    ...pauseView(room),
     phase: state.phase,
     turnSeat: state.turn,
-    isYourTurn: (state.turn === viewerSeat && (state.phase === 'draw' || state.phase === 'discard' || state.phase === 'arrange') || layoffYourTurn),
+    isYourTurn: !soloPauseActive(room) && (state.turn === viewerSeat && (state.phase === 'draw' || state.phase === 'discard' || state.phase === 'arrange') || layoffYourTurn),
     layoff: layoffView,
     stockCount: state.stock.length,
     lastReshuffle: room.lastReshuffle || 0,
@@ -2222,6 +2314,7 @@ function handleApi(req, res, url) {
   const withRoom = (handler) => readBody(req).then((body) => {
     const room = rooms.get(body.code);
     if (!room) return sendJson(res, 404, { error: 'no such room' });
+    if (expireSoloPause(room)) return sendJson(res, 410, { error: 'room expired', gone: true, code: body.code });
     const sus = suspendedSeatReply(room, body.seat || body.seatId);
     if (sus) return sendJson(res, sus.status, sus.body);
     markActive(room, body.seat || body.seatId);
@@ -2231,8 +2324,10 @@ function handleApi(req, res, url) {
   const withRoomState = (handler) => readBody(req).then((body) => {
     const room = rooms.get(body.code);
     if (!room || !room.state) return sendJson(res, 404, { error: 'no such room/state' });
+    if (expireSoloPause(room)) return sendJson(res, 410, { error: 'room expired', gone: true, code: body.code });
     const sus = suspendedSeatReply(room, body.seat || body.seatId);
     if (sus) return sendJson(res, sus.status, sus.body);
+    if (soloPauseActive(room)) return pausedActionReply(res);
     markActive(room, body.seat || body.seatId);
     return handler(body, room);
   });
@@ -2415,7 +2510,9 @@ function handleApi(req, res, url) {
     if (seenV && token && lobby.members.has(token) && !lobby.placed.has(token)) {
       pruneTable();
       const v = lobbyRevision();
-      if (v === seenV) return sendJson(res, 200, { same: true, v, build: assetVersion() });
+      // A paused solo game is per player, so that poll always gets the full
+      // reply (with the resume banner). Everyone else still gets the tiny same.
+      if (v === seenV && !pausedSoloFor(token)) return sendJson(res, 200, { same: true, v, build: assetVersion() });
     }
     const out = lobbyState(token, canHostBigFor(lobbyAccountId(req, token ? lobby.members.get(token) : null)));
     // A table Start seated this player: hand over the room once, then forget it.
@@ -2432,6 +2529,7 @@ function handleApi(req, res, url) {
     const seat = url.searchParams.get('seat');
     const room = rooms.get(code);
     if (!room) return sendJson(res, 404, { error: 'no such room' });
+    if (expireSoloPause(room)) return sendJson(res, 410, { error: 'room expired', gone: true, code });
     const sus = suspendedSeatReply(room, seat);
     if (sus) return sendJson(res, sus.status, sus.body);
     if (seat) stampSeen(room, seat, url.searchParams.get('act') === '1');
@@ -2712,6 +2810,7 @@ function handleApi(req, res, url) {
       const code = String(body.code || '').trim().toUpperCase();
       const room = rooms.get(code);
       if (!room || room.gone) return sendJson(res, 404, { error: 'no-room' });
+      if (expireSoloPause(room)) return sendJson(res, 404, { error: 'no-room' });
       const proof = {
         seatId: body.seatId ? String(body.seatId).slice(0, 64) : null,
         token: body.token ? String(body.token).slice(0, 64) : null,
@@ -2755,6 +2854,31 @@ function handleApi(req, res, url) {
       // Rotate the session token — the displaced client detects it on the next poll.
       seat.sessionToken = newSessionToken();
       return sendJson(res, 200, { success: true, token: seat.sessionToken });
+    });
+  }
+
+  // Pause a live solo game for up to 24 hours. Multiplayer rooms refuse this.
+  if (method === 'POST' && p === '/api/room/pause') {
+    return withRoom((body, room) => {
+      const viewer = room.players.find((pl) => pl.id === body.seat);
+      if (!viewer || viewer.isBot) return sendJson(res, 404, { error: 'not in this room' });
+      if (room.mode !== 'solo') return sendJson(res, 403, { error: SOLO_PAUSE_ONLY_MSG.en, code: 'solo-pause-only', message: SOLO_PAUSE_ONLY_MSG });
+      if (!room.started || !room.state || (room.match && room.match.gameOver)) {
+        return sendJson(res, 400, { error: 'no live solo game to pause' });
+      }
+      if (!soloPauseActive(room)) { room.pausedAt = Date.now(); lobby.rev++; }
+      return sendJson(res, 200, serialize(room, viewer.id));
+    });
+  }
+
+  // Resume a paused solo game within the 24-hour window.
+  if (method === 'POST' && p === '/api/room/resume') {
+    return withRoom((body, room) => {
+      const viewer = room.players.find((pl) => pl.id === body.seat);
+      if (!viewer || viewer.isBot) return sendJson(res, 404, { error: 'not in this room' });
+      if (room.mode !== 'solo') return sendJson(res, 403, { error: SOLO_PAUSE_ONLY_MSG.en, code: 'solo-pause-only', message: SOLO_PAUSE_ONLY_MSG });
+      if (soloPauseActive(room)) { resumeSoloRoom(room); lobby.rev++; }
+      return sendJson(res, 200, serialize(room, viewer.id));
     });
   }
 
@@ -3056,6 +3180,8 @@ function handleApi(req, res, url) {
     }
     const viewer = room.players.find((pl) => pl.id === body.seat);
     if (!viewer) { sendJson(res, 404, { error: 'no such seat' }); return { error: true }; }
+    if (expireSoloPause(room)) { sendJson(res, 410, { error: 'room expired', gone: true, code: body.code }); return { error: true }; }
+    if (soloPauseActive(room)) { pausedActionReply(res); return { error: true }; }
     const sus = suspendedSeatReply(room, body.seat);
     if (sus) { sendJson(res, sus.status, sus.body); return { error: true }; }
     const cur = layoffInteractive.currentPlayer(room.layoff);
@@ -3248,4 +3374,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { createServer, rooms, _internals: { guidedSessions, guidedSweep, GUIDED_TTL_MS, continueRound, finishLayoff, beginLayoffForRoom, seatHandCount, roomChatEnabled, createRoom, runBotTurns, maybeRedeal, serialize, sweepRooms, sweepLobby, sweepLobbyChat, runCleanup, CLEANUP, humanSeats, verifySeatClaim, applySeatClaim, evaluateStandIn, evaluateWaiting, DROPPED_MS, STANDIN_WAIT_MS, lobbyRef: lobby, lobbyTable, pruneTable, saveRooms, loadRooms, snapshot, activitySummary, visitors, cardDeckOf, isCardDeck, unlockedDecksFor, requestedDeckForNewHost, CARD_DECKS, DEFAULT_UNLOCKED_DECKS, accounts, suspensions, enforceSuspension, suspensionRoutes, coinsRef: () => coins, coinsEnabled, canHostBigFor, hostLimits, buyEnabled, coinRoutes, mailer, awardMatchXp, STANDIN_XP_ROUNDS, countStandInRounds, lostXpToStandIn, startStandIn, SESSION_COOKIE, isReservedName, FAMILY_BOTS, botRecords } };
+module.exports = { createServer, rooms, _internals: { guidedSessions, guidedSweep, GUIDED_TTL_MS, continueRound, finishLayoff, beginLayoffForRoom, seatHandCount, roomChatEnabled, createRoom, runBotTurns, maybeRedeal, serialize, sweepRooms, sweepLobby, sweepLobbyChat, runCleanup, CLEANUP, SOLO_PAUSE_MS, soloPauseActive, pausedSoloFor, humanSeats, verifySeatClaim, applySeatClaim, evaluateStandIn, evaluateWaiting, DROPPED_MS, STANDIN_WAIT_MS, lobbyRef: lobby, lobbyTable, pruneTable, saveRooms, loadRooms, snapshot, activitySummary, visitors, cardDeckOf, isCardDeck, unlockedDecksFor, requestedDeckForNewHost, CARD_DECKS, DEFAULT_UNLOCKED_DECKS, accounts, suspensions, enforceSuspension, suspensionRoutes, coinsRef: () => coins, coinsEnabled, canHostBigFor, hostLimits, buyEnabled, coinRoutes, mailer, awardMatchXp, STANDIN_XP_ROUNDS, countStandInRounds, lostXpToStandIn, startStandIn, SESSION_COOKIE, isReservedName, FAMILY_BOTS, botRecords } };

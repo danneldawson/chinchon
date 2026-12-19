@@ -112,6 +112,12 @@ const I18N = {
     eliminated: 'Eliminated',
     leave: 'Leave',
     leaveMatch: 'Leave match',
+    pauseSolo: 'Pause',
+    resumeSolo: 'Resume',
+    soloPausedTitle: 'Game paused',
+    soloPausedNote: 'You can resume this solo game for 24 hours.',
+    pauseToLobby: 'Back to lobby',
+    pausedSoloBanner: 'Your solo game is paused.',
     hold: 'Hold',
     resume: 'Resume',
     // Lobby (global landing) strings — these were previously hardcoded English.
@@ -391,6 +397,12 @@ const I18N = {
     playAgain: 'Jugar otra vez',
     eliminated: 'Eliminados',
     leaveMatch: 'Salir de la partida',
+    pauseSolo: 'Pausar',
+    resumeSolo: 'Reanudar',
+    soloPausedTitle: 'Partida en pausa',
+    soloPausedNote: 'Puedes reanudar esta partida en solitario durante 24 horas.',
+    pauseToLobby: 'Volver al lobby',
+    pausedSoloBanner: 'Tu partida en solitario esta en pausa.',
     hold: 'Pausar',
     resume: 'Reanudar',
     tagline: 'El primo del Gin Rummy',
@@ -745,9 +757,11 @@ const $ = (id) => {
 // saves were the bare seat id; readSeat still understands them.
 const SEAT_KEY_RE = /^chinchon:([A-Z]{4})$/;
 const SAVED_SEAT_MAX_AGE_MS = 12 * 60 * 60 * 1000;
+const PAUSED_SEAT_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 function persistSeat(code, seatId, token) {
   if (!code || !seatId) return;
-  try { localStorage.setItem('chinchon:' + code, JSON.stringify({ seatId, token: token || null, at: Date.now() })); } catch { /* ignore */ }
+  const paused = !!(state.view && state.view.paused);
+  try { localStorage.setItem('chinchon:' + code, JSON.stringify({ seatId, token: token || null, at: Date.now(), paused })); } catch { /* ignore */ }
 }
 function readSeat(code) {
   let raw = null;
@@ -755,9 +769,9 @@ function readSeat(code) {
   if (!raw) return null;
   try {
     const v = JSON.parse(raw);
-    if (v && typeof v === 'object' && v.seatId) return { code, seatId: String(v.seatId), token: v.token || null, at: Number(v.at) || 0 };
+    if (v && typeof v === 'object' && v.seatId) return { code, seatId: String(v.seatId), token: v.token || null, at: Number(v.at) || 0, paused: !!v.paused };
   } catch { /* a bare seat id from an older save */ }
-  return { code, seatId: String(raw), token: null, at: 0 };
+  return { code, seatId: String(raw), token: null, at: 0, paused: false };
 }
 // Every seat saved on this device, newest first, dropping stale ones.
 function savedSeats() {
@@ -767,7 +781,8 @@ function savedSeats() {
       const m = SEAT_KEY_RE.exec(localStorage.key(i) || '');
       if (!m) continue;
       const s = readSeat(m[1]);
-      if (s && s.at && Date.now() - s.at < SAVED_SEAT_MAX_AGE_MS) out.push(s);
+      const maxAge = s && s.paused ? PAUSED_SEAT_MAX_AGE_MS : SAVED_SEAT_MAX_AGE_MS;
+      if (s && s.at && Date.now() - s.at < maxAge) out.push(s);
     }
   } catch { /* private mode */ }
   return out.sort((a, b) => b.at - a.at);
@@ -2128,6 +2143,7 @@ function render() {
   renderXpToWin(v);
   renderVoiceCall(v.voiceLink);
   renderTableVoice(v);
+  renderSoloPause(live);
 
   // Scoreboard: order = join order (host first). Dot = live connection status.
   // Playing/eliminated show their score; a dropped (spectator) player shows "–".
@@ -2171,6 +2187,8 @@ function render() {
         ? (lang === 'es' ? '— Descarta' : '— Discard')
         : '';
     $('turn-banner').textContent = `${t('yourTurn')} ${phaseLabel}`.trim();
+  } else if (v.paused) {
+    $('turn-banner').textContent = t('soloPausedTitle');
   } else {
     const wattee = (v.waiting && dn(v.waiting)) || (replaying ? seatName(v.turnSeat) : '');
     const text = wattee
@@ -3322,6 +3340,11 @@ function renderTurnMarker(v, mineShown, replaying) {
     el.classList.add('hidden');
     return;
   }
+  if (v.paused) {
+    el.textContent = t('soloPausedTitle');
+    el.classList.remove('mine');
+    return;
+  }
   if (mine) {
     const ph = lo ? '' : v.phase === 'draw'
       ? (lang === 'es' ? ' — Roba' : ' — Draw')
@@ -3564,6 +3587,66 @@ $('scoreboard').addEventListener('click', (e) => {
   const target = btn.getAttribute('data-kick');
   postJson('/api/room/kick', { code: state.code, seat: state.seatId, target }).then(() => poll()).catch(() => null);
 });
+
+function renderSoloPause(v) {
+  const pauseBtn = $('btn-pause-match');
+  const overlay = $('solo-pause');
+  const soloLive = !!(v && v.mode === 'solo' && v.started && !v.gameOver);
+  pauseBtn.classList.toggle('hidden', !soloLive || !!v.paused);
+  overlay.classList.toggle('hidden', !(soloLive && v.paused));
+  if (soloLive && v.paused) persistSeat(state.code, state.seatId, state.sessionToken);
+}
+function renderPausedSoloBanner(info) {
+  const banner = $('paused-solo-banner');
+  if (!banner || !banner.classList) return;
+  const show = !!(info && info.code && info.seatId);
+  banner.classList.toggle('hidden', !show);
+  banner.dataset.code = show ? info.code : '';
+  banner.dataset.seatId = show ? info.seatId : '';
+  const text = $('paused-solo-text');
+  if (text && text.textContent !== undefined) text.textContent = t('pausedSoloBanner');
+}
+async function pauseSoloGame() {
+  if (!state.code || !state.seatId) return;
+  const res = await postJson('/api/room/pause', { code: state.code, seat: state.seatId }).then((r) => r.json()).catch(() => null);
+  if (res && res.error) { showActionError(res.error); return; }
+  await poll();
+}
+async function resumeSoloGame() {
+  if (!state.code || !state.seatId) return;
+  const res = await postJson('/api/room/resume', { code: state.code, seat: state.seatId }).then((r) => r.json()).catch(() => null);
+  if (res && (res.gone || res.error === 'room expired')) { goToLobby(); return; }
+  if (res && res.error) { showActionError(res.error); return; }
+  await poll();
+}
+$('btn-pause-match').onclick = () => { pauseSoloGame().catch(() => null); };
+$('btn-resume-match').onclick = () => { resumeSoloGame().catch(() => null); };
+$('btn-pause-lobby').onclick = () => {
+  persistSeat(state.code, state.seatId, state.sessionToken);
+  goToLobby();
+};
+$('btn-resume-solo').onclick = async () => {
+  const banner = $('paused-solo-banner');
+  const code = banner && banner.dataset ? banner.dataset.code : '';
+  const seatId = banner && banner.dataset ? banner.dataset.seatId : '';
+  if (!code || !seatId) return;
+  const saved = readSeat(code);
+  const rec = await postJson('/api/room/reclaim', {
+    code, seatId, token: saved && saved.token, lobbyToken: state.lobbyToken,
+  }).then((r) => r.json().then((j) => ({ status: r.status, j }))).catch(() => null);
+  if (!rec || rec.status !== 200 || !(rec.j && rec.j.ok)) {
+    renderPausedSoloBanner(null);
+    return;
+  }
+  state.code = rec.j.code;
+  state.seatId = rec.j.seatId;
+  state.sessionToken = rec.j.token || null;
+  state.sessionSeat = rec.j.seatId;
+  persistSeat(rec.j.code, rec.j.seatId, rec.j.token);
+  clearInterval(lobbyTimer);
+  await postJson('/api/room/resume', { code: rec.j.code, seat: rec.j.seatId }).catch(() => null);
+  enterGame();
+};
 
 // Leave the current match (with confirmation) and return to the lobby.
 // Anyone may leave at any time; in a 2-player game this ends the match.
@@ -3942,6 +4025,7 @@ async function lobbyPoll() {
   // A table Start seated us in a room (R49): walk in, once.
   if (res.placed && res.placed.code && !state.code) { enterTableRoom(res.placed.code, res.placed.seatId); return; }
   renderTable(res);
+  renderPausedSoloBanner(res.pausedSolo);
   lobbyV = res.v || null;
   // Members + total.
   $('lobby-total').textContent = res.total;
