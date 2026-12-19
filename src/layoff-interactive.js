@@ -4,6 +4,7 @@ const { cardValue } = require('./cards');
 const { isValidMeld, orderRun } = require('./melds');
 const { canClose, bestSplit, validateDeclaredClose, CLOSE_BONUS } = require('./scoring');
 const { canAttach, isLocked, layoffOrder } = require('./layoff');
+const modes = require('./game-modes');
 
 // INTERACTIVE LAY-OFF
 //
@@ -45,13 +46,13 @@ function removeCards(hand, cards) {
 // table exactly as declared and the closer's leftover is whatever they did NOT
 // declare -- never the engine's own split. Without a declaration (bots) the
 // engine's best split is used.
-function beginLayoff(hands, closerIndex, active = null, declared = null) {
+function beginLayoff(hands, closerIndex, active = null, declared = null, mode = null) {
   const closerHand = hands[closerIndex];
   let verdict = null;
   if (Array.isArray(declared) && declared.length) {
-    verdict = validateDeclaredClose(closerHand, declared);
+    verdict = validateDeclaredClose(closerHand, declared, null, mode);
   } else if (declared && Array.isArray(declared.melds)) {
-    verdict = declared.ok === false ? declared : validateDeclaredClose(closerHand, declared.melds);
+    verdict = declared.ok === false ? declared : validateDeclaredClose(closerHand, declared.melds, null, mode);
   }
 
   let melds;
@@ -65,7 +66,7 @@ function beginLayoff(hands, closerIndex, active = null, declared = null) {
     melds = verdict.melds.map((m) => orderRun(m.map((c) => ({ ...c }))));
     leftovers = [...verdict.leftovers];
   } else {
-    const check = canClose(closerHand);
+    const check = canClose(closerHand, null, mode);
     if (!check.ok) {
       return {
         valid: false,
@@ -79,7 +80,7 @@ function beginLayoff(hands, closerIndex, active = null, declared = null) {
     leftovers = chinchon ? [] : [...check.split.leftovers];
   }
 
-  if (chinchon) {
+  if (chinchon && modes.chinchonWinsMatch(mode)) {
     return {
       valid: true,
       phase: 'done',

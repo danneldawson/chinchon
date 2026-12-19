@@ -2,6 +2,7 @@
 
 const { buildDeck, shuffle } = require('./cards');
 const { canClose, byDiscardPreference } = require('./scoring');
+const modes = require('./game-modes');
 
 // TURN ENGINE
 //
@@ -72,6 +73,7 @@ function startRound(playerCount, rng = Math.random, dealer = null, active = null
     phase: 'draw',    // 'draw' | 'discard' | 'closed' | 'over'
     closerIndex: null,
     lastDrawn: null,
+    gameMode: modes.CLASSIC,
   };
 }
 
@@ -90,7 +92,9 @@ function startNextRound(prev, playerCount, rng = Math.random, active = null) {
   }
   const from = Number.isInteger(prev && prev.dealer) ? prev.dealer % playerCount : playerCount - 1;
   const dealer = nextActiveFrom(active, from, playerCount);
-  return startRound(playerCount, rng, dealer, active);
+  const next = startRound(playerCount, rng, dealer, active);
+  next.gameMode = modes.normalize(prev && prev.gameMode);
+  return next;
 }
 
 function topOfDiscard(state) {
@@ -154,14 +158,19 @@ function discardCard(state, card, declareClose = false, verdict = null) {
   const kept = [...hand.slice(0, idx), ...hand.slice(idx + 1)];
 
   if (declareClose) {
-    const check = verdict || canClose(kept, totalOf(state));
+    const check = verdict || canClose(kept, totalOf(state), modeOf(state));
     if (!check.ok) {
       // FALSE CLOSE: hand is exposed, nobody scores, play continues.
       const closer = state.turn;
       state.hands[closer] = kept;
-      // R24: the would-be closer's hand is shown to the whole table. It stays
-      // up until their next discard (one full lap) or the end of the round.
-      state.falseClose = { seat: closer, hand: [...kept], reason: check.reason };
+      // Classic R24: shown until their next discard (one full lap) or round end.
+      // Minus 10: shown for the rest of this round.
+      state.falseClose = {
+        seat: closer,
+        hand: [...kept],
+        reason: check.reason,
+        untilRoundEnd: modes.falseCloseUntilRoundEnd(modeOf(state)),
+      };
       state.discard.push(card);
       state.lastDrawn = null;
       state.phase = 'draw';
@@ -185,8 +194,11 @@ function discardCard(state, card, declareClose = false, verdict = null) {
 
   state.hands[state.turn] = kept;
   state.discard.push(card);
-  // The exposed hand (R24) is stale once its owner has discarded again.
-  if (state.falseClose && state.falseClose.seat === state.turn) state.falseClose = null;
+  // Classic R24: the exposed hand is stale once its owner has discarded again.
+  // Minus 10 keeps it up until the next round (untilRoundEnd).
+  if (state.falseClose && state.falseClose.seat === state.turn && !state.falseClose.untilRoundEnd) {
+    state.falseClose = null;
+  }
   state.lastDrawn = null;
   state.phase = 'draw';
   state.turn = nextActiveTurn(state);
@@ -199,6 +211,10 @@ function totalOf(state) {
   return state && Array.isArray(state.totals) && Number.isFinite(state.totals[state.turn]) ? state.totals[state.turn] : null;
 }
 
+function modeOf(state) {
+  return modes.normalize(state && state.gameMode);
+}
+
 // Could the current player close if they discarded this card?
 function closeOptions(state) {
   const hand = state.hands[state.turn];
@@ -207,7 +223,7 @@ function closeOptions(state) {
   const options = [];
   for (let i = 0; i < hand.length; i++) {
     const kept = [...hand.slice(0, i), ...hand.slice(i + 1)];
-    const check = canClose(kept, totalOf(state));
+    const check = canClose(kept, totalOf(state), modeOf(state));
     if (check.ok) options.push({ discard: hand[i], reason: check.reason, score: check.score });
   }
   // Best close first: lowest score, then (Nov 3, 2026) the HIGHEST-value
