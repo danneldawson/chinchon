@@ -48,6 +48,20 @@ test('mode labels exist in English and Spanish with no accents', () => {
   assert.doesNotMatch(block('es').match(/feltRulesChinchon: '([^']+)'/)[1], /[áéíóúÁÉÍÓÚüÜ]/);
 });
 
+test('every table shows XP to win from the server amounts, EN and ES, never coins', () => {
+  assert.ok(HTML.includes('id="xp-to-win"'));
+  const game = HTML.slice(HTML.indexOf('id="game"'), HTML.indexOf('id="table"'));
+  assert.ok(game.includes('id="xp-to-win"'), 'XP to win sits in the table header');
+  assert.doesNotMatch(game, /coin/i, 'coins never appear at the table');
+  assert.match(APP, /function renderXpToWin/);
+  assert.match(APP, /v\.xpToWin/);
+  assert.match(APP, /xpToWin: '\{n\} XP to win'/);
+  assert.match(APP, /xpToWin: '\{n\} XP por ganar'/);
+  assert.doesNotMatch(APP.match(/xpToWin: '([^']+)'/g).join(' '), /[áéíóúÁÉÍÓÚüÜ]/);
+  assert.match(CSS, /\.xp-to-win \{[^}]*white-space:\s*nowrap/);
+  assert.match(CSS, /#game > #table \{[^}]*flex:\s*1 1 430px/, 'table still flexes; header XP must not change that rule');
+});
+
 test('Minus 10 and Chinchon print muted rules on the felt; Classic stays clean', () => {
   assert.ok(HTML.includes('id="felt-rules"'));
   assert.match(APP, /function renderFeltRules/);

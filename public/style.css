@@ -738,6 +738,7 @@ button, .card, .pile, input { touch-action: manipulation; }
 /* Header: room code + Leave on one line, the scores wrap underneath. */
 .board-top-row { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 2px 12px; width: 100%; }
 #room-code-tag { order: 0; }
+.xp-to-win { order: 1; font-size: 0.78em; white-space: nowrap; line-height: 1.2; }
 #btn-leave-match { order: 2; margin: 0 0 0 auto; }
 #scoreboard { order: 3; flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 0 14px; }
 #scoreboard .row { margin: 1px 0; }

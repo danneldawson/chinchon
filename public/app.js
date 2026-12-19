@@ -45,6 +45,7 @@ const I18N = {
     modeChinchon: 'Chinchon',
     feltRulesMinus10: 'MINUS 10 · Close -10 only · Lay off on melds (not -10) · Win -50 · Out +51 · False close exposes hand',
     feltRulesChinchon: 'CHINCHON · Close with Chinchon only (0 pts) · No lay-offs · Out +76 · False close exposes hand',
+    xpToWin: '{n} XP to win',
     falseCloseToast: '{name}: false close',
     tiebreakRound: 'Tiebreaker round',
     createRoomBtn: 'Multiplayer',
@@ -558,6 +559,7 @@ const I18N = {
     modeChinchon: 'Chinchon',
     feltRulesMinus10: 'MENOS 10 · Solo cierra -10 · Pega en juegos (no en -10) · Gana -50 · Sale +51 · Cierre falso muestra cartas',
     feltRulesChinchon: 'CHINCHON · Solo cierra Chinchon (0 pts) · Sin pegar cartas · Sale +76 · Cierre falso muestra cartas',
+    xpToWin: '{n} XP por ganar',
     falseCloseToast: '{name}: cierre falso',
     tiebreakRound: 'Ronda de desempate',
     createRoomBtn: 'Multijugador',
@@ -2123,6 +2125,7 @@ function render() {
   // Room tag on top of the scoreboard ("Room: XXXX" / "Sala: XXXX"). Once a
   // game has started the code is only the room's name, never "room code".
   $('room-code-tag').textContent = v.code ? `${t('roomNameLabel')} ${v.code}` : '';
+  renderXpToWin(v);
   renderVoiceCall(v.voiceLink);
   renderTableVoice(v);
 
@@ -3174,6 +3177,14 @@ function renderFeltRules(v) {
   const key = mode === 'minus10' ? 'feltRulesMinus10' : mode === 'chinchon' ? 'feltRulesChinchon' : '';
   el.classList.toggle('hidden', !key);
   el.textContent = key ? t(key) : '';
+}
+
+// Win XP for this table, from the server award amounts (never coins).
+function renderXpToWin(v) {
+  const el = $('xp-to-win');
+  if (!el || !('textContent' in el)) return;
+  const n = v && Number.isInteger(v.xpToWin) ? v.xpToWin : null;
+  el.textContent = n == null ? '' : t('xpToWin').replace('{n}', String(n));
 }
 
 function renderTableSeats(v) {
