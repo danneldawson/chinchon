@@ -2366,3 +2366,25 @@ body.shop-open { overflow: hidden; }
 .bot-card-name { font-weight: 700; font-size: .92rem; }
 .bot-card-meta { font-size: .74rem; opacity: .78; margin-top: 2px; }
 .bot-card-bio { margin: 8px 0 0; font-size: .8rem; opacity: .92; }
+
+/* Dec 19, 2026: lobby General chat input row clipped by the panel.
+   #lobby-chat is a column flex item in an auto grid row. With height:auto
+   the row sized to the panel min-height (150px portrait / 120px landscape)
+   and overflow:hidden cut "Say something..." and Send in half. Size the
+   panel to its content so the input row stays fully visible with the
+   panel's bottom padding; the message log still scrolls. Tables keep
+   their size; a short screen still scrolls the lobby panel. */
+#lobby-chat {
+  height: max-content;
+  overflow: hidden;
+}
+#lobby-chat > .chat-head,
+#lobby-chat > .chat-send-row {
+  flex: 0 0 auto;
+}
+#lobby-main #lobby-chat-log {
+  flex: 1 1 auto;
+  min-height: 80px;
+  max-height: 220px;
+  overflow-y: auto;
+}
