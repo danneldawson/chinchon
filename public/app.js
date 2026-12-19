@@ -199,6 +199,14 @@ const I18N = {
     shopRules: "Coins are bought only, never expire and cannot be cashed out or sent to other players. A coin pack can be refunded within 14 days only if none of its coins have been used. No partial refunds. Coins can't be transferred to another account.",
     shopSupportLabel: 'Need help?',
     shopSupportEmail: 'support@playchinchon.com',
+    shopHaveCode: 'Have a code?',
+    shopCodePlaceholder: 'Enter code',
+    shopCodeApply: 'Redeem',
+    shopCodeOk: 'Full access unlocked. Every deck, back, table and extra is yours.',
+    shopCodeInvalid: 'That code is not valid.',
+    shopCodeUsed: 'That code has already been used.',
+    shopCodeAlready: 'Your account already has full access.',
+    shopCodeTooMany: 'Too many tries. Please wait a few minutes.',
     'shopType_bought': 'Bought',
     'shopType_spent': 'Spent',
     'shopType_refunded': 'Refunded',
@@ -465,6 +473,14 @@ const I18N = {
     shopRules: 'Las monedas solo se compran, no caducan y no se pueden cobrar ni enviar a otros jugadores. Un paquete de monedas se puede reembolsar dentro de 14 dias solo si no se ha usado ninguna moneda. No hay reembolsos parciales. Las monedas no se pueden transferir a otra cuenta.',
     shopSupportLabel: 'Ayuda:',
     shopSupportEmail: 'soporte@playchinchon.com',
+    shopHaveCode: 'Tienes un codigo?',
+    shopCodePlaceholder: 'Escribe tu codigo',
+    shopCodeApply: 'Canjear',
+    shopCodeOk: 'Acceso completo activado. Todas las barajas, reversos, mesas y extras son tuyos.',
+    shopCodeInvalid: 'Ese codigo no es valido.',
+    shopCodeUsed: 'Ese codigo ya se uso.',
+    shopCodeAlready: 'Tu cuenta ya tiene acceso completo.',
+    shopCodeTooMany: 'Demasiados intentos. Espera unos minutos.',
     'shopType_bought': 'Compra',
     'shopType_spent': 'Gasto',
     'shopType_refunded': 'Reembolso',
@@ -4418,6 +4434,43 @@ function renderShop() {
     }
     box.appendChild(ul);
   }
+  if (c.signedIn && !c.fullAccess) {
+    const codeWrap = shopEl('div', 'shop-code-wrap');
+    const toggle = shopEl('button', 'link-btn dim-link shop-code-toggle', t('shopHaveCode'));
+    toggle.type = 'button';
+    toggle.setAttribute('aria-expanded', state.shopCodeOpen ? 'true' : 'false');
+    toggle.addEventListener('click', () => {
+      state.shopCodeOpen = !state.shopCodeOpen;
+      renderShop();
+      if (state.shopCodeOpen) {
+        const inp = $('shop-code-input');
+        if (inp) inp.focus();
+      }
+    });
+    codeWrap.appendChild(toggle);
+    if (state.shopCodeOpen) {
+      const form = shopEl('form', 'shop-code-form');
+      const inp = document.createElement('input');
+      inp.id = 'shop-code-input';
+      inp.type = 'text';
+      inp.className = 'shop-code-input';
+      inp.placeholder = t('shopCodePlaceholder');
+      inp.autocomplete = 'off';
+      inp.spellcheck = false;
+      inp.maxLength = 16;
+      const btn = shopEl('button', 'small shop-code-btn', t('shopCodeApply'));
+      btn.type = 'submit';
+      form.appendChild(inp);
+      form.appendChild(btn);
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const code = inp.value.trim();
+        if (code) redeemAccessCode(code, btn);
+      });
+      codeWrap.appendChild(form);
+    }
+    box.appendChild(codeWrap);
+  }
   const sup = shopEl('p', 'dim shop-support', `${t('shopSupportLabel')} `);
   const supLink = shopEl('a', 'shop-support-link', t('shopSupportEmail'));
   supLink.href = `mailto:${t('shopSupportEmail')}`;
@@ -4601,6 +4654,30 @@ async function buyPack(pack, btn) {
   btn.disabled = false;
   if (res && res.ok && res.url) { window.location.href = res.url; return; }
   shopMsg(res && res.error === 'not-signed-in' ? 'shopSignIn' : res && res.error === 'buying-not-set-up' ? 'shopBuyOff' : 'shopError');
+}
+async function redeemAccessCode(code, btn) {
+  shopMsg('');
+  btn.disabled = true;
+  const res = await postJson('/api/shop/redeem', { code }).then((r) => r.json()).catch(() => null);
+  btn.disabled = false;
+  if (!res || !res.ok) {
+    const err = res && res.error;
+    shopMsg(
+      err === 'code-used' ? 'shopCodeUsed'
+        : err === 'already-full-access' ? 'shopCodeAlready'
+        : err === 'too-many-tries' ? 'shopCodeTooMany'
+        : err === 'not-signed-in' ? 'shopSignIn'
+        : err === 'invalid-code' ? 'shopCodeInvalid'
+        : 'shopError'
+    );
+    return;
+  }
+  state.shopCodeOpen = false;
+  state.coins = res;
+  noteUnlockedDecks(res.catalog.filter((x) => x.kind === 'deck' && x.open).map((x) => x.id));
+  renderCoins();
+  if (tableView) renderTable();
+  shopMsg('shopCodeOk');
 }
 async function buyItem(item, btn) {
   shopMsg('');
