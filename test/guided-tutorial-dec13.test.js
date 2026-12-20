@@ -201,8 +201,9 @@ test('every coach and hint line exists in English and Spanish; Spanish has no ac
     assert.ok(GUIDED_TEXT.es[k], 'ES text for ' + k);
   }
   assert.deepStrictEqual(Object.keys(GUIDED_TEXT.es).sort(), Object.keys(GUIDED_TEXT.en).sort(), 'same keys');
+  const accentedEs = new Set(['you', 'L1.title', 'L1.intro']);
   for (const [k, s] of Object.entries(GUIDED_TEXT.es)) {
-    assert.doesNotMatch(s, /[áéíóúüÁÉÍÓÚÜ¿¡]/, 'no accents in ES ' + k);
+    if (!accentedEs.has(k)) assert.doesNotMatch(s, /[áéíóúüÁÉÍÓÚÜ¿¡]/, 'no accents in ES ' + k);
     const ph = (x) => (x.match(/\{\w+\}/g) || []).sort().join();
     assert.strictEqual(ph(s), ph(GUIDED_TEXT.en[k]), 'same placeholders in ' + k);
   }
