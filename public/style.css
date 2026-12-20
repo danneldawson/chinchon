@@ -1397,6 +1397,8 @@ button, .card, .pile, input { touch-action: manipulation; }
   border: 1px solid #d8cfb8;
 }
 .deck-thumb img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.deck-thumb-art { background: #f4f1ea; }
+.deck-thumb-art img { object-fit: cover; }
 /* Dec 9 (Dannel): the Classic tile shows the updated deck's own 1 de Oros,
    the brand-mark wild (small cut, oros ink, horizon line), filled by app.js. */
 .deck-thumb-classic {
@@ -2326,7 +2328,7 @@ body.shop-open { overflow: hidden; }
 .shop-item .deck-preview-btn { padding: 0; cursor: pointer; font: inherit; }
 .shop-item .deck-preview-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .shop-item .deck-sample {
-  display: none; grid-column: 1 / -1; gap: 8px; justify-content: center; align-items: center;
+  display: flex; grid-column: 1 / -1; gap: 8px; justify-content: center; align-items: center;
   margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,.08);
 }
 .shop-item.preview-open .deck-sample { display: flex; }
@@ -2345,6 +2347,72 @@ body.shop-open { overflow: hidden; }
 .shop-item.pass-card { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 10px 12px; }
 .shop-item.pass-card .shop-act { margin-left: 0; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; }
 .shop-item.pass-card .pass-status { align-self: flex-start; }
+
+/* Shop card-back and felt swatches: real back photos and the same felt paints as the table. */
+.shop-back-swatch, .shop-felt-swatch { display: block; flex-shrink: 0; }
+.shop-back-swatch {
+  width: 40px; height: 66px; border-radius: 6px;
+  background: #f7f3e9 center / cover no-repeat;
+  border: 1px solid #d8cfb8;
+}
+.shop-back-dos-esquinas { background-image: url("/card-back.webp"); }
+.shop-back-horizonte { background-image: url("/card-back-horizonte.webp"); }
+.shop-back-negro { background-image: url("/card-back-negro.webp"); }
+.shop-back-rosa { background-image: url("/card-back-rosa.webp"); }
+.shop-felt-swatch {
+  width: 48px; height: 48px; border-radius: 50%;
+  box-shadow: inset 0 0 0 3px #6e4524, inset 0 0 0 5px #3f2713, 0 2px 6px rgba(0,0,0,.35);
+}
+.shop-felt-blue { background: radial-gradient(circle at 50% 42%, #2f6aa8 0%, #23558c 55%, #183d66 100%); }
+.shop-felt-green-felt {
+  background:
+    repeating-linear-gradient(45deg, rgba(255,255,255,.018) 0 2px, rgba(0,0,0,.018) 2px 4px),
+    radial-gradient(circle at 50% 42%, #2f8a52 0%, #1f6b3d 55%, #134a29 100%);
+}
+.shop-felt-rainbow-felt {
+  background:
+    repeating-linear-gradient(45deg, rgba(255,255,255,.018) 0 2px, rgba(0,0,0,.018) 2px 4px),
+    radial-gradient(circle at 50% 45%, rgba(0,0,0,0) 30%, rgba(0,0,0,.38) 100%),
+    linear-gradient(115deg, #93393b 0%, #a0622c 17%, #9c8a31 33%, #3d8450 50%, #2d6b8a 67%, #484d94 83%, #743d84 100%);
+}
+.shop-desc { display: block; margin-top: 2px; line-height: 1.25; }
+
+.pass-compare {
+  margin: 8px 0 10px; padding: 10px 12px; border-radius: 10px;
+  background: rgba(255,255,255,.06); border: 1px solid rgba(255,207,77,.28);
+}
+.pass-compare-title { margin: 0 0 6px; }
+.pass-compare-list { margin: 6px 0; padding-left: 18px; font-size: .88rem; }
+.pass-compare-total, .pass-compare-save { margin: 6px 0 0; font-size: .88rem; }
+.pass-compare-save { color: var(--accent); font-weight: 700; }
+
+/* Landing preview: a small Spanish table, kept compact on a 390px phone. */
+.landing-preview { display: flex; justify-content: center; margin: 4px 0 2px; }
+.landing-felt {
+  width: min(220px, 72vw); height: 92px; border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 42%, #2f6aa8 0%, #23558c 55%, #183d66 100%);
+  box-shadow: inset 0 0 0 5px #6e4524, inset 0 0 0 7px #3f2713, inset 0 0 18px rgba(0,0,0,.45);
+  display: flex; align-items: center; justify-content: center;
+}
+.landing-cards { display: flex; align-items: flex-end; justify-content: center; height: 70px; }
+.landing-card.card {
+  width: 42px; height: 62px; margin: 0 -8px; padding: 2px 0 0; gap: 1px;
+  font-size: 11px; --face-w: 42px; pointer-events: none; cursor: default;
+  box-shadow: 0 2px 5px rgba(0,0,0,.4);
+}
+.landing-card.card:hover { transform: none; border-color: #d8cfb8; }
+.landing-card .rank { font-size: 1.15em; }
+.landing-card .emblem-wrap, .landing-card .emblem { width: 16px; height: 16px; }
+.landing-card .marca-mark { width: 18px; height: 18px; }
+.landing-card:nth-child(1) { transform: rotate(-12deg); }
+.landing-card:nth-child(3) { transform: rotate(12deg); }
+.landing-links { margin: 6px 0 0; text-align: center; }
+.landing-rules-link { color: var(--accent); font-weight: 700; text-decoration: underline; }
+@media (max-width: 420px) {
+  .landing-felt { height: 84px; }
+  .landing-card.card { width: 38px; height: 56px; --face-w: 38px; }
+  .landing-tutorial { margin-top: 8px; }
+}
 
 /* R60 (Dec 13, 2026): welcome coins note. */
 .coin-bonus-note { font-size: .72rem; opacity: .8; margin: 2px 0; line-height: 1.2; }

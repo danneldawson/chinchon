@@ -3332,7 +3332,8 @@ function createServer() {
           else res.end();
         });
     }
-    // Serve static files from public/.
+    // Serve static files from public/. /rules is a crawlable public page
+    // (src/public-pages.js); / and /es/ serve the game.
     const spanishHome = url.pathname === '/es/';
     let rel = url.pathname === '/' || spanishHome ? '/index.html' : url.pathname;
     const filePath = path.join(PUBLIC_DIR, path.normalize(rel));

@@ -54,6 +54,16 @@
                   <button id="btn-go-lobby" class="primary" data-i18n="joinLobby">Join lobby</button>
                 </div>
                 <p id="lobby-msg" class="msg"></p>
+                <!-- First-visit preview: a tiny Spanish table so the landing page
+                     shows the game before anyone joins the lobby. Decorative only. -->
+                <div id="landing-preview" class="landing-preview" aria-hidden="true">
+                  <div class="landing-felt">
+                    <div id="landing-cards" class="landing-cards"></div>
+                  </div>
+                </div>
+                <p class="landing-links">
+                  <a id="btn-landing-rules" class="landing-rules-link" href="/rules" data-i18n="rules">Rules</a>
+                </p>
                 <!-- Guided tutorial on the landing page (Dec 13, 2026, Dannel): the same
                      three lessons as the Rules screen's tutorial button. -->
                 <div class="landing-tutorial">
@@ -578,11 +588,11 @@
         </div>
       </div>
       <div id="gt-melds" class="gt-melds gt-play hidden"></div>
-      <div id="gt-coach" class="gt-coach"></div>
+      <div id="gt-coach" class="gt-coach hidden"></div>
       <div id="gt-done" class="gt-done hidden">
         <h2 id="gt-done-title"></h2>
         <p id="gt-done-text"></p>
-        <button id="gt-done-btn" class="primary" type="button"></button>
+        <button id="gt-done-btn" class="primary" type="button">Back to lobby</button>
         <p id="gt-done-soon" class="dim"></p>
       </div>
       <div class="gt-play">

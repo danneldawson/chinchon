@@ -53,15 +53,31 @@
     G.from = from === 'landing' ? 'landing' : 'rules';
     clearTimeout(G.exitTimer); clearTimeout(G.botTimer);
     const rules = el('gameplay'); if (rules) rules.classList.add('hidden');
-    el('guided').classList.remove('hidden');
+    const guided = el('guided');
+    // Hold the tutorial view until the first lesson is hydrated, so the empty
+    // yellow coach pill and the unlabeled Skip button never flash.
+    G.view = null; G.hint = null; G.bot = null;
+    if (guided) {
+      guided.classList.add('gt-pending');
+      guided.classList.remove('gt-ready');
+    }
+    const leave = el('gt-exit');
+    if (leave) leave.textContent = tr('skip');
+    const ok = await open(0);
+    if (!ok) { G.hint = { key: 'notNow' }; }
+    if (guided) {
+      guided.classList.remove('hidden');
+      guided.classList.remove('gt-pending');
+      guided.classList.add('gt-ready');
+    }
     document.documentElement.classList.add('guided-open');
-    G.bot = null;
-    if (!(await open(0))) { G.hint = { key: 'notNow' }; render(); }
+    render();
   }
 
   function exit() {
     clearTimeout(G.exitTimer); clearTimeout(G.botTimer);
     el('guided').classList.add('hidden');
+    el('guided').classList.remove('gt-ready', 'gt-pending');
     document.documentElement.classList.remove('guided-open');
     G.id = null; G.view = null; G.bot = null; resetLocal();
     let inLobby = false;
@@ -152,7 +168,13 @@
     const actions = el('gt-actions');
     const melds = el('gt-melds');
     const done = el('gt-done');
-    if (!v) { title.textContent = ''; coachBox.textContent = G.hint ? tr(G.hint.key) : ''; return; }
+    if (!v) {
+      title.textContent = '';
+      coachBox.textContent = G.hint ? tr(G.hint.key) : '';
+      coachBox.classList.toggle('hidden', !coachBox.textContent);
+      return;
+    }
+    coachBox.classList.remove('hidden');
     const c = v.coach || {};
     const target = c.target;
     const finished = v.phase === 'finished';
