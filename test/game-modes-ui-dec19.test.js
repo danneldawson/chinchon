@@ -60,6 +60,8 @@ test('every table shows XP to win from the server amounts, EN and ES, never coin
   assert.doesNotMatch(APP.match(/xpToWin: '([^']+)'/g).join(' '), /[áéíóúÁÉÍÓÚüÜ]/);
   assert.match(CSS, /\.xp-to-win \{[^}]*white-space:\s*nowrap/);
   assert.match(CSS, /#game > #table \{[^}]*flex:\s*1 1 430px/, 'table still flexes; header XP must not change that rule');
+  assert.ok(HTML.includes('id="btn-pause-match"'), 'solo Pause stays in the table header');
+  assert.match(CSS, /#btn-pause-match \{[^}]*order:\s*2/);
 });
 
 test('Minus 10 and Chinchon print muted rules on the felt; Classic stays clean', () => {
