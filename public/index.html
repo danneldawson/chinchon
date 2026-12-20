@@ -350,6 +350,14 @@
           </div>
           <p id="voice-link-msg" class="dim"></p>
         </div>
+        <div id="shuffled-reveal" class="shuffled-reveal hidden" aria-live="polite">
+          <div class="sr-row" data-slot="deck"><span class="sr-label" data-i18n="shuffleRevealDeck">Card deck</span><b class="sr-value"></b></div>
+          <div class="sr-row" data-slot="back"><span class="sr-label" data-i18n="shuffleRevealBack">Card back</span><b class="sr-value"></b></div>
+          <div class="sr-row" data-slot="bots"><span class="sr-label" data-i18n="shuffleRevealBots">Bots</span><b class="sr-value"></b></div>
+          <div class="sr-row" data-slot="live"><span class="sr-label" data-i18n="shuffleRevealLive">Live players</span><b class="sr-value"></b></div>
+          <div class="sr-row" data-slot="out"><span class="sr-label" data-i18n="shuffleRevealOut">Points to be out</span><b class="sr-value"></b></div>
+          <div class="sr-row sr-xp" data-slot="xp"><span class="sr-label" data-i18n="shuffleRevealXp">Winning XP</span><b class="sr-value"></b></div>
+        </div>
         <p id="room-waiting" class="dim"></p>
         <div id="ready-row" class="ready-row hidden">
           <button id="btn-ready" class="primary" type="button" aria-pressed="false" data-i18n="readyUp">Ready</button>
@@ -640,6 +648,7 @@
   <script src="/deck-levels.js"></script>
   <script src="/sound.js"></script>
   <script src="/legal.js"></script>
+  <script src="/shuffled-reveal.js"></script>
   <script src="/app.js"></script>
   <script src="/guided-tutorial-text.js"></script>
   <script src="/guided-tutorial.js"></script>

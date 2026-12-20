@@ -156,6 +156,8 @@ test('an All-access member launches Shuffled Play with a valid roll and waits fo
   assert.strictEqual(rooms.get(room.code).players.filter((p) => !p.isBot).length, 1);
 
   assert.strictEqual(view.json.shuffledPlay, true);
+  assert.ok(SP.catalogIds('back').includes(view.json.cardBack));
+  assert.strictEqual(view.json.cardBack, room.cardBack);
   assert.strictEqual(view.json.xpToWin, room.winXp);
   assert.ok([500, 750, 1000, 1250, 1500].includes(view.json.xpToWin));
   assert.strictEqual(view.json.winXp, room.winXp);

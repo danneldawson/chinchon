@@ -1552,14 +1552,39 @@ body.back-rosa { --card-back: url("/card-back-rosa.webp?v=20261210"); }
 #room-info:not(.hidden) { display: flex; flex-direction: column; }
 #room-info > * { order: 0; }
 #room-info > #lobby-players { order: 1; }
-#room-info > #room-waiting { order: 2; }
-#room-info > #ready-row { order: 3; }
-#room-info > #btn-host-start { order: 4; align-self: flex-start; }
-#room-info > #reaction-row { order: 5; }
-#room-info > #deck-preview { order: 6; }
-#room-info > #room-deck-row { order: 7; }
-#room-info > #voice-link-row { order: 8; }
-#room-info > #tip-card { order: 9; }
+#room-info > #shuffled-reveal { order: 2; }
+#room-info > #room-waiting { order: 3; }
+#room-info > #ready-row { order: 4; }
+#room-info > #btn-host-start { order: 5; align-self: flex-start; }
+#room-info > #reaction-row { order: 6; }
+#room-info > #deck-preview { order: 7; }
+#room-info > #room-deck-row { order: 8; }
+#room-info > #voice-link-row { order: 9; }
+#room-info > #tip-card { order: 10; }
+.shuffled-reveal {
+  display: grid; gap: 4px; margin: 8px 0 4px; padding: 8px 10px;
+  border: 1px solid #e07030; border-radius: 12px;
+  background: radial-gradient(ellipse at 50% 20%, rgba(196, 59, 50, 0.28), rgba(74, 13, 18, 0.55));
+}
+.shuffled-reveal.hidden { display: none; }
+.shuffled-reveal .sr-row {
+  display: flex; justify-content: space-between; gap: 8px; align-items: baseline;
+  padding: 3px 6px; border-radius: 8px; color: #f0d2c4; font-size: 0.86em;
+}
+.shuffled-reveal .sr-row .sr-value { color: #fff6ee; font-variant-numeric: tabular-nums; }
+.shuffled-reveal .sr-row.shuffling { opacity: 0.78; }
+.shuffled-reveal .sr-row.locked {
+  background: rgba(255, 207, 77, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(255, 207, 77, 0.45);
+  color: #ffe9a8;
+}
+.shuffled-reveal .sr-row.sr-xp.locked {
+  background: rgba(255, 180, 80, 0.22);
+  box-shadow: inset 0 0 0 1px #ffcf4d, 0 0 12px rgba(255, 180, 80, 0.35);
+}
+@media (prefers-reduced-motion: reduce) {
+  .shuffled-reveal .sr-row.shuffling { opacity: 1; }
+}
 #room-info .share-buttons { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 #room-info .share-buttons button { margin: 0; }
 #btn-room-sound { margin-left: auto !important; }

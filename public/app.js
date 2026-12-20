@@ -76,6 +76,14 @@ const I18N = {
     shuffledDiffEasy: 'Easy',
     shuffledDiffNormal: 'Normal',
     shuffledDiffHard: 'Hard',
+    shuffleRevealDeck: 'Card deck',
+    shuffleRevealBack: 'Card back',
+    shuffleRevealBots: 'Bots',
+    shuffleRevealLive: 'Live players',
+    shuffleRevealOut: 'Points to be out',
+    shuffleRevealXp: 'Winning XP',
+    shuffleRevealLiveN: '{n} live',
+    shuffleRevealBotsN: '{n} bots · {diff}',
     roomCode: 'Room code:',
     copy: 'Copy',
     copyLink: 'Copy link',
@@ -665,6 +673,14 @@ const I18N = {
     shuffledDiffEasy: 'Fácil',
     shuffledDiffNormal: 'Normal',
     shuffledDiffHard: 'Difícil',
+    shuffleRevealDeck: 'Baraja',
+    shuffleRevealBack: 'Dorso',
+    shuffleRevealBots: 'Bots',
+    shuffleRevealLive: 'Jugadores reales',
+    shuffleRevealOut: 'Puntos para salir',
+    shuffleRevealXp: 'XP al ganar',
+    shuffleRevealLiveN: '{n} reales',
+    shuffleRevealBotsN: '{n} bots · {diff}',
     roomCode: 'Codigo de sala:',
     copy: 'Copiar',
     playersJoined: 'Jugadores unidos:',
@@ -1298,15 +1314,16 @@ async function watchRoom() {
   if (res.gone) { goToLobby(); return; }
   if (Array.isArray(res.unlockedDecks)) noteUnlockedDecks(res.unlockedDecks);
   noteCardDeck(res.cardDeck);
-  if (res.shuffledPlay) applyShuffledLook({ deck: res.cardDeck, back: shuffledLook && shuffledLook.back, table: 'red-hot', redHot: true, botDifficulty: res.botDifficulty });
+  if (res.shuffledPlay) applyShuffledLook({ deck: res.cardDeck, back: res.cardBack || (shuffledLook && shuffledLook.back), table: 'red-hot', redHot: true, botDifficulty: res.botDifficulty });
   else if (shuffledLook) applyShuffledLook(shuffledLook);
-  if (res.started) { clearInterval(state.pollTimer); enterGame(); return; }
+  if (res.started) { snapShuffledReveal(); clearInterval(state.pollTimer); enterGame(); return; }
   // Still waiting: seat cards (who's in), ready-up, reactions, the deck
   // preview, join toasts and the countdown (Nov 29, 2026).
   renderSeatCards(res);
   renderVoiceLinkRow(res);
   renderRoomDeck(res);
   renderWaitingRoom(res);
+  renderShuffledReveal(res);
   const secs = res.pending ? res.pending.secondsLeft : null;
   $('room-waiting').textContent = res.waitingForLive ? t('shuffledPlayWait')
     : (secs != null ? t('matchStartsIn').replace('{s}', String(secs)) : t('waitingForMatch'));
@@ -1376,6 +1393,7 @@ async function joinByCode(code) {
 // ----------------------------------------------------------- game wiring
 
 async function enterGame() {
+  snapShuffledReveal();
   state.hostPicksDeck = false; // the deck is locked once the game starts
   rememberPlaying();
   show($('game'));
@@ -4017,6 +4035,84 @@ function clearShuffledLook() {
   applyCardBack(savedBack());
   applyTable(savedTable());
 }
+let shuffledReveal = null;
+let shuffledRevealCode = null;
+function backNameOf(id) {
+  const it = window.ChinchonShop && window.ChinchonShop.item(id);
+  if (!it) return id || '';
+  return lang === 'es' ? (it.es || it.en) : it.en;
+}
+function shuffledRevealFinals(res) {
+  const lobby = Array.isArray(res.lobby) ? res.lobby : [];
+  return {
+    deck: res.cardDeck || 'classic',
+    mode: res.gameMode || 'classic',
+    back: res.cardBack || (shuffledLook && shuffledLook.back) || 'dos-esquinas',
+    bots: Number.isInteger(res.botCount) ? res.botCount : lobby.filter((p) => p.isBot).length,
+    difficulty: res.botDifficulty || 'normal',
+    humans: Number.isInteger(res.humanCount) ? res.humanCount : lobby.filter((p) => !p.isBot).length,
+    out: res.eliminationScore,
+    xp: res.winXp || res.xpToWin,
+  };
+}
+function paintShuffledReveal(snap) {
+  const box = $('shuffled-reveal');
+  if (!box || !snap) return;
+  box.classList.remove('hidden');
+  const modeKey = snap.display.mode === 'minus10' ? 'shuffledFeltModeMinus10' : snap.display.mode === 'chinchon' ? 'shuffledFeltModeChinchon' : 'shuffledFeltModeClassic';
+  const diffKey = snap.display.difficulty === 'easy' ? 'shuffledDiffEasy' : snap.display.difficulty === 'hard' ? 'shuffledDiffHard' : 'shuffledDiffNormal';
+  const text = {
+    deck: snap.display.deck ? deckNameOf(snap.display.deck) + ' · ' + t(modeKey) : '…',
+    back: snap.display.back ? backNameOf(snap.display.back) : '…',
+    bots: snap.display.bots != null ? t('shuffleRevealBotsN').replace('{n}', String(snap.display.bots)).replace('{diff}', t(diffKey)) : '…',
+    live: snap.display.humans != null ? t('shuffleRevealLiveN').replace('{n}', String(snap.display.humans)) : '…',
+    out: snap.display.out != null ? t('shuffledFeltOut').replace('{n}', String(snap.display.out)) : '…',
+    xp: snap.display.xp != null ? t('xpToWin').replace('{n}', String(snap.display.xp)) : '…',
+  };
+  box.querySelectorAll('.sr-row').forEach((row) => {
+    const slot = row.dataset.slot;
+    const value = row.querySelector('.sr-value');
+    if (value) value.textContent = text[slot] || '…';
+    row.classList.toggle('locked', !!snap.settled[slot]);
+    row.classList.toggle('shuffling', snap.current === slot && !snap.settled[slot]);
+  });
+}
+function ensureShuffledReveal() {
+  if (shuffledReveal || !window.ChinchonShuffledReveal) return shuffledReveal;
+  shuffledReveal = window.ChinchonShuffledReveal.createReveal({
+    reducedMotion: reducedMotion(),
+    onUpdate: paintShuffledReveal,
+  });
+  return shuffledReveal;
+}
+function renderShuffledReveal(res) {
+  const box = $('shuffled-reveal');
+  if (!box) return;
+  if (!res || !res.shuffledPlay || res.started) {
+    stopShuffledReveal();
+    return;
+  }
+  const reveal = ensureShuffledReveal();
+  if (!reveal) return;
+  const finals = shuffledRevealFinals(res);
+  if (shuffledRevealCode !== res.code) {
+    shuffledRevealCode = res.code;
+    reveal.start(finals);
+    return;
+  }
+  reveal.updateFinals(finals);
+  reveal.updateLive(finals.humans);
+}
+function snapShuffledReveal() {
+  if (shuffledReveal) shuffledReveal.snap();
+}
+function stopShuffledReveal() {
+  if (shuffledReveal) shuffledReveal.stop();
+  shuffledReveal = null;
+  shuffledRevealCode = null;
+  const box = $('shuffled-reveal');
+  if (box) box.classList.add('hidden');
+}
 function showShuffledRoll(roll) {
   const el = $('shuffled-play-roll');
   if (!el || !roll) return;
@@ -4223,6 +4319,7 @@ $('back-to-create').onclick = showCreatePane;
 function goToLobby() {
   clearInterval(state.pollTimer);
   clearPlaying();
+  stopShuffledReveal();
   clearShuffledLook();
   state.code = null;
   state.seatId = null;

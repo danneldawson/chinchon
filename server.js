@@ -1844,6 +1844,9 @@ function serialize(room, seatId, since) {
         started: room.started,
         shuffledPlay: !!room.shuffledPlay,
         botDifficulty: room.shuffledPlay ? room.botDifficulty || null : null,
+        cardBack: room.shuffledPlay ? room.cardBack || null : null,
+        botCount: room.shuffledPlay ? room.players.filter((p) => p.isBot).length : null,
+        humanCount: room.shuffledPlay ? humanSeats(room).length : null,
         winXp: room.shuffledPlay && shuffledPlay.isWinXpTier(room.winXp) ? room.winXp : null,
         abandonXp: room.shuffledPlay ? shuffledPlay.ABANDON_XP : null,
         waitingForLive: !!(room.shuffledPlay && !room.started && humanSeats(room).length < shuffledPlay.MIN_HUMANS),
@@ -1963,6 +1966,9 @@ function serialize(room, seatId, since) {
     eliminationScore: roomEliminationScore(room),
     ...xpWinView(modeNow, room),
     botDifficulty: room.shuffledPlay ? room.botDifficulty || null : null,
+    cardBack: room.shuffledPlay ? room.cardBack || null : null,
+    botCount: room.shuffledPlay ? players.filter((p) => p.isBot).length : null,
+    humanCount: room.shuffledPlay ? humanSeats(room).length : null,
     winXp: room.shuffledPlay && shuffledPlay.isWinXpTier(room.winXp) ? room.winXp : null,
     abandonXp: room.shuffledPlay ? shuffledPlay.ABANDON_XP : null,
     cardDeck: cardDeckOf(room.cardDeck),
@@ -2646,7 +2652,7 @@ function handleApi(req, res, url) {
         lobby.rev++;
         return sendJson(res, 200, {
           ok: true, joined: true, code: existing.code, seatId: id, token,
-          roll: { gameMode: existing.gameMode, deck: existing.cardDeck, back: roll.back, table: shuffledPlay.FELT, size: existing.maxPlayers, bots: existing.players.filter((p) => p.isBot).length, targetScore: existing.eliminationScore, botDifficulty: existing.botDifficulty, winXp: existing.winXp },
+          roll: { gameMode: existing.gameMode, deck: existing.cardDeck, back: existing.cardBack || roll.back, table: shuffledPlay.FELT, size: existing.maxPlayers, bots: existing.players.filter((p) => p.isBot).length, targetScore: existing.eliminationScore, botDifficulty: existing.botDifficulty, winXp: existing.winXp },
           waitingForLive: humanSeats(existing).length < shuffledPlay.MIN_HUMANS,
           waitLiveMessage: shuffledPlay.WAIT_MSG,
         });
@@ -2658,6 +2664,7 @@ function handleApi(req, res, url) {
       room.eliminationScore = roll.targetScore;
       room.botDifficulty = roll.botDifficulty;
       room.winXp = roll.winXp;
+      room.cardBack = roll.back;
       room.visibility = 'public';
       if (room.pending) room.pending.visibility = 'public';
       room.openHosted = true;
