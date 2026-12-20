@@ -46,6 +46,7 @@ function isHiddenOrPrivate(room) {
 function isAcceptingPlayers(room, now = Date.now()) {
   if (!room || room.gone) return false;
   if (room.mode === 'solo') return false;
+  if (room.shuffledPlay) return false;
   if (room.pausedAt) return false;
   if (room.started) {
     // Rematch window: existing join-rematch rules accept players while pending.

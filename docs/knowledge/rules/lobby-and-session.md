@@ -51,6 +51,13 @@ noted alongside.
      hosted waiting table. Guests and yearly All-access members see the same button.
      **Multiplayer** / **Multijugador** stays beside it so a host can still open a table.
      Waiting Room Code, Play solo, Rules, Shop, the paused-solo banner and General chat stay.
+     **Shuffled Play** / **Partida aleatoria** is an All-access Pass perk beside those buttons.
+     It rolls mode, deck, back, 2–7 seats, bot difficulty, outing point 45–126, and win XP
+     from `[500, 750, 1000, 1250, 1500]`. The felt is never rolled: every Shuffled Play
+     table is Red Hot red. Abandoning an in-progress match costs 250 XP.
+     The lobby card stays compact; the Red Hot table explanation is a hover/info popover
+     in English and Spanish, opened without joining. Free accounts can read that teaser,
+     but creating or joining a Shuffled Play table is Yearly Pass only.
   3. General chat.
   - **Nov 29, 2026 (Dannel): the Active matches box was removed entirely.** The
     lobby state no longer carries a `matches` feed; `/api/activity` (deploy safety)

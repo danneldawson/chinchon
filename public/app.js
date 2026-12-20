@@ -56,13 +56,22 @@ const I18N = {
     quickPlayFail: 'Could not join a table. Try again.',
     shuffledPlay: 'Shuffled Play',
     shuffledPlayLocked: 'All-access Pass members only',
+    shuffledPlayExplain: 'Red Hot table (Yearly Pass): random mode, deck, card back, seats (live players + bots), outing point (45–126), and 500–1,500 XP to win. Catch: -250 XP if you abandon mid-match. Yearly Pass only — not available for free accounts.',
+    shuffledPlayInfo: 'About Shuffled Play',
     shuffledPlayWait: 'Waiting for at least 1 more live player...',
     shuffledStartFill: 'Start & fill with bots',
     shuffledPlayRoll: 'Rolled {mode} · {deck} · {table} · Out {score}',
     passBadge: 'Pass',
     shuffledOutAt: 'Out {n}',
-    shuffledAbandonWarn: 'Leaving an active Shuffled Play match costs 100 XP.',
-    shuffledAbandonNote: 'Leaving an active match costs 100 XP.',
+    shuffledAbandonWarn: 'Leaving an active Shuffled Play match costs 250 XP.',
+    shuffledAbandonNote: 'Leaving an active match costs 250 XP.',
+    shuffledFeltTitle: 'Shuffled Play · Red Hot',
+    shuffledFeltLive: '{h} live · {b} bots',
+    shuffledFeltOut: 'Out at {n}',
+    shuffledFeltAbandon: '-250 XP if abandoned',
+    shuffledFeltModeClassic: 'Classic',
+    shuffledFeltModeMinus10: 'Minus 10',
+    shuffledFeltModeChinchon: 'Chinchón',
     redHot: 'Red Hot',
     shuffledDiffEasy: 'Easy',
     shuffledDiffNormal: 'Normal',
@@ -636,13 +645,22 @@ const I18N = {
     quickPlayFail: 'No se pudo entrar a una mesa. Inténtalo de nuevo.',
     shuffledPlay: 'Partida aleatoria',
     shuffledPlayLocked: 'Solo para miembros del Pase de acceso total',
+    shuffledPlayExplain: 'Mesa al rojo vivo (Pase anual): modo, baraja, dorso, asientos (jugadores reales + bots), eliminación (45–126) y 500–1,500 XP al azar. Ojo: -250 XP si abandonas a mitad de partida. Solo con Pase anual — no disponible para cuentas gratuitas.',
+    shuffledPlayInfo: 'Sobre Partida aleatoria',
     shuffledPlayWait: 'Esperando al menos 1 jugador real más...',
     shuffledStartFill: 'Empezar y completar con bots',
     shuffledPlayRoll: 'Salió {mode} · {deck} · {table} · Sale {score}',
     passBadge: 'Pase',
     shuffledOutAt: 'Sale {n}',
-    shuffledAbandonWarn: 'Abandonar una Partida aleatoria en curso cuesta 100 XP.',
-    shuffledAbandonNote: 'Abandonar una partida en curso cuesta 100 XP.',
+    shuffledAbandonWarn: 'Abandonar una Partida aleatoria en curso cuesta 250 XP.',
+    shuffledAbandonNote: 'Abandonar una partida en curso cuesta 250 XP.',
+    shuffledFeltTitle: 'Partida aleatoria · Al rojo vivo',
+    shuffledFeltLive: '{h} reales · {b} bots',
+    shuffledFeltOut: 'Eliminación: {n}',
+    shuffledFeltAbandon: '-250 XP si abandonas',
+    shuffledFeltModeClassic: 'Clásico',
+    shuffledFeltModeMinus10: 'Menos 10',
+    shuffledFeltModeChinchon: 'Chinchón',
     redHot: 'Al rojo vivo',
     shuffledDiffEasy: 'Fácil',
     shuffledDiffNormal: 'Normal',
@@ -1280,7 +1298,8 @@ async function watchRoom() {
   if (res.gone) { goToLobby(); return; }
   if (Array.isArray(res.unlockedDecks)) noteUnlockedDecks(res.unlockedDecks);
   noteCardDeck(res.cardDeck);
-  if (shuffledLook) applyShuffledLook(shuffledLook);
+  if (res.shuffledPlay) applyShuffledLook({ deck: res.cardDeck, back: shuffledLook && shuffledLook.back, table: 'red-hot', redHot: true, botDifficulty: res.botDifficulty });
+  else if (shuffledLook) applyShuffledLook(shuffledLook);
   if (res.started) { clearInterval(state.pollTimer); enterGame(); return; }
   // Still waiting: seat cards (who's in), ready-up, reactions, the deck
   // preview, join toasts and the countdown (Nov 29, 2026).
@@ -1707,6 +1726,7 @@ async function poll() {
   }
   const prevView = state.view;
   state.view = res;
+  if (res.shuffledPlay) applyShuffledLook({ deck: res.cardDeck, back: shuffledLook && shuffledLook.back, table: 'red-hot', redHot: true, botDifficulty: res.botDifficulty });
   if (window.ChinchonSound && window.ChinchonSound.shouldShuffle(prevView, res)) playShuffle();
   playBeatFor(prevView, res);
   ingestSteps(res);
@@ -1902,8 +1922,9 @@ function savedTable() {
   if (eq && eq.table) return eq.table;
   try { return localStorage.getItem(TABLE_KEY) || 'blue'; } catch (_) { return 'blue'; }
 }
+let shuffledLook = null;
 function applyTable(saved) {
-  if (typeof shuffledLook !== 'undefined' && shuffledLook && shuffledLook.redHot) {
+  if (shuffledLook && shuffledLook.redHot) {
     document.body.classList.add('table-red-hot');
     document.body.classList.remove('table-green-felt', 'table-rainbow-felt');
     return;
@@ -1938,7 +1959,6 @@ applyTable(savedTable());
 // Dec 14, 2026 (Dannel): the card-back button next to the sound button on the
 // table is gone; backs are chosen in the shop only.
 // Mute toggle in the game header (remembered in localStorage by sound.js).
-let shuffledLook = null;
 function renderSoundToggle() {
   applyCardBack(shuffledLook && shuffledLook.back ? shuffledLook.back : savedBack());
   if (shuffledLook && shuffledLook.redHot) {
@@ -2391,6 +2411,7 @@ function render() {
   // never their cards), you at the near rim. The turn ring orbits the active seat.
   renderTableSeats(v);
   renderFeltRules(v);
+  renderShuffledFelt(v);
 
   // Center piles
   $('stock-count').textContent = v.stockCount;
@@ -3300,11 +3321,34 @@ function renderFeltRules(v) {
   if (!el || !('textContent' in el)) return;
   const mode = v && v.gameMode;
   const key = mode === 'minus10' ? 'feltRulesMinus10' : mode === 'chinchon' ? 'feltRulesChinchon' : '';
-  const shuffledOut = v && v.shuffledPlay && Number.isInteger(v.eliminationScore) ? v.eliminationScore : null;
-  el.classList.toggle('hidden', !key && shuffledOut == null);
-  let text = key ? t(key) : '';
-  if (shuffledOut != null) text = (text ? text + ' · ' : '') + t('shuffledOutAt').replace('{n}', String(shuffledOut));
-  el.textContent = text;
+  // Shuffled Play prints its own felt readout; keep that lettering uncluttered.
+  el.classList.toggle('hidden', !key || !!(v && v.shuffledPlay));
+  el.textContent = key && !(v && v.shuffledPlay) ? t(key) : '';
+}
+function renderShuffledFelt(v) {
+  const el = $('shuffled-felt-readout');
+  if (!el) return;
+  if (!v || !v.shuffledPlay) {
+    el.classList.add('hidden');
+    el.textContent = '';
+    return;
+  }
+  const board = Array.isArray(v.scoreboard) ? v.scoreboard : [];
+  const live = board.filter((p) => p && !p.isBot).length;
+  const bots = board.filter((p) => p && p.isBot).length;
+  const modeKey = v.gameMode === 'minus10' ? 'shuffledFeltModeMinus10' : v.gameMode === 'chinchon' ? 'shuffledFeltModeChinchon' : 'shuffledFeltModeClassic';
+  const diffKey = v.botDifficulty === 'easy' ? 'shuffledDiffEasy' : v.botDifficulty === 'hard' ? 'shuffledDiffHard' : 'shuffledDiffNormal';
+  const win = Number.isInteger(v.xpToWin) ? v.xpToWin : v.winXp;
+  const out = Number.isInteger(v.eliminationScore) ? v.eliminationScore : '';
+  const lines = [
+    t('shuffledFeltTitle') + ' · ' + deckNameOf(v.cardDeck) + ' · ' + t(diffKey),
+    t(modeKey),
+    t('shuffledFeltLive').replace('{h}', String(live)).replace('{b}', String(bots)),
+    t('shuffledFeltOut').replace('{n}', String(out)),
+    t('xpToWin').replace('{n}', String(win == null ? '' : win)) + ' · ' + t('shuffledFeltAbandon'),
+  ];
+  el.innerHTML = lines.map((line) => '<span>' + escapeHtml(line) + '</span>').join('');
+  el.classList.remove('hidden');
 }
 
 // Win XP for this table, from the server award amounts (never coins).
@@ -3925,14 +3969,43 @@ function renderShuffledPlay(tv) {
   const btn = $('btn-shuffled-play');
   const badge = $('shuffled-play-badge');
   const hint = $('shuffled-play-hint');
+  const info = $('btn-shuffled-info');
   const open = !!(tv && tv.shuffledPlay) || canShuffledPlay();
-  if (btn) btn.classList.toggle('locked', !open);
+  if (btn) {
+    btn.classList.toggle('locked', !open);
+    btn.disabled = false;
+    btn.removeAttribute('aria-disabled');
+  }
+  if (info) {
+    info.disabled = false;
+    info.removeAttribute('aria-disabled');
+    info.setAttribute('aria-label', t('shuffledPlayInfo'));
+  }
   if (badge) badge.classList.toggle('hidden', open);
   if (hint) hint.classList.toggle('hidden', open);
 }
+function setShuffledExplainOpen(open) {
+  const wrap = $('shuffled-play-wrap');
+  const info = $('btn-shuffled-info');
+  if (wrap) wrap.classList.toggle('open', !!open);
+  if (info) info.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+if ($('btn-shuffled-info')) {
+  $('btn-shuffled-info').onclick = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const wrap = $('shuffled-play-wrap');
+    setShuffledExplainOpen(!(wrap && wrap.classList.contains('open')));
+  };
+}
+document.addEventListener('click', (e) => {
+  const wrap = $('shuffled-play-wrap');
+  if (wrap && !wrap.contains(e.target)) setShuffledExplainOpen(false);
+});
 function applyShuffledLook(roll) {
   if (!roll) return;
-  shuffledLook = { deck: roll.deck, back: roll.back, table: roll.table, redHot: true, botDifficulty: roll.botDifficulty };
+  // Felt is never shuffled: every Shuffled Play table is Red Hot red.
+  shuffledLook = { deck: roll.deck, back: roll.back, table: 'red-hot', redHot: true, botDifficulty: roll.botDifficulty };
   if (roll.deck) noteCardDeck(roll.deck);
   if (roll.back) applyCardBack(roll.back);
   document.body.classList.add('table-red-hot');
@@ -3950,9 +4023,10 @@ function showShuffledRoll(roll) {
   el.textContent = t('shuffledPlayRoll')
     .replace('{mode}', roll.gameMode || '')
     .replace('{deck}', roll.deck || '')
-    .replace('{table}', roll.table || '')
+    .replace('{table}', t('redHot'))
     .replace('{score}', roll.targetScore != null ? String(roll.targetScore) : '');
   const diffKey = roll.botDifficulty === 'easy' ? 'shuffledDiffEasy' : roll.botDifficulty === 'hard' ? 'shuffledDiffHard' : 'shuffledDiffNormal';
+  if (roll.winXp != null) el.textContent += ' · ' + t('xpToWin').replace('{n}', String(roll.winXp));
   el.textContent += ' · ' + t(diffKey) + ' · ' + t('redHot') + ' · ' + t('shuffledAbandonNote');
   el.classList.remove('hidden');
 }

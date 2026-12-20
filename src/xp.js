@@ -75,7 +75,11 @@ function matchAwards(match, seats, opts = {}) {
     let xp = amounts.finish;
     let reason = 'finish';
     if (i === winner) {
-      if (!extra && match.chinchonWinner) {
+      if (Number.isInteger(opts.winXp) && opts.winXp > 0) {
+        // Shuffled Play: the table rolled one of the five win-XP tiers.
+        xp = opts.winXp;
+        reason = (!extra && match.chinchonWinner) ? 'chinchon' : 'win';
+      } else if (!extra && match.chinchonWinner) {
         xp = amounts.chinchon;
         reason = 'chinchon';
       } else {

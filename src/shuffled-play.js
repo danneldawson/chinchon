@@ -1,7 +1,8 @@
 'use strict';
 
 // Shuffled Play (Dec 20, 2026): All-access Pass members roll a random mode,
-// deck, back, felt and table size across the full Chinchon seat range.
+// deck, back and table size across the full Chinchon seat range.
+// The felt is never rolled: every Shuffled Play table is Red Hot red.
 // Every table reserves at least 2 live human seats.
 
 const matchMod = require('./match');
@@ -14,7 +15,10 @@ const MIN_HUMANS = 2;
 const MODES = Object.freeze([gameModes.CLASSIC, gameModes.MINUS10, gameModes.CHINCHON]);
 const SCORE_MIN = 45;
 const SCORE_MAX = 126;
-const ABANDON_XP = 100;
+const ABANDON_XP = 250;
+// Shuffled Play win XP is one of these five values, independent of mode.
+const WIN_XP_TIERS = Object.freeze([500, 750, 1000, 1250, 1500]);
+const FELT = 'red-hot';
 // Engine bot skills, rolled per Shuffled Play table: easy / normal / hard.
 const BOT_DIFFICULTIES = Object.freeze([
   { id: 'easy', skill: 'cautious', en: 'Easy', es: 'Fácil' },
@@ -23,8 +27,8 @@ const BOT_DIFFICULTIES = Object.freeze([
 ]);
 
 const PASS_MSG = Object.freeze({
-  en: 'Shuffled Play is for All-access Pass members.',
-  es: 'Partida aleatoria es para miembros del Pase de acceso total.',
+  en: 'Yearly Pass only — not available for free accounts.',
+  es: 'Solo con Pase anual — no disponible para cuentas gratuitas.',
 });
 
 const WAIT_MSG = Object.freeze({
@@ -56,14 +60,23 @@ function rollShuffledPlay(rng = Math.random) {
     gameMode: pick(MODES, rng),
     deck: pick(catalogIds('deck'), rng),
     back: pick(catalogIds('back'), rng),
-    table: pick(catalogIds('table'), rng),
+    table: FELT,
     size: mix.size,
     bots: mix.bots,
     openSeats: mix.openSeats,
     humanSeats: mix.humanSeats,
     targetScore: SCORE_MIN + Math.floor(rng() * (SCORE_MAX - SCORE_MIN + 1)),
     botDifficulty: pick(BOT_DIFFICULTIES, rng).id,
+    winXp: rollWinXp(rng),
   };
+}
+
+function rollWinXp(rng = Math.random) {
+  return pick(WIN_XP_TIERS, rng);
+}
+
+function isWinXpTier(n) {
+  return WIN_XP_TIERS.includes(n);
 }
 
 function difficultyOf(id) {
@@ -110,6 +123,8 @@ module.exports = {
   SCORE_MIN,
   SCORE_MAX,
   ABANDON_XP,
+  WIN_XP_TIERS,
+  FELT,
   BOT_DIFFICULTIES,
   difficultyOf,
   PASS_MSG,
@@ -117,6 +132,8 @@ module.exports = {
   catalogIds,
   rollMix,
   rollShuffledPlay,
+  rollWinXp,
+  isWinXpTier,
   isShuffledRoom,
   liveHumans,
   isJoinableShuffledRoom,

@@ -39,5 +39,8 @@ test('winning lobby chat rules size the panel to its content so the input is not
 test('Quick Play panel stays compact so lobby chat is not clipped', () => {
   assert.match(css, /#lobby-table\.quick-play-panel \{/);
   assert.match(html, /id="btn-quick-play"/);
+  assert.match(html, /id="shuffled-play-explain"/);
+  assert.match(html, /id="btn-shuffled-info"/);
   assert.match(html, /id="lobby-chat"/);
+  assert.match(css, /#lobby-table #shuffled-play-explain \{[^}]*display:\s*none/);
 });

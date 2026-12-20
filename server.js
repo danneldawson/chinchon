@@ -371,6 +371,14 @@ function shuffledPlayAllowed(token) {
   return passActiveOf(accountId);
 }
 
+function rejectShuffledWithoutPass(req, res, room) {
+  if (!room || !room.shuffledPlay) return false;
+  const me = requestAccount(req);
+  if (me && passActiveOf(me.id)) return false;
+  sendJson(res, 403, { error: shuffledPlay.PASS_MSG.en, code: 'needs-pass', message: shuffledPlay.PASS_MSG });
+  return true;
+}
+
 // Deal a table's group (R49 Start, R50 auto-start): one private multi room,
 // humans only (R48), seated in table order with the first name as host, dealt
 // at once with no waiting room and no countdown. Everyone except `exceptToken`
@@ -1426,6 +1434,7 @@ function loadRooms(file = STATE_FILE, now = Date.now()) {
     room.cardDeck = cardDeckOf(room.cardDeck);
     // Snapshots without a game mode stay Classic.
     stampGameMode(room);
+    if (room.shuffledPlay && !shuffledPlay.isWinXpTier(room.winXp)) room.winXp = shuffledPlay.rollWinXp();
     rooms.set(room.code, room);
     n++;
   }
@@ -1598,7 +1607,9 @@ function awardMatchXp(room) {
   if (!match || !match.gameOver || match.xp) return match && match.xp;
   // A suspended player's seat earns no XP; nor does a seat a stand-in bot
   // played STANDIN_XP_ROUNDS rounds for (Dec 14, 2026).
-  const awards = xpMod.matchAwards(match, room.players.map((pl, i) => (pl.suspended || lostXpToStandIn(match, i) ? { ...pl, accountId: null } : pl)));
+  const awardOpts = {};
+  if (room.shuffledPlay && shuffledPlay.isWinXpTier(room.winXp)) awardOpts.winXp = room.winXp;
+  const awards = xpMod.matchAwards(match, room.players.map((pl, i) => (pl.suspended || lostXpToStandIn(match, i) ? { ...pl, accountId: null } : pl)), awardOpts);
   const key = `${room.code}:${room.startedAt || 0}`;
   match.xp = awards.map((a) => {
     const r = accounts.addXp(a.accountId, a.xp, key) || {};
@@ -1616,8 +1627,11 @@ function viewerXp(match, viewer) {
 
 // Table HUD: the win XP for this room's mode, from the same amounts the
 // match-end award uses. Classic also sends the Chinchon-close win (1,000).
-function xpWinView(gameMode) {
+function xpWinView(gameMode, room) {
   const amounts = xpMod.amountsFor(gameMode);
+  if (room && room.shuffledPlay && shuffledPlay.isWinXpTier(room.winXp)) {
+    return { xpToWin: room.winXp, xpChinchonWin: room.winXp };
+  }
   return {
     xpToWin: amounts.win,
     xpChinchonWin: xpMod.extraMode(gameMode) ? null : amounts.chinchon,
@@ -1823,12 +1837,15 @@ function serialize(room, seatId, since) {
         mode: room.mode,
         gameMode: roomGameMode(room),
         eliminationScore: roomEliminationScore(room),
-        ...xpWinView(roomGameMode(room)),
+        ...xpWinView(roomGameMode(room), room),
         cardDeck: cardDeckOf(room.cardDeck),
         unlockedDecks: unlockedDecksFor(viewer),
         visibility: room.visibility || 'private', // always 'private' for new rooms (R48); older saved rooms may say 'public'
         started: room.started,
         shuffledPlay: !!room.shuffledPlay,
+        botDifficulty: room.shuffledPlay ? room.botDifficulty || null : null,
+        winXp: room.shuffledPlay && shuffledPlay.isWinXpTier(room.winXp) ? room.winXp : null,
+        abandonXp: room.shuffledPlay ? shuffledPlay.ABANDON_XP : null,
         waitingForLive: !!(room.shuffledPlay && !room.started && humanSeats(room).length < shuffledPlay.MIN_HUMANS),
         waitLiveMessage: room.shuffledPlay ? shuffledPlay.WAIT_MSG : null,
         gameOver: false,
@@ -1944,7 +1961,10 @@ function serialize(room, seatId, since) {
     gameMode: modeNow,
     shuffledPlay: !!room.shuffledPlay,
     eliminationScore: roomEliminationScore(room),
-    ...xpWinView(modeNow),
+    ...xpWinView(modeNow, room),
+    botDifficulty: room.shuffledPlay ? room.botDifficulty || null : null,
+    winXp: room.shuffledPlay && shuffledPlay.isWinXpTier(room.winXp) ? room.winXp : null,
+    abandonXp: room.shuffledPlay ? shuffledPlay.ABANDON_XP : null,
     cardDeck: cardDeckOf(room.cardDeck),
     unlockedDecks: unlockedDecksFor(viewer),
     started: room.started,
@@ -2626,7 +2646,7 @@ function handleApi(req, res, url) {
         lobby.rev++;
         return sendJson(res, 200, {
           ok: true, joined: true, code: existing.code, seatId: id, token,
-          roll: { gameMode: existing.gameMode, deck: roll.deck, back: roll.back, table: roll.table, size: existing.maxPlayers, bots: existing.players.filter((p) => p.isBot).length, targetScore: existing.eliminationScore, botDifficulty: existing.botDifficulty },
+          roll: { gameMode: existing.gameMode, deck: existing.cardDeck, back: roll.back, table: shuffledPlay.FELT, size: existing.maxPlayers, bots: existing.players.filter((p) => p.isBot).length, targetScore: existing.eliminationScore, botDifficulty: existing.botDifficulty, winXp: existing.winXp },
           waitingForLive: humanSeats(existing).length < shuffledPlay.MIN_HUMANS,
           waitLiveMessage: shuffledPlay.WAIT_MSG,
         });
@@ -2637,6 +2657,7 @@ function handleApi(req, res, url) {
       room.shuffledBots = roll.bots;
       room.eliminationScore = roll.targetScore;
       room.botDifficulty = roll.botDifficulty;
+      room.winXp = roll.winXp;
       room.visibility = 'public';
       if (room.pending) room.pending.visibility = 'public';
       room.openHosted = true;
@@ -2857,6 +2878,8 @@ function handleApi(req, res, url) {
       // starts at once, so its code never lets anyone else in.
       if (room.started && room.mode === 'solo') return sendJson(res, 400, { error: 'private solo game', code: 'solo-private', message: SOLO_PRIVATE_MSG });
       if (room.started) return sendJson(res, 400, { error: 'game already started', code: 'game-started', message: GAME_STARTED_MSG });
+      // Free accounts cannot take a new seat at a Shuffled Play table.
+      if (rejectShuffledWithoutPass(req, res, room)) return;
       // A new guest seat: the typed name must pass the name rules (letters and
       // digits only, 3-14, not a bot's). Rejoin paths above are not affected.
       if (!me && body.name != null && body.name !== '') {
@@ -2949,6 +2972,7 @@ function handleApi(req, res, url) {
   if (method === 'POST' && p === '/api/room/join-rematch') {
     return withRoom((body, room) => {
       if (!room.pending) return sendJson(res, 403, { error: 'no rematch pending' });
+      if (rejectShuffledWithoutPass(req, res, room)) return;
       if (room.players.filter((pl) => !pl.isBot).length >= 7) return sendJson(res, 400, { error: 'room full (7 humans)' });
       if (!hostLimits.roomHasSpace(room)) return sendJson(res, 400, { error: 'room full', code: 'room-full', max: room.maxPlayers, message: ROOM_FULL_MSG });
       const seat = room.players.length;
