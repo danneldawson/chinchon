@@ -3303,7 +3303,8 @@ function createServer() {
         });
     }
     // Serve static files from public/.
-    let rel = url.pathname === '/' ? '/index.html' : url.pathname;
+    // /rules is the same page; the client opens the rules view from the path.
+    let rel = (url.pathname === '/' || url.pathname === '/rules' || url.pathname === '/rules/') ? '/index.html' : url.pathname;
     const filePath = path.join(PUBLIC_DIR, path.normalize(rel));
     if (!filePath.startsWith(PUBLIC_DIR)) { res.writeHead(403); return res.end('forbidden'); }
     fs.readFile(filePath, (err, data) => {

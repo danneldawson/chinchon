@@ -232,6 +232,23 @@ const I18N = {
     welcomeCoinsNote: 'Includes {n} welcome coins (not for tournaments)',
     welcomeCoinNote: 'Includes 1 welcome coin (not for tournaments)',
     shopPackIncludes: 'Includes: {items}',
+    shopDesc_dos_esquinas: 'Classic lined back with two corner marks.',
+    shopDesc_horizonte: 'Dark blue back with a glow along the horizon.',
+    shopDesc_negro: 'Black back with a grid of light marks.',
+    shopDesc_rosa: 'Black back with a grid of pink marks.',
+    shopDesc_blue: 'The original blue table felt.',
+    shopDesc_green_felt: 'Green felt with a soft woven gradient.',
+    shopDesc_rainbow_felt: 'Muted jewel-tone rainbow felt.',
+    passCompareTitle: 'What the pass includes',
+    passCompareIncludes: 'All decks, card backs, felt tables, Extra Game Modes, and the other Extras unlocks.',
+    passCompareDecks: 'All decks',
+    passCompareBacks: 'All card backs',
+    passCompareFelts: 'All felt tables',
+    passCompareModes: 'Extra Game Modes',
+    passCompareExtras: 'Live Host and The Unpredictable Family',
+    passCompareItems: 'Buying those items one by one costs {coins} coins (about {dollars}).',
+    passCompareSave: 'The pass is {price} a year, so you save about {save} versus buying them with coins.',
+    landingPreviewLabel: 'A Spanish deck on the table',
     signInForXp: 'Sign in and get 200 free coins, then earn XP as you play',
     signInXpOnly: 'Sign in and earn XP as you play',
     guestsNoXp: 'Guests can play without XP.',
@@ -514,6 +531,23 @@ const I18N = {
     welcomeCoinsNote: 'Incluye {n} monedas de bienvenida (no validas para torneos)',
     welcomeCoinNote: 'Incluye 1 moneda de bienvenida (no valida para torneos)',
     shopPackIncludes: 'Incluye: {items}',
+    shopDesc_dos_esquinas: 'Reverso clásico de líneas y las dos marcas de las esquinas.',
+    shopDesc_horizonte: 'Reverso azul oscuro con un resplandor en el horizonte.',
+    shopDesc_negro: 'Reverso negro con marcas claras en cuadrícula.',
+    shopDesc_rosa: 'Reverso negro con marcas rosas en cuadrícula.',
+    shopDesc_blue: 'Paño azul de la mesa, el aspecto original.',
+    shopDesc_green_felt: 'Paño verde con un degradado suave.',
+    shopDesc_rainbow_felt: 'Paño arcoíris de tonos joya apagados.',
+    passCompareTitle: 'Qué incluye el pase',
+    passCompareIncludes: 'Todas las barajas, reversos, paños, Modos de Juego y los demás extras.',
+    passCompareDecks: 'Todas las barajas',
+    passCompareBacks: 'Todos los reversos',
+    passCompareFelts: 'Todos los paños',
+    passCompareModes: 'Modos de Juego',
+    passCompareExtras: 'Mesas en vivo y La Familia Impredecible',
+    passCompareItems: 'Comprar esos artículos uno a uno cuesta {coins} monedas (unos {dollars}).',
+    passCompareSave: 'El pase cuesta {price} al año, así que ahorras unos {save} frente a comprarlos con monedas.',
+    landingPreviewLabel: 'Una baraja española en la mesa',
     signInForXp: 'Entra y recibe 200 monedas gratis, y gana XP al jugar',
     signInXpOnly: 'Entra y gana XP al jugar',
     guestsNoXp: 'Los invitados pueden jugar sin XP.',
@@ -951,6 +985,13 @@ function applyLang() {
     if (key) el.textContent = t(key);
   });
   if (state.coins) renderCoins();
+  if (typeof paintLandingPreview === 'function') paintLandingPreview();
+  const rulesPane = document.getElementById('gameplay');
+  const rulesClose = document.getElementById('btn-gameplay-close');
+  if (rulesClose && rulesPane && !rulesPane.classList.contains('hidden')) {
+    rulesClose.dataset.i18n = state.rulesFrom === 'lobby' ? 'backToLobby' : 'back';
+    rulesClose.textContent = t(rulesClose.dataset.i18n);
+  }
   updateDeckLines();
   if ($('name-preview') && !$('lobby-enter').classList.contains('hidden')) updateNamePreview();
   updateAuthAppear();
@@ -4190,17 +4231,38 @@ $('btn-solo-start').onclick = () => {
 // The Rules screen's English/Español buttons use the global .lang-btn handler
 // (setLang). Do NOT assign their onclick again here: that used to replace the
 // handler, so the tap re-drew the rules in the OLD language and nothing changed.
-$('btn-gameplay-close').onclick = () => {
-  show($('globby'));
-  $('lobby-main').classList.remove('hidden');
-  startLobbyPolling();
-};
-// Top-bar Rules pill (next to Leave) opens the same Gameplay rules overlay.
-$('btn-rules-top').onclick = () => {
+function openRules(from) {
+  state.rulesFrom = from === 'lobby' ? 'lobby' : 'landing';
   clearInterval(lobbyTimer);
   renderGameplayRules();
+  const close = $('btn-gameplay-close');
+  if (close) {
+    close.dataset.i18n = state.rulesFrom === 'lobby' ? 'backToLobby' : 'back';
+    close.textContent = t(close.dataset.i18n);
+  }
   show($('gameplay'));
-};
+}
+function closeRules() {
+  show($('globby'));
+  if (state.rulesFrom === 'landing') {
+    $('lobby-enter').classList.remove('hidden');
+    $('lobby-main').classList.add('hidden');
+    try { if (/^\/rules\/?$/.test(location.pathname)) history.replaceState(null, '', '/'); } catch (_) { /* ignore */ }
+    return;
+  }
+  $('lobby-main').classList.remove('hidden');
+  startLobbyPolling();
+}
+$('btn-gameplay-close').onclick = () => closeRules();
+// Top-bar Rules pill (next to Leave) opens the same Gameplay rules overlay.
+$('btn-rules-top').onclick = () => openRules('lobby');
+if ($('btn-landing-rules')) {
+  $('btn-landing-rules').onclick = (e) => {
+    e.preventDefault();
+    openRules('landing');
+    try { history.replaceState(null, '', '/rules'); } catch (_) { /* ignore */ }
+  };
+}
 // Inside the rules overlay: the tutorial button. Dec 13, 2026 (Dannel): it
 // opens the guided tutorial, three short scripted lessons (Chinchon, -10 close,
 // close with a low leftover) that end back in the lobby. It is solo and
@@ -4731,6 +4793,30 @@ document.addEventListener('click', (e) => {
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.querySelector('.shop-item.preview-open')) { closeDeckPreviews(); e.stopPropagation(); } }, true);
 
+function shopDescKey(id) { return 'shopDesc_' + String(id || '').replace(/-/g, '_'); }
+function shopItemDesc(it) {
+  if (!it || (it.kind !== 'back' && it.kind !== 'table')) return '';
+  const key = shopDescKey(it.id);
+  const text = t(key);
+  return text && text !== key ? text : '';
+}
+// Paid catalog items the All-access pass covers, summed from the live catalog
+// (never a hardcoded total). 1 coin is about $0.01.
+const PASS_COVERED_KINDS = ['deck', 'back', 'table', 'unlock'];
+function passBuySeparately(catalog) {
+  const list = Array.isArray(catalog) && catalog.length ? catalog
+    : (window.ChinchonShop && window.ChinchonShop.CATALOG) || [];
+  const paid = list.filter((it) => PASS_COVERED_KINDS.includes(it.kind) && Number(it.price) > 0);
+  const coins = paid.reduce((s, it) => s + Number(it.price), 0);
+  const byKind = {};
+  for (const k of PASS_COVERED_KINDS) {
+    byKind[k] = paid.filter((it) => it.kind === k).reduce((s, it) => s + Number(it.price), 0);
+  }
+  const dollars = window.ChinchonShop && window.ChinchonShop.dollars
+    ? window.ChinchonShop.dollars(coins)
+    : '$' + (coins / 100).toFixed(2);
+  return { paid, coins, byKind, dollars };
+}
 function shopItemCard(it, c, eq) {
   const card = shopEl('div', `shop-item shop-${it.kind}${it.owned || it.open ? ' owned' : ''}`);
   card.dataset.item = it.id;
@@ -4743,11 +4829,20 @@ function shopItemCard(it, c, eq) {
     th.setAttribute('aria-label', t('deckPreviewLabel'));
     th.setAttribute('aria-expanded', 'false');
     // Dec 16, 2026 (Dannel): Classic showed a blank card; it wears its brand-mark wild.
+    // Art decks use the real 1 de Oros face from the deck folder so Stained Glass
+    // and Birra never sit as empty cream rectangles while a tiny preview loads.
     if (it.id === 'classic') th.innerHTML = MARCA_SMALL + '<span class="dt-horizon"></span>';
     else {
+      th.classList.add('deck-thumb-art');
       const img = document.createElement('img');
       img.alt = ''; img.width = 40; img.height = 66;
-      img.src = `/decks/${it.id}/preview.webp`;
+      img.decoding = 'async';
+      img.src = `/decks/${it.id}/01-oros.webp`;
+      img.addEventListener('error', () => {
+        if (img.dataset.fallback) return;
+        img.dataset.fallback = '1';
+        img.src = `/decks/${it.id}/preview.webp`;
+      });
       th.appendChild(img);
     }
     th.addEventListener('click', (e) => {
@@ -4767,8 +4862,18 @@ function shopItemCard(it, c, eq) {
     sample.setAttribute('aria-label', t('deckPreviewLabel'));
     sample.innerHTML = DECK_SAMPLE_CARDS.map((c) => `<span class="ds-card card ${deckFaceClass(it.id, c)}">${deckFaceHtml(it.id, c)}</span>`).join('');
     card.appendChild(sample);
+  } else if (it.kind === 'back') {
+    const sw = shopEl('span', `shop-thumb shop-back-swatch shop-back-${it.id}`);
+    sw.setAttribute('aria-hidden', 'true');
+    card.appendChild(sw);
+  } else if (it.kind === 'table') {
+    const sw = shopEl('span', `shop-thumb shop-felt-swatch shop-felt-${it.id}`);
+    sw.setAttribute('aria-hidden', 'true');
+    card.appendChild(sw);
   }
   card.appendChild(shopEl('b', 'shop-name', shopName(it)));
+  const desc = shopItemDesc(it);
+  if (desc) card.appendChild(shopEl('span', 'dim shop-includes shop-desc', desc));
   if (it.kind === 'unlock') card.appendChild(shopEl('span', 'dim shop-includes', t(it.id === 'more-bots' ? 'shopMoreBotsNote' : it.id === 'game-modes' ? 'shopGameModesNote' : 'shopUnlockNote')));
   if (it.kind === 'pack') {
     const names = it.items.map((i) => shopName(c.catalog.find((x) => x.id === i))).join(', ');
@@ -4807,10 +4912,43 @@ function shopItemCard(it, c, eq) {
 function passDate(ms) {
   return new Date(Number(ms)).toLocaleDateString(lang === 'es' ? 'es' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 }
+function renderPassCompare(c) {
+  const box = shopEl('div', 'pass-compare');
+  box.id = 'pass-compare';
+  box.appendChild(shopEl('h4', 'pass-compare-title', t('passCompareTitle')));
+  box.appendChild(shopEl('p', 'dim', t('passCompareIncludes')));
+  const value = passBuySeparately(c && c.catalog);
+  const ul = shopEl('ul', 'pass-compare-list');
+  const rows = [
+    ['deck', 'passCompareDecks'],
+    ['back', 'passCompareBacks'],
+    ['table', 'passCompareFelts'],
+  ];
+  for (const [kind, key] of rows) {
+    const n = value.byKind[kind] || 0;
+    if (!n) continue;
+    ul.appendChild(shopEl('li', '', `${t(key)}: ${n.toLocaleString()} ${t('shopTabCoins').toLowerCase()}`));
+  }
+  const modes = (value.paid || []).filter((it) => it.id === 'game-modes').reduce((s, it) => s + Number(it.price), 0);
+  if (modes) ul.appendChild(shopEl('li', '', `${t('passCompareModes')}: ${modes.toLocaleString()} ${t('shopTabCoins').toLowerCase()}`));
+  const otherUnlocks = (value.byKind.unlock || 0) - modes;
+  if (otherUnlocks) ul.appendChild(shopEl('li', '', `${t('passCompareExtras')}: ${otherUnlocks.toLocaleString()} ${t('shopTabCoins').toLowerCase()}`));
+  box.appendChild(ul);
+  const price = (c && c.pass && c.pass.price) || '$8.99';
+  const passDollars = Number(String(price).replace(/[^0-9.]/g, '')) || 8.99;
+  const saveNum = Math.max(0, value.coins / 100 - passDollars);
+  const save = window.ChinchonShop && window.ChinchonShop.dollars
+    ? window.ChinchonShop.dollars(Math.round(saveNum * 100))
+    : '$' + saveNum.toFixed(2);
+  box.appendChild(shopEl('p', 'pass-compare-total', t('passCompareItems').replace('{coins}', value.coins.toLocaleString()).replace('{dollars}', value.dollars)));
+  box.appendChild(shopEl('p', 'pass-compare-save', t('passCompareSave').replace('{price}', price).replace('{save}', save)));
+  return box;
+}
 function renderPassTab(panel, c) {
   const ps = c.pass || {};
   panel.appendChild(shopEl('h4', '', t('passTitle')));
   panel.appendChild(shopEl('p', 'dim', t('passBlurb')));
+  panel.appendChild(renderPassCompare(c));
   const card = shopEl('div', 'shop-item pass-card');
   card.appendChild(shopEl('b', 'shop-name', t('passTitle')));
   card.appendChild(shopEl('span', 'dim', t('passPriceLine').replace('{price}', ps.price || '$8.99')));
@@ -5269,11 +5407,31 @@ $('tip-card').onclick = () => {
   paintTip();
 };
 
+function paintLandingPreview() {
+  const box = document.getElementById('landing-cards');
+  const wrap = document.getElementById('landing-preview');
+  if (!box || typeof suitEmblem !== 'function') return;
+  if (wrap) wrap.setAttribute('aria-label', t('landingPreviewLabel'));
+  const cards = [
+    { rank: 1, suit: 'Oros' },
+    { rank: 7, suit: 'Copas' },
+    { rank: 12, suit: 'Espadas' },
+  ];
+  box.innerHTML = cards.map((c) => {
+    const wild = c.rank === 1 && c.suit === 'Oros';
+    const face = wild
+      ? `<span class="marca">${MARCA_SMALL}</span>`
+      : `<span class="rank">${c.rank}</span><span class="emblem-wrap">${suitEmblem(c.suit)}</span>`;
+    return `<span class="landing-card card ${c.suit.toLowerCase()}${wild ? ' has-wild' : ''}">${face}</span>`;
+  }).join('');
+}
+
 (function boot() {
   show($('globby'));
   $('lobby-enter').classList.remove('hidden');
   $('lobby-main').classList.add('hidden');
   $('lobby-name').value = '';
+  paintLandingPreview();
   refreshAccount().catch(() => null);
   // Room link: read ?room=CODE once and drop it from the address bar, so a
   // refresh does not join again.
@@ -5305,6 +5463,10 @@ $('tip-card').onclick = () => {
     }
     // No name yet: the landing name entry first; enterLobby() joins after.
     state.linkRoom = linkRoom;
+  }
+  if (/^\/rules\/?$/.test(location.pathname)) {
+    openRules('landing');
+    return;
   }
   $('lobby-name').focus();
 })();
