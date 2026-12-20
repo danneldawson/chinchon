@@ -19,7 +19,7 @@ test('everyone gets the free backs; Horizonte only when owned', () => {
 
 test('full access opens every back and every deck', () => {
   assert.deepStrictEqual(L.unlockedCardBacks([], true), ['dos-esquinas', 'horizonte', 'negro', 'rosa']);
-  assert.deepStrictEqual(L.unlockedDecks([], true), ['classic', 'stained-glass', 'birra']);
+  assert.deepStrictEqual(L.unlockedDecks([], true), ['classic', 'stained-glass', 'birra', 'hispania']);
 });
 
 test('a saved locked back falls back to Dos esquinas; old "alt" means Horizonte', () => {

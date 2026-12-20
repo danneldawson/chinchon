@@ -510,6 +510,7 @@ function startFreshMatch(room) {
   room.state = turn.startRound(room.players.length, dealRng);
   stampGameMode(room);
   stampElimination(room);
+  rotateHispaniaBack(room);
   room.pending = null;
   room.started = true;
   room.startedAt = Date.now();
@@ -526,6 +527,7 @@ function startPendingMatch(room) {
   room.state = turn.startRound(room.players.length, dealRng);
   stampGameMode(room);
   stampElimination(room);
+  rotateHispaniaBack(room);
   room.layoff = null;
   room.pending = null;
   room.startedAt = Date.now();
@@ -632,8 +634,16 @@ function pickFamilyBots(n) {
 // that one deck. Unlock checks apply only when the host picks; guests never
 // have their own unlocks consulted for rendering. At open, only the classic
 // (first) deck is unlocked.
-const CARD_DECKS = ['classic', 'stained-glass', 'birra'];
+const CARD_DECKS = ['classic', 'stained-glass', 'birra', 'hispania'];
 const DEFAULT_UNLOCKED_DECKS = shop.freeItems('deck');
+// Hispania table backs: 20 Spanish regional flags. One slug is shared by every
+// player at the table and rotates on each deal and each mid-hand stock reshuffle.
+const HISPANIA_BACKS = Object.freeze([
+  'andalucia', 'aragon', 'asturias', 'canarias', 'cantabria',
+  'castilla-la-mancha', 'castilla-y-leon', 'cataluna', 'ceuta',
+  'comunidad-valenciana', 'extremadura', 'galicia', 'islas-baleares',
+  'la-rioja', 'llivia', 'madrid', 'melilla', 'murcia', 'navarra', 'pais-vasco',
+]);
 
 function isCardDeck(value) {
   return CARD_DECKS.includes(value);
@@ -641,6 +651,31 @@ function isCardDeck(value) {
 
 function cardDeckOf(value) {
   return isCardDeck(value) ? value : 'classic';
+}
+
+function hispaniaBackOf(value) {
+  return HISPANIA_BACKS.includes(value) ? value : null;
+}
+
+function nextHispaniaBack(prev, rng = Math.random) {
+  const pool = hispaniaBackOf(prev) ? HISPANIA_BACKS.filter((s) => s !== prev) : HISPANIA_BACKS.slice();
+  return pool[Math.floor(rng() * pool.length)];
+}
+
+function hispaniaBackView(room) {
+  return cardDeckOf(room && room.cardDeck) === 'hispania' ? hispaniaBackOf(room.hispaniaBack) : null;
+}
+
+function ensureHispaniaBack(room, rng = Math.random) {
+  if (!room || cardDeckOf(room.cardDeck) !== 'hispania') return null;
+  if (!hispaniaBackOf(room.hispaniaBack)) room.hispaniaBack = nextHispaniaBack(null, rng);
+  return room.hispaniaBack;
+}
+
+function rotateHispaniaBack(room, rng = Math.random) {
+  if (!room || cardDeckOf(room.cardDeck) !== 'hispania') return null;
+  room.hispaniaBack = nextHispaniaBack(room.hispaniaBack, rng);
+  return room.hispaniaBack;
 }
 
 // Items an account owns (bought with coins). Empty for guests or with coins off.
@@ -790,6 +825,7 @@ function createRoom({ mode, name, bots, lobbyToken, visibility, countdownMs, dec
     const state = turn.startRound(players.length, dealRng);
     state.gameMode = rulesMode;
     const room = { code, mode, gameMode: rulesMode, players, match, state, started: true, startedAt: Date.now(), hostId: host.id, chat: [], pending: null, banned: [], visibility: 'private', cardDeck, openHosted: false, createdAt: Date.now() };
+    rotateHispaniaBack(room);
     rooms.set(code, room);
     return room;
   }
@@ -814,6 +850,7 @@ function createRoom({ mode, name, bots, lobbyToken, visibility, countdownMs, dec
   // R54: the most players this room takes (set by /api/room/new from the host's
   // live host unlock). Rooms without it (tables, older saves) keep the cap of 7.
   if (maxPlayers) room.maxPlayers = maxPlayers;
+  ensureHispaniaBack(room);
   rooms.set(code, room);
   return room;
 }
@@ -842,7 +879,10 @@ function runBotTurns(room) {
       const fromDiscard = src === 'discard' && noStockStreak < 12 && !!turn.topOfDiscard(state);
       const r = fromDiscard ? turn.drawFromDiscard(state) : turn.drawFromStock(state);
       noStockStreak = fromDiscard ? noStockStreak + 1 : 0;
-      if (!fromDiscard && r.reshuffled) room.lastReshuffle = Date.now();
+      if (!fromDiscard && r.reshuffled) {
+        room.lastReshuffle = Date.now();
+        rotateHispaniaBack(room);
+      }
       if (!r.ok) return; // stock exhausted; round over
       if (fromDiscard) noteTakenDiscard(room, r.card);
       steps.pushStep(room, { type: 'draw', seat, from: fromDiscard ? 'discard' : 'stock', card: r.card });
@@ -1432,6 +1472,7 @@ function loadRooms(file = STATE_FILE, now = Date.now()) {
     }
     // Rooms saved before decks existed have no cardDeck; they stay classic.
     room.cardDeck = cardDeckOf(room.cardDeck);
+    if (room.cardDeck === 'hispania') ensureHispaniaBack(room);
     // Snapshots without a game mode stay Classic.
     stampGameMode(room);
     if (room.shuffledPlay && !shuffledPlay.isWinXpTier(room.winXp)) room.winXp = shuffledPlay.rollWinXp();
@@ -1681,6 +1722,7 @@ function maybeRedeal(room) {
   // The deal (and so the first turn) moves one seat to the left (R12).
   room.state = turn.startNextRound(state, players.length, Math.random, active);
   stampGameMode(room);
+  rotateHispaniaBack(room);
   runBotTurns(room);
 }
 
@@ -1839,6 +1881,7 @@ function serialize(room, seatId, since) {
         eliminationScore: roomEliminationScore(room),
         ...xpWinView(roomGameMode(room), room),
         cardDeck: cardDeckOf(room.cardDeck),
+        hispaniaBack: hispaniaBackView(room),
         unlockedDecks: unlockedDecksFor(viewer),
         visibility: room.visibility || 'private', // always 'private' for new rooms (R48); older saved rooms may say 'public'
         started: room.started,
@@ -1972,6 +2015,7 @@ function serialize(room, seatId, since) {
     winXp: room.shuffledPlay && shuffledPlay.isWinXpTier(room.winXp) ? room.winXp : null,
     abandonXp: room.shuffledPlay ? shuffledPlay.ABANDON_XP : null,
     cardDeck: cardDeckOf(room.cardDeck),
+    hispaniaBack: hispaniaBackView(room),
     unlockedDecks: unlockedDecksFor(viewer),
     started: room.started,
     gameOver: match.gameOver,
@@ -2669,6 +2713,7 @@ function handleApi(req, res, url) {
       if (room.pending) room.pending.visibility = 'public';
       room.openHosted = true;
       room.cardDeck = cardDeckOf(roll.deck);
+      ensureHispaniaBack(room);
       fillShuffledBots(room);
       lobby.rev++;
       return sendJson(res, 200, {
@@ -2930,6 +2975,7 @@ function handleApi(req, res, url) {
       room.state = turn.startRound(room.players.length, dealRng);
       stampGameMode(room);
       stampElimination(room);
+      rotateHispaniaBack(room);
       runBotTurns(room);
       return sendJson(res, 200, { ok: true });
     });
@@ -3156,7 +3202,7 @@ function handleApi(req, res, url) {
   // Available while the room is up; cleared on rematch (fresh match).
   // Visual deck (Nov 29, 2026): the host chooses it in the waiting room.
   // Only a deck they have unlocked is accepted; the allowed list is
-  // classic / stained-glass / birra. Locked once the game starts. Guests
+  // classic / stained-glass / birra / hispania. Locked once the game starts. Guests
   // never have their unlocks checked — they just receive room.cardDeck.
   if (method === 'POST' && p === '/api/room/deck') {
     return withRoom((body, room) => {
@@ -3170,7 +3216,8 @@ function handleApi(req, res, url) {
         return sendJson(res, 400, { error: 'deck not unlocked' });
       }
       room.cardDeck = body.deck;
-      return sendJson(res, 200, { ok: true, cardDeck: room.cardDeck });
+      if (room.cardDeck === 'hispania') ensureHispaniaBack(room);
+      return sendJson(res, 200, { ok: true, cardDeck: room.cardDeck, hispaniaBack: hispaniaBackView(room) });
     });
   }
   // Voice-call link (Nov 3, 2026; opened up Nov 28, 2026): any seated human
@@ -3242,7 +3289,10 @@ function handleApi(req, res, url) {
       const fromDiscard = body.from === 'discard';
       const r = fromDiscard ? turn.drawFromDiscard(room.state) : turn.drawFromStock(room.state);
       if (fromDiscard && r.ok) noteTakenDiscard(room, r.card);
-      if (r.reshuffled) room.lastReshuffle = Date.now();
+      if (r.reshuffled) {
+        room.lastReshuffle = Date.now();
+        rotateHispaniaBack(room);
+      }
       if (!r.ok) return sendJson(res, 400, { error: r.reason });
       steps.pushStep(room, { type: 'draw', seat: viewer.seat, from: fromDiscard ? 'discard' : 'stock', card: r.card });
       runBotTurns(room);
@@ -3631,4 +3681,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { createServer, rooms, _internals: { guidedSessions, guidedSweep, GUIDED_TTL_MS, continueRound, finishLayoff, beginLayoffForRoom, seatHandCount, roomChatEnabled, createRoom, runBotTurns, maybeRedeal, serialize, sweepRooms, sweepLobby, sweepLobbyChat, runCleanup, CLEANUP, SOLO_PAUSE_MS, soloPauseActive, pausedSoloFor, humanSeats, verifySeatClaim, applySeatClaim, evaluateStandIn, evaluateWaiting, DROPPED_MS, STANDIN_WAIT_MS, lobbyRef: lobby, lobbyTable, quickPlay, shuffledPlay, pruneTable, saveRooms, loadRooms, snapshot, activitySummary, visitors, cardDeckOf, isCardDeck, unlockedDecksFor, requestedDeckForNewHost, CARD_DECKS, DEFAULT_UNLOCKED_DECKS, accounts, suspensions, enforceSuspension, suspensionRoutes, coinsRef: () => coins, coinsEnabled, canHostBigFor, hostLimits, buyEnabled, coinRoutes, mailer, awardMatchXp, STANDIN_XP_ROUNDS, countStandInRounds, lostXpToStandIn, startStandIn, SESSION_COOKIE, isReservedName, FAMILY_BOTS, botRecords } };
+module.exports = { createServer, rooms, _internals: { guidedSessions, guidedSweep, GUIDED_TTL_MS, continueRound, finishLayoff, beginLayoffForRoom, seatHandCount, roomChatEnabled, createRoom, runBotTurns, maybeRedeal, serialize, sweepRooms, sweepLobby, sweepLobbyChat, runCleanup, CLEANUP, SOLO_PAUSE_MS, soloPauseActive, pausedSoloFor, humanSeats, verifySeatClaim, applySeatClaim, evaluateStandIn, evaluateWaiting, DROPPED_MS, STANDIN_WAIT_MS, lobbyRef: lobby, lobbyTable, quickPlay, shuffledPlay, pruneTable, saveRooms, loadRooms, snapshot, activitySummary, visitors, cardDeckOf, isCardDeck, unlockedDecksFor, requestedDeckForNewHost, CARD_DECKS, DEFAULT_UNLOCKED_DECKS, HISPANIA_BACKS, hispaniaBackOf, nextHispaniaBack, hispaniaBackView, ensureHispaniaBack, rotateHispaniaBack, accounts, suspensions, enforceSuspension, suspensionRoutes, coinsRef: () => coins, coinsEnabled, canHostBigFor, hostLimits, buyEnabled, coinRoutes, mailer, awardMatchXp, STANDIN_XP_ROUNDS, countStandInRounds, lostXpToStandIn, startStandIn, SESSION_COOKIE, isReservedName, FAMILY_BOTS, botRecords } };

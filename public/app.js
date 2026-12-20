@@ -186,6 +186,7 @@ const I18N = {
     deckClassic: 'Classic',
     deckStained: 'Stained Glass',
     deckBirra: 'Birra',
+    deckHispania: 'Hispania',
     deckComingSoon: 'Coming soon',
     // Coins and shop (Dec 11, 2026). Coins are bought only; games give XP.
     buyForCoins: 'Buy for {n} coins',
@@ -275,6 +276,7 @@ const I18N = {
     shopDesc_blue: 'The original blue table felt.',
     shopDesc_green_felt: 'Green felt with a soft woven gradient.',
     shopDesc_rainbow_felt: 'Muted jewel-tone rainbow felt.',
+    shopDesc_hispania: 'Spanish deck art. The 1 of Oros is the Spanish flag, and the table uses 20 rotating regional flag card backs.',
     passCompareTitle: 'What the pass includes',
     passCompareIncludes: 'All decks, card backs, felt tables, Extra Game Modes, and the other Extras unlocks.',
     passCompareDecks: 'All decks',
@@ -487,6 +489,7 @@ const I18N = {
     deckClassic: 'Clasica',
     deckStained: 'Vitral',
     deckBirra: 'Birra',
+    deckHispania: 'Hispania',
     deckComingSoon: 'Proximamente',
     buyForCoins: 'Comprar por {n} monedas',
     openShop: 'Abrir tienda',
@@ -575,6 +578,7 @@ const I18N = {
     shopDesc_blue: 'Paño azul de la mesa, el aspecto original.',
     shopDesc_green_felt: 'Paño verde con un degradado suave.',
     shopDesc_rainbow_felt: 'Paño arcoíris de tonos joya apagados.',
+    shopDesc_hispania: 'Arte de baraja española. El 1 de Oros es la bandera de España, y la mesa usa 20 reversos rotativos con banderas regionales españolas.',
     passCompareTitle: 'Qué incluye el pase',
     passCompareIncludes: 'Todas las barajas, reversos, paños, Modos de Juego y los demás extras.',
     passCompareDecks: 'Todas las barajas',
@@ -1313,8 +1317,10 @@ async function watchRoom() {
   if (res.error === 'account-suspended') { suspendedOut(res); return; }
   if (res.gone) { goToLobby(); return; }
   if (Array.isArray(res.unlockedDecks)) noteUnlockedDecks(res.unlockedDecks);
+  if (res.hispaniaBack) state.hispaniaBack = res.hispaniaBack;
+  else if (res.cardDeck !== 'hispania') state.hispaniaBack = null;
   noteCardDeck(res.cardDeck);
-  if (res.shuffledPlay) applyShuffledLook({ deck: res.cardDeck, back: res.cardBack || (shuffledLook && shuffledLook.back), table: 'red-hot', redHot: true, botDifficulty: res.botDifficulty });
+  if (res.shuffledPlay) applyShuffledLook({ deck: res.cardDeck, back: res.cardBack || (shuffledLook && shuffledLook.back), table: 'red-hot', redHot: true, botDifficulty: res.botDifficulty, hispaniaBack: res.hispaniaBack });
   else if (shuffledLook) applyShuffledLook(shuffledLook);
   if (res.started) { snapShuffledReveal(); clearInterval(state.pollTimer); enterGame(); return; }
   // Still waiting: seat cards (who's in), ready-up, reactions, the deck
@@ -1744,7 +1750,10 @@ async function poll() {
   }
   const prevView = state.view;
   state.view = res;
-  if (res.shuffledPlay) applyShuffledLook({ deck: res.cardDeck, back: shuffledLook && shuffledLook.back, table: 'red-hot', redHot: true, botDifficulty: res.botDifficulty });
+  if (res.hispaniaBack) state.hispaniaBack = res.hispaniaBack;
+  else if (res.cardDeck !== 'hispania') state.hispaniaBack = null;
+  if (res.shuffledPlay) applyShuffledLook({ deck: res.cardDeck, back: shuffledLook && shuffledLook.back, table: 'red-hot', redHot: true, botDifficulty: res.botDifficulty, hispaniaBack: res.hispaniaBack });
+  else applyHispaniaTableBack();
   if (window.ChinchonSound && window.ChinchonSound.shouldShuffle(prevView, res)) playShuffle();
   playBeatFor(prevView, res);
   ingestSteps(res);
@@ -1932,6 +1941,34 @@ function applyCardBack(saved) {
   document.body.classList.toggle('back-alt', id === 'horizonte');
   document.body.classList.toggle('back-negro', id === 'negro');
   document.body.classList.toggle('back-rosa', id === 'rosa');
+  applyHispaniaTableBack();
+}
+const HISPANIA_BACK_OK = {
+  andalucia: 1, aragon: 1, asturias: 1, canarias: 1, cantabria: 1,
+  'castilla-la-mancha': 1, 'castilla-y-leon': 1, cataluna: 1, ceuta: 1,
+  'comunidad-valenciana': 1, extremadura: 1, galicia: 1, 'islas-baleares': 1,
+  'la-rioja': 1, llivia: 1, madrid: 1, melilla: 1, murcia: 1, navarra: 1, 'pais-vasco': 1,
+};
+function hispaniaBackSrc(slug) {
+  return HISPANIA_BACK_OK[slug] ? '/decks/hispania/backs/' + slug + '.webp' : '';
+}
+function activeHispaniaBack() {
+  const view = typeof state !== 'undefined' ? state.view : null;
+  const deck = (view && view.cardDeck) || (typeof state !== 'undefined' && state.cardDeck) || '';
+  const slug = (view && view.hispaniaBack) || (typeof state !== 'undefined' && state.hispaniaBack) || '';
+  if (deck === 'hispania' && HISPANIA_BACK_OK[slug]) return slug;
+  return '';
+}
+function applyHispaniaTableBack() {
+  const slug = activeHispaniaBack();
+  const src = hispaniaBackSrc(slug);
+  if (src) {
+    document.body.style.setProperty('--card-back', 'url("' + src + '")');
+    document.body.classList.add('back-hispania');
+    return;
+  }
+  document.body.style.removeProperty('--card-back');
+  document.body.classList.remove('back-hispania');
 }
 // Table skin (Dec 11, 2026): blue felt is free; green felt is a shop item.
 // Each player sees their own table skin.
@@ -2035,7 +2072,7 @@ if (window.ChinchonSound && window.ChinchonSound.setAmbienceWanted) {
 const SG_SUIT_FILE = { Oros: 'oros', Copas: 'copas', Espadas: 'espadas', Bastos: 'bastos' };
 const SG_RANK_OK = { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1, 10: 1, 11: 1, 12: 1 };
 // Art decks share the same file names; only the folder changes.
-const ART_DECKS = { 'stained-glass': 1, birra: 1 };
+const ART_DECKS = { 'stained-glass': 1, birra: 1, hispania: 1 };
 function artDeckOf(deck) { return ART_DECKS[deck] ? deck : 'classic'; }
 function artDeckDir() {
   return typeof state !== 'undefined' && ART_DECKS[state.cardDeck] ? state.cardDeck : 'stained-glass';
@@ -2045,19 +2082,21 @@ const artDecksWarmed = {};
 function noteCardDeck(deck) {
   // Room deck only. Do not consult the viewer's unlocks: every player at the
   // table renders the host's chosen deck, even if they have not unlocked it.
-  state.cardDeck = deck === 'stained-glass' || deck === 'birra' ? deck : 'classic';
+  state.cardDeck = deck === 'stained-glass' || deck === 'birra' || deck === 'hispania' ? deck : 'classic';
   const game = document.getElementById('game');
   if (game) game.classList.toggle('deck-stained', state.cardDeck !== 'classic');
   if (state.cardDeck !== 'classic') warmStainedGlass();
+  applyHispaniaTableBack();
 }
 function usingStainedGlass() {
-  return state.cardDeck === 'stained-glass' || state.cardDeck === 'birra';
+  return state.cardDeck === 'stained-glass' || state.cardDeck === 'birra' || state.cardDeck === 'hispania';
 }
 function stainedGlassSrc(card) {
   const suit = card && SG_SUIT_FILE[card.suit];
   const rank = card && card.rank;
   if (!suit || !SG_RANK_OK[rank]) return '';
   const nn = rank < 10 ? '0' + rank : String(rank);
+  // Hispania: 01-oros.webp (the Spanish flag) is both the 1 de Oros and the wild/joker.
   return '/decks/' + artDeckDir() + '/' + nn + '-' + suit + '.webp';
 }
 function warmStainedGlass() {
@@ -2090,12 +2129,13 @@ function deckIsUnlocked(deck) {
 function deckNameOf(deck) {
   if (deck === 'stained-glass') return t('deckStained');
   if (deck === 'birra') return t('deckBirra');
+  if (deck === 'hispania') return t('deckHispania');
   return t('deckClassic');
 }
 function rememberedCardDeck() {
   try {
     const saved = localStorage.getItem(DECK_PREF_KEY);
-    return saved === 'stained-glass' || saved === 'birra' ? saved : 'classic';
+    return saved === 'stained-glass' || saved === 'birra' || saved === 'hispania' ? saved : 'classic';
   } catch { return 'classic'; }
 }
 // Dec 11, 2026: the shop is the only place to choose a deck. The solo screen
@@ -2268,6 +2308,8 @@ function render() {
   if (!live || !live.started) return;
   renderSoundToggle();
   if (Array.isArray(live.unlockedDecks)) noteUnlockedDecks(live.unlockedDecks);
+  if (live.hispaniaBack) state.hispaniaBack = live.hispaniaBack;
+  else if (live.cardDeck !== 'hispania') state.hispaniaBack = null;
   noteCardDeck(live.cardDeck);
   // Shadow drives the table (piles, seat ring, felt) while a watched turn
   // replays. canAct/phase stay on the server so your controls unlock the
@@ -4024,8 +4066,10 @@ function applyShuffledLook(roll) {
   if (!roll) return;
   // Felt is never shuffled: every Shuffled Play table is Red Hot red.
   shuffledLook = { deck: roll.deck, back: roll.back, table: 'red-hot', redHot: true, botDifficulty: roll.botDifficulty };
+  if (roll.hispaniaBack) state.hispaniaBack = roll.hispaniaBack;
   if (roll.deck) noteCardDeck(roll.deck);
   if (roll.back) applyCardBack(roll.back);
+  else applyHispaniaTableBack();
   document.body.classList.add('table-red-hot');
   document.body.classList.remove('table-green-felt', 'table-rainbow-felt');
 }
@@ -4034,20 +4078,24 @@ function clearShuffledLook() {
   document.body.classList.remove('table-red-hot');
   applyCardBack(savedBack());
   applyTable(savedTable());
+  applyHispaniaTableBack();
 }
 let shuffledReveal = null;
 let shuffledRevealCode = null;
 function backNameOf(id) {
   const it = window.ChinchonShop && window.ChinchonShop.item(id);
-  if (!it) return id || '';
-  return lang === 'es' ? (it.es || it.en) : it.en;
+  if (it) return lang === 'es' ? (it.es || it.en) : it.en;
+  if (HISPANIA_BACK_OK[id]) return String(id).replace(/-/g, ' ');
+  return id || '';
 }
 function shuffledRevealFinals(res) {
   const lobby = Array.isArray(res.lobby) ? res.lobby : [];
   return {
     deck: res.cardDeck || 'classic',
     mode: res.gameMode || 'classic',
-    back: res.cardBack || (shuffledLook && shuffledLook.back) || 'dos-esquinas',
+    back: (res.cardDeck === 'hispania' && (res.hispaniaBack || state.hispaniaBack))
+      ? (res.hispaniaBack || state.hispaniaBack)
+      : (res.cardBack || (shuffledLook && shuffledLook.back) || 'dos-esquinas'),
     bots: Number.isInteger(res.botCount) ? res.botCount : lobby.filter((p) => p.isBot).length,
     difficulty: res.botDifficulty || 'normal',
     humans: Number.isInteger(res.humanCount) ? res.humanCount : lobby.filter((p) => !p.isBot).length,
@@ -4324,6 +4372,11 @@ function goToLobby() {
   state.code = null;
   state.seatId = null;
   state.sessionToken = null;
+  state.cardDeck = 'classic';
+  state.hispaniaBack = null;
+  state.view = null;
+  applyHispaniaTableBack();
+  applyCardBack(savedBack());
   show($('globby'));
   $('lobby-main').classList.remove('hidden');
   $('lobby-enter').classList.add('hidden');
@@ -4957,7 +5010,7 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document
 
 function shopDescKey(id) { return 'shopDesc_' + String(id || '').replace(/-/g, '_'); }
 function shopItemDesc(it) {
-  if (!it || (it.kind !== 'back' && it.kind !== 'table')) return '';
+  if (!it || (it.kind !== 'back' && it.kind !== 'table' && it.kind !== 'deck')) return '';
   const key = shopDescKey(it.id);
   const text = t(key);
   return text && text !== key ? text : '';

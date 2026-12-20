@@ -90,12 +90,12 @@ test('yearly Pass opens all deck dropdowns and 1-6 solo bots, and lapsing locks 
   assert.strictEqual(c.pass.active, true);
   assert.deepStrictEqual(
     c.catalog.filter((x) => x.kind === 'deck' && x.open).map((x) => x.id).sort(),
-    ['birra', 'classic', 'stained-glass']
+    ['birra', 'classic', 'hispania', 'stained-glass']
   );
   assert.strictEqual(c.catalog.find((x) => x.id === 'more-bots').open, true);
   assert.strictEqual(c.catalog.find((x) => x.id === "bigger-rooms").open, true);
   me = (await req('GET', '/api/auth/me', null, cookie)).json;
-  assert.deepStrictEqual(me.unlockedDecks.slice().sort(), ['birra', 'classic', 'stained-glass']);
+  assert.deepStrictEqual(me.unlockedDecks.slice().sort(), ['birra', 'classic', 'hispania', 'stained-glass']);
 
   // Solo with 6 bots + Birra deck succeeds under the Pass.
   const soloOk = await req('POST', '/api/room/new', { mode: 'solo', bots: 6, name, deck: 'birra' }, cookie);

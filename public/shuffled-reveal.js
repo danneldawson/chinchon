@@ -6,8 +6,14 @@
   const TICK_MS = 70;
   const LOCK_MS = 140;
   const WIN_XP = Object.freeze([500, 750, 1000, 1250, 1500]);
-  const DECKS = Object.freeze(['classic', 'stained-glass', 'birra']);
+  const DECKS = Object.freeze(['classic', 'stained-glass', 'birra', 'hispania']);
   const BACKS = Object.freeze(['dos-esquinas', 'horizonte', 'negro', 'rosa']);
+  const HISPANIA_BACKS = Object.freeze([
+    'andalucia', 'aragon', 'asturias', 'canarias', 'cantabria',
+    'castilla-la-mancha', 'castilla-y-leon', 'cataluna', 'ceuta',
+    'comunidad-valenciana', 'extremadura', 'galicia', 'islas-baleares',
+    'la-rioja', 'llivia', 'madrid', 'melilla', 'murcia', 'navarra', 'pais-vasco',
+  ]);
   const DIFFS = Object.freeze(['easy', 'normal', 'hard']);
   const MODES = Object.freeze(['classic', 'minus10', 'chinchon']);
 
@@ -63,7 +69,7 @@
         display.deck = pick(DECKS, rng);
         display.mode = pick(MODES, rng);
       } else if (key === 'back') {
-        display.back = pick(BACKS, rng);
+        display.back = pick(finals && finals.deck === 'hispania' ? HISPANIA_BACKS : BACKS, rng);
       } else if (key === 'bots') {
         display.bots = Math.floor(rng() * 6);
         display.difficulty = pick(DIFFS, rng);

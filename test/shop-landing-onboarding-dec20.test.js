@@ -40,7 +40,7 @@ test('shop deck thumbs use real Stained Glass and Birra card art, not blank crea
   assert.match(card, /\/decks\/\$\{it\.id\}\/preview\.webp/, 'preview.webp remains the fallback');
   assert.match(card, /deck-thumb-art/);
   assert.match(CSS, /\.deck-thumb-art img \{ object-fit: cover; \}/);
-  for (const deck of ['stained-glass', 'birra']) {
+  for (const deck of ['stained-glass', 'birra', 'hispania']) {
     const face = path.join(ROOT, 'public/decks', deck, '01-oros.webp');
     const preview = path.join(ROOT, 'public/decks', deck, 'preview.webp');
     assert.ok(fs.existsSync(face), face);
@@ -97,9 +97,9 @@ test('every catalog card back and felt has a real swatch and EN/ES description',
 test('All-access pass comparison uses the real catalog coin total, never a made-up number', () => {
   const paid = paidPassItems();
   const coins = paid.reduce((s, it) => s + it.price, 0);
-  assert.strictEqual(coins, 1600, 'decks 400 + backs 300 + felts 100 + unlocks 800');
+  assert.strictEqual(coins, 1800, 'decks 600 + backs 300 + felts 100 + unlocks 800');
   assert.deepStrictEqual(paid.map((it) => it.id), [
-    'stained-glass', 'birra', 'horizonte', 'negro', 'rosa',
+    'stained-glass', 'birra', 'hispania', 'horizonte', 'negro', 'rosa',
     'green-felt', 'rainbow-felt', 'bigger-rooms', 'more-bots', 'game-modes',
   ]);
   const compare = src(APP, 'function passBuySeparately(');
@@ -172,8 +172,11 @@ test('HTTP: /rules is the crawlable rules page, and deck/back preview assets are
     for (const p of [
       '/decks/stained-glass/01-oros.webp',
       '/decks/birra/01-oros.webp',
+      '/decks/hispania/01-oros.webp',
       '/decks/stained-glass/preview.webp',
       '/decks/birra/preview.webp',
+      '/decks/hispania/preview.webp',
+      '/decks/hispania/backs/madrid.webp',
       '/card-back.webp',
       '/card-back-horizonte.webp',
       '/card-back-negro.webp',
