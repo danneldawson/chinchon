@@ -141,7 +141,7 @@ test('landing page has a Rules link and a Spanish card preview, without touching
   assert.match(APP, /function paintLandingPreview\(/);
   assert.match(APP, /function openRules\(/);
   assert.match(APP, /\/rules/);
-  assert.match(SERVER, /url\.pathname === '\/rules'/);
+  assert.match(SERVER, /publicPages\.renderPublicPage/);
   assert.match(CSS, /\.landing-felt \{/);
   assert.match(CSS, /\.landing-card\.card \{/);
   // Active phone table lock stays in the existing fit CSS; this change does not restyle #table.
@@ -149,7 +149,7 @@ test('landing page has a Rules link and a Spanish card preview, without touching
   assert.doesNotMatch(CSS, /#landing-preview[^{]*#table/);
 });
 
-test('HTTP: /rules serves the landing page, and deck/back preview assets are real images', async () => {
+test('HTTP: /rules is the crawlable rules page, and deck/back preview assets are real images', async () => {
   const server = createServer();
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const port = server.address().port;
@@ -164,8 +164,11 @@ test('HTTP: /rules serves the landing page, and deck/back preview assets are rea
     const rules = await get('/rules');
     assert.strictEqual(rules.status, 200);
     assert.match(rules.type, /text\/html/);
-    assert.match(rules.body.toString(), /id="btn-landing-rules"/);
-    assert.match(rules.body.toString(), /id="landing-preview"/);
+    assert.match(rules.body.toString(), /How to win/);
+    assert.match(rules.body.toString(), /rel="canonical" href="https:\/\/playchinchon.com\/rules"/);
+    const home = await get('/');
+    assert.match(home.body.toString(), /id="btn-landing-rules"/);
+    assert.match(home.body.toString(), /id="landing-preview"/);
     for (const p of [
       '/decks/stained-glass/01-oros.webp',
       '/decks/birra/01-oros.webp',

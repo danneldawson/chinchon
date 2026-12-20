@@ -369,7 +369,7 @@ const I18N = {
   },
   es: {
     title: 'CHINCHON',
-    joinLobby: 'Entrar al lobby',
+    joinLobby: 'Entrar a la sala',
     gameOver: '¡gana!',
     yourTurn: 'Tu turno',
     waiting: 'Esperando a los demás…',
@@ -735,7 +735,14 @@ function rulesForLang(l) { return l === 'es' ? RULES_ES : RULES_EN; }
 // after a reload and stayed that way.)
 const LANG_KEY = 'chinchonLang';
 function loadLang() {
-  try { return localStorage.getItem(LANG_KEY) === 'es' ? 'es' : 'en'; } catch { return 'en'; }
+  const path = (typeof location !== 'undefined' && location.pathname) || '';
+  try {
+    if (/^\/es\/?$/.test(path)) {
+      try { localStorage.setItem(LANG_KEY, 'es'); } catch { /* private mode */ }
+      return 'es';
+    }
+    return localStorage.getItem(LANG_KEY) === 'es' ? 'es' : 'en';
+  } catch { return /^\/es\/?$/.test(path) ? 'es' : 'en'; }
 }
 let lang = loadLang();
 const t = (key) => (I18N[lang] && I18N[lang][key]) || I18N.en[key];
@@ -979,13 +986,16 @@ function applyLang() {
   if (signInBtn && Date.now() >= WELCOME_UNTIL) signInBtn.dataset.i18n = 'signInXpOnly';
   document.documentElement.lang = lang;
   $('title').textContent = t('title');
-  document.title = t('title');
+  if (window.ChinchonLegal) window.ChinchonLegal.renderChrome(lang);
+  else document.title = lang === 'es' ? 'Play Chinchón — Juego de Cartas Español Online' : 'Play Chinchón — Spanish Card Game Online';
   document.querySelectorAll('[data-i18n]').forEach((el) => {
     const key = el.dataset.i18n;
     if (key) el.textContent = t(key);
   });
   if (state.coins) renderCoins();
   if (typeof paintLandingPreview === 'function') paintLandingPreview();
+  const landingRules = document.getElementById('btn-landing-rules');
+  if (landingRules) landingRules.setAttribute('href', lang === 'es' ? '/rules?lang=es' : '/rules');
   const rulesPane = document.getElementById('gameplay');
   const rulesClose = document.getElementById('btn-gameplay-close');
   if (rulesClose && rulesPane && !rulesPane.classList.contains('hidden')) {
@@ -4256,13 +4266,7 @@ function closeRules() {
 $('btn-gameplay-close').onclick = () => closeRules();
 // Top-bar Rules pill (next to Leave) opens the same Gameplay rules overlay.
 $('btn-rules-top').onclick = () => openRules('lobby');
-if ($('btn-landing-rules')) {
-  $('btn-landing-rules').onclick = (e) => {
-    e.preventDefault();
-    openRules('landing');
-    try { history.replaceState(null, '', '/rules'); } catch (_) { /* ignore */ }
-  };
-}
+// Landing Rules is a real link to the crawlable /rules page (no lobby needed).
 // Inside the rules overlay: the tutorial button. Dec 13, 2026 (Dannel): it
 // opens the guided tutorial, three short scripted lessons (Chinchon, -10 close,
 // close with a low leftover) that end back in the lobby. It is solo and
@@ -5463,10 +5467,6 @@ function paintLandingPreview() {
     }
     // No name yet: the landing name entry first; enterLobby() joins after.
     state.linkRoom = linkRoom;
-  }
-  if (/^\/rules\/?$/.test(location.pathname)) {
-    openRules('landing');
-    return;
   }
   $('lobby-name').focus();
 })();
