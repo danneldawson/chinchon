@@ -1513,8 +1513,8 @@ function finishLayoff(room) {
   maybeRedeal(room);
 }
 
-// XP at game over (Nov 29, 2026): Classic 100 for finishing, 250 for the win,
-// 500 for a Chinchon close. Minus 10 and Chinchon (Dec 19, 2026): 250 for
+// XP at game over: Classic (Dec 20, 2026) 250 for finishing, 500 for the win,
+// 1,000 for a Chinchon close. Minus 10 and Chinchon (Dec 19, 2026): 250 for
 // finishing, 750 for the win. Signed-in humans only; counted once per match.
 function awardMatchXp(room) {
   const match = room.match;
@@ -1538,7 +1538,7 @@ function viewerXp(match, viewer) {
 }
 
 // Table HUD: the win XP for this room's mode, from the same amounts the
-// match-end award uses. Classic also sends the Chinchon-close win (500).
+// match-end award uses. Classic also sends the Chinchon-close win (1,000).
 function xpWinView(gameMode) {
   const amounts = xpMod.amountsFor(gameMode);
   return {

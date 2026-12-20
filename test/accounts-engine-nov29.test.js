@@ -17,22 +17,22 @@ function store(extra = {}) {
 }
 
 // ---- XP awards (regression: amounts are Dannel's) --------------------------
-test('XP: loser 100, winner 250', () => {
+test('XP: loser 250, winner 500', () => {
   const match = { gameOver: true, winner: 1, chinchonWinner: false, players: [{}, {}, {}] };
   const seats = [{ accountId: 'a' }, { accountId: 'b' }, { accountId: 'c' }];
   assert.deepStrictEqual(xp.matchAwards(match, seats).map((a) => [a.accountId, a.xp, a.reason]),
-    [['a', 100, 'finish'], ['b', 250, 'win'], ['c', 100, 'finish']]);
+    [['a', 250, 'finish'], ['b', 500, 'win'], ['c', 250, 'finish']]);
 });
 
-test('XP: a Chinchon close gives the closer 500 and everyone else 100', () => {
+test('XP: a Chinchon close gives the closer 1,000 and everyone else 250', () => {
   const match = { gameOver: true, winner: 0, chinchonWinner: true, players: [{}, {}, {}] };
   const seats = [{ accountId: 'a' }, { accountId: 'b' }, { accountId: 'c' }];
-  assert.deepStrictEqual(xp.matchAwards(match, seats).map((a) => a.xp), [500, 100, 100]);
+  assert.deepStrictEqual(xp.matchAwards(match, seats).map((a) => a.xp), [1000, 250, 250]);
 });
 
-test('XP: an eliminated player still gets 100 for finishing the game', () => {
+test('XP: an eliminated player still gets 250 for finishing the game', () => {
   const match = { gameOver: true, winner: 0, chinchonWinner: false, players: [{}, { out: true }] };
-  assert.deepStrictEqual(xp.matchAwards(match, [{ accountId: 'a' }, { accountId: 'b' }]).map((a) => a.xp), [250, 100]);
+  assert.deepStrictEqual(xp.matchAwards(match, [{ accountId: 'a' }, { accountId: 'b' }]).map((a) => a.xp), [500, 250]);
 });
 
 test('XP: guests, bots, tutorials, unfinished and winnerless games get nothing', () => {

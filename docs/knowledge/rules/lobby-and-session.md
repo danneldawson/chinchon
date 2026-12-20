@@ -324,9 +324,11 @@ Dannel, Nov 29, 2026. Status: **In code on branch `accounts-xp`** (commits `24b7
 - **One email = one name = one XP total.** No transfers, merges or renames.
 - **Guests still play** exactly as before, without XP. A guest may not use a name that belongs to
   an account (confirmed by Dannel, Nov 29). A signed-in player always plays under their account name.
-- **XP** (signed-in humans only, once per game): finishing a game (losing, or knocked out on the
-  way) **100**; winning **250**; a **Chinchon close** ends the game: closer **500**, everyone else
-  **100**. A **level every 1,000 XP** (0-999 = level 0).
+- **XP** (signed-in humans only, once per game). Classic (Dec 20, 2026): finishing a game (losing,
+  or knocked out on the way) **250**; winning **500**; a **Chinchon close** ends the game: closer
+  **1,000**, everyone else **250**. Minus 10 and Chinchon: finishing **250**, winning **750**
+  (a 7-card close does not pay the Classic Chinchon amount). A **level every 1,000 XP**
+  (0-999 = level 0).
   - Solo games against bots **do** award XP (confirmed by Dannel, Nov 29). Not awarded: tutorials;
     a game that ends with no winner (the away auto-end), kept as is.
 - **Deck unlocks by level: replaced.** Nov 29: classic 0, stained glass 1, birra 3. Dec 10:

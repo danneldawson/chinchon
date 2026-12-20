@@ -57,14 +57,14 @@ test('rooms without a gameMode, and public lobby tables, stay Classic', async ()
   const v = await state(solo.json.code, solo.json.seatId);
   assert.strictEqual(v.gameMode, 'classic');
   assert.strictEqual(v.mode, 'solo');
-  assert.strictEqual(v.xpToWin, 250);
-  assert.strictEqual(v.xpChinchonWin, 500);
+  assert.strictEqual(v.xpToWin, 500);
+  assert.strictEqual(v.xpChinchonWin, 1000);
 
   const created = await api('POST', '/api/room/new', { mode: 'multi', name: 'Hosty' });
   const waiting = await state(created.json.code, created.json.seatId);
   assert.strictEqual(waiting.gameMode, 'classic');
-  assert.strictEqual(waiting.xpToWin, 250);
-  assert.strictEqual(waiting.xpChinchonWin, 500);
+  assert.strictEqual(waiting.xpToWin, 500);
+  assert.strictEqual(waiting.xpChinchonWin, 1000);
 });
 
 test('Solo and Create room accept Minus 10 and Chinchon; unknown modes fall back to Classic', async () => {
@@ -81,8 +81,33 @@ test('Solo and Create room accept Minus 10 and Chinchon; unknown modes fall back
   const junk = await api('POST', '/api/room/new', { mode: 'solo', name: 'JunkMode', gameMode: 'wild' });
   const junkView = await state(junk.json.code, junk.json.seatId);
   assert.strictEqual(junkView.gameMode, 'classic');
-  assert.strictEqual(junkView.xpToWin, 250);
-  assert.strictEqual(junkView.xpChinchonWin, 500);
+  assert.strictEqual(junkView.xpToWin, 500);
+  assert.strictEqual(junkView.xpChinchonWin, 1000);
+});
+
+test('Classic table header XP-to-win is 500; Minus 10 and Chinchon stay 750', async () => {
+  const APP = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
+  const labels = [...APP.matchAll(/xpToWin: '([^']+)'/g)].map((m) => m[1]);
+  assert.deepStrictEqual(labels, ['{n} XP to win', '{n} XP por ganar']);
+
+  const classic = await api('POST', '/api/room/new', { mode: 'solo', name: 'ClassicXpHdr' });
+  const classicView = await state(classic.json.code, classic.json.seatId);
+  assert.strictEqual(classicView.xpToWin, 500);
+  assert.strictEqual(labels[0].replace('{n}', String(classicView.xpToWin)), '500 XP to win');
+  assert.strictEqual(labels[1].replace('{n}', String(classicView.xpToWin)), '500 XP por ganar');
+
+  const minus = await api('POST', '/api/room/new', { mode: 'solo', name: 'MinusXpHdr', gameMode: 'minus10' });
+  const minusView = await state(minus.json.code, minus.json.seatId);
+  assert.strictEqual(minusView.xpToWin, 750);
+  assert.strictEqual(labels[0].replace('{n}', String(minusView.xpToWin)), '750 XP to win');
+  assert.strictEqual(labels[1].replace('{n}', String(minusView.xpToWin)), '750 XP por ganar');
+
+  const chin = await api('POST', '/api/room/new', { mode: 'solo', name: 'ChinXpHdr', gameMode: 'chinchon' });
+  const chinView = await state(chin.json.code, chin.json.seatId);
+  assert.strictEqual(chinView.xpToWin, 750);
+  assert.strictEqual(labels[0].replace('{n}', String(chinView.xpToWin)), '750 XP to win');
+  assert.strictEqual(labels[1].replace('{n}', String(chinView.xpToWin)), '750 XP por ganar');
+  assert.doesNotMatch(labels[1], /[áéíóúÁÉÍÓÚüÜ]/);
 });
 
 test('Minus 10: Close stays available on a junk discard turn; Classic still gates it', async () => {

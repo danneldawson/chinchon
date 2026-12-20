@@ -33,7 +33,7 @@ test('2 rounds covered by the bot: the player still gets the win XP', () => {
   startStandIn(room, 0); countStandInRounds(room); countStandInRounds(room);
   assert.strictEqual(lostXpToStandIn(room.match, 0), false);
   winBy(room, 0); awardMatchXp(room);
-  assert.strictEqual(accounts.get(a).xp, 250);
+  assert.strictEqual(accounts.get(a).xp, 500);
   rooms.delete(room.code);
 });
 
@@ -51,7 +51,7 @@ test('3 rounds covered: the bot plays on, but no XP, even after coming back; oth
   room.players[0].standIn = false; // came back for the end
   winBy(room, 0); awardMatchXp(room);
   assert.strictEqual(accounts.get(a).xp, 0, 'no win XP');
-  assert.strictEqual(accounts.get(b).xp, 100, 'the other human still finishes');
+  assert.strictEqual(accounts.get(b).xp, 250, 'the other human still finishes');
   rooms.delete(room.code);
 });
 

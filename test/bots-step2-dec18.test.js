@@ -41,13 +41,14 @@ test('bot records track games, wins, XP, levels, and snapshot/restore; ChinOne i
   ];
   const out = recs.recordMatch(match, seats);
   assert.equal(out.length, 2);
-  assert.deepEqual(recs.get(sun.name), { games: 1, wins: 1, xp: 250, level: 0 });
-  assert.deepEqual(recs.get(gri.name), { games: 1, wins: 0, xp: 100, level: 0 });
+  assert.deepEqual(recs.get(sun.name), { games: 1, wins: 1, xp: 500, level: 0 });
+  assert.deepEqual(recs.get(gri.name), { games: 1, wins: 0, xp: 250, level: 0 });
 
-  // 4 chinchon wins = 2000 XP -> level 2 (plus 250 = 2250 -> level 2)
+  // 4 Classic Chinchon wins = 4,000 XP (plus the earlier 500 = 4,500 -> level 4)
   const chMatch = { gameOver: true, winner: 1, chinchonWinner: true, players: [{}, {}, {}] };
   for (let i = 0; i < 4; i++) recs.recordMatch(chMatch, seats);
-  assert.equal(recs.get(sun.name).level, 2);
+  assert.equal(recs.get(sun.name).xp, 4500);
+  assert.equal(recs.get(sun.name).level, 4);
 
   // ChinOne never gets a record even if seated in a match.
   recs.recordMatch({ gameOver: true, winner: 1, chinchonWinner: true, players: [{}, {}] }, [
