@@ -2,15 +2,19 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-  <title>Chinchon</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Play Chinchón — Spanish Card Game Online</title>
+  <link rel="canonical" href="https://playchinchon.com/" />
+  <link rel="alternate" hreflang="en" href="https://playchinchon.com/" />
+  <link rel="alternate" hreflang="es" href="https://playchinchon.com/es/" />
+  <link rel="alternate" hreflang="x-default" href="https://playchinchon.com/" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
   <link rel="icon" href="/favicon-16.png" sizes="16x16" type="image/png" />
   <link rel="apple-touch-icon" href="/favicon-256.png" />
-  <meta name="description" content="Chinchon, the Spanish card game. Play solo against bots or with friends." />
-  <meta property="og:title" content="Chinchon" />
-  <meta property="og:description" content="The Spanish card game. Play solo against bots or with friends." />
+  <meta name="description" content="Play Chinchón online: the Spanish card game. Play solo against bots or with friends in a lobby or private room." />
+  <meta property="og:title" content="Play Chinchón — Spanish Card Game Online" />
+  <meta property="og:description" content="Play Chinchón online: the Spanish card game. Play solo against bots or with friends in a lobby or private room." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://playchinchon.com/" />
   <meta property="og:image" content="https://playchinchon.com/og-image.jpg" />
@@ -80,6 +84,7 @@
           <p data-i18n="signInHelp">We email you a 6-digit code. No password.</p>
           <input id="auth-email-input" type="email" inputmode="email" autocomplete="email" data-i18n-placeholder="emailPlaceholder" placeholder="you@example.com" maxlength="254" />
           <button id="btn-auth-send" class="primary" type="button" data-i18n="sendCode">Send code</button>
+          <p class="auth-legal">By continuing, you agree to our <a href="/terms">Terms</a> and acknowledge our <a href="/privacy">Privacy Policy</a>. Player names are permanent; contact <a href="mailto:support@playchinchon.com">support@playchinchon.com</a> if you hit a typo.</p>
         </div>
         <div id="auth-code" class="auth-step hidden">
           <h2 data-i18n="enterCodeTitle">Enter your code</h2>
@@ -94,6 +99,7 @@
           <input id="auth-name-input" type="text" autocomplete="nickname" maxlength="14" data-i18n-placeholder="yourName" placeholder="Your name" />
           <p id="auth-name-preview" class="name-preview hidden" aria-live="polite"></p>
           <button id="btn-auth-name" class="primary" type="button" data-i18n="continueBtn">Continue</button>
+          <p class="auth-legal">By continuing, you agree to our <a href="/terms">Terms</a> and acknowledge our <a href="/privacy">Privacy Policy</a>. Player names are permanent; contact <a href="mailto:support@playchinchon.com">support@playchinchon.com</a> if you hit a typo.</p>
         </div>
         <div id="auth-confirm" class="auth-step hidden">
           <h2 data-i18n="confirmNameTitle">Is this your name?</h2>
@@ -101,12 +107,14 @@
           <p class="auth-warning" data-i18n="nameForever">You can never change this name. It stays with this email and your XP for good.</p>
           <p id="auth-appear" class="name-preview" aria-live="polite"></p>
           <button id="btn-auth-confirm" class="primary" type="button" data-i18n="continueBtn">Continue</button>
+          <p class="auth-legal">By continuing, you agree to our <a href="/terms">Terms</a> and acknowledge our <a href="/privacy">Privacy Policy</a>. Player names are permanent; contact <a href="mailto:support@playchinchon.com">support@playchinchon.com</a> if you hit a typo.</p>
           <button id="btn-auth-rename" class="small" type="button" data-i18n="editBtn">Edit</button>
         </div>
         <!-- R59: an existing account sees its locked name and presses Continue. -->
         <div id="auth-appear-step" class="auth-step hidden">
           <p id="auth-appear-existing" class="name-preview auth-big-name" aria-live="polite"></p>
           <button id="btn-auth-appear-continue" class="primary" type="button" data-i18n="continueBtn">Continue</button>
+          <p class="auth-legal">By continuing, you agree to our <a href="/terms">Terms</a> and acknowledge our <a href="/privacy">Privacy Policy</a>. Player names are permanent; contact <a href="mailto:support@playchinchon.com">support@playchinchon.com</a> if you hit a typo.</p>
         </div>
         <p id="auth-msg" class="msg"></p>
         <button id="btn-auth-back" class="small" type="button" data-i18n="back">Back</button>
@@ -170,6 +178,11 @@
           </div>
         </section>
       </div>
+      <footer id="site-footer" class="site-footer">
+        <nav id="site-footer-nav" class="site-footer-nav" aria-label="Legal">
+          <a href="/" data-footer="brand">Play Chinchón</a> · <a href="/rules" data-footer="rules">Rules</a> · <a href="/faq" data-footer="faq">FAQ</a> · <a href="/terms" data-footer="terms">Terms</a> · <a href="/privacy" data-footer="privacy">Privacy</a> · <a href="/refunds" data-footer="refunds">Refunds</a> · <a href="/cookies" data-footer="cookies">Cookies</a> · <a href="mailto:support@playchinchon.com" data-footer="support">support@playchinchon.com</a>
+        </nav>
+      </footer>
     </section>
 
     <!-- GAMEPLAY RULES (black full-screen reference, opens from lobby) -->
@@ -518,8 +531,14 @@
       <span class="shop-tab active shop-coins-pill" data-i18n="shopTabCoins">Coins</span>
       <div id="shop-coin-packs" class="shop-packs"></div>
     </div>
+    <p id="shop-billing" class="shop-billing">Payments, receipts, and applicable taxes are processed securely by Stripe on behalf of Play Chinchón. Coins never expire, cannot be cashed out or transferred, and unused coin packs are refundable within 14 days. The All-access pass ($8.99/year) renews automatically unless canceled before renewal.</p>
     <p id="shop-msg" class="msg"></p>
     <div id="shop-body"></div>
+    <footer class="site-footer shop-footer">
+      <nav id="shop-footer-nav" class="site-footer-nav" aria-label="Legal">
+        <a href="/" data-footer="brand">Play Chinchón</a> · <a href="/rules" data-footer="rules">Rules</a> · <a href="/faq" data-footer="faq">FAQ</a> · <a href="/terms" data-footer="terms">Terms</a> · <a href="/privacy" data-footer="privacy">Privacy</a> · <a href="/refunds" data-footer="refunds">Refunds</a> · <a href="/cookies" data-footer="cookies">Cookies</a> · <a href="mailto:support@playchinchon.com" data-footer="support">support@playchinchon.com</a>
+      </nav>
+    </footer>
   </div>
 </div>
   <!-- GUIDED TUTORIAL (Dec 13, 2026): three scripted lessons, solo and private.
@@ -577,6 +596,7 @@
   <script src="/player-names.js"></script>
   <script src="/deck-levels.js"></script>
   <script src="/sound.js"></script>
+  <script src="/legal.js"></script>
   <script src="/app.js"></script>
   <script src="/guided-tutorial-text.js"></script>
   <script src="/guided-tutorial.js"></script>

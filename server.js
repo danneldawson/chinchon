@@ -53,6 +53,7 @@ const stripeMod = require('./src/stripe');
 const backupsMod = require('./src/backups');
 const shop = require('./public/deck-levels.js');
 const passRules = require('./src/pass');
+const publicPages = require('./src/public-pages');
 const COINS_ON = String(process.env.CHINCHON_COINS || '').toLowerCase() !== 'off';
 let coins = null;
 if (COINS_ON) {
@@ -2007,6 +2008,8 @@ const MIME = {
   '.svg': 'image/svg+xml', '.webp': 'image/webp', '.ico': 'image/x-icon',
   '.woff2': 'font/woff2', // public/fonts: card rank numerals
   '.json': 'application/json; charset=utf-8', // public/lobby-tips.json
+  '.txt': 'text/plain; charset=utf-8',
+  '.xml': 'application/xml; charset=utf-8',
 };
 
 function sendJson(res, code, obj, extraHeaders) {
@@ -3288,6 +3291,33 @@ function createServer() {
     try {
       visitors.record({ method: req.method, path: url.pathname, userAgent: req.headers['user-agent'], ip: visitorsMod.clientIp(req) });
     } catch { /* counting must never break a request */ }
+    const wwwTo = publicPages.wwwRedirectLocation(req.headers.host, url.pathname, url.search);
+    if (wwwTo) {
+      res.writeHead(301, { Location: wwwTo, 'Cache-Control': 'no-cache' });
+      return res.end();
+    }
+    if (req.method === 'GET' || req.method === 'HEAD') {
+      if (url.pathname === '/es') {
+        res.writeHead(301, { Location: '/es/' + url.search, 'Cache-Control': 'no-cache' });
+        return res.end();
+      }
+      if (url.pathname === '/robots.txt') {
+        const body = publicPages.robotsTxt();
+        res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-cache' });
+        return res.end(req.method === 'HEAD' ? undefined : body);
+      }
+      if (url.pathname === '/sitemap.xml') {
+        const body = publicPages.sitemapXml();
+        res.writeHead(200, { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'no-cache' });
+        return res.end(req.method === 'HEAD' ? undefined : body);
+      }
+      const pageLang = url.searchParams.get('lang') === 'es' ? 'es' : 'en';
+      const publicHtml = publicPages.renderPublicPage(url.pathname, pageLang);
+      if (publicHtml) {
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
+        return res.end(req.method === 'HEAD' ? undefined : publicHtml);
+      }
+    }
     if (url.pathname.startsWith('/api/')) {
       noteStateChange(req.method === 'POST');
       // One bad request must never take the server (and every match) down: a
@@ -3303,7 +3333,8 @@ function createServer() {
         });
     }
     // Serve static files from public/.
-    let rel = url.pathname === '/' ? '/index.html' : url.pathname;
+    const spanishHome = url.pathname === '/es/';
+    let rel = url.pathname === '/' || spanishHome ? '/index.html' : url.pathname;
     const filePath = path.join(PUBLIC_DIR, path.normalize(rel));
     if (!filePath.startsWith(PUBLIC_DIR)) { res.writeHead(403); return res.end('forbidden'); }
     fs.readFile(filePath, (err, data) => {
@@ -3316,7 +3347,9 @@ function createServer() {
         html = html.replace('/app.js"', `/app.js?v=${ver}"`);
         html = html.replace('/sound.js"', `/sound.js?v=${ver}"`);
         html = html.replace('/deck-levels.js"', `/deck-levels.js?v=${ver}"`);
+        html = html.replace('/legal.js"', `/legal.js?v=${ver}"`);
         html = html.replace('/style.css"', `/style.css?v=${ver}"`);
+        if (rel === '/index.html') html = publicPages.applyGameHead(html, spanishHome ? 'es' : 'en');
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
         return res.end(html);
       }

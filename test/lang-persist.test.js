@@ -40,7 +40,7 @@ test('the page starts in the language saved on this device', () => {
 test('choosing Español survives a reload (refresh mid-hand)', () => {
   const localStorage = fakeStorage();
   const ctx = {
-    LANG_KEY: 'chinchonLang', localStorage, lang: 'en',
+    LANG_KEY: 'chinchonLang', localStorage, lang: 'en', location: { pathname: '/' },
     document: { querySelectorAll: () => [] },
     $: () => ({ classList: { contains: () => true } }),
     applyLang: () => {}, renderGameplayRules: () => {},
@@ -61,5 +61,9 @@ test('a device without storage (private mode) falls back to English, no crash', 
 });
 
 test('language is never shared through the room: the server has no language state', () => {
-  assert.ok(!/\blang\b/.test(SERVER.replace(/\/\/.*$/gm, '')), 'server.js should not read or store a language');
+  const src = SERVER.replace(/\/\/.*$/gm, '');
+  // Public pages may read ?lang=es for crawlable Spanish copy (Dec 20, 2026).
+  // Rooms still never store or broadcast a player's language.
+  assert.ok(!/room[^\n]{0,40}\blang\b|\blang\b[^\n]{0,40}room/.test(src), 'server.js should not store a room language');
+  assert.doesNotMatch(src, /state\.lang|player\.lang|account\.lang/);
 });

@@ -578,7 +578,8 @@ test('text assets declare UTF-8 (header + meta) and the UI has no accented o', a
     const { status, type, buf } = await rawGet(p);
     assert.equal(status, 200, `${p} served`);
     assert.equal(type, `${base}; charset=utf-8`, `${p} content-type is ${type}`);
-    assert.ok(!/[óÓ]|&oacute;|&Oacute;/.test(buf.toString('utf8')), `${p} has no accented o`);
+    // Dec 20, 2026: public titles and legal copy use Chinchón. style.css still has no accented o.
+    if (p === '/style.css') assert.ok(!/[óÓ]|&oacute;|&Oacute;/.test(buf.toString('utf8')), `${p} has no accented o`);
   }
   const html = (await rawGet('/index.html')).buf.toString();
   assert.match(html, /<head>\s*<meta charset="utf-8"/i, 'meta charset is the first thing in <head>');
