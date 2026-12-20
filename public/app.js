@@ -1316,7 +1316,7 @@ async function watchRoom() {
   noteCardDeck(res.cardDeck);
   if (res.shuffledPlay) applyShuffledLook({ deck: res.cardDeck, back: res.cardBack || (shuffledLook && shuffledLook.back), table: 'red-hot', redHot: true, botDifficulty: res.botDifficulty });
   else if (shuffledLook) applyShuffledLook(shuffledLook);
-  if (res.started) { snapShuffledReveal(); clearInterval(state.pollTimer); enterGame(); return; }
+  if (res.started) { stopRedHotWaitShow(true); clearInterval(state.pollTimer); enterGame(); return; }
   // Still waiting: seat cards (who's in), ready-up, reactions, the deck
   // preview, join toasts and the countdown (Nov 29, 2026).
   renderSeatCards(res);
@@ -1393,7 +1393,7 @@ async function joinByCode(code) {
 // ----------------------------------------------------------- game wiring
 
 async function enterGame() {
-  snapShuffledReveal();
+  stopRedHotWaitShow(true);
   state.hostPicksDeck = false; // the deck is locked once the game starts
   rememberPlaying();
   show($('game'));
@@ -1747,6 +1747,7 @@ async function poll() {
   if (res.shuffledPlay) applyShuffledLook({ deck: res.cardDeck, back: shuffledLook && shuffledLook.back, table: 'red-hot', redHot: true, botDifficulty: res.botDifficulty });
   if (window.ChinchonSound && window.ChinchonSound.shouldShuffle(prevView, res)) playShuffle();
   playBeatFor(prevView, res);
+  if (window.ChinchonSound && window.ChinchonSound.syncRedHotWait) window.ChinchonSound.syncRedHotWait(res);
   ingestSteps(res);
   render();
   showBackNotices(res);
@@ -1999,6 +2000,7 @@ function renderSoundToggle() {
 $('btn-sound').addEventListener('click', () => {
   if (!window.ChinchonSound) return;
   window.ChinchonSound.setMuted(!window.ChinchonSound.isMuted());
+  if (window.ChinchonSound.isMuted()) snapShuffledReveal();
   renderSoundToggle();
   playSound('tap');
 });
@@ -3688,6 +3690,7 @@ $('btn-alone-ok').onclick = async () => {
   state.sessionToken = null;
   state.view = null;
   state.selected.clear();
+  stopRedHotWaitShow(false);
   show($('lobby'));
   $('lobby-main').classList.remove('hidden');
   await lobbyPoll();
@@ -3844,6 +3847,7 @@ $('btn-leave-match').onclick = async () => {
   state.sessionToken = null;
   state.view = null;
   state.selected.clear();
+  stopRedHotWaitShow(false);
   show($('lobby'));
   $('lobby-main').classList.remove('hidden');
 };
@@ -3858,6 +3862,7 @@ $('btn-tolobby').onclick = async () => {
   state.sessionToken = null;
   state.view = null;
   state.selected.clear();
+  stopRedHotWaitShow(false);
   show($('lobby'));
 };
 
@@ -4085,11 +4090,57 @@ function ensureShuffledReveal() {
   });
   return shuffledReveal;
 }
+function stopRedHotWaitAudio() {
+  if (window.ChinchonSound && window.ChinchonSound.stopRedHotWait) {
+    window.ChinchonSound.stopRedHotWait({ immediate: true });
+  }
+  if (window.ChinchonSound && window.ChinchonSound.syncRedHotWait) {
+    window.ChinchonSound.syncRedHotWait(null);
+  }
+}
+function stopRedHotWaitShow(snap) {
+  stopRedHotWaitAudio();
+  if (snap) snapShuffledReveal();
+  else stopShuffledReveal();
+}
+function startRedHotRevealShow(res, reveal, finals) {
+  const S = window.ChinchonSound;
+  const reduced = reducedMotion();
+  const muted = !S || S.isMuted();
+  if (reduced || muted || !S || !S.syncRedHotWait) {
+    if (S && S.syncRedHotWait) S.syncRedHotWait(res);
+    reveal.start(finals);
+    return;
+  }
+  const started = S.syncRedHotWait(res);
+  const track = S.redHotWaitCurrent && S.redHotWaitCurrent();
+  const cues = track && S.cuesForRedHotWaitTrack ? S.cuesForRedHotWaitTrack(track) : null;
+  if (!started || !cues) {
+    reveal.start(finals);
+    return;
+  }
+  reveal.start(finals, {
+    lockTimesMs: cues,
+    getNowMs: () => (S.redHotWaitNowMs ? S.redHotWaitNowMs() : 0),
+  });
+  const playWait = S.whenRedHotWaitPlaying ? S.whenRedHotWaitPlaying() : Promise.resolve(!!started);
+  playWait.then((ok) => {
+    if (ok) return;
+    if (!shuffledReveal || shuffledReveal !== reveal) return;
+    if (shuffledRevealCode !== res.code) return;
+    if (reveal.snapshot().done) return;
+    reveal.start(finals);
+  }).catch(() => {
+    if (!shuffledReveal || shuffledReveal !== reveal) return;
+    if (reveal.snapshot().done) return;
+    reveal.start(finals);
+  });
+}
 function renderShuffledReveal(res) {
   const box = $('shuffled-reveal');
   if (!box) return;
   if (!res || !res.shuffledPlay || res.started) {
-    stopShuffledReveal();
+    stopRedHotWaitShow(false);
     return;
   }
   const reveal = ensureShuffledReveal();
@@ -4097,9 +4148,10 @@ function renderShuffledReveal(res) {
   const finals = shuffledRevealFinals(res);
   if (shuffledRevealCode !== res.code) {
     shuffledRevealCode = res.code;
-    reveal.start(finals);
+    startRedHotRevealShow(res, reveal, finals);
     return;
   }
+  if (window.ChinchonSound && window.ChinchonSound.syncRedHotWait) window.ChinchonSound.syncRedHotWait(res);
   reveal.updateFinals(finals);
   reveal.updateLive(finals.humans);
 }
@@ -4319,7 +4371,7 @@ $('back-to-create').onclick = showCreatePane;
 function goToLobby() {
   clearInterval(state.pollTimer);
   clearPlaying();
-  stopShuffledReveal();
+  stopRedHotWaitShow(false);
   clearShuffledLook();
   state.code = null;
   state.seatId = null;
@@ -4336,6 +4388,7 @@ function goToLobby() {
 function showDisplaced() {
   clearInterval(state.pollTimer);
   clearPlaying();
+  stopRedHotWaitShow(false);
   state.code = null;
   state.seatId = null;
   state.sessionToken = null;
@@ -4456,6 +4509,7 @@ $('btn-leave-lobby').onclick = async () => {
 function suspendedOut(res) {
   clearInterval(state.pollTimer);
   if (typeof clearPlaying === 'function') clearPlaying();
+  stopRedHotWaitShow(false);
   state.code = null;
   state.seatId = null;
   state.sessionToken = null;
@@ -5531,6 +5585,7 @@ function renderRoomSoundToggle() {
 $('btn-room-sound').onclick = () => {
   if (!window.ChinchonSound) return;
   window.ChinchonSound.setMuted(!window.ChinchonSound.isMuted());
+  if (window.ChinchonSound.isMuted()) snapShuffledReveal();
   renderRoomSoundToggle();
   if (typeof renderSoundToggle === 'function') renderSoundToggle();
   playSound('chime');
