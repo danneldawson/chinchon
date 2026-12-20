@@ -1,0 +1,72 @@
+'use strict';
+
+// Dec 20, 2026: the lobby table list is replaced by Quick Play / Partida rápida
+// for everyone. Multiplayer / Multijugador stays beside it. No member-only
+// table-list branch.
+
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const PUB = path.join(__dirname, '..', 'public');
+const HTML = fs.readFileSync(path.join(PUB, 'index.html'), 'utf8');
+const APP = fs.readFileSync(path.join(PUB, 'app.js'), 'utf8');
+const CSS = fs.readFileSync(path.join(PUB, 'style.css'), 'utf8');
+const MAIN = HTML.slice(HTML.indexOf('id="lobby-main"'), HTML.indexOf('<!-- GAMEPLAY RULES'));
+
+function strings(lang) {
+  const start = APP.indexOf('  ' + lang + ': {');
+  const body = APP.slice(start, APP.indexOf('\n  },', start));
+  return new Map([...body.matchAll(/^    (\w+): '((?:[^'\\]|\\.)*)',/gm)].map((m) => [m[1], m[2]]));
+}
+
+test('lobby markup replaces the table cards with Quick Play and Multiplayer', () => {
+  assert.ok(MAIN.includes('id="btn-quick-play"'));
+  assert.ok(MAIN.includes('id="btn-go-create"'));
+  assert.ok(MAIN.includes('id="btn-shuffled-play"'));
+  assert.ok(MAIN.indexOf('id="btn-quick-play"') < MAIN.indexOf('id="btn-go-create"'));
+  assert.ok(MAIN.includes('id="btn-go-join"'));
+  assert.ok(MAIN.includes('id="btn-gameplay"'));
+  assert.ok(MAIN.includes('id="lobby-chat"'));
+  assert.ok(MAIN.includes('id="paused-solo-banner"'));
+  assert.ok(MAIN.includes('id="btn-lobby-coins"') || HTML.includes('id="btn-lobby-coins"'));
+  assert.ok(HTML.includes('id="btn-rules-top"'));
+  assert.doesNotMatch(MAIN, /id="lt-grid"/);
+  assert.doesNotMatch(MAIN, /The tables/);
+  assert.doesNotMatch(MAIN, /Las mesas/);
+  assert.doesNotMatch(MAIN, /Up for a game/);
+  assert.match(HTML, /id="btn-quick-play"[^>]*data-i18n="quickPlay">Quick Play</);
+  assert.match(HTML, /id="btn-go-create"[^>]*data-i18n="createRoomBtn">Multiplayer</);
+  assert.match(HTML, /data-i18n="quickPlayHelp">Fill an open seat at a hosted table</);
+});
+
+test('Quick Play copy is the same for every lobby player, in English and Spanish', () => {
+  const en = strings('en');
+  const es = strings('es');
+  assert.strictEqual(en.get('quickPlay'), 'Quick Play');
+  assert.strictEqual(es.get('quickPlay'), 'Partida rápida');
+  assert.strictEqual(en.get('quickPlayHelp'), 'Fill an open seat at a hosted table');
+  assert.strictEqual(es.get('quickPlayHelp'), 'Ocupa un asiento libre en una mesa con anfitrión');
+  assert.strictEqual(en.get('createRoomBtn'), 'Multiplayer');
+  assert.strictEqual(es.get('createRoomBtn'), 'Multijugador');
+  assert.strictEqual(en.get('quickPlayEmpty'), 'No open hosted tables right now — start a solo game, host your own table, or try again in a moment.');
+  assert.strictEqual(es.get('quickPlayEmpty'), 'No hay mesas abiertas con anfitrión ahora mismo — juega solo, crea tu propia mesa o inténtalo de nuevo en un momento.');
+});
+
+test('client Quick Play is one shared path: no guest vs pass table-list branch', () => {
+  assert.match(APP, /postJson\('\/api\/lobby\/quick-play'/);
+  assert.match(APP, /function tapQuickPlay\(/);
+  assert.match(APP, /\$\('btn-quick-play'\)/);
+  assert.doesNotMatch(APP, /passActive\(\)[^\n]*lt-grid|allLooksOpen\(\)[^\n]*The tables/);
+  assert.doesNotMatch(APP, /if \(passActive\(\)\)[^\n]*renderTable/);
+  assert.doesNotMatch(HTML, /member-tables|pass-tables|all-access-tables/);
+  const tap = APP.slice(APP.indexOf('async function tapQuickPlay('), APP.indexOf('let shuffledPlayBusy'));
+  assert.doesNotMatch(tap, /passActive|fullAccess|allLooksOpen/);
+});
+
+test('Quick Play panel keeps Multiplayer beside it and does not restyle the phone card table', () => {
+  assert.match(CSS, /#lobby-table \.quick-play-actions \{[^}]*flex-direction: row;/);
+  assert.match(CSS, /#lobby-table #btn-quick-play/);
+  assert.doesNotMatch(CSS, /#game > #table[^{]*quick-play/);
+});

@@ -20,6 +20,7 @@ const T = require('../src/lobby-table');
 const H = require('./coins-helpers');
 const coins = () => _internals.coinsRef();
 const APP = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
+const HTML = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
 
 let k = 0;
 function give(accountId) {
@@ -184,35 +185,12 @@ test('client: Live Host tab, the unlock card has a note and no Use button, locke
   assert.match(APP, /\{ id: 'unlock', key: 'shopTabLiveHost' \}/);
   assert.match(APP, /if \(it\.kind === 'unlock' && it\.open\) \{/);
   assert.match(APP, /var LT_CAPS = \[2, 3, 4, 7, 6, 5\];/);
-  assert.match(APP, /if \(act === 'shop'\) \{ setShopOpen\(true, 'unlock'\); return; \}/);
-  assert.match(APP, /res\.code === 'needs-live-host'\) return t\('tableLockedMsg'\)/);
+  assert.match(HTML, /id="btn-quick-play"/);
+  assert.doesNotMatch(HTML, /id="lt-grid"/);
 });
 
-test('client: renderTable greys a locked table and turns its button into "Unlock in the shop"; owning the unlock clears it', () => {
-  const card = () => {
-    const e = { classes: new Set(), dataset: {}, textContent: '', disabled: false, children: [], style: {} };
-    e.classList = { toggle: (c, on) => (on ? e.classes.add(c) : e.classes.delete(c)) };
-    return e;
-  };
-  const parts = {};
-  const root = card();
-  for (const sel of ['.lt-title', '.lt-total', '.lt-names', '.lt-note', '.lt-center', '.lt-sit', '.lt-felt']) parts[sel] = card();
-  parts['.lt-felt'].querySelectorAll = () => [];
-  parts['.lt-felt'].appendChild = () => {};
-  root.querySelector = (s) => parts[s];
-  const btn = () => { const b = card(); b.setAttribute = () => {}; b.appendChild = () => {}; return b; };
-  const src = APP.slice(APP.indexOf('function ownsLiveHost('), APP.indexOf('function renderTable('));
-  const ctx = { state: { coins: { catalog: [{ id: 'bigger-rooms', open: false }] } }, t: (k) => k, document: { createElement: () => btn() }, Math, String, Number, ltColour: () => '#000' };
-  vm.createContext(ctx);
-  vm.runInContext(src, ctx);
-  const v = { id: 7, max: 7, min: 2, names: [], count: 0, full: false, youOn: false, youHost: false, locked: true };
-  ctx.ltFillCard(root, v, null);
-  assert.ok(root.classes.has('locked'));
-  assert.strictEqual(parts['.lt-sit'].dataset.lt, 'shop');
-  assert.strictEqual(parts['.lt-sit'].textContent, 'tableUnlock');
-  assert.strictEqual(parts['.lt-note'].textContent, 'tableLockedNote');
-  ctx.state.coins.catalog[0].open = true; // just bought it; the next full poll has not come yet
-  ctx.ltFillCard(root, v, null);
-  assert.ok(!root.classes.has('locked'));
-  assert.strictEqual(parts['.lt-sit'].dataset.lt, 'join');
+test('client: Quick Play is open to guests; Live Host still gates hosting size, not the lobby join button', () => {
+  assert.match(APP, /function tapQuickPlay\(/);
+  assert.doesNotMatch(APP, /function tapQuickPlay\([\s\S]*needs-live-host/);
+  assert.match(HTML, /id="btn-go-create"/);
 });

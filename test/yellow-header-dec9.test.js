@@ -24,12 +24,10 @@ test('LOBBY is a plain heading with no mark', () => {
   assert.doesNotMatch(html, /class="brand"><img/);
 });
 
-test('room buttons are yellow primaries; the table buttons (Up for a game) are pills', () => {
+test('room buttons are yellow primaries; Quick Play sits beside Multiplayer', () => {
   assert.match(html, /id="btn-go-create" class="primary"/);
   assert.match(html, /id="btn-go-join" class="primary"/);
-  // R50 (Dec 13, 2026): each of the four tables has its own pill button (class lt-sit), drawn by renderTable().
-  assert.match(fs.readFileSync(require('path').join(__dirname, '..', 'public', 'app.js'), 'utf8'), /sit\.className = 'lt-sit'/);
-  assert.match(css, /#lobby-table \.lt-sit \{[^}]*border-radius: 999px;[^}]*border: 1px solid var\(--accent\)/);
+  assert.match(html, /id="btn-quick-play" class="primary"/);
 });
 
 test('header sizes and the shared pill', () => {

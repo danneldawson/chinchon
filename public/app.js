@@ -49,6 +49,41 @@ const I18N = {
     falseCloseToast: '{name}: false close',
     tiebreakRound: 'Tiebreaker round',
     createRoomBtn: 'Multiplayer',
+    quickPlay: 'Quick Play',
+    quickPlayHelp: 'Fill an open seat at a hosted table',
+    quickPlayOpen: '{n} open hosted seats',
+    quickPlayEmpty: 'No open hosted tables right now — start a solo game, host your own table, or try again in a moment.',
+    quickPlayFail: 'Could not join a table. Try again.',
+    shuffledPlay: 'Shuffled Play',
+    shuffledPlayLocked: 'All-access Pass members only',
+    shuffledPlayExplain: 'Red Hot table (Yearly Pass): random mode, deck, card back, seats (live players + bots), outing point (45–126), and 500–1,500 XP to win. Catch: -250 XP if you abandon mid-match. Yearly Pass only — not available for free accounts.',
+    shuffledPlayInfo: 'About Shuffled Play',
+    shuffledPlayWait: 'Waiting for at least 1 more live player...',
+    shuffledStartFill: 'Start & fill with bots',
+    shuffledPlayRoll: 'Rolled {mode} · {deck} · {table} · Out {score}',
+    passBadge: 'Pass',
+    shuffledOutAt: 'Out {n}',
+    shuffledAbandonWarn: 'Leaving an active Shuffled Play match costs 250 XP.',
+    shuffledAbandonNote: 'Leaving an active match costs 250 XP.',
+    shuffledFeltTitle: 'Shuffled Play · Red Hot',
+    shuffledFeltLive: '{h} live · {b} bots',
+    shuffledFeltOut: 'Out at {n}',
+    shuffledFeltAbandon: '-250 XP if abandoned',
+    shuffledFeltModeClassic: 'Classic',
+    shuffledFeltModeMinus10: 'Minus 10',
+    shuffledFeltModeChinchon: 'Chinchón',
+    redHot: 'Red Hot',
+    shuffledDiffEasy: 'Easy',
+    shuffledDiffNormal: 'Normal',
+    shuffledDiffHard: 'Hard',
+    shuffleRevealDeck: 'Card deck',
+    shuffleRevealBack: 'Card back',
+    shuffleRevealBots: 'Bots',
+    shuffleRevealLive: 'Live players',
+    shuffleRevealOut: 'Points to be out',
+    shuffleRevealXp: 'Winning XP',
+    shuffleRevealLiveN: '{n} live',
+    shuffleRevealBotsN: '{n} bots · {diff}',
     roomCode: 'Room code:',
     copy: 'Copy',
     copyLink: 'Copy link',
@@ -193,6 +228,7 @@ const I18N = {
     passSignIn: 'Sign in with email to get the pass.',
     passBuyOff: 'The pass is not on sale right now.',
     passIncluded: 'Included in your pass',
+    passShuffledPerk: 'Includes exclusive Shuffled Play',
     shopUnlockNote: 'One-time unlock. Host private rooms of 5 to 7 players and sit at the 7, 6 and 5 seat tables. Free for everyone: rooms of 2 to 4 and the 2, 3 and 4 seat tables.',
     tableLockedNote: 'Needs "Host live tables of 5 to 7 players".',
     tableUnlock: 'Unlock in the shop (200 coins)',
@@ -492,6 +528,7 @@ const I18N = {
     passSignIn: 'Inicia sesion con tu correo para obtener el pase.',
     passBuyOff: 'El pase no esta a la venta ahora.',
     passIncluded: 'Incluido en tu pase',
+    passShuffledPerk: 'Incluye Partida aleatoria exclusiva',
     shopUnlockNote: 'Se desbloquea una vez. Organiza salas privadas de 5 a 7 jugadores y sientate en las mesas de 7, 6 y 5. Gratis para todos: salas de 2 a 4 y las mesas de 2, 3 y 4.',
     tableLockedNote: 'Necesita "Organiza mesas en vivo de 5 a 7 jugadores".',
     tableUnlock: 'Desbloquear en la tienda (200 monedas)',
@@ -609,6 +646,41 @@ const I18N = {
     falseCloseToast: '{name}: cierre falso',
     tiebreakRound: 'Ronda de desempate',
     createRoomBtn: 'Multijugador',
+    quickPlay: 'Partida rápida',
+    quickPlayHelp: 'Ocupa un asiento libre en una mesa con anfitrión',
+    quickPlayOpen: '{n} asientos libres con anfitrión',
+    quickPlayEmpty: 'No hay mesas abiertas con anfitrión ahora mismo — juega solo, crea tu propia mesa o inténtalo de nuevo en un momento.',
+    quickPlayFail: 'No se pudo entrar a una mesa. Inténtalo de nuevo.',
+    shuffledPlay: 'Partida aleatoria',
+    shuffledPlayLocked: 'Solo para miembros del Pase de acceso total',
+    shuffledPlayExplain: 'Mesa al rojo vivo (Pase anual): modo, baraja, dorso, asientos (jugadores reales + bots), eliminación (45–126) y 500–1,500 XP al azar. Ojo: -250 XP si abandonas a mitad de partida. Solo con Pase anual — no disponible para cuentas gratuitas.',
+    shuffledPlayInfo: 'Sobre Partida aleatoria',
+    shuffledPlayWait: 'Esperando al menos 1 jugador real más...',
+    shuffledStartFill: 'Empezar y completar con bots',
+    shuffledPlayRoll: 'Salió {mode} · {deck} · {table} · Sale {score}',
+    passBadge: 'Pase',
+    shuffledOutAt: 'Sale {n}',
+    shuffledAbandonWarn: 'Abandonar una Partida aleatoria en curso cuesta 250 XP.',
+    shuffledAbandonNote: 'Abandonar una partida en curso cuesta 250 XP.',
+    shuffledFeltTitle: 'Partida aleatoria · Al rojo vivo',
+    shuffledFeltLive: '{h} reales · {b} bots',
+    shuffledFeltOut: 'Eliminación: {n}',
+    shuffledFeltAbandon: '-250 XP si abandonas',
+    shuffledFeltModeClassic: 'Clásico',
+    shuffledFeltModeMinus10: 'Menos 10',
+    shuffledFeltModeChinchon: 'Chinchón',
+    redHot: 'Al rojo vivo',
+    shuffledDiffEasy: 'Fácil',
+    shuffledDiffNormal: 'Normal',
+    shuffledDiffHard: 'Difícil',
+    shuffleRevealDeck: 'Baraja',
+    shuffleRevealBack: 'Dorso',
+    shuffleRevealBots: 'Bots',
+    shuffleRevealLive: 'Jugadores reales',
+    shuffleRevealOut: 'Puntos para salir',
+    shuffleRevealXp: 'XP al ganar',
+    shuffleRevealLiveN: '{n} reales',
+    shuffleRevealBotsN: '{n} bots · {diff}',
     roomCode: 'Codigo de sala:',
     copy: 'Copiar',
     playersJoined: 'Jugadores unidos:',
@@ -1009,7 +1081,8 @@ function applyLang() {
     const key = el.dataset.i18nPlaceholder;
     if (key) el.placeholder = t(key);
   });
-  renderTable(); // the lobby table's own labels follow the language too
+  renderQuickPlay(); // Quick Play labels and the open-seat hint follow the language
+  renderShuffledPlay();
   // Re-render game if we're already in it (so labels update live).
   if (state.view) render();
 }
@@ -1241,22 +1314,29 @@ async function watchRoom() {
   if (res.gone) { goToLobby(); return; }
   if (Array.isArray(res.unlockedDecks)) noteUnlockedDecks(res.unlockedDecks);
   noteCardDeck(res.cardDeck);
-  if (res.started) { clearInterval(state.pollTimer); enterGame(); return; }
+  if (res.shuffledPlay) applyShuffledLook({ deck: res.cardDeck, back: res.cardBack || (shuffledLook && shuffledLook.back), table: 'red-hot', redHot: true, botDifficulty: res.botDifficulty });
+  else if (shuffledLook) applyShuffledLook(shuffledLook);
+  if (res.started) { snapShuffledReveal(); clearInterval(state.pollTimer); enterGame(); return; }
   // Still waiting: seat cards (who's in), ready-up, reactions, the deck
   // preview, join toasts and the countdown (Nov 29, 2026).
   renderSeatCards(res);
   renderVoiceLinkRow(res);
   renderRoomDeck(res);
   renderWaitingRoom(res);
+  renderShuffledReveal(res);
   const secs = res.pending ? res.pending.secondsLeft : null;
-  $('room-waiting').textContent = secs != null ? t('matchStartsIn').replace('{s}', String(secs)) : t('waitingForMatch');
+  $('room-waiting').textContent = res.waitingForLive ? t('shuffledPlayWait')
+    : (secs != null ? t('matchStartsIn').replace('{s}', String(secs)) : t('waitingForMatch'));
   // Show/hide the host start button each poll; the handler itself is wired once.
   const startBtn = $('btn-host-start');
   if (startBtn) {
     const humans = (res.lobby || []).filter((p) => !p.isBot).length;
-    // R48: Start needs two humans.
-    const show = res.isHost && humans >= 2;
+    // R48: Start needs two humans. Shuffled Play keeps Start available while
+    // waiting so the host can fill remaining seats with bots and begin.
+    const show = res.isHost && (humans >= 2 || !!res.shuffledPlay);
     startBtn.classList.toggle('hidden', !show);
+    startBtn.disabled = false;
+    if (res.shuffledPlay) startBtn.textContent = t('shuffledStartFill');
   }
 }
 
@@ -1313,6 +1393,7 @@ async function joinByCode(code) {
 // ----------------------------------------------------------- game wiring
 
 async function enterGame() {
+  snapShuffledReveal();
   state.hostPicksDeck = false; // the deck is locked once the game starts
   rememberPlaying();
   show($('game'));
@@ -1663,6 +1744,7 @@ async function poll() {
   }
   const prevView = state.view;
   state.view = res;
+  if (res.shuffledPlay) applyShuffledLook({ deck: res.cardDeck, back: shuffledLook && shuffledLook.back, table: 'red-hot', redHot: true, botDifficulty: res.botDifficulty });
   if (window.ChinchonSound && window.ChinchonSound.shouldShuffle(prevView, res)) playShuffle();
   playBeatFor(prevView, res);
   ingestSteps(res);
@@ -1858,7 +1940,14 @@ function savedTable() {
   if (eq && eq.table) return eq.table;
   try { return localStorage.getItem(TABLE_KEY) || 'blue'; } catch (_) { return 'blue'; }
 }
+let shuffledLook = null;
 function applyTable(saved) {
+  if (shuffledLook && shuffledLook.redHot) {
+    document.body.classList.add('table-red-hot');
+    document.body.classList.remove('table-green-felt', 'table-rainbow-felt');
+    return;
+  }
+  document.body.classList.remove('table-red-hot');
   const open = window.ChinchonShop.openItems('table', ownedItems(), allLooksOpen());
   const id = window.ChinchonShop.resolveTable(saved, open);
   document.body.classList.toggle('table-green-felt', id === 'green-felt');
@@ -1889,8 +1978,13 @@ applyTable(savedTable());
 // table is gone; backs are chosen in the shop only.
 // Mute toggle in the game header (remembered in localStorage by sound.js).
 function renderSoundToggle() {
-  applyCardBack(savedBack());
-  applyTable(savedTable());
+  applyCardBack(shuffledLook && shuffledLook.back ? shuffledLook.back : savedBack());
+  if (shuffledLook && shuffledLook.redHot) {
+    document.body.classList.add('table-red-hot');
+    document.body.classList.remove('table-green-felt', 'table-rainbow-felt');
+  } else {
+    applyTable(savedTable());
+  }
   const b = $('btn-sound');
   if (!b || !window.ChinchonSound) return;
   const muted = window.ChinchonSound.isMuted();
@@ -2335,6 +2429,7 @@ function render() {
   // never their cards), you at the near rim. The turn ring orbits the active seat.
   renderTableSeats(v);
   renderFeltRules(v);
+  renderShuffledFelt(v);
 
   // Center piles
   $('stock-count').textContent = v.stockCount;
@@ -3244,8 +3339,34 @@ function renderFeltRules(v) {
   if (!el || !('textContent' in el)) return;
   const mode = v && v.gameMode;
   const key = mode === 'minus10' ? 'feltRulesMinus10' : mode === 'chinchon' ? 'feltRulesChinchon' : '';
-  el.classList.toggle('hidden', !key);
-  el.textContent = key ? t(key) : '';
+  // Shuffled Play prints its own felt readout; keep that lettering uncluttered.
+  el.classList.toggle('hidden', !key || !!(v && v.shuffledPlay));
+  el.textContent = key && !(v && v.shuffledPlay) ? t(key) : '';
+}
+function renderShuffledFelt(v) {
+  const el = $('shuffled-felt-readout');
+  if (!el) return;
+  if (!v || !v.shuffledPlay) {
+    el.classList.add('hidden');
+    el.textContent = '';
+    return;
+  }
+  const board = Array.isArray(v.scoreboard) ? v.scoreboard : [];
+  const live = board.filter((p) => p && !p.isBot).length;
+  const bots = board.filter((p) => p && p.isBot).length;
+  const modeKey = v.gameMode === 'minus10' ? 'shuffledFeltModeMinus10' : v.gameMode === 'chinchon' ? 'shuffledFeltModeChinchon' : 'shuffledFeltModeClassic';
+  const diffKey = v.botDifficulty === 'easy' ? 'shuffledDiffEasy' : v.botDifficulty === 'hard' ? 'shuffledDiffHard' : 'shuffledDiffNormal';
+  const win = Number.isInteger(v.xpToWin) ? v.xpToWin : v.winXp;
+  const out = Number.isInteger(v.eliminationScore) ? v.eliminationScore : '';
+  const lines = [
+    t('shuffledFeltTitle') + ' · ' + deckNameOf(v.cardDeck) + ' · ' + t(diffKey),
+    t(modeKey),
+    t('shuffledFeltLive').replace('{h}', String(live)).replace('{b}', String(bots)),
+    t('shuffledFeltOut').replace('{n}', String(out)),
+    t('xpToWin').replace('{n}', String(win == null ? '' : win)) + ' · ' + t('shuffledFeltAbandon'),
+  ];
+  el.innerHTML = lines.map((line) => '<span>' + escapeHtml(line) + '</span>').join('');
+  el.classList.remove('hidden');
 }
 
 // Win XP for this table, from the server award amounts (never coins).
@@ -3705,9 +3826,12 @@ $('btn-leave-match').onclick = async () => {
   const humanCount = (state.view && state.view.scoreboard)
     ? state.view.scoreboard.filter((p) => !p.isBot).length
     : 0;
-  const msg = humanCount <= 2
+  let msg = humanCount <= 2
     ? 'Leave this match? This will end the game for everyone.'
     : 'Leave this match? You’ll go back to the lobby.';
+  if (state.view && state.view.shuffledPlay && state.view.started && !state.view.gameOver) {
+    msg += ' ' + t('shuffledAbandonWarn');
+  }
   if (!window.confirm(msg)) return;
   const res = await postJson('/api/room/leave', { code: state.code, seat: state.seatId }).then((r) => r.json()).catch(() => null);
   if (res && res.error) { alert(res.error); return; }
@@ -3797,195 +3921,239 @@ async function enterLobby() {
   startLobbyPolling();
 }
 
-// ----------------------------------------------------------- "Up for a game" tables (R49, R50)
-// Four tables (7, 6, 5 and 4 seats). One tap puts your existing lobby name on a
-// table (account name, or the guest name you entered to join the lobby); tap
-// another table to move; tap your own seat or "Leave the table" to stand up. The
-// first name on a table is its host. A table deals by itself when it is full;
-// the host can press Start sooner with 2+ names.
-var tableView = null; // var: applyLang() may call renderTable() before this line runs
-let tableBusy = false;
-var LT_CAPS = [2, 3, 4, 7, 6, 5]; // keep equal to TABLE_CAPS in src/lobby-table.js (Dec 15: free 2, 3, 4 first)
-// Dec 15, 2026: tables over 4 seats need the live host unlock. The server marks them
-// locked for this viewer; a purchase made since the last full poll clears it here.
-function ownsLiveHost() {
-  const c = state.coins;
-  const it = c && Array.isArray(c.catalog) ? c.catalog.find((x) => x.id === 'bigger-rooms') : null;
-  return !!(it && it.open);
-}
-function ltLocked(v) { return !!v.locked && !v.youOn && !ownsLiveHost(); }
-const LT_AVATAR = ['#8b3a2a', '#1f4e79', '#2d5a3a', '#5a2d5a', '#8b6a1f', '#1f3d4a', '#5a3220'];
-function ltColour(name) {
-  const s = String(name || '');
-  let h = 0;
-  for (let i = 0; i < s.length; i++) h = (h * 33 + s.charCodeAt(i)) >>> 0;
-  return LT_AVATAR[h % LT_AVATAR.length];
-}
-function ltBlank(cap) {
-  return { id: cap, names: [], count: 0, max: cap, min: 2, full: false, youOn: false, youHost: false };
-}
-// Build one table card (felt, total, names, note, button) once; renderTable() fills it in.
-function ltMakeCard(cap) {
-  const card = document.createElement('div');
-  card.className = 'lt-card';
-  card.dataset.cap = String(cap);
-  const head = document.createElement('div');
-  head.className = 'lt-head';
-  const title = document.createElement('span');
-  title.className = 'lt-title';
-  const total = document.createElement('span');
-  total.className = 'lt-total';
-  head.appendChild(title);
-  head.appendChild(total);
-  const board = document.createElement('div');
-  board.className = 'lt-board';
-  const felt = document.createElement('div');
-  felt.className = 'lt-felt';
-  const center = document.createElement('p');
-  center.className = 'lt-center';
-  felt.appendChild(center);
-  board.appendChild(felt);
-  const names = document.createElement('p');
-  names.className = 'lt-names';
-  const note = document.createElement('p');
-  note.className = 'lt-note';
-  const sit = document.createElement('button');
-  sit.type = 'button';
-  sit.className = 'lt-sit';
-  card.appendChild(head);
-  card.appendChild(board);
-  card.appendChild(names);
-  card.appendChild(note);
-  card.appendChild(sit);
-  return card;
-}
-function ltFillCard(card, v, youTable) {
-  const max = v.max || v.id;
-  const locked = ltLocked(v);
-  card.classList.toggle('locked', locked);
-  card.classList.toggle('mine', !!v.youOn);
-  card.classList.toggle('full', !!v.full);
-  card.querySelector('.lt-title').textContent = t('tableOfN').replace('{n}', max);
-  card.querySelector('.lt-total').textContent = `${v.count}/${max}`;
-  card.querySelector('.lt-names').textContent = v.names.length ? v.names.map((n) => dn(n)).join(', ') : t('tableNoOne');
-  card.querySelector('.lt-note').textContent = locked ? t('tableLockedNote') : t('tableAutoNote').replace('{n}', max);
-  card.querySelector('.lt-center').textContent = v.youOn ? t('tableYouIn') : t('tableTapToSit');
-  const sit = card.querySelector('.lt-sit');
-  sit.dataset.lt = v.youOn ? 'leave' : 'join';
-  sit.textContent = v.youOn ? t('upTableLeave') : youTable ? t('upTableMove') : t('upTableJoin');
-  sit.disabled = !!v.full && !v.youOn;
-  if (locked) { sit.dataset.lt = 'shop'; sit.textContent = t('tableUnlock'); sit.disabled = false; }
-  const felt = card.querySelector('.lt-felt');
-  // Drop previous seats; keep the centre label.
-  [...felt.querySelectorAll('.lt-seat')].forEach((el) => el.remove());
-  for (let i = 0; i < max; i++) {
-    const n = v.names[i];
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    const angle = (-90 + i * (360 / max)) * Math.PI / 180;
-    btn.className = 'lt-seat' + (n ? '' : ' empty') + (n && n.isYou ? ' you' : '') + (n && n.isHost ? ' host' : '');
-    btn.style.left = `calc(50% + ${Math.cos(angle) * 50}%)`;
-    btn.style.top = `calc(50% + ${Math.sin(angle) * 50}%)`;
-    if (n) {
-      btn.dataset.lt = n.isYou ? 'leave' : 'none';
-      btn.setAttribute('aria-label', n.isHost ? `${dn(n)}, ${t('hostTag')}` : dn(n));
-      const av = document.createElement('span');
-      av.className = 'lt-avatar';
-      av.style.background = ltColour(n.name);
-      av.textContent = String(n.name || '?').charAt(0).toUpperCase();
-      if (n.isHost) {
-        const crown = document.createElement('span');
-        crown.className = 'lt-crown';
-        crown.setAttribute('aria-hidden', 'true');
-        crown.textContent = '\u{1F451}';
-        av.appendChild(crown);
-      }
-      btn.appendChild(av);
-    } else {
-      const canSit = !v.youOn && !v.full && !locked;
-      btn.dataset.lt = canSit ? 'join' : 'none';
-      btn.disabled = !canSit;
-      btn.setAttribute('aria-label', t('upTableEmpty'));
-      const av = document.createElement('span');
-      av.className = 'lt-avatar';
-      av.textContent = '+';
-      btn.appendChild(av);
-    }
-    felt.appendChild(btn);
+// ----------------------------------------------------------- Quick Play (Dec 20, 2026)
+// The lobby table cards are gone. Anyone in the lobby — guest or yearly
+// All-access member — taps Quick Play to fill an open seat at a hosted table.
+// Multiplayer stays beside it so a host can still open a table.
+var tableView = null; // kept so lobbyDelay() and older poll tests stay stable
+var LT_CAPS = [2, 3, 4, 7, 6, 5]; // keep equal to TABLE_CAPS in src/lobby-table.js
+let quickPlayBusy = false;
+let quickPlayOpenSeats = 0;
+function renderQuickPlay(tv) {
+  if (tv && typeof tv.openHostedSeats === 'number') quickPlayOpenSeats = tv.openHostedSeats;
+  const open = $('quick-play-open');
+  if (!open) return;
+  if (quickPlayOpenSeats > 0) {
+    open.textContent = t('quickPlayOpen').replace('{n}', String(quickPlayOpenSeats));
+    open.classList.remove('hidden');
+  } else {
+    open.textContent = '';
+    open.classList.add('hidden');
   }
 }
-function renderTable(tv) {
-  if (tv) tableView = tv;
-  const views = tableView && tableView.tables && tableView.tables.length ? tableView.tables : LT_CAPS.map(ltBlank);
-  const youTable = (tableView && tableView.youTable) || null;
-  const grid = $('lt-grid');
-  if (grid) {
-    for (const v of views) {
-      let card = grid.querySelector(`.lt-card[data-cap="${v.id}"]`);
-      if (!card) { card = ltMakeCard(v.id); grid.appendChild(card); }
-      ltFillCard(card, v, youTable);
-    }
-  }
-  const mine = views.find((v) => v.youOn) || null;
-  const panel = $('lobby-table');
-  if (panel) panel.classList.toggle('hosting', !!(mine && mine.youHost));
-  const start = $('btn-table-start');
-  start.classList.toggle('hidden', !(mine && mine.youHost));
-  start.disabled = !!mine && mine.count < mine.min;
-  let hint = '';
-  if (mine && mine.youHost) hint = mine.count < mine.min ? t('upTableNeedTwo') : '';
-  else if (mine) hint = t('upTableWaitHost');
-  const hintEl = $('table-hint');
-  hintEl.textContent = hint;
-  hintEl.hidden = !hint;
+function enterQuickPlayRoom(code, seatId, token) {
+  clearInterval(lobbyTimer);
+  state.code = code;
+  state.seatId = seatId;
+  state.sessionToken = token || null;
+  persistSeat(code, seatId, token);
+  show($('lobby'));
+  $('room-code').textContent = code;
+  const seatEl = $('room-seatid');
+  if (seatEl && seatId) seatEl.textContent = 'SeatID: ' + seatId.slice(-3);
+  showWaitingView();
+  wireHostStart();
+  watchRoom().catch(() => null);
+  clearInterval(state.pollTimer);
+  state.pollTimer = setInterval(watchRoom, 1500);
 }
-function tableMessage(res) {
-  if (res && res.code === 'full') return t('upTableFull');
-  if (res && res.code === 'in-room') return t('upTableInRoom');
-  if (res && res.code === 'needs-live-host') return t('tableLockedMsg');
-  return t('upTableFail');
-}
-// One tap sits you at that table (moving you if you were at another); a tap on
-// the table you are already at stands you up. A full table deals at once, and
-// the tap that filled it walks straight into the game.
-async function tableTap(cap) {
-  if (tableBusy) return;
-  if (!state.lobbyToken) { $('lobby-name').focus(); return; } // no name yet: nothing to put on the table
-  tableBusy = true;
-  $('table-msg').textContent = '';
+async function tapQuickPlay() {
+  if (quickPlayBusy) return;
+  if (!state.lobbyToken) { $('lobby-name').focus(); return; }
+  quickPlayBusy = true;
+  const btn = $('btn-quick-play');
+  if (btn) btn.disabled = true;
+  $('quick-play-msg').textContent = '';
   try {
-    const on = !!(tableView && tableView.youTable === cap);
-    const body = { token: state.lobbyToken, table: cap };
-    if (!on) {
-      const deck = rememberedCardDeck();
-      if (deck !== 'classic' && deckIsUnlocked(deck)) body.deck = deck;
-    }
-    const res = await postJson(on ? '/api/lobby/table/leave' : '/api/lobby/table/join', body).then((r) => r.json()).catch(() => null);
-    if (res && res.started && res.started.code && res.started.seatId) {
-      $('table-hint').hidden = false;
-      $('table-hint').textContent = t('tableStarting');
-      enterTableRoom(res.started.code, res.started.seatId);
+    const res = await postJson('/api/lobby/quick-play', { token: state.lobbyToken, name: state.lobbyName }).then((r) => r.json()).catch(() => null);
+    if (res && res.ok && res.code && res.seatId) {
+      enterQuickPlayRoom(res.code, res.seatId, res.token);
       return;
     }
-    if (res && res.tables) { renderTable(res); lobbyLastAt = 0; } // seated now: poll fast
-    else $('table-msg').textContent = tableMessage(res);
-  } finally { tableBusy = false; }
+    if (res && res.empty) {
+      $('quick-play-msg').textContent = (res.message && (res.message[lang] || res.message.en)) || t('quickPlayEmpty');
+      return;
+    }
+    $('quick-play-msg').textContent = (res && res.message && (res.message[lang] || res.message.en)) || t('quickPlayFail');
+  } finally {
+    quickPlayBusy = false;
+    if (btn) btn.disabled = false;
+  }
 }
-// Seats and the card button both do it. Occupied seats that are not yours do
-// nothing, so a tap cannot bump someone else.
-$('lt-grid').addEventListener('click', (e) => {
-  const target = e.target.closest && e.target.closest('.lt-seat, .lt-sit');
-  if (!target || target.disabled) return;
-  const card = target.closest('.lt-card');
-  if (!card) return;
-  const cap = Number(card.dataset.cap);
-  const act = target.dataset.lt;
-  const onThis = !!(tableView && tableView.youTable === cap);
-  if (act === 'shop') { setShopOpen(true, 'unlock'); return; }
-  if (act === 'join' && !onThis) tableTap(cap);
-  else if (act === 'leave' && onThis) tableTap(cap);
+if ($('btn-quick-play')) $('btn-quick-play').onclick = tapQuickPlay;
+let shuffledPlayBusy = false;
+function canShuffledPlay() { return passActive(); }
+function renderShuffledPlay(tv) {
+  const btn = $('btn-shuffled-play');
+  const badge = $('shuffled-play-badge');
+  const hint = $('shuffled-play-hint');
+  const info = $('btn-shuffled-info');
+  const open = !!(tv && tv.shuffledPlay) || canShuffledPlay();
+  if (btn) {
+    btn.classList.toggle('locked', !open);
+    btn.disabled = false;
+    btn.removeAttribute('aria-disabled');
+  }
+  if (info) {
+    info.disabled = false;
+    info.removeAttribute('aria-disabled');
+    info.setAttribute('aria-label', t('shuffledPlayInfo'));
+  }
+  if (badge) badge.classList.toggle('hidden', open);
+  if (hint) hint.classList.toggle('hidden', open);
+}
+function setShuffledExplainOpen(open) {
+  const wrap = $('shuffled-play-wrap');
+  const info = $('btn-shuffled-info');
+  if (wrap) wrap.classList.toggle('open', !!open);
+  if (info) info.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+if ($('btn-shuffled-info')) {
+  $('btn-shuffled-info').onclick = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const wrap = $('shuffled-play-wrap');
+    setShuffledExplainOpen(!(wrap && wrap.classList.contains('open')));
+  };
+}
+document.addEventListener('click', (e) => {
+  const wrap = $('shuffled-play-wrap');
+  if (wrap && !wrap.contains(e.target)) setShuffledExplainOpen(false);
 });
-// Walk into the room a table Start created: straight to the dealt game.
+function applyShuffledLook(roll) {
+  if (!roll) return;
+  // Felt is never shuffled: every Shuffled Play table is Red Hot red.
+  shuffledLook = { deck: roll.deck, back: roll.back, table: 'red-hot', redHot: true, botDifficulty: roll.botDifficulty };
+  if (roll.deck) noteCardDeck(roll.deck);
+  if (roll.back) applyCardBack(roll.back);
+  document.body.classList.add('table-red-hot');
+  document.body.classList.remove('table-green-felt', 'table-rainbow-felt');
+}
+function clearShuffledLook() {
+  shuffledLook = null;
+  document.body.classList.remove('table-red-hot');
+  applyCardBack(savedBack());
+  applyTable(savedTable());
+}
+let shuffledReveal = null;
+let shuffledRevealCode = null;
+function backNameOf(id) {
+  const it = window.ChinchonShop && window.ChinchonShop.item(id);
+  if (!it) return id || '';
+  return lang === 'es' ? (it.es || it.en) : it.en;
+}
+function shuffledRevealFinals(res) {
+  const lobby = Array.isArray(res.lobby) ? res.lobby : [];
+  return {
+    deck: res.cardDeck || 'classic',
+    mode: res.gameMode || 'classic',
+    back: res.cardBack || (shuffledLook && shuffledLook.back) || 'dos-esquinas',
+    bots: Number.isInteger(res.botCount) ? res.botCount : lobby.filter((p) => p.isBot).length,
+    difficulty: res.botDifficulty || 'normal',
+    humans: Number.isInteger(res.humanCount) ? res.humanCount : lobby.filter((p) => !p.isBot).length,
+    out: res.eliminationScore,
+    xp: res.winXp || res.xpToWin,
+  };
+}
+function paintShuffledReveal(snap) {
+  const box = $('shuffled-reveal');
+  if (!box || !snap) return;
+  box.classList.remove('hidden');
+  const modeKey = snap.display.mode === 'minus10' ? 'shuffledFeltModeMinus10' : snap.display.mode === 'chinchon' ? 'shuffledFeltModeChinchon' : 'shuffledFeltModeClassic';
+  const diffKey = snap.display.difficulty === 'easy' ? 'shuffledDiffEasy' : snap.display.difficulty === 'hard' ? 'shuffledDiffHard' : 'shuffledDiffNormal';
+  const text = {
+    deck: snap.display.deck ? deckNameOf(snap.display.deck) + ' · ' + t(modeKey) : '…',
+    back: snap.display.back ? backNameOf(snap.display.back) : '…',
+    bots: snap.display.bots != null ? t('shuffleRevealBotsN').replace('{n}', String(snap.display.bots)).replace('{diff}', t(diffKey)) : '…',
+    live: snap.display.humans != null ? t('shuffleRevealLiveN').replace('{n}', String(snap.display.humans)) : '…',
+    out: snap.display.out != null ? t('shuffledFeltOut').replace('{n}', String(snap.display.out)) : '…',
+    xp: snap.display.xp != null ? t('xpToWin').replace('{n}', String(snap.display.xp)) : '…',
+  };
+  box.querySelectorAll('.sr-row').forEach((row) => {
+    const slot = row.dataset.slot;
+    const value = row.querySelector('.sr-value');
+    if (value) value.textContent = text[slot] || '…';
+    row.classList.toggle('locked', !!snap.settled[slot]);
+    row.classList.toggle('shuffling', snap.current === slot && !snap.settled[slot]);
+  });
+}
+function ensureShuffledReveal() {
+  if (shuffledReveal || !window.ChinchonShuffledReveal) return shuffledReveal;
+  shuffledReveal = window.ChinchonShuffledReveal.createReveal({
+    reducedMotion: reducedMotion(),
+    onUpdate: paintShuffledReveal,
+  });
+  return shuffledReveal;
+}
+function renderShuffledReveal(res) {
+  const box = $('shuffled-reveal');
+  if (!box) return;
+  if (!res || !res.shuffledPlay || res.started) {
+    stopShuffledReveal();
+    return;
+  }
+  const reveal = ensureShuffledReveal();
+  if (!reveal) return;
+  const finals = shuffledRevealFinals(res);
+  if (shuffledRevealCode !== res.code) {
+    shuffledRevealCode = res.code;
+    reveal.start(finals);
+    return;
+  }
+  reveal.updateFinals(finals);
+  reveal.updateLive(finals.humans);
+}
+function snapShuffledReveal() {
+  if (shuffledReveal) shuffledReveal.snap();
+}
+function stopShuffledReveal() {
+  if (shuffledReveal) shuffledReveal.stop();
+  shuffledReveal = null;
+  shuffledRevealCode = null;
+  const box = $('shuffled-reveal');
+  if (box) box.classList.add('hidden');
+}
+function showShuffledRoll(roll) {
+  const el = $('shuffled-play-roll');
+  if (!el || !roll) return;
+  el.textContent = t('shuffledPlayRoll')
+    .replace('{mode}', roll.gameMode || '')
+    .replace('{deck}', roll.deck || '')
+    .replace('{table}', t('redHot'))
+    .replace('{score}', roll.targetScore != null ? String(roll.targetScore) : '');
+  const diffKey = roll.botDifficulty === 'easy' ? 'shuffledDiffEasy' : roll.botDifficulty === 'hard' ? 'shuffledDiffHard' : 'shuffledDiffNormal';
+  if (roll.winXp != null) el.textContent += ' · ' + t('xpToWin').replace('{n}', String(roll.winXp));
+  el.textContent += ' · ' + t(diffKey) + ' · ' + t('redHot') + ' · ' + t('shuffledAbandonNote');
+  el.classList.remove('hidden');
+}
+async function tapShuffledPlay() {
+  if (shuffledPlayBusy) return;
+  if (!canShuffledPlay()) {
+    setShopOpen(true, 'pass');
+    return;
+  }
+  if (!state.lobbyToken) { $('lobby-name').focus(); return; }
+  shuffledPlayBusy = true;
+  const btn = $('btn-shuffled-play');
+  if (btn) btn.disabled = true;
+  $('quick-play-msg').textContent = '';
+  try {
+    const res = await postJson('/api/lobby/shuffled-play', { token: state.lobbyToken }).then((r) => r.json()).catch(() => null);
+    if (res && res.ok && res.code && res.seatId) {
+      applyShuffledLook(res.roll);
+      showShuffledRoll(res.roll);
+      enterQuickPlayRoom(res.code, res.seatId, res.token);
+      if (res.waitingForLive) $('room-waiting').textContent = t('shuffledPlayWait');
+      return;
+    }
+    $('quick-play-msg').textContent = (res && res.message && (res.message[lang] || res.message.en)) || t('shuffledPlayLocked');
+  } finally {
+    shuffledPlayBusy = false;
+    if (btn) btn.disabled = false;
+  }
+}
+if ($('btn-shuffled-play')) $('btn-shuffled-play').onclick = tapShuffledPlay;
+// Walk into a dealt room (legacy table Start hand-off, still used if a poll carries placed).
 function enterTableRoom(code, seatId) {
   clearInterval(lobbyTimer);
   state.code = code;
@@ -3996,19 +4164,6 @@ function enterTableRoom(code, seatId) {
   clearInterval(state.pollTimer);
   enterGame();
 }
-$('btn-table-start').onclick = async () => {
-  const btn = $('btn-table-start');
-  if (btn.disabled || !state.lobbyToken) return;
-  btn.disabled = true;
-  $('table-msg').textContent = '';
-  const body = { token: state.lobbyToken };
-  const deck = rememberedCardDeck();
-  if (deck !== 'classic' && deckIsUnlocked(deck)) body.deck = deck;
-  const res = await postJson('/api/lobby/table/start', body).then((r) => r.json()).catch(() => null);
-  if (res && res.ok && res.code && res.seatId) { enterTableRoom(res.code, res.seatId); return; }
-  $('table-msg').textContent = res && res.code === 'too-few' ? t('upTableNeedTwo') : tableMessage(res);
-  btn.disabled = false;
-};
 
 // Lobby polling (R50, Dec 13, 2026: "fix the railway load"). Every open lobby
 // tab polls, so the rate depends on need: a seated player polls fast (the
@@ -4075,7 +4230,8 @@ async function lobbyPoll() {
   }
   // A table Start seated us in a room (R49): walk in, once.
   if (res.placed && res.placed.code && !state.code) { enterTableRoom(res.placed.code, res.placed.seatId); return; }
-  renderTable(res);
+  renderQuickPlay(res);
+  renderShuffledPlay(res);
   renderPausedSoloBanner(res.pausedSolo);
   lobbyV = res.v || null;
   // Members + total.
@@ -4163,6 +4319,8 @@ $('back-to-create').onclick = showCreatePane;
 function goToLobby() {
   clearInterval(state.pollTimer);
   clearPlaying();
+  stopShuffledReveal();
+  clearShuffledLook();
   state.code = null;
   state.seatId = null;
   state.sessionToken = null;
@@ -4952,6 +5110,7 @@ function renderPassTab(panel, c) {
   const ps = c.pass || {};
   panel.appendChild(shopEl('h4', '', t('passTitle')));
   panel.appendChild(shopEl('p', 'dim', t('passBlurb')));
+  panel.appendChild(shopEl('p', 'pass-shuffled-perk', t('passShuffledPerk')));
   panel.appendChild(renderPassCompare(c));
   const card = shopEl('div', 'shop-item pass-card');
   card.appendChild(shopEl('b', 'shop-name', t('passTitle')));
@@ -5021,7 +5180,7 @@ async function redeemAccessCode(code, btn) {
   state.coins = res;
   noteUnlockedDecks(res.catalog.filter((x) => x.kind === 'deck' && x.open).map((x) => x.id));
   renderCoins();
-  if (tableView) renderTable();
+  renderQuickPlay();
   shopMsg('shopCodeOk');
 }
 async function buyItem(item, btn) {
@@ -5033,7 +5192,7 @@ async function buyItem(item, btn) {
   state.coins = res;
   noteUnlockedDecks(res.catalog.filter((x) => x.kind === 'deck' && x.open).map((x) => x.id));
   renderCoins();
-  if (tableView) renderTable(); // R54: a live host unlock opens the big tables at once
+  renderQuickPlay();
   playSound('tap');
 }
 async function useItem(it) {

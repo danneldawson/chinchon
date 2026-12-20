@@ -1,0 +1,112 @@
+'use strict';
+
+// Quick Play (Dec 20, 2026): pick one open hosted waiting table so a lobby
+// player can fill a seat with one tap. Same rules for guests and members.
+
+const HOST_ACTIVE_MS = 60 * 1000;
+
+const EMPTY_MSG = Object.freeze({
+  en: 'No open hosted tables right now — start a solo game, host your own table, or try again in a moment.',
+  es: 'No hay mesas abiertas con anfitrión ahora mismo — juega solo, crea tu propia mesa o inténtalo de nuevo en un momento.',
+});
+
+function humanSeats(room) {
+  return (room && room.players ? room.players : []).filter((p) => p && !p.isBot);
+}
+
+function roomCap(room) {
+  return room && room.maxPlayers ? room.maxPlayers : 7;
+}
+
+function openSeats(room) {
+  return Math.max(0, roomCap(room) - humanSeats(room).length);
+}
+
+function hostSeat(room) {
+  if (!room) return null;
+  return (room.players || []).find((p) => p && p.id === room.hostId && !p.isBot) || null;
+}
+
+function hostIsActive(room, now = Date.now()) {
+  const host = hostSeat(room);
+  if (!host) return false;
+  return now - (host.lastSeen || 0) < HOST_ACTIVE_MS;
+}
+
+function isHiddenOrPrivate(room) {
+  if (!room) return true;
+  if (room.hidden) return true;
+  if (room.visibility === 'hidden') return true;
+  // R48 rooms stay private for code publishing. A hosted waiting table is
+  // open for Quick Play unless it is marked closed (openHosted === false).
+  if ((room.visibility || 'private') === 'private' && room.openHosted === false) return true;
+  return false;
+}
+
+function isAcceptingPlayers(room, now = Date.now()) {
+  if (!room || room.gone) return false;
+  if (room.mode === 'solo') return false;
+  if (room.shuffledPlay) return false;
+  if (room.pausedAt) return false;
+  if (room.started) {
+    // Rematch window: existing join-rematch rules accept players while pending.
+    if (!(room.match && room.match.gameOver && room.pending)) return false;
+  } else if (!room.pending) {
+    return false;
+  }
+  if (room.pending && !room.pending.hold && now >= room.pending.until) return false;
+  return true;
+}
+
+function isQuickPlayCandidate(room, { now = Date.now(), lobbyToken = null } = {}) {
+  if (!isAcceptingPlayers(room, now)) return false;
+  if (isHiddenOrPrivate(room)) return false;
+  if (!hostIsActive(room, now)) return false;
+  if (openSeats(room) < 1) return false;
+  if (lobbyToken && (room.banned || []).includes(lobbyToken)) return false;
+  if (lobbyToken && humanSeats(room).some((p) => p.lobbyToken === lobbyToken)) return false;
+  return true;
+}
+
+function waitingSince(room) {
+  if (typeof room.createdAt === 'number' && room.createdAt > 0) return room.createdAt;
+  if (room.pending && typeof room.pending.until === 'number') return room.pending.until;
+  return 0;
+}
+
+// Closest to full first, then the oldest waiting table.
+function compareCandidates(a, b) {
+  const fill = openSeats(a) - openSeats(b);
+  if (fill !== 0) return fill;
+  return waitingSince(a) - waitingSince(b);
+}
+
+function listQuickPlayRooms(roomList, opts = {}) {
+  const rooms = Array.isArray(roomList) ? roomList : [...(roomList || [])];
+  return rooms.filter((room) => isQuickPlayCandidate(room, opts)).sort(compareCandidates);
+}
+
+function pickQuickPlayRoom(roomList, opts = {}) {
+  return listQuickPlayRooms(roomList, opts)[0] || null;
+}
+
+function openHostedSeatCount(roomList, opts = {}) {
+  return listQuickPlayRooms(roomList, opts).reduce((n, room) => n + openSeats(room), 0);
+}
+
+module.exports = {
+  HOST_ACTIVE_MS,
+  EMPTY_MSG,
+  humanSeats,
+  roomCap,
+  openSeats,
+  hostSeat,
+  hostIsActive,
+  isHiddenOrPrivate,
+  isAcceptingPlayers,
+  isQuickPlayCandidate,
+  compareCandidates,
+  listQuickPlayRooms,
+  pickQuickPlayRoom,
+  openHostedSeatCount,
+};

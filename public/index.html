@@ -157,26 +157,57 @@
             <button id="btn-resume-solo" class="primary" type="button" data-i18n="resumeSolo">Resume</button>
           </div>
           <div class="lobby-actions">
-            <button id="btn-go-create" class="primary" data-i18n="createRoomBtn">Multiplayer</button>
             <button id="btn-go-join" class="primary" data-i18n="waitingRoomCode">Join room</button>
             <button id="btn-gameplay" class="primary" data-i18n="soloVsBots">Play solo</button>
           </div>
         </section>
 
-        <!-- "Up for a game" tables (R49, Dec 4, 2026; four tables R50, Dec 13, 2026):
-             tables for 7, 6, 5 and 4 players. One tap to put your existing name on
-             a table (tap another to move), one tap to take it off. A table deals by
-             itself when it is full; the host can start sooner. The cards are drawn
-             by renderTable() into #lt-grid. -->
-        <section id="lobby-table" class="table-board-panel">
-          <h3 id="table-title" data-i18n="upTableTitle">The tables</h3>
-          <p id="table-intro" class="dim" data-i18n="upTablesIntro">Sit at a table. It deals by itself when it is full.</p>
-          <div id="lt-grid" class="lt-grid" aria-live="polite"></div>
-          <p id="table-hint" class="dim"></p>
-          <div class="lobby-actions lt-actions">
-            <button id="btn-table-start" class="primary hidden" type="button" data-i18n="startGameShort">Start game</button>
+        <!-- Dec 20, 2026 (Dannel): the bunch of lobby tables is replaced by
+             Quick Play. Anyone in the lobby, guest or yearly All-access member,
+             taps once to fill an open seat at a hosted table. Multiplayer stays
+             beside it so a host can still open a table. -->
+        <section id="lobby-table" class="table-board-panel quick-play-panel">
+          <div class="quick-play-actions">
+            <button id="btn-quick-play" class="primary" type="button" data-i18n="quickPlay">Quick Play</button>
+            <button id="btn-go-create" class="primary" data-i18n="createRoomBtn">Multiplayer</button>
+            <div id="shuffled-play-wrap" class="shuffled-play-wrap">
+              <button id="btn-shuffled-play" class="primary shuffled-red-table" type="button" aria-describedby="shuffled-play-explain">
+                <span data-i18n="shuffledPlay">Shuffled Play</span>
+                <span id="shuffled-play-hot" class="red-hot-badge" data-i18n="redHot">Red Hot</span>
+                <span id="shuffled-play-badge" class="pass-badge hidden" data-i18n="passBadge">Pass</span>
+              </button>
+              <button id="btn-shuffled-info" class="shuffled-play-info" type="button" aria-expanded="false" aria-controls="shuffled-play-explain" aria-label="About Shuffled Play">
+                <svg class="pandora-box" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+                  <defs>
+                    <radialGradient id="pandora-glow" cx="50%" cy="58%" r="48%">
+                      <stop offset="0%" stop-color="#ffe7a3" stop-opacity="0.95"/>
+                      <stop offset="55%" stop-color="#f0b43a" stop-opacity="0.45"/>
+                      <stop offset="100%" stop-color="#f0b43a" stop-opacity="0"/>
+                    </radialGradient>
+                    <linearGradient id="pandora-gold" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stop-color="#ffe9a8"/>
+                      <stop offset="45%" stop-color="#e0b14a"/>
+                      <stop offset="100%" stop-color="#9a6a1c"/>
+                    </linearGradient>
+                  </defs>
+                  <ellipse cx="32" cy="36" rx="22" ry="16" fill="url(#pandora-glow)"/>
+                  <path d="M14 30h36v18c0 3-3 6-8 6H22c-5 0-8-3-8-6V30z" fill="url(#pandora-gold)" stroke="#7a4e12" stroke-width="1.4"/>
+                  <path d="M16 30h32v4H16z" fill="#8a5a16"/>
+                  <path d="M13 27.5c0-2 3-4 8-4h22c5 0 8 2 8 4v3H13v-3z" fill="#f3d27a" stroke="#7a4e12" stroke-width="1.3" transform="rotate(-16 32 26)"/>
+                  <path d="M30 34h4v8h-4z" fill="#fff3c4"/>
+                  <circle cx="32" cy="33" r="2.1" fill="#fff8dc"/>
+                  <path d="M46 16l1.2 3.2 3.2 1.2-3.2 1.2L46 25l-1.2-3.4-3.2-1.2 3.2-1.2z" fill="#ffe9a8"/>
+                  <path d="M18 18l.8 2.1 2.1.8-2.1.8L18 24l-.8-2.3-2.1-.8 2.1-.8z" fill="#ffd978"/>
+                </svg>
+              </button>
+              <div id="shuffled-play-explain" class="shuffled-play-explain" role="tooltip" data-i18n="shuffledPlayExplain">Red Hot table (Yearly Pass): random mode, deck, card back, seats (live players + bots), outing point (45–126), and 500–1,500 XP to win. Catch: -250 XP if you abandon mid-match. Yearly Pass only — not available for free accounts.</div>
+            </div>
           </div>
-          <p id="table-msg" class="msg"></p>
+          <p id="quick-play-help" class="dim" data-i18n="quickPlayHelp">Fill an open seat at a hosted table</p>
+          <p id="quick-play-open" class="quick-play-open hidden" aria-live="polite"></p>
+          <p id="shuffled-play-hint" class="dim hidden" data-i18n="shuffledPlayLocked">All-access Pass members only</p>
+          <p id="shuffled-play-roll" class="shuffled-play-roll hidden" aria-live="polite"></p>
+          <p id="quick-play-msg" class="msg"></p>
         </section>
 
         <section id="lobby-chat" class="lobby-panel">
@@ -319,6 +350,14 @@
           </div>
           <p id="voice-link-msg" class="dim"></p>
         </div>
+        <div id="shuffled-reveal" class="shuffled-reveal hidden" aria-live="polite">
+          <div class="sr-row" data-slot="deck"><span class="sr-label" data-i18n="shuffleRevealDeck">Card deck</span><b class="sr-value"></b></div>
+          <div class="sr-row" data-slot="back"><span class="sr-label" data-i18n="shuffleRevealBack">Card back</span><b class="sr-value"></b></div>
+          <div class="sr-row" data-slot="bots"><span class="sr-label" data-i18n="shuffleRevealBots">Bots</span><b class="sr-value"></b></div>
+          <div class="sr-row" data-slot="live"><span class="sr-label" data-i18n="shuffleRevealLive">Live players</span><b class="sr-value"></b></div>
+          <div class="sr-row" data-slot="out"><span class="sr-label" data-i18n="shuffleRevealOut">Points to be out</span><b class="sr-value"></b></div>
+          <div class="sr-row sr-xp" data-slot="xp"><span class="sr-label" data-i18n="shuffleRevealXp">Winning XP</span><b class="sr-value"></b></div>
+        </div>
         <p id="room-waiting" class="dim"></p>
         <div id="ready-row" class="ready-row hidden">
           <button id="btn-ready" class="primary" type="button" aria-pressed="false" data-i18n="readyUp">Ready</button>
@@ -377,6 +416,8 @@
       <div id="table" class="table">
       <!-- Mode rules printed on the felt for Minus 10 and Chinchon. Classic stays clean. -->
       <div id="felt-rules" class="felt-rules hidden" aria-hidden="true"></div>
+      <!-- Shuffled Play stakes printed on the Red Hot felt. Non-interactive. -->
+      <div id="shuffled-felt-readout" class="shuffled-felt-readout hidden" aria-hidden="true"></div>
       <!-- Melds face up on the felt: the closer's own groups while closing, then
            every table meld (with the seat that laid it) during the lay-off. -->
       <div id="felt-melds" class="felt-melds hidden"></div>
@@ -607,6 +648,7 @@
   <script src="/deck-levels.js"></script>
   <script src="/sound.js"></script>
   <script src="/legal.js"></script>
+  <script src="/shuffled-reveal.js"></script>
   <script src="/app.js"></script>
   <script src="/guided-tutorial-text.js"></script>
   <script src="/guided-tutorial.js"></script>

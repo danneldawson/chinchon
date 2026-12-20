@@ -12,8 +12,9 @@ const MAX_PLAYERS = 7;
 // A player is out at 101 or more in Classic (exactly 100 survives). Minus 10
 // knocks a player out at 51 or more. Chinchon mode knocks a player out at 76
 // or more (75 stays in). No buyback in any mode.
-function isEliminated(total, gameMode) {
-  return total >= modes.eliminationScore(gameMode);
+function isEliminated(total, gameMode, limit) {
+  const n = Number.isInteger(limit) ? limit : modes.eliminationScore(gameMode);
+  return total >= n;
 }
 
 function roundWinnerSeat(roundResult) {
@@ -60,10 +61,11 @@ function finishTiebreak(match, roundResult) {
   }
 }
 
-function createMatch(playerNames, gameMode) {
+function createMatch(playerNames, gameMode, eliminationScore) {
   if (playerNames.length < MIN_PLAYERS || playerNames.length > MAX_PLAYERS) {
     throw new Error(`Chinchon takes ${MIN_PLAYERS} to ${MAX_PLAYERS} players`);
   }
+  const mode = modes.normalize(gameMode);
   return {
     players: playerNames.map((name) => ({ name, total: 0, out: false })),
     round: 0,
@@ -72,7 +74,8 @@ function createMatch(playerNames, gameMode) {
     history: [], // one entry per applied round (see applyRound)
     eliminatedOrder: [], // seat indices in the order they were knocked out (first = earliest)
     gameOver: false,
-    gameMode: modes.normalize(gameMode),
+    gameMode: mode,
+    eliminationScore: Number.isInteger(eliminationScore) ? eliminationScore : modes.eliminationScore(mode),
     tiebreak: null, // Chinchon last-2 sudden death: { seats, pending }
   };
 }
@@ -122,7 +125,7 @@ function applyRound(match, roundResult) {
     if (match.players[i].out) return;
     // Scores can go negative via -10 clean closes; floor at MIN_SCORE = -50.
     match.players[i].total = Math.max(MIN_SCORE, match.players[i].total + score);
-    if (isEliminated(match.players[i].total, mode)) {
+    if (isEliminated(match.players[i].total, mode, match.eliminationScore)) {
       match.players[i].out = true;
       match.eliminatedOrder.push(i); // earliest elimination first
     }

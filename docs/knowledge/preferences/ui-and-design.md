@@ -59,6 +59,14 @@ newest winning. Status is **[live]** unless marked otherwise. Lobby flow is in
     `../engineering/testing.md` §12.
   - A later memory consolidation dropped this note, but only to save space; the photo
     is still the newest decision.
+- **Shuffled Play Red Hot felt (Dec 20, 2026):** every Shuffled Play table uses the
+  signature Red Hot crimson cloth. The felt colour is not rolled. The table prints a
+  compact readout (mode, live players, outing point, rolled win XP, `-250 XP` if
+  abandoned) with `pointer-events: none`. `#table` stays 368×382 on a 390×844 phone.
+  The lobby entry is a compact Red Hot table with a Pandora's box info trigger; hover,
+  focus, or tapping the box shows the EN/ES explanation without joining.
+  The waiting room then locks in deck and mode, card back, bots, live players, outing
+  point, and winning XP one slot at a time. Other live players can join while it settles.
 - **Mode rules on the felt (Dec 19, 2026):** Minus 10 and Chinchon print a short
   muted grey rules line on the table felt. Classic stays clean. The line is
   `pointer-events: none` and `user-select: none`, sits in the open felt above the

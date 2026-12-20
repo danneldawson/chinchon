@@ -103,6 +103,6 @@ test('a learning/tutorial flag no longer makes a practice room: a lone host cann
 });
 
 test('the client shows Start to a host only with two or more humans', () => {
-  assert.match(APP, /const show = res\.isHost && humans >= 2;/);
+  assert.match(APP, /const show = res\.isHost && \(humans >= 2 \|\| !!res\.shuffledPlay\);/);
   assert.doesNotMatch(APP, /const isPrivate = res\.visibility === 'private'/);
 });

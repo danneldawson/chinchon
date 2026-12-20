@@ -36,7 +36,11 @@ test('winning lobby chat rules size the panel to its content so the input is not
     'content-sized chat comes after the old 150px overflow:hidden phone rule');
 });
 
-test('lobby table felt sizing is unchanged by the chat clip fix', () => {
-  assert.match(css, /#lobby-table \.lt-felt \{[^}]*--lt-size:\s*min\(186px, 42vw, 26dvh\);/);
-  assert.match(css, /@media \(max-width: 640px\) \{\s*#lobby-table \{ margin: 2px 0;[\s\S]*?#lobby-table \.lt-felt \{ --lt-size: min\(168px, 52vw, 24dvh\); \}/);
+test('Quick Play panel stays compact so lobby chat is not clipped', () => {
+  assert.match(css, /#lobby-table\.quick-play-panel \{/);
+  assert.match(html, /id="btn-quick-play"/);
+  assert.match(html, /id="shuffled-play-explain"/);
+  assert.match(html, /id="btn-shuffled-info"/);
+  assert.match(html, /id="lobby-chat"/);
+  assert.match(css, /#lobby-table #shuffled-play-explain \{[^}]*display:\s*none/);
 });

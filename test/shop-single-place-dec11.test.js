@@ -61,8 +61,8 @@ test('the host still chooses the deck for the table: using a deck while hosting 
 
 test('no pushy pop-ups: the shop opens only when the player asks, and the coin nudge is a small link', () => {
   const opens = APP.match(/setShopOpen\(true[,)]/g) || [];
-  // Only the generic data-open-shop click handler and a tap on a locked table's
-  // "Unlock in the shop" button (R54) open it (the table's back button is gone, Dec 14).
+  // Only the generic data-open-shop click handler and a locked Shuffled Play
+  // tap that opens the Pass tab. The table's back button is gone (Dec 14).
   assert.strictEqual(opens.length, 2);
   assert.match(HTML, /id="btn-more-coins" class="link-btn dim-link"/);
   assert.doesNotMatch(APP, /setTimeout\([^)]*setShopOpen/);
