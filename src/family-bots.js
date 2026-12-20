@@ -116,7 +116,7 @@ function createBotRecords() {
       const rec = ensure(seat.bot.name);
       if (!rec) return;
       const won = i === winner;
-      const gain = won ? (match.chinchonWinner ? xpMod.XP_CHINCHON : xpMod.XP_WIN) : xpMod.XP_FINISH;
+      const gain = xpMod.gainForMatch(match, won);
       rec.games += 1;
       if (won) rec.wins += 1;
       rec.xp += gain;

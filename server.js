@@ -1513,8 +1513,9 @@ function finishLayoff(room) {
   maybeRedeal(room);
 }
 
-// XP at game over (Nov 29, 2026): 100 for finishing, 250 for the win, 500 for
-// a Chinchon close. Signed-in humans only; counted once per match.
+// XP at game over (Nov 29, 2026): Classic 100 for finishing, 250 for the win,
+// 500 for a Chinchon close. Minus 10 and Chinchon (Dec 19, 2026): 250 for
+// finishing, 750 for the win. Signed-in humans only; counted once per match.
 function awardMatchXp(room) {
   const match = room.match;
   if (!match || !match.gameOver || match.xp) return match && match.xp;
@@ -1534,6 +1535,16 @@ function viewerXp(match, viewer) {
   if (!match || !Array.isArray(match.xp) || !viewer || !viewer.accountId) return null;
   const r = match.xp.find((x) => x.accountId === viewer.accountId);
   return r ? { xp: r.xp, reason: r.reason, total: r.total, level: r.level, levelUp: r.levelUp } : null;
+}
+
+// Table HUD: the win XP for this room's mode, from the same amounts the
+// match-end award uses. Classic also sends the Chinchon-close win (500).
+function xpWinView(gameMode) {
+  const amounts = xpMod.amountsFor(gameMode);
+  return {
+    xpToWin: amounts.win,
+    xpChinchonWin: xpMod.extraMode(gameMode) ? null : amounts.chinchon,
+  };
 }
 
 function roundReveal(room, lo, scores) {
@@ -1734,6 +1745,7 @@ function serialize(room, seatId, since) {
         code: room.code,
         mode: room.mode,
         gameMode: roomGameMode(room),
+        ...xpWinView(roomGameMode(room)),
         cardDeck: cardDeckOf(room.cardDeck),
         unlockedDecks: unlockedDecksFor(viewer),
         visibility: room.visibility || 'private', // always 'private' for new rooms (R48); older saved rooms may say 'public'
@@ -1849,6 +1861,7 @@ function serialize(room, seatId, since) {
     code: room.code,
     mode: room.mode,
     gameMode: modeNow,
+    ...xpWinView(modeNow),
     cardDeck: cardDeckOf(room.cardDeck),
     unlockedDecks: unlockedDecksFor(viewer),
     started: room.started,

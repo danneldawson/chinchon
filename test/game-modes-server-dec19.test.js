@@ -57,19 +57,32 @@ test('rooms without a gameMode, and public lobby tables, stay Classic', async ()
   const v = await state(solo.json.code, solo.json.seatId);
   assert.strictEqual(v.gameMode, 'classic');
   assert.strictEqual(v.mode, 'solo');
+  assert.strictEqual(v.xpToWin, 250);
+  assert.strictEqual(v.xpChinchonWin, 500);
 
   const created = await api('POST', '/api/room/new', { mode: 'multi', name: 'Hosty' });
   const waiting = await state(created.json.code, created.json.seatId);
   assert.strictEqual(waiting.gameMode, 'classic');
+  assert.strictEqual(waiting.xpToWin, 250);
+  assert.strictEqual(waiting.xpChinchonWin, 500);
 });
 
 test('Solo and Create room accept Minus 10 and Chinchon; unknown modes fall back to Classic', async () => {
   const solo = await api('POST', '/api/room/new', { mode: 'solo', name: 'MinusSolo', gameMode: 'minus10' });
-  assert.strictEqual((await state(solo.json.code, solo.json.seatId)).gameMode, 'minus10');
+  const minus = await state(solo.json.code, solo.json.seatId);
+  assert.strictEqual(minus.gameMode, 'minus10');
+  assert.strictEqual(minus.xpToWin, 750);
+  assert.strictEqual(minus.xpChinchonWin, null);
   const chin = await api('POST', '/api/room/new', { mode: 'solo', name: 'ChinSolo', gameMode: 'chinchon' });
-  assert.strictEqual((await state(chin.json.code, chin.json.seatId)).gameMode, 'chinchon');
+  const chinView = await state(chin.json.code, chin.json.seatId);
+  assert.strictEqual(chinView.gameMode, 'chinchon');
+  assert.strictEqual(chinView.xpToWin, 750);
+  assert.strictEqual(chinView.xpChinchonWin, null);
   const junk = await api('POST', '/api/room/new', { mode: 'solo', name: 'JunkMode', gameMode: 'wild' });
-  assert.strictEqual((await state(junk.json.code, junk.json.seatId)).gameMode, 'classic');
+  const junkView = await state(junk.json.code, junk.json.seatId);
+  assert.strictEqual(junkView.gameMode, 'classic');
+  assert.strictEqual(junkView.xpToWin, 250);
+  assert.strictEqual(junkView.xpChinchonWin, 500);
 });
 
 test('Minus 10: Close stays available on a junk discard turn; Classic still gates it', async () => {
