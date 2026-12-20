@@ -26,14 +26,14 @@
       throwTag: 'Throw',
       leftoverTag: 'Leftover',
       tapMeldToUndo: 'Tap a meld to pick it up again.',
-      resultChinchon: 'Chinchon!',
+      resultChinchon: 'Chinchón!',
       resultScore: 'Score: {score}',
       readyTitle: "You're ready!",
       backSoon: 'Back to the lobby in a moment…',
 
       // Lesson 1: win with a Chinchon
-      'L1.title': 'Lesson 1 of 3: Win with a Chinchon',
-      'L1.intro': 'A Chinchon is all 7 of your cards in one meld. It wins the whole match on the spot. You already hold the 3, 4, 5 and 6 de Copas: a run you can build on.',
+      'L1.title': 'Lesson 1 of 3: Win with a Chinchón',
+      'L1.intro': 'A Chinchón is all 7 of your cards in one meld. It wins the whole match on the spot. You already hold the 3, 4, 5 and 6 de Copas: a run you can build on.',
       'L1.t1.draw': 'The 7 de Copas on the discard pile fits your run. Tap the discard pile to take it.',
       'L1.t1.discard': "Now you have 8 cards, so throw one away. The {card} doesn't help you: tap it to discard it.",
       'L1.t2.draw': "Grisel threw a card you don't need. Tap the stock to draw a hidden card instead.",
@@ -43,7 +43,7 @@
       'L1.arrange1': 'Tap all 7 Copas, then tap Lay.',
       'L1.throw': 'Now tap the {card} to throw it, then tap Discard & close.',
       'L1.won': 'All 7 cards in one meld wins the whole match, whatever the scores.',
-      wrongKind_chinchon: 'That is a real close, but this lesson is about the Chinchon: put all 7 Copas in one meld. Try again.',
+      wrongKind_chinchon: 'That is a real close, but this lesson is about the Chinchón: put all 7 Copas in one meld. Try again.',
 
       // Lesson 2: close for -10
       'L2.title': 'Lesson 2 of 3: Close for −10',
@@ -95,7 +95,7 @@
       finish: 'Terminar',
       skip: 'Saltar tutorial',
       toLobby: 'Volver al lobby',
-      you: 'Tu',
+      you: 'Tú',
       botThinking: 'Grisel esta jugando…',
       botThrew: 'Grisel tiro el {card}.',
       stock: 'Mazo',
@@ -112,8 +112,8 @@
       readyTitle: 'Todo listo!',
       backSoon: 'Volviendo al lobby en un momento…',
 
-      'L1.title': 'Leccion 1 de 3: Gana con un Chinchon',
-      'L1.intro': 'Un Chinchon es tener tus 7 cartas en un solo mele. Gana la partida entera en el acto. Ya tienes el 3, 4, 5 y 6 de Copas: una escalera para seguir armando.',
+      'L1.title': 'Lección 1 de 3: Gana con un Chinchón',
+      'L1.intro': 'Un Chinchón es formar una sola combinación con tus 7 cartas (una escalera del mismo palo). Gana la partida entera en el acto. Ya tienes el 3, 4, 5 y 6 de Copas: una escalera para seguir armando.',
       'L1.t1.draw': 'El 7 de Copas de la pila de descarte encaja en tu escalera. Toca la pila de descarte para tomarlo.',
       'L1.t1.discard': 'Ahora tienes 8 cartas, asi que tira una. El {card} no te sirve: tocalo para descartarlo.',
       'L1.t2.draw': 'Grisel tiro una carta que no necesitas. Toca el mazo para robar una carta oculta.',

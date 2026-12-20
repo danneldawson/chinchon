@@ -352,7 +352,7 @@ const I18N = {
   },
   es: {
     title: 'CHINCHON',
-    joinLobby: 'Entrar al lobby',
+    joinLobby: 'Entrar a la sala',
     gameOver: '¡gana!',
     yourTurn: 'Tu turno',
     waiting: 'Esperando a los demás…',
