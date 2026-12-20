@@ -41,7 +41,7 @@ function dayOf(ms) {
 // Should this request count, and is it a visit (page load / API) at all?
 function classify({ method, path: p, userAgent }) {
   if (SKIP_PATHS.has(p)) return 'skip';
-  const isPage = method === 'GET' && (p === '/' || p === '/index.html');
+  const isPage = method === 'GET' && (p === '/' || p === '/index.html' || p === '/es/' || p === '/es');
   const isApi = p.startsWith('/api/');
   if (!isPage && !isApi) return 'skip'; // css, js, images: the page load already counted
   const ua = String(userAgent || '');

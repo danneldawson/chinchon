@@ -2446,3 +2446,13 @@ body.shop-open { overflow: hidden; }
   max-height: 220px;
   overflow-y: auto;
 }
+
+/* Footer and legal notices (Dec 20, 2026). Shown on landing, lobby and shop.
+   Never placed inside #game, so the phone card table stays unchanged. */
+.site-footer { margin: 12px 0 4px; padding-top: 8px; }
+.site-footer-nav { font-size: 0.72rem; line-height: 1.5; color: var(--dim); text-align: center; }
+.site-footer-nav a { color: var(--accent); }
+.auth-legal { margin: 0; font-size: 0.78rem; line-height: 1.45; color: var(--dim); }
+.auth-legal a { color: var(--accent); }
+.shop-billing { margin: 8px 0 0; font-size: 0.78rem; line-height: 1.45; color: var(--dim); }
+.shop-footer { margin-top: 14px; }

@@ -108,9 +108,10 @@ test('lobby fills the viewport; its list and chat log scroll inside their panels
   assert.match(rule(fit, '#lobby-main #lobby-chat-log'), /overflow-y:\s*auto/);
 });
 
-test('layout lock: game is pinned, south slots are reserved, pinch zoom is off (Nov 29, 2026)', () => {
-  assert.match(html, /maximum-scale=1/);
-  assert.match(html, /user-scalable=no/);
+test('layout lock: game is pinned, south slots are reserved, pinch zoom stays available', () => {
+  assert.match(html, /width=device-width, initial-scale=1/);
+  assert.doesNotMatch(html, /maximum-scale\s*=\s*1/);
+  assert.doesNotMatch(html, /user-scalable\s*=\s*no/);
   assert.match(html, /id="south"/);
   assert.match(html, /id="action-slot"/);
   assert.match(html, /id="arrange-row"/);

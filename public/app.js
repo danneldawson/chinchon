@@ -701,7 +701,14 @@ function rulesForLang(l) { return l === 'es' ? RULES_ES : RULES_EN; }
 // after a reload and stayed that way.)
 const LANG_KEY = 'chinchonLang';
 function loadLang() {
-  try { return localStorage.getItem(LANG_KEY) === 'es' ? 'es' : 'en'; } catch { return 'en'; }
+  const path = (typeof location !== 'undefined' && location.pathname) || '';
+  try {
+    if (/^\/es\/?$/.test(path)) {
+      try { localStorage.setItem(LANG_KEY, 'es'); } catch { /* private mode */ }
+      return 'es';
+    }
+    return localStorage.getItem(LANG_KEY) === 'es' ? 'es' : 'en';
+  } catch { return /^\/es\/?$/.test(path) ? 'es' : 'en'; }
 }
 let lang = loadLang();
 const t = (key) => (I18N[lang] && I18N[lang][key]) || I18N.en[key];
@@ -945,7 +952,8 @@ function applyLang() {
   if (signInBtn && Date.now() >= WELCOME_UNTIL) signInBtn.dataset.i18n = 'signInXpOnly';
   document.documentElement.lang = lang;
   $('title').textContent = t('title');
-  document.title = t('title');
+  if (window.ChinchonLegal) window.ChinchonLegal.renderChrome(lang);
+  else document.title = lang === 'es' ? 'Play Chinchón — Juego de Cartas Español Online' : 'Play Chinchón — Spanish Card Game Online';
   document.querySelectorAll('[data-i18n]').forEach((el) => {
     const key = el.dataset.i18n;
     if (key) el.textContent = t(key);
