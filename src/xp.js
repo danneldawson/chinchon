@@ -3,23 +3,23 @@
 const modes = require('./game-modes');
 
 // XP and levels (Dannel, Nov 29, 2026). Pure functions, no I/O.
-// Classic (unchanged):
+// Classic (Dec 20, 2026):
 //   - Every signed-in human who finishes a game (loses, or is knocked out
-//     along the way) gets 100 XP.
-//   - The winner gets 250 XP instead.
-//   - A Chinchon close ends the game on the spot: the closer gets 500 XP and
-//     everyone else at the table gets 100.
+//     along the way) gets 250 XP.
+//   - The winner gets 500 XP instead.
+//   - A Chinchon close ends the game on the spot: the closer gets 1,000 XP and
+//     everyone else at the table gets 250.
 // Minus 10 and Chinchon (Dec 19, 2026), same two hooks, mutually exclusive:
 //   - Finish / play the full match: 250 XP.
 //   - Win: 750 XP instead. A 7-card close does not end those matches, so the
-//     Classic 500 Chinchon-close award does not apply.
+//     Classic 1,000 Chinchon-close award does not apply.
 //   - A new level every 1,000 XP (0-999 = level 0, 1,000 = level 1, ...).
 // Guests (no account) and bots never get XP. A game that ends with no winner
 // (the away auto-end) awards nothing, and a tutorial awards nothing.
 
-const XP_FINISH = 100;
-const XP_WIN = 250;
-const XP_CHINCHON = 500;
+const XP_FINISH = 250;
+const XP_WIN = 500;
+const XP_CHINCHON = 1000;
 const XP_FINISH_MODES = 250;
 const XP_WIN_MODES = 750;
 const XP_PER_LEVEL = 1000;

@@ -1,7 +1,7 @@
 'use strict';
 
 // Dec 19, 2026 (Dannel): Minus 10 and Chinchon award 750 XP for a win and
-// 250 XP for playing the full match. Classic stays 100 / 250 / 500.
+// 250 XP for playing the full match. Dec 20, 2026: Classic is 250 / 500 / 1,000.
 // Same hooks as Classic: awarded once at match end, win and finish never stack.
 process.env.CHINCHON_COINS = 'off';
 
@@ -45,22 +45,24 @@ function finished(gameMode, extra = {}) {
 
 const seats3 = [{ accountId: 'a' }, { accountId: 'b' }, { accountId: 'c' }];
 
-test('Classic XP amounts stay 100 finish, 250 win, 500 Chinchon close', () => {
-  assert.strictEqual(xp.XP_FINISH, 100);
-  assert.strictEqual(xp.XP_WIN, 250);
-  assert.strictEqual(xp.XP_CHINCHON, 500);
+test('Classic XP amounts are 250 finish, 500 win, 1,000 Chinchon close', () => {
+  assert.strictEqual(xp.XP_FINISH, 250);
+  assert.strictEqual(xp.XP_WIN, 500);
+  assert.strictEqual(xp.XP_CHINCHON, 1000);
+  assert.strictEqual(xp.XP_FINISH_MODES, 250);
+  assert.strictEqual(xp.XP_WIN_MODES, 750);
   assert.deepStrictEqual(
     xp.matchAwards(finished('classic'), seats3).map((a) => [a.xp, a.reason]),
-    [[250, 'win'], [100, 'finish'], [100, 'finish']],
+    [[500, 'win'], [250, 'finish'], [250, 'finish']],
   );
   assert.deepStrictEqual(
     xp.matchAwards(finished(undefined), seats3).map((a) => a.xp),
-    [250, 100, 100],
+    [500, 250, 250],
     'a match with no gameMode stays Classic',
   );
   assert.deepStrictEqual(
     xp.matchAwards(finished('classic', { chinchonWinner: true }), seats3).map((a) => [a.xp, a.reason]),
-    [[500, 'chinchon'], [100, 'finish'], [100, 'finish']],
+    [[1000, 'chinchon'], [250, 'finish'], [250, 'finish']],
   );
 });
 
@@ -74,7 +76,7 @@ for (const mode of ['minus10', 'chinchon']) {
     assert.strictEqual(winnerOnly.xp, 750, 'the winner gets 750, not 750+250');
   });
 
-  test(`${mode}: a 7-card close is a normal 750 win, not Classic 500`, () => {
+  test(`${mode}: a 7-card close is a normal 750 win, not Classic 1,000`, () => {
     assert.deepStrictEqual(
       xp.matchAwards(finished(mode, { chinchonWinner: true }), seats3).map((a) => [a.xp, a.reason]),
       [[750, 'win'], [250, 'finish'], [250, 'finish']],
@@ -104,7 +106,7 @@ for (const mode of ['minus10', 'chinchon']) {
   });
 }
 
-test('server: Classic awardMatchXp still pays 250 / 100', () => {
+test('server: Classic awardMatchXp pays 500 / 250', () => {
   const room = createRoom({ mode: 'solo', name: 'ClassicWin', bots: 2 });
   const w = makeAccount('ClWin');
   const l = makeAccount('ClLose');
@@ -114,8 +116,24 @@ test('server: Classic awardMatchXp still pays 250 / 100', () => {
   room.match.gameOver = true;
   room.match.winner = 0;
   awardMatchXp(room);
-  assert.strictEqual(accounts.get(w).xp, 250);
-  assert.strictEqual(accounts.get(l).xp, 100);
+  assert.strictEqual(accounts.get(w).xp, 500);
+  assert.strictEqual(accounts.get(l).xp, 250);
+  rooms.delete(room.code);
+});
+
+test('server: Classic Chinchon close pays 1,000 to the closer and 250 to a finisher', () => {
+  const room = createRoom({ mode: 'solo', name: 'ClassicChin', bots: 2 });
+  const w = makeAccount('ClChin');
+  const l = makeAccount('ClChinLose');
+  room.players[0].accountId = w;
+  room.players[1].isBot = false;
+  room.players[1].accountId = l;
+  room.match.gameOver = true;
+  room.match.winner = 0;
+  room.match.chinchonWinner = true;
+  awardMatchXp(room);
+  assert.strictEqual(accounts.get(w).xp, 1000);
+  assert.strictEqual(accounts.get(l).xp, 250);
   rooms.delete(room.code);
 });
 
@@ -132,7 +150,7 @@ test('server: Classic player who leaves mid-game still earns nothing', () => {
   room.match.xp = null;
   awardMatchXp(room);
   assert.strictEqual(accounts.get(quit).xp, 0);
-  assert.strictEqual(accounts.get(stay).xp, 250);
+  assert.strictEqual(accounts.get(stay).xp, 500);
   rooms.delete(room.code);
 });
 
@@ -195,14 +213,32 @@ for (const mode of ['minus10', 'chinchon']) {
 }
 
 test('table win XP comes from the same award amounts as matchAwards', () => {
-  assert.strictEqual(xp.amountsFor('classic').win, 250);
-  assert.strictEqual(xp.amountsFor('classic').chinchon, 500);
+  assert.strictEqual(xp.amountsFor('classic').win, 500);
+  assert.strictEqual(xp.amountsFor('classic').finish, 250);
+  assert.strictEqual(xp.amountsFor('classic').chinchon, 1000);
   assert.strictEqual(xp.amountsFor('minus10').win, 750);
+  assert.strictEqual(xp.amountsFor('minus10').finish, 250);
   assert.strictEqual(xp.amountsFor('chinchon').win, 750);
-  assert.strictEqual(xp.amountsFor(undefined).win, 250);
+  assert.strictEqual(xp.amountsFor('chinchon').finish, 250);
+  assert.strictEqual(xp.amountsFor(undefined).win, 500);
   assert.strictEqual(xp.extraMode('classic'), false);
   assert.strictEqual(xp.extraMode('minus10'), true);
   assert.strictEqual(xp.extraMode('chinchon'), true);
+});
+
+test('Classic table header copy is 500 XP to win / 500 XP por ganar from the win amount', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const APP = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
+  const labels = [...APP.matchAll(/xpToWin: '([^']+)'/g)].map((m) => m[1]);
+  assert.deepStrictEqual(labels, ['{n} XP to win', '{n} XP por ganar']);
+  assert.strictEqual(labels[0].replace('{n}', String(xp.amountsFor('classic').win)), '500 XP to win');
+  assert.strictEqual(labels[1].replace('{n}', String(xp.amountsFor('classic').win)), '500 XP por ganar');
+  assert.strictEqual(labels[0].replace('{n}', String(xp.amountsFor('minus10').win)), '750 XP to win');
+  assert.strictEqual(labels[1].replace('{n}', String(xp.amountsFor('minus10').win)), '750 XP por ganar');
+  assert.strictEqual(labels[0].replace('{n}', String(xp.amountsFor('chinchon').win)), '750 XP to win');
+  assert.strictEqual(labels[1].replace('{n}', String(xp.amountsFor('chinchon').win)), '750 XP por ganar');
+  assert.doesNotMatch(labels[1], /[áéíóúÁÉÍÓÚüÜ]/);
 });
 
 test('family bots use the same Minus 10 / Chinchon amounts', () => {
@@ -221,5 +257,6 @@ test('family bots use the same Minus 10 / Chinchon amounts', () => {
   assert.strictEqual(recs.get(sun.name).xp, 1000);
   assert.strictEqual(recs.get(gri.name).xp, 1000);
   recs.recordMatch({ gameOver: true, winner: 0, chinchonWinner: true, gameMode: 'classic', players: [{}, {}] }, seats);
-  assert.strictEqual(recs.get(sun.name).xp, 1500, 'Classic Chinchon close stays 500');
+  assert.strictEqual(recs.get(sun.name).xp, 2000, 'Classic Chinchon close pays 1,000');
+  assert.strictEqual(recs.get(gri.name).xp, 1250, 'Classic finisher after the extra-mode games gets 250');
 });

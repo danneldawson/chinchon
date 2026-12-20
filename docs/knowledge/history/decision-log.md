@@ -467,7 +467,7 @@ that **have not been made yet** (see "Pending code changes" in `../README.md`).
   total, no transfers. Guests can still play, without XP.
 - **D: XP.** Losing/finishing a game 100, a normal win 250, a Chinchon close 500 (the game ends and
   everyone else gets 100). A new level every 1,000 XP. Level unlocks feed the host's deck choice,
-  which the whole table uses.
+  which the whole table uses. *Later:* Classic amounts raised on Dec 20, 2026 (see that entry).
 - **D: signed-in seat reclaim is by account**, not room code + name; guests keep the old path.
 - **Confirmed by Dannel (Nov 29):** solo games vs bots earn XP; a guest cannot use a registered
   name. Kept as built: no XP in tutorials or for a game that ends with no winner (away auto-end).
@@ -600,3 +600,6 @@ that **have not been made yet** (see "Pending code changes" in `../README.md`).
 - **D:** "The second round button on chinchon mode is not necessary as people will lay and count." Chinchon mode lay-off is one round: lay melds and count. Classic and Minus 10 keep two rounds.
 - **D:** "Have them in the shop as a pack for 300 coins." Minus 10 and Chinchon are one 300-coin Extras unlock (`game-modes`, EN `Extra Game Modes`, ES `Modos de Juego`). Classic stays free. The host needs the pack to create those rooms; joiners do not. Coins off: every mode is open.
 - Status: in code on branch `cursor/game-modes-minus10-301a`, not merged, not deployed. Tests: `test/game-modes-minus10.test.js`, `test/game-modes-server-dec19.test.js`, `test/game-modes-ui-dec19.test.js`.
+
+### Sun Dec 20, 2026: Classic XP raised to 250 / 500 / 1,000
+- **D:** Classic finish / play the full match **250 XP** (was 100); Classic normal win **500 XP** (was 250); Classic Chinchon close that ends the match **1,000 XP** (was 500). Minus 10 and Chinchon stay 250 finish / 750 win. The table header XP-to-win label follows the same win amounts (`500 XP to win` / `500 XP por ganar` on Classic; `750 XP to win` / `750 XP por ganar` on Minus 10 and Chinchon). Source of truth: `src/xp.js`.

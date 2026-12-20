@@ -155,7 +155,7 @@ function makeAccount(email, name) {
   return accounts.claimName(v.token, name, true).account.id;
 }
 
-test('XP regression: the winner of a normal game gets 250, a signed-in loser 100, guests and bots nothing; counted once', () => {
+test('XP regression: the winner of a normal game gets 500, a signed-in loser 250, guests and bots nothing; counted once', () => {
   const room = createRoom({ mode: 'solo', name: 'Winner', bots: 2 });
   const w = makeAccount('w@x.co', 'Winnie');
   const l = makeAccount('l@x.co', 'Loser');
@@ -171,18 +171,18 @@ test('XP regression: the winner of a normal game gets 250, a signed-in loser 100
   finishLayoff(room);
   assert.ok(room.match.gameOver);
   assert.strictEqual(room.match.winner, 0);
-  assert.strictEqual(accounts.get(w).xp, 250);
-  assert.strictEqual(accounts.get(l).xp, 100);
-  assert.deepStrictEqual(serialize(room, room.players[0].id).xpGained, { xp: 250, reason: 'win', total: 250, level: 0, levelUp: false });
-  assert.strictEqual(serialize(room, room.players[1].id).xpGained.xp, 100);
+  assert.strictEqual(accounts.get(w).xp, 500);
+  assert.strictEqual(accounts.get(l).xp, 250);
+  assert.deepStrictEqual(serialize(room, room.players[0].id).xpGained, { xp: 500, reason: 'win', total: 500, level: 0, levelUp: false });
+  assert.strictEqual(serialize(room, room.players[1].id).xpGained.xp, 250);
   assert.strictEqual(serialize(room, room.players[2].id).xpGained, null, 'the bot seat gets nothing');
   _internals.awardMatchXp(room);
   room.match.xp = null; _internals.awardMatchXp(room); // even a re-run is deduped by the award key
-  assert.strictEqual(accounts.get(w).xp, 250, 'counted once');
+  assert.strictEqual(accounts.get(w).xp, 500, 'counted once');
   rooms.delete(room.code);
 });
 
-test('XP regression: a Chinchon close ends the game, 500 to the closer and 100 to everyone else', () => {
+test('XP regression: a Chinchon close ends the game, 1,000 to the closer and 250 to everyone else', () => {
   const room = createRoom({ mode: 'solo', name: 'Closer', bots: 2 });
   const a = makeAccount('chin@x.co', 'Chinner');
   const b = makeAccount('other@x.co', 'Otro');
@@ -192,8 +192,8 @@ test('XP regression: a Chinchon close ends the game, 500 to the closer and 100 t
   const { applyRound } = require('../src/match');
   applyRound(room.match, { valid: true, chinchon: true, winner: 0, scores: [0, 0, 0] });
   _internals.awardMatchXp(room);
-  assert.strictEqual(accounts.get(a).xp, 500);
-  assert.strictEqual(accounts.get(b).xp, 100);
+  assert.strictEqual(accounts.get(a).xp, 1000);
+  assert.strictEqual(accounts.get(b).xp, 250);
   assert.strictEqual(serialize(room, room.players[0].id).xpGained.reason, 'chinchon');
   rooms.delete(room.code);
 });
