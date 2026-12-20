@@ -28,6 +28,8 @@ const visitorsMod = require('./src/visitors');
 const lobbyRoom = require('./src/lobby-room'); // waiting-room seat cards, ready-up, reactions (Nov 29, 2026)
 const hostLimits = require('./src/host-limits'); // Live Host unlock: room and table sizes (R54, Dec 13, 2026)
 const lobbyTable = require('./src/lobby-table'); // "Up for a game" sign-up tables (R49, Dec 4, 2026; four tables + auto-start R50, Dec 13, 2026)
+const quickPlay = require('./src/quick-play'); // lobby Quick Play: fill an open hosted seat (Dec 20, 2026)
+const shuffledPlay = require('./src/shuffled-play'); // member-only Shuffled Play (Dec 20, 2026)
 const xpMod = require('./src/xp');
 const accountsMod = require('./src/accounts');
 const mailerMod = require('./src/mailer');
@@ -314,7 +316,7 @@ const LOBBY_NAMES_SHOWN = 60;
 // added or dropped, or when anyone sits down, moves or stands up.
 function lobbyRevision() {
   const last = lobby.chat.length ? lobby.chat[lobby.chat.length - 1].at : 0;
-  const raw = [lobby.rev, lobby.members.size, lobby.chat.length, last, lobbyTable.boardSignature(lobby.board)].join('|');
+  const raw = [lobby.rev, lobby.members.size, lobby.chat.length, last, lobbyTable.boardSignature(lobby.board), quickPlay.openHostedSeatCount(rooms.values())].join('|');
   let h = 5381;
   for (let i = 0; i < raw.length; i++) h = ((h * 33) ^ raw.charCodeAt(i)) >>> 0;
   return h.toString(36);
@@ -358,7 +360,15 @@ function lobbyState(token, canBig) {
     // Nov 29, 2026 (Dannel): the Active matches section is gone from the
     // lobby, so the lobby state no longer carries a matches feed.
     pausedSolo: pausedSoloFor(token),
+    openHostedSeats: quickPlay.openHostedSeatCount(rooms.values(), { lobbyToken: token }),
+    shuffledPlay: shuffledPlayAllowed(token),
   };
+}
+
+function shuffledPlayAllowed(token) {
+  const member = token && lobby.members.get(token);
+  const accountId = member && member.accountId;
+  return passActiveOf(accountId);
 }
 
 // Deal a table's group (R49 Start, R50 auto-start): one private multi room,
@@ -449,8 +459,37 @@ function seatHandCount(room, i) {
   return h ? h.length : 0;
 }
 
+function addFamilyBot(room) {
+  const taken = new Set(room.players.map((p) => p.name));
+  const bot = pickFamilyBots(FAMILY_BOTS.length).find((fb) => !taken.has(fb.name));
+  if (!bot) return false;
+  room.players.push({
+    id: newSeatId(), name: bot.name, seat: room.players.length, isBot: true, connected: true,
+    lastSeen: Date.now(), lobbyToken: null, bot, botMood: shuffledBotMood(room, bot), sessionToken: null,
+  });
+  return true;
+}
+
+function fillShuffledBots(room, { finishing = false } = {}) {
+  if (!room || !room.shuffledPlay) return;
+  const max = room.maxPlayers || shuffledPlay.MAX_SEATS;
+  const botCap = Math.max(0, max - shuffledPlay.MIN_HUMANS);
+  // Waiting keeps 2 human seats open. A host Start fills every remaining seat.
+  const want = finishing ? Math.max(0, max - humanSeats(room).length) : Math.min(botCap, room.shuffledBots || 0);
+  while (room.players.filter((p) => p.isBot).length < want && room.players.length < max) {
+    if (!addFamilyBot(room)) break;
+  }
+}
+
 function startFreshMatch(room) {
   const humans = humanSeats(room);
+  // Shuffled Play never starts with only one live human. Keep the waiting
+  // room open for another live player instead of filling the table with bots.
+  if (room.shuffledPlay && humans.length < shuffledPlay.MIN_HUMANS) {
+    if (room.pending) room.pending.until = Date.now() + MULTI_COUNTDOWN_MS;
+    return true;
+  }
+  if (room.shuffledPlay) fillShuffledBots(room, { finishing: true });
   // Multi mode requires at least 2 humans and no bots.
   if (room.mode === 'multi' && humans.length < 2) {
     // Not enough humans for a multi player game. Delete the room.
@@ -459,9 +498,10 @@ function startFreshMatch(room) {
     return false;
   }
   // Solo mode rooms are started immediately in createRoom, so we should never get here.
-  room.match = matchMod.createMatch(room.players.map((p) => p.name), roomGameMode(room));
+  room.match = matchMod.createMatch(room.players.map((p) => p.name), roomGameMode(room), roomEliminationScore(room));
   room.state = turn.startRound(room.players.length, dealRng);
   stampGameMode(room);
+  stampElimination(room);
   room.pending = null;
   room.started = true;
   room.startedAt = Date.now();
@@ -474,9 +514,10 @@ function startPendingMatch(room) {
   // A suspended player's seat never carries into a rematch (Dec 13, 2026).
   for (const s of room.players.filter((pl) => pl.suspended)) removePlayer(room, s.id);
   if (room.mode === 'multi' && humanSeats(room).length < 2) { room.gone = true; rooms.delete(room.code); return; }
-  room.match = matchMod.createMatch(room.players.map((pl) => pl.name), roomGameMode(room));
+  room.match = matchMod.createMatch(room.players.map((pl) => pl.name), roomGameMode(room), roomEliminationScore(room));
   room.state = turn.startRound(room.players.length, dealRng);
   stampGameMode(room);
+  stampElimination(room);
   room.layoff = null;
   room.pending = null;
   room.startedAt = Date.now();
@@ -535,9 +576,16 @@ function newSessionToken() {
 // the last chat message (handled client-side).
 const { FAMILY_BOTS, CHIN_ONE, isBotName, rollBotMood, createBotRecords } = require('./src/family-bots');
 const botRecords = createBotRecords();
+function shuffledBotMood(room, bot) {
+  const mood = rollBotMood(bot);
+  if (room && room.shuffledPlay && room.botDifficulty) {
+    mood.skill = shuffledPlay.difficultyOf(room.botDifficulty).skill;
+  }
+  return mood;
+}
 function rollRoomBotMoods(room) {
   for (const p of room.players) {
-    if (p && p.isBot && p.bot) p.botMood = rollBotMood(p.bot);
+    if (p && p.isBot && p.bot) p.botMood = shuffledBotMood(room, p.bot);
   }
 }
 function noteTakenDiscard(room, card) {
@@ -549,8 +597,9 @@ function noteTakenDiscard(room, card) {
 function botOptsFor(room, p) {
   if (p && p.isBot && p.bot && !p.bot.beginner) {
     const rec = botRecords.get(p.bot.name);
-    const mood = p.botMood || (p.botMood = rollBotMood(p.bot));
-    return { skill: mood.skill, level: rec ? rec.level : 0, risky: !!mood.risky, lostKid: !!p.bot.lostKid, recentTakenRanks: room.recentTakenRanks || [] };
+    const mood = p.botMood || (p.botMood = shuffledBotMood(room, p.bot));
+    const skill = room && room.shuffledPlay && room.botDifficulty ? shuffledPlay.difficultyOf(room.botDifficulty).skill : mood.skill;
+    return { skill, level: rec ? rec.level : 0, risky: !!mood.risky, lostKid: !!p.bot.lostKid, recentTakenRanks: room.recentTakenRanks || [] };
   }
   return { skill: seatSkill(p), level: 0, risky: false, lostKid: false, recentTakenRanks: [] };
 }
@@ -699,6 +748,18 @@ function stampGameMode(room) {
   return room.gameMode;
 }
 
+function roomEliminationScore(room) {
+  if (room && Number.isInteger(room.eliminationScore)) return room.eliminationScore;
+  if (room && room.match && Number.isInteger(room.match.eliminationScore)) return room.match.eliminationScore;
+  return gameModes.eliminationScore(roomGameMode(room));
+}
+
+function stampElimination(room) {
+  if (!room || !room.match) return roomEliminationScore(room);
+  room.match.eliminationScore = roomEliminationScore(room);
+  return room.match.eliminationScore;
+}
+
 function createRoom({ mode, name, bots, lobbyToken, visibility, countdownMs, deck, maxPlayers, family, gameMode }) {
   const cardDeck = cardDeckOf(deck);
   const rulesMode = gameModes.normalize(gameMode);
@@ -720,7 +781,7 @@ function createRoom({ mode, name, bots, lobbyToken, visibility, countdownMs, dec
     const match = matchMod.createMatch(players.map((p) => p.name), rulesMode);
     const state = turn.startRound(players.length, dealRng);
     state.gameMode = rulesMode;
-    const room = { code, mode, gameMode: rulesMode, players, match, state, started: true, startedAt: Date.now(), hostId: host.id, chat: [], pending: null, banned: [], visibility: 'private', cardDeck };
+    const room = { code, mode, gameMode: rulesMode, players, match, state, started: true, startedAt: Date.now(), hostId: host.id, chat: [], pending: null, banned: [], visibility: 'private', cardDeck, openHosted: false, createdAt: Date.now() };
     rooms.set(code, room);
     return room;
   }
@@ -741,7 +802,7 @@ function createRoom({ mode, name, bots, lobbyToken, visibility, countdownMs, dec
   const until = Date.now() + (countdownMs || MULTI_COUNTDOWN_MS);
   pending = { until, hold: false, hostName: host.name, startedBy: host.id, type: 'fresh', visibility: vis };
 
-  const room = { code, mode, gameMode: rulesMode, players, match, state, started, startedAt, hostId: host.id, chat: [], pending, banned: [], visibility: vis, cardDeck };
+  const room = { code, mode, gameMode: rulesMode, players, match, state, started, startedAt, hostId: host.id, chat: [], pending, banned: [], visibility: vis, cardDeck, openHosted: true, createdAt: Date.now() };
   // R54: the most players this room takes (set by /api/room/new from the host's
   // live host unlock). Rooms without it (tables, older saves) keep the cap of 7.
   if (maxPlayers) room.maxPlayers = maxPlayers;
@@ -1115,6 +1176,11 @@ function evaluateWaiting(room, now = Date.now()) {
     const goneTooLong = room.players.some((p, i) => !p.isBot && !p.spectator && !p.standIn
       && now - (p.lastSeen || 0) > AWAY_END_MS && !othersLive(room, i, now));
     if (goneTooLong) {
+      if (room.shuffledPlay) {
+        for (const p of room.players) {
+          if (!p.isBot && !p.spectator && now - (p.lastSeen || 0) > AWAY_END_MS) chargeShuffledAbandon(room, p);
+        }
+      }
       room.match.gameOver = true;
       room.state.phase = 'over';
     }
@@ -1517,6 +1583,16 @@ function finishLayoff(room) {
 // XP at game over: Classic (Dec 20, 2026) 250 for finishing, 500 for the win,
 // 1,000 for a Chinchon close. Minus 10 and Chinchon (Dec 19, 2026): 250 for
 // finishing, 750 for the win. Signed-in humans only; counted once per match.
+function shuffledMatchLive(room) {
+  return !!(room && room.shuffledPlay && room.started && room.match && !room.match.gameOver);
+}
+
+function chargeShuffledAbandon(room, seat) {
+  if (!shuffledMatchLive(room) || !seat || seat.isBot || !seat.accountId) return null;
+  const key = `shuffled-abandon:${room.code}:${room.startedAt || 0}`;
+  return accounts.addXp(seat.accountId, -shuffledPlay.ABANDON_XP, key);
+}
+
 function awardMatchXp(room) {
   const match = room.match;
   if (!match || !match.gameOver || match.xp) return match && match.xp;
@@ -1746,11 +1822,15 @@ function serialize(room, seatId, since) {
         code: room.code,
         mode: room.mode,
         gameMode: roomGameMode(room),
+        eliminationScore: roomEliminationScore(room),
         ...xpWinView(roomGameMode(room)),
         cardDeck: cardDeckOf(room.cardDeck),
         unlockedDecks: unlockedDecksFor(viewer),
         visibility: room.visibility || 'private', // always 'private' for new rooms (R48); older saved rooms may say 'public'
         started: room.started,
+        shuffledPlay: !!room.shuffledPlay,
+        waitingForLive: !!(room.shuffledPlay && !room.started && humanSeats(room).length < shuffledPlay.MIN_HUMANS),
+        waitLiveMessage: room.shuffledPlay ? shuffledPlay.WAIT_MSG : null,
         gameOver: false,
         pending: room.pending ? pendingView(room) : null,
         chinchonWin: false,
@@ -1862,6 +1942,8 @@ function serialize(room, seatId, since) {
     code: room.code,
     mode: room.mode,
     gameMode: modeNow,
+    shuffledPlay: !!room.shuffledPlay,
+    eliminationScore: roomEliminationScore(room),
     ...xpWinView(modeNow),
     cardDeck: cardDeckOf(room.cardDeck),
     unlockedDecks: unlockedDecksFor(viewer),
@@ -2464,6 +2546,110 @@ function handleApi(req, res, url) {
       return sendJson(res, 200, { ok: true, code: room.code, seatId: room.players[0].id, players: room.players.length });
     });
   }
+  // Quick Play (Dec 20, 2026): one tap fills an open seat at a hosted waiting
+  // table. Guests and yearly All-access members use the same path. The repo
+  // has no WebSocket lobby, so this is an HTTP action like the other lobby routes.
+  if (method === 'POST' && p === '/api/lobby/quick-play') {
+    return readBody(req).then((body) => {
+      const member = lobby.members.get(body.token);
+      if (!member) return sendJson(res, 403, { error: 'not in lobby', code: 'not-in-lobby' });
+      member.lastSeen = Date.now();
+      member.lastActive = member.lastSeen;
+      linkSignedIn(req, member);
+      if (inLiveRoom(member.token)) return sendJson(res, 409, { error: 'already in a room', code: 'in-room' });
+      const me = requestAccount(req);
+      if (me) body.name = me.name;
+      else body.name = member.name;
+      const room = quickPlay.pickQuickPlayRoom(rooms.values(), { lobbyToken: member.token });
+      if (!room) {
+        return sendJson(res, 200, { ok: false, empty: true, code: 'no-open-table', message: quickPlay.EMPTY_MSG });
+      }
+      if (room.banned.includes(member.token)) {
+        return sendJson(res, 200, { ok: false, empty: true, code: 'no-open-table', message: quickPlay.EMPTY_MSG });
+      }
+      // Rematch windows use the same seat rules as /api/room/join-rematch.
+      if (room.started && room.pending) {
+        if (!hostLimits.roomHasSpace(room)) {
+          return sendJson(res, 200, { ok: false, empty: true, code: 'no-open-table', message: quickPlay.EMPTY_MSG });
+        }
+        const id = newSeatId();
+        const reclaim = newSessionToken();
+        room.players.push({ id, name: body.name || member.name, seat: room.players.length, isBot: false, connected: true, lastSeen: Date.now(), lastActive: Date.now(), lobbyToken: member.token, sessionToken: reclaim, accountId: me ? me.id : null });
+        lobby.rev++;
+        lobbySystem(`${body.name || 'A player'} joined the rematch in room ${room.code}.`, room.code);
+        return sendJson(res, 200, { ok: true, code: room.code, seatId: id, token: reclaim, rematch: true });
+      }
+      if (room.started) {
+        return sendJson(res, 200, { ok: false, empty: true, code: 'no-open-table', message: quickPlay.EMPTY_MSG });
+      }
+      if (!me && body.name) {
+        const bad = guestNameError(body.name);
+        if (bad) return sendJson(res, 400, bad);
+        body.name = cleanGuestName(body.name);
+      }
+      if (!hostLimits.roomHasSpace(room)) {
+        return sendJson(res, 200, { ok: false, empty: true, code: 'no-open-table', message: quickPlay.EMPTY_MSG });
+      }
+      const id = newSeatId();
+      const token = newSessionToken();
+      room.players.push({ id, name: body.name || member.name, seat: room.players.length, isBot: false, connected: true, lastSeen: Date.now(), lastActive: Date.now(), lobbyToken: member.token, sessionToken: token, accountId: me ? me.id : null });
+      lobbyRoom.noteJoin(room, room.players[room.players.length - 1]);
+      lobby.rev++;
+      return sendJson(res, 200, { ok: true, code: room.code, seatId: id, token });
+    });
+  }
+  // Shuffled Play (Dec 20, 2026): All-access Pass members only. Rolls mode,
+  // cosmetics and a 2-7 seat table, always reserving 2 live human seats.
+  if (method === 'POST' && p === '/api/lobby/shuffled-play') {
+    return readBody(req).then((body) => {
+      const member = lobby.members.get(body.token);
+      if (!member) return sendJson(res, 403, { error: 'not in lobby', code: 'not-in-lobby' });
+      member.lastSeen = Date.now();
+      member.lastActive = member.lastSeen;
+      linkSignedIn(req, member);
+      const me = requestAccount(req);
+      if (!me || !passActiveOf(me.id)) {
+        return sendJson(res, 403, { error: shuffledPlay.PASS_MSG.en, code: 'needs-pass', message: shuffledPlay.PASS_MSG });
+      }
+      if (inLiveRoom(member.token)) return sendJson(res, 409, { error: 'already in a room', code: 'in-room' });
+      body.name = me.name;
+      const roll = shuffledPlay.rollShuffledPlay();
+      const existing = shuffledPlay.pickShuffledRoom(rooms.values(), { lobbyToken: member.token });
+      if (existing) {
+        if (!hostLimits.roomHasSpace(existing)) {
+          return sendJson(res, 409, { error: 'room full', code: 'room-full' });
+        }
+        const id = newSeatId();
+        const token = newSessionToken();
+        existing.players.push({ id, name: me.name, seat: existing.players.length, isBot: false, connected: true, lastSeen: Date.now(), lastActive: Date.now(), lobbyToken: member.token, sessionToken: token, accountId: me.id });
+        lobbyRoom.noteJoin(existing, existing.players[existing.players.length - 1]);
+        lobby.rev++;
+        return sendJson(res, 200, {
+          ok: true, joined: true, code: existing.code, seatId: id, token,
+          roll: { gameMode: existing.gameMode, deck: roll.deck, back: roll.back, table: roll.table, size: existing.maxPlayers, bots: existing.players.filter((p) => p.isBot).length, targetScore: existing.eliminationScore, botDifficulty: existing.botDifficulty },
+          waitingForLive: humanSeats(existing).length < shuffledPlay.MIN_HUMANS,
+          waitLiveMessage: shuffledPlay.WAIT_MSG,
+        });
+      }
+      const room = createRoom({ mode: 'multi', name: me.name, lobbyToken: member.token, deck: roll.deck, maxPlayers: roll.size, gameMode: roll.gameMode });
+      room.players[0].accountId = me.id;
+      room.shuffledPlay = true;
+      room.shuffledBots = roll.bots;
+      room.eliminationScore = roll.targetScore;
+      room.botDifficulty = roll.botDifficulty;
+      room.visibility = 'public';
+      if (room.pending) room.pending.visibility = 'public';
+      room.openHosted = true;
+      room.cardDeck = cardDeckOf(roll.deck);
+      fillShuffledBots(room);
+      lobby.rev++;
+      return sendJson(res, 200, {
+        ok: true, created: true, code: room.code, seatId: room.players[0].id, token: room.players[0].sessionToken,
+        roll, waitingForLive: true, waitLiveMessage: shuffledPlay.WAIT_MSG,
+        humans: 1, bots: room.players.filter((p) => p.isBot).length, maxPlayers: room.maxPlayers,
+      });
+    });
+  }
   // Admin backup (Dec 14): GET /api/admin/backup with "Authorization: Bearer
   // <CHINCHON_ADMIN_TOKEN>" returns the volume's data files as one JSON bundle
   // (accounts, rooms, visitors), read straight from disk. Railway's own volume
@@ -2700,15 +2886,20 @@ function handleApi(req, res, url) {
       // start (Play solo is the bot path). Dec 13, 2026: the old tutorial
       // (learning) room exception is gone with the practice match; the guided
       // tutorial is not a room.
-      if (humans.length < 2) {
+      if (humans.length < 2 && !room.shuffledPlay) {
+        return sendJson(res, 400, { error: 'need 2 or more players to start (use Play solo to play bots)' });
+      }
+      if (room.shuffledPlay) fillShuffledBots(room, { finishing: true });
+      if (room.shuffledPlay && room.players.length < 2) {
         return sendJson(res, 400, { error: 'need 2 or more players to start (use Play solo to play bots)' });
       }
       room.started = true;
       room.startedAt = Date.now();
       room.pending = null;
-      room.match = matchMod.createMatch(room.players.map((pl) => pl.name), roomGameMode(room));
+      room.match = matchMod.createMatch(room.players.map((pl) => pl.name), roomGameMode(room), roomEliminationScore(room));
       room.state = turn.startRound(room.players.length, dealRng);
       stampGameMode(room);
+      stampElimination(room);
       runBotTurns(room);
       return sendJson(res, 200, { ok: true });
     });
@@ -2891,17 +3082,18 @@ function handleApi(req, res, url) {
       const viewer = room.players.find((pl) => pl.id === body.seat);
       if (!viewer) return sendJson(res, 404, { error: 'not in this room' });
       const humansBefore = room.players.filter((pl) => !pl.isBot).length;
+      const abandon = chargeShuffledAbandon(room, viewer);
       const r = removePlayer(room, body.seat);
       if (r.error) return sendJson(res, 404, { error: r.error });
       const humansAfter = room.players.filter((pl) => !pl.isBot).length;
       if (humansAfter === 0) {
         rooms.delete(body.code);
-        return sendJson(res, 200, { ...r, roomDeleted: true });
+        return sendJson(res, 200, { ...r, roomDeleted: true, abandonXp: abandon && !abandon.duplicate ? -shuffledPlay.ABANDON_XP : 0 });
       }
       if (humansBefore === 2 && humansAfter === 1) {
         room.aloneNotice = true;
       }
-      return sendJson(res, 200, r);
+      return sendJson(res, 200, { ...r, abandonXp: abandon && !abandon.duplicate ? -shuffledPlay.ABANDON_XP : 0 });
     });
   }
 
@@ -3408,4 +3600,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { createServer, rooms, _internals: { guidedSessions, guidedSweep, GUIDED_TTL_MS, continueRound, finishLayoff, beginLayoffForRoom, seatHandCount, roomChatEnabled, createRoom, runBotTurns, maybeRedeal, serialize, sweepRooms, sweepLobby, sweepLobbyChat, runCleanup, CLEANUP, SOLO_PAUSE_MS, soloPauseActive, pausedSoloFor, humanSeats, verifySeatClaim, applySeatClaim, evaluateStandIn, evaluateWaiting, DROPPED_MS, STANDIN_WAIT_MS, lobbyRef: lobby, lobbyTable, pruneTable, saveRooms, loadRooms, snapshot, activitySummary, visitors, cardDeckOf, isCardDeck, unlockedDecksFor, requestedDeckForNewHost, CARD_DECKS, DEFAULT_UNLOCKED_DECKS, accounts, suspensions, enforceSuspension, suspensionRoutes, coinsRef: () => coins, coinsEnabled, canHostBigFor, hostLimits, buyEnabled, coinRoutes, mailer, awardMatchXp, STANDIN_XP_ROUNDS, countStandInRounds, lostXpToStandIn, startStandIn, SESSION_COOKIE, isReservedName, FAMILY_BOTS, botRecords } };
+module.exports = { createServer, rooms, _internals: { guidedSessions, guidedSweep, GUIDED_TTL_MS, continueRound, finishLayoff, beginLayoffForRoom, seatHandCount, roomChatEnabled, createRoom, runBotTurns, maybeRedeal, serialize, sweepRooms, sweepLobby, sweepLobbyChat, runCleanup, CLEANUP, SOLO_PAUSE_MS, soloPauseActive, pausedSoloFor, humanSeats, verifySeatClaim, applySeatClaim, evaluateStandIn, evaluateWaiting, DROPPED_MS, STANDIN_WAIT_MS, lobbyRef: lobby, lobbyTable, quickPlay, shuffledPlay, pruneTable, saveRooms, loadRooms, snapshot, activitySummary, visitors, cardDeckOf, isCardDeck, unlockedDecksFor, requestedDeckForNewHost, CARD_DECKS, DEFAULT_UNLOCKED_DECKS, accounts, suspensions, enforceSuspension, suspensionRoutes, coinsRef: () => coins, coinsEnabled, canHostBigFor, hostLimits, buyEnabled, coinRoutes, mailer, awardMatchXp, STANDIN_XP_ROUNDS, countStandInRounds, lostXpToStandIn, startStandIn, SESSION_COOKIE, isReservedName, FAMILY_BOTS, botRecords } };

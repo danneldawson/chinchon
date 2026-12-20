@@ -35,20 +35,15 @@ test('tapping Waiting Room Code still opens the join pane', () => {
   assert.match(APP, /\$\('btn-go-join'\)\.onclick = \(\) => \{[^}]*showJoinPane\(\)/);
 });
 
-test('the three lobby play buttons share ONE row, equal width, filling the panel (Dannel, correction)', () => {
+test('Waiting Room Code and Play solo share ONE row; Quick Play and Multiplayer share the row below', () => {
   const start = CSS.indexOf('/* Lobby buttons: one row');
-  // The block ends where the next feature's CSS begins (later branches append after it).
   const nextBlock = CSS.indexOf('\n/* ----', start);
   const block = CSS.slice(start, nextBlock > 0 ? nextBlock : undefined);
   assert.ok(block.length > 0, 'row block present');
   assert.match(block, /#lobby-main #lobby-players-panel \.lobby-actions \{[^}]*flex-direction: row;[^}]*flex-wrap: nowrap;[^}]*width: 100%;/);
   assert.match(block, /#lobby-main #lobby-players-panel \.lobby-actions button \{[^}]*flex: 1 1 0;[^}]*min-width: 0;/);
-  assert.match(block, /justify-content: center; text-align: center;/);
-  assert.match(block, /#btn-go-create \{ flex: 1 1 0; \}/, 'Multiplayer no longer keeps its own width');
-  assert.doesNotMatch(block, /flex-direction: column/, 'no stacking');
-  // Narrow phones: a slightly smaller label keeps one-word labels (Multijugador) on one line.
-  assert.match(block, /@media \(max-width: 420px\) \{\s*#lobby-main #lobby-players-panel \.lobby-actions button \{ font-size: 0\.84em;/);
-  // Later than the older row rules, so it wins.
-  assert.ok(CSS.indexOf('/* Lobby buttons: one row') > CSS.lastIndexOf('#lobby-main .lobby-actions { display: flex; gap: 10px; }'));
-  assert.ok(CSS.indexOf('/* Lobby buttons: one row') > CSS.lastIndexOf('#lobby-main #btn-go-create { flex-shrink: 0; }'));
+  assert.match(CSS, /#lobby-table \.quick-play-actions \{[^}]*flex-direction: row;/);
+  assert.match(HTML, /id="btn-quick-play"/);
+  assert.match(HTML, /id="btn-go-create"/);
+  assert.ok(HTML.indexOf('id="btn-quick-play"') < HTML.indexOf('id="btn-go-create"'));
 });

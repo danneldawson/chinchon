@@ -323,7 +323,8 @@ function createStore(opts = {}) {
     if (!Array.isArray(a.awarded)) a.awarded = [];
     if (awardKey && a.awarded.includes(awardKey)) return { duplicate: true, ...publicAccount(a) };
     const before = xpMod.levelFor(effXp(a));
-    a.xp = Math.max(0, (a.xp || 0) + Math.max(0, Math.floor(Number(amount) || 0)));
+    a.xp = Math.max(0, (a.xp || 0) + Math.floor(Number(amount) || 0));
+    if (a.xp < 0) a.xp = 0;
     if (awardKey) { a.awarded.push(awardKey); if (a.awarded.length > 50) a.awarded.splice(0, a.awarded.length - 50); }
     save();
     const after = xpMod.levelFor(effXp(a));

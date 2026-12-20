@@ -2044,6 +2044,20 @@ body.table-green-felt #game > #table::before {
 /* Rainbow felt (Dec 14, 2026, Dannel): a shop table at 50 coins. Muted jewel
    tones, not neon, under a dark vignette so cards and melds stay readable;
    same woven grain as the green felt. Pure CSS, no image. */
+/* Shuffled Play Red Hot felt: crimson ember cloth, warm rim, cards stay readable.
+   Painted on #table::before so the phone table box stays 368x382. */
+body.table-red-hot #game > #table::before {
+  background:
+    repeating-linear-gradient(45deg, rgba(255,255,255,.02) 0 2px, rgba(0,0,0,.03) 2px 4px),
+    radial-gradient(circle at 50% 40%, #c43b32 0%, #8e1e22 52%, #4a0d12 100%);
+  box-shadow:
+    inset 0 0 0 9px #c45a2a,
+    inset 0 0 0 13px #6a1a12,
+    inset 0 0 28px rgba(255, 120, 40, .28);
+}
+body.table-red-hot #game > #table {
+  box-shadow: 0 0 0 2px #e07030, 0 10px 28px rgba(120, 20, 10, .45);
+}
 body.table-rainbow-felt #game > #table::before {
   background:
     repeating-linear-gradient(45deg, rgba(255,255,255,.018) 0 2px, rgba(0,0,0,.018) 2px 4px),
@@ -2191,6 +2205,44 @@ body.shop-open { overflow: hidden; }
   #lobby-main #lobby-players-panel .lobby-actions button { padding: 7px 6px; }
 }
 
+
+/* ---- Quick Play (Dec 20, 2026): replaces the bunch of lobby tables.
+   Quick Play and Multiplayer sit side by side; the helper line stays short
+   so General chat is not clipped on a 390x844 phone. ---- */
+#lobby-table.quick-play-panel {
+  background: rgba(255,255,255,0.03);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin: 8px 0;
+}
+#lobby-table .quick-play-actions {
+  display: flex; flex-direction: row; flex-wrap: wrap; align-items: stretch; gap: 8px; width: 100%;
+}
+#lobby-table #btn-shuffled-play { flex: 1 1 100%; gap: 6px; background: linear-gradient(180deg, #c43b32, #8e1e22); color: #fff6ee; border-color: #e07030; }
+#lobby-table .red-hot-badge {
+  display: inline-block; padding: 1px 7px; border-radius: 999px;
+  background: rgba(255, 180, 80, .22); color: #ffe0b0; font-size: 0.72em; font-weight: 800;
+}
+#lobby-table #btn-shuffled-play.locked { opacity: 0.78; }
+#lobby-table .pass-badge {
+  display: inline-block; padding: 1px 7px; border-radius: 999px;
+  background: rgba(255,207,77,0.2); color: var(--accent); font-size: 0.72em; font-weight: 800;
+}
+#lobby-table #shuffled-play-hint { margin: 6px 0 0; text-align: center; font-size: 0.8em; }
+#lobby-table #shuffled-play-roll { margin: 6px 0 0; text-align: center; font-size: 0.85em; color: var(--accent); }
+#lobby-table .quick-play-actions button {
+  flex: 1 1 0; width: auto; min-width: 0; margin: 0;
+  display: flex; align-items: center; justify-content: center; text-align: center;
+  padding: 10px 8px; line-height: 1.15;
+}
+#lobby-table #btn-quick-play { font-weight: 800; }
+#lobby-table #quick-play-help { margin: 8px 0 0; text-align: center; font-size: 0.85em; }
+#lobby-table #quick-play-open { margin: 4px 0 0; text-align: center; font-size: 0.8em; color: var(--accent); }
+#lobby-table #quick-play-msg { margin: 6px 0 0; text-align: center; }
+@media (max-width: 420px) {
+  #lobby-table .quick-play-actions button { font-size: 0.84em; padding: 10px 4px; }
+}
 
 /* ---- Four lobby tables (R50, Dec 13, 2026, Dannel: tables for 7, 6, 5 and 4
    players, each showing its total and dealing by itself when full). A 2 x 2
@@ -2513,6 +2565,13 @@ body.shop-open { overflow: hidden; }
   min-height: 80px;
   max-height: 220px;
   overflow-y: auto;
+}
+/* Phone lobby: keep General chat's input and Send fully on screen after
+   Quick Play / Shuffled Play replaced the tall table cards. */
+@media (max-width: 640px) and (orientation: portrait) {
+  #globby:has(> #lobby-main:not(.hidden)) > #site-footer { display: none; }
+  #lobby-main #lobby-chat-log { min-height: 2.4em; max-height: 7.5em; }
+  #lobby-main #lobby-members { max-height: 3.6em; }
 }
 
 /* Footer and legal notices (Dec 20, 2026). Shown on landing, lobby and shop.

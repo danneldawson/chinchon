@@ -47,10 +47,10 @@ noted alongside.
 - **Lobby layout:** four stacked boxes under a **LOBBY** title (the table is new, R49).
   1. Players here: a count and the names currently in the lobby, with the Multiplayer
      room / Join room / Play solo buttons.
-  2. **The tables** ("Up for a game" / "Me apunto"; R49 Dec 4, 2026, then four tables and auto-start
-     R50, Dec 13, 2026, deployed; see sections 3b and 3c): four small round felts
-     (7, 6, 5 and 4 seats; R54 on the coins branch: 2, 7, 6 and 5, free table first, with 7, 6 and 5 needing the
-     "Host live tables up to 7 players" unlock) with their totals, visually distinct from Players here.
+  2. **Quick Play** / **Partida rápida** (Dec 20, 2026): one tap fills an open seat at a
+     hosted waiting table. Guests and yearly All-access members see the same button.
+     **Multiplayer** / **Multijugador** stays beside it so a host can still open a table.
+     Waiting Room Code, Play solo, Rules, Shop, the paused-solo banner and General chat stay.
   3. General chat.
   - **Nov 29, 2026 (Dannel): the Active matches box was removed entirely.** The
     lobby state no longer carries a `matches` feed; `/api/activity` (deploy safety)
