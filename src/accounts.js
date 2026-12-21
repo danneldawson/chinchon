@@ -342,6 +342,26 @@ function createStore(opts = {}) {
     const a = data.accounts[accountId];
     return !!a && (!!a.fullAccess || FULL_ACCESS_NAMES.has(nameKey(a.name)));
   }
+  function promoCodesOf(accountId) {
+    const a = data.accounts[accountId];
+    return a && Array.isArray(a.promoCodes) ? a.promoCodes.map((c) => String(c)) : [];
+  }
+  function hasRedeemedPromo(accountId, rawCode) {
+    const code = String(rawCode || '').trim().toUpperCase();
+    return !!code && promoCodesOf(accountId).includes(code);
+  }
+  // Record a redeemed promo on the account so the same code cannot be claimed twice.
+  function recordPromoRedemption(accountId, rawCode) {
+    const a = data.accounts[accountId];
+    const code = String(rawCode || '').trim().toUpperCase();
+    if (!a) return { error: 'not-signed-in' };
+    if (!code) return { error: 'invalid' };
+    if (!Array.isArray(a.promoCodes)) a.promoCodes = [];
+    if (a.promoCodes.includes(code)) return { ok: true, duplicate: true, promoCodes: a.promoCodes.slice() };
+    a.promoCodes.push(code);
+    save();
+    return { ok: true, duplicate: false, promoCodes: a.promoCodes.slice() };
+  }
   function publicAccount(a) {
     if (!a) return null;
     return { id: a.id, name: a.name, email: maskEmail(a.email), ...xpMod.levelProgress(effXp(a)), fullAccess: !!(a.fullAccess || FULL_ACCESS_NAMES.has(nameKey(a.name))) };
@@ -408,6 +428,7 @@ function createStore(opts = {}) {
   return {
     file, load, save, saveRefused, corruptCopyPath, requestCode, verifyCode, sessionOf, accountForToken, claimName, signOut,
     nameAvailable, isRegisteredName, addXp, levelOf, get, hasFullAccess, publicAccount, sweep,
+    promoCodesOf, hasRedeemedPromo, recordPromoRedemption,
     suspensionForAccount, endSessionsFor, accountByEmail,
     createAccessCode, listAccessCodes, revokeAccessCode, redeemAccessCode,
     _data: () => data,

@@ -268,6 +268,14 @@ const I18N = {
     shopRules: "Coins are bought only, never expire and cannot be cashed out or sent to other players. A coin pack can be refunded within 14 days only if none of its coins have been used. No partial refunds. Coins can't be transferred to another account.",
     shopSupportLabel: 'Need help?',
     shopSupportEmail: 'support@playchinchon.com',
+    promoCode: 'Promo code',
+    promoPlaceholder: 'UP200',
+    promoApply: 'Apply',
+    promoAdded: '+{n} coins added!',
+    promoInvalid: 'Invalid promo code.',
+    promoDisabled: 'This promo code is disabled.',
+    promoAlready: 'You already redeemed this code.',
+    promoNeedSignIn: 'Sign in to redeem a promo code.',
     shopHaveCode: 'Have a code?',
     shopCodePlaceholder: 'Enter code',
     shopCodeApply: 'Redeem',
@@ -281,6 +289,7 @@ const I18N = {
     'shopType_refunded': 'Refunded',
     'shopType_adjust': 'Adjusted',
     'shopType_bonus': 'Welcome coins',
+    shopType_promo: 'Promo code',
     welcomeCoinsNote: 'Includes {n} welcome coins (not for tournaments)',
     welcomeCoinNote: 'Includes 1 welcome coin (not for tournaments)',
     shopPackIncludes: 'Includes: {items}',
@@ -585,6 +594,14 @@ const I18N = {
     shopRules: 'Las monedas solo se compran, no caducan y no se pueden cobrar ni enviar a otros jugadores. Un paquete de monedas se puede reembolsar dentro de 14 dias solo si no se ha usado ninguna moneda. No hay reembolsos parciales. Las monedas no se pueden transferir a otra cuenta.',
     shopSupportLabel: 'Ayuda:',
     shopSupportEmail: 'soporte@playchinchon.com',
+    promoCode: 'Código promocional',
+    promoPlaceholder: 'UP200',
+    promoApply: 'Canjear',
+    promoAdded: '¡+{n} monedas añadidas!',
+    promoInvalid: 'Código no válido.',
+    promoDisabled: 'Este código está desactivado.',
+    promoAlready: 'Ya canjeaste este código.',
+    promoNeedSignIn: 'Inicia sesión para canjear un código promocional.',
     shopHaveCode: 'Tienes un codigo?',
     shopCodePlaceholder: 'Escribe tu codigo',
     shopCodeApply: 'Canjear',
@@ -598,6 +615,7 @@ const I18N = {
     'shopType_refunded': 'Reembolso',
     'shopType_adjust': 'Ajuste',
     'shopType_bonus': 'Monedas de bienvenida',
+    shopType_promo: 'Código promocional',
     welcomeCoinsNote: 'Incluye {n} monedas de bienvenida (no validas para torneos)',
     welcomeCoinNote: 'Incluye 1 moneda de bienvenida (no valida para torneos)',
     shopPackIncludes: 'Incluye: {items}',
@@ -1120,6 +1138,8 @@ function applyLang() {
   renderQuickPlay(); // Quick Play labels and the open-seat hint follow the language
   renderShuffledPlay();
   renderAnnouncements();
+  fillPromoInputs();
+  renderShopPromo();
   // Re-render game if we're already in it (so labels update live).
   if (state.view) render();
 }
@@ -4899,6 +4919,9 @@ const authState = { email: '', name: '' };
 function authStep(id) {
   ['auth-email', 'auth-code', 'auth-name', 'auth-confirm', 'auth-appear-step'].forEach((x) => $(x).classList.toggle('hidden', x !== id));
   $('auth-msg').textContent = '';
+  const promoBox = $('auth-promo');
+  if (promoBox) promoBox.classList.toggle('hidden', id === 'auth-appear-step');
+  fillPromoInputs();
   const input = $(id).querySelector('input');
   if (input) setTimeout(() => input.focus(), 0);
 }
@@ -5089,6 +5112,7 @@ function renderShop() {
     bal.classList.toggle('hidden', !c.signedIn);
   }
   renderShopCoins(c, box);
+  renderShopPromo();
   box.appendChild(shopEl('p', 'dim shop-rules', t('shopRules')));
 
   // Tabs. The chosen tab is kept while the shop stays open, so a purchase or
@@ -5147,7 +5171,8 @@ function renderShop() {
     const ul = shopEl('ul', 'shop-history');
     for (const h of c.history) {
       const when = new Date(h.at).toLocaleDateString(lang === 'es' ? 'es' : 'en-GB');
-      ul.appendChild(shopEl('li', '', `${when} · ${t('shopType_' + h.type)} ${h.amount > 0 ? '+' : ''}${h.amount.toLocaleString()} → ${h.balanceAfter.toLocaleString()}`));
+      const promoHist = String(h.note || h.ref || '').startsWith('promo_code:');
+      ul.appendChild(shopEl('li', '', `${when} · ${t(promoHist ? 'shopType_promo' : 'shopType_' + h.type)} ${h.amount > 0 ? '+' : ''}${h.amount.toLocaleString()} → ${h.balanceAfter.toLocaleString()}`));
     }
     box.appendChild(ul);
   }
@@ -5501,6 +5526,81 @@ async function useItem(it) {
   renderCoins();
 }
 function shopIsOpen() { const p = $('shop-panel'); return !!p && !p.classList.contains('hidden'); }
+const PROMO_STORE = 'chinchon-promo';
+function normPromoInput(raw) { return String(raw || '').trim(); }
+function rememberedPromo() {
+  try { return normPromoInput(sessionStorage.getItem(PROMO_STORE) || ''); } catch (_) { return ''; }
+}
+function rememberPromo(code) {
+  const v = normPromoInput(code);
+  try {
+    if (v) sessionStorage.setItem(PROMO_STORE, v);
+    else sessionStorage.removeItem(PROMO_STORE);
+  } catch (_) { /* private mode */ }
+}
+function promoFromSearch(search) {
+  try { return normPromoInput(new URLSearchParams(search).get('promo') || ''); } catch (_) { return ''; }
+}
+function currentPromoValue() {
+  const shop = $('shop-promo-input');
+  const auth = $('auth-promo-input');
+  return normPromoInput((shop && shop.value) || (auth && auth.value) || rememberedPromo());
+}
+function fillPromoInputs() {
+  const code = rememberedPromo();
+  if (!code) return;
+  if ($('auth-promo-input') && !$('auth-promo-input').value) $('auth-promo-input').value = code;
+  if ($('shop-promo-input') && !$('shop-promo-input').value) $('shop-promo-input').value = code;
+}
+function promoErrorKey(res) {
+  const err = res && (res.error || res.code);
+  if (err === 'already-redeemed') return 'promoAlready';
+  if (err === 'disabled') return 'promoDisabled';
+  if (err === 'not-signed-in') return 'promoNeedSignIn';
+  if (err === 'invalid') return 'promoInvalid';
+  return 'shopError';
+}
+function promoSuccessText(res) {
+  const n = Number(res && (res.granted || res.coins)) || 0;
+  return t('promoAdded').replace('{n}', n.toLocaleString());
+}
+function renderShopPromo() {
+  const box = $('shop-promo');
+  if (!box) return;
+  const signed = !!(state.account && state.coins && state.coins.enabled && state.coins.signedIn);
+  box.classList.toggle('hidden', !signed);
+  fillPromoInputs();
+}
+async function applyPromoCode(code, msgEl) {
+  const value = normPromoInput(code);
+  if (!value) return null;
+  rememberPromo(value);
+  const res = await postJson('/api/promo/redeem', { code: value }).then((r) => r.json()).catch(() => null);
+  if (res && res.ok) {
+    rememberPromo('');
+    if ($('auth-promo-input')) $('auth-promo-input').value = '';
+    if ($('shop-promo-input')) $('shop-promo-input').value = '';
+    await refreshCoins();
+    renderCoins();
+    if (shopIsOpen()) renderShop();
+    if (msgEl) msgEl.textContent = promoSuccessText(res);
+    return res;
+  }
+  if (msgEl) msgEl.textContent = t(promoErrorKey(res));
+  return res;
+}
+function capturePromoFromUrl() {
+  const fromUrl = promoFromSearch(location.search);
+  if (fromUrl) rememberPromo(fromUrl);
+  fillPromoInputs();
+  if (fromUrl) {
+    try {
+      const u = new URL(location.href);
+      u.searchParams.delete('promo');
+      history.replaceState(null, '', u.pathname + u.search + u.hash);
+    } catch (_) { /* ignore */ }
+  }
+}
 // `want` is the tab to show: 'back' from the back button, or nothing for the
 // default (Decks). "Get more coins" opens the shop with the packs at the top.
 function setShopOpen(open, want) {
@@ -5510,8 +5610,10 @@ function setShopOpen(open, want) {
   document.body.classList.toggle('shop-open', !!open);
   if (open) {
     shopMsg('');
+    if ($('shop-promo-msg')) $('shop-promo-msg').textContent = '';
     state.shopTab = shopDefaultTab(want || null, shopTabsAvailable(state.coins));
     renderShop();
+    renderShopPromo();
     refreshCoins();
     const close = $('btn-shop-close');
     if (close) close.focus();
@@ -5552,6 +5654,11 @@ async function authVerify() {
   // R59: an existing account must see "You will appear as: <locked name>" and
   // press Continue before it can reach the lobby or a table.
   await refreshAccount();
+  const pending = currentPromoValue();
+  if (pending) {
+    const promoRes = await applyPromoCode(pending, $('auth-msg'));
+    if (promoRes && promoRes.ok) $('auth-msg').textContent = promoSuccessText(promoRes);
+  }
   showExistingAppear();
 }
 
@@ -5586,7 +5693,9 @@ async function authCheckName() {
 }
 async function authConfirmName() {
   $('btn-auth-confirm').disabled = true;
-  const res = await postJson('/api/auth/name', { name: authState.name, confirm: true }).then((r) => r.json()).catch(() => null);
+  const promo = currentPromoValue();
+  if (promo) rememberPromo(promo);
+  const res = await postJson('/api/auth/name', { name: authState.name, confirm: true, promo: promo || undefined }).then((r) => r.json()).catch(() => null);
   $('btn-auth-confirm').disabled = false;
   if (!res || !res.ok) {
     authStep('auth-name');
@@ -5596,6 +5705,13 @@ async function authConfirmName() {
   closeAuth();
   signedInNameConfirmed = true; // the new name was just confirmed on the appear step
   await refreshAccount();
+  if (res.promo && res.promo.ok) {
+    rememberPromo('');
+    if ($('auth-promo-input')) $('auth-promo-input').value = '';
+    $('lobby-msg').textContent = promoSuccessText(res.promo);
+  } else if (res.promo && !res.promo.ok) {
+    $('lobby-msg').textContent = t(promoErrorKey(res.promo));
+  }
 }
 $('btn-signin').onclick = () => openAuth('auth-email');
 $('btn-auth-send').onclick = authSend;
@@ -5606,6 +5722,21 @@ $('btn-auth-confirm').onclick = authConfirmName;
 $('btn-auth-rename').onclick = () => authStep('auth-name');
 $('btn-auth-appear-continue').onclick = authAppearContinue;
 $('btn-auth-back').onclick = closeAuth;
+if ($('auth-promo-input')) {
+  $('auth-promo-input').addEventListener('input', () => rememberPromo($('auth-promo-input').value));
+}
+if ($('btn-shop-promo')) {
+  $('btn-shop-promo').onclick = async () => {
+    const btn = $('btn-shop-promo');
+    btn.disabled = true;
+    await applyPromoCode($('shop-promo-input') && $('shop-promo-input').value, $('shop-promo-msg'));
+    btn.disabled = false;
+  };
+}
+if ($('shop-promo-input')) {
+  $('shop-promo-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('btn-shop-promo').click(); } });
+  $('shop-promo-input').addEventListener('input', () => rememberPromo($('shop-promo-input').value));
+}
 $('auth-email-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') authSend(); });
 $('auth-code-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') authVerify(); });
 $('auth-name-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') authCheckName(); });
@@ -5886,6 +6017,7 @@ function paintLandingPreview() {
   $('lobby-main').classList.add('hidden');
   $('lobby-name').value = '';
   paintLandingPreview();
+  capturePromoFromUrl();
   refreshAccount().catch(() => null);
   // Room link: read ?room=CODE once and drop it from the address bar, so a
   // refresh does not join again.

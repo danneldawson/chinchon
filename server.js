@@ -33,6 +33,7 @@ const shuffledPlay = require('./src/shuffled-play'); // member-only Shuffled Pla
 const xpMod = require('./src/xp');
 const accountsMod = require('./src/accounts');
 const announcementsMod = require('./src/announcements');
+const promoCodesMod = require('./src/promo-codes');
 const translateMod = require('./src/translate');
 const mailerMod = require('./src/mailer');
 const guided = require('./src/guided-tutorial'); // scripted three-lesson tutorial (Dec 13, 2026)
@@ -47,6 +48,8 @@ const adminAuth = require('./src/admin-auth').createAdminAuth();
 const accounts = accountsMod.createStore({ file: accountsMod.accountsFileFromEnv(), testLevels: accountsMod.testLevelsFromEnv(), suspensions });
 const announcements = announcementsMod.createStore({ file: announcementsMod.announcementsFileFromEnv() });
 if (announcements.file) announcements.load();
+const promoCodes = promoCodesMod.createStore({ file: promoCodesMod.promoCodesFileFromEnv() });
+promoCodes.load();
 const mailer = mailerMod.createMailer();
 let translateFetch = (...args) => globalThis.fetch(...args);
 function isOwnerAccount(accountId) {
@@ -2302,7 +2305,17 @@ function handleAuth(req, res, p, method) {
           console.error('[coins] welcome coins not granted:', e && e.message);
         }
       }
-      return sendJson(res, 200, { ok: true, account: r.account, unlockedDecks: unlockedDecksFor({ accountId: r.account.id }), welcomeCoins, coins: coinsEnabled() ? coins.balance(r.account.id) : null });
+      // Optional promo at sign-up. A bad code never blocks the new account.
+      let promo = null;
+      const promoRaw = body.promo != null ? body.promo : body.promoCode;
+      if (promoRaw != null && String(promoRaw).trim()) {
+        promo = redeemPromoForAccount(accounts.get(r.account.id), promoRaw);
+      }
+      return sendJson(res, 200, {
+        ok: true, account: r.account, unlockedDecks: unlockedDecksFor({ accountId: r.account.id }),
+        welcomeCoins, coins: coinsEnabled() ? coins.balance(r.account.id) : null,
+        ...(promo ? { promo } : {}),
+      });
     });
   }
   if (method === 'POST' && p === '/api/auth/signout') {
@@ -2478,6 +2491,9 @@ function handleApi(req, res, url) {
   if (p.startsWith('/api/auth/')) {
     const handled = handleAuth(req, res, p, method);
     if (handled !== null) return handled;
+  }
+  if (p === '/api/promo/redeem' || p === '/api/admin/promo-codes' || p.startsWith('/api/admin/promo-codes/')) {
+    return handlePromoApi(req, res, p, method);
   }
 
   // Shared start of most POST routes: read the JSON body, look up body.code,
@@ -3570,6 +3586,109 @@ function handleApi(req, res, url) {
   return sendJson(res, 404, { error: 'unknown api route' });
 }
 
+const PROMO_MSGS = {
+  invalid: { en: 'Invalid promo code.', es: 'Código no válido.' },
+  disabled: { en: 'This promo code is disabled.', es: 'Este código está desactivado.' },
+  'already-redeemed': { en: 'You already redeemed this code.', es: 'Ya canjeaste este código.' },
+  'not-signed-in': { en: 'Sign in to redeem a promo code.', es: 'Inicia sesión para canjear un código promocional.' },
+  'coins-off': { en: 'Coins are off.', es: 'Las monedas están desactivadas.' },
+};
+
+function promoError(error, extra = {}) {
+  const message = PROMO_MSGS[error] || PROMO_MSGS.invalid;
+  return { ok: false, error, code: error, message, ...extra };
+}
+
+// Credit a promo once per account. Welcome coins are granted separately and
+// stay unchanged. The redeemed code is stored on the account.
+function redeemPromoForAccount(account, rawCode) {
+  if (!account) return promoError('not-signed-in');
+  if (!coinsEnabled()) return promoError('coins-off');
+  const looked = promoCodes.lookupForRedeem(rawCode);
+  if (looked.error === 'disabled') return promoError('disabled', { promo: looked.code });
+  if (looked.error) return promoError('invalid');
+  const promo = looked.promo;
+  if (accounts.hasRedeemedPromo(account.id, promo.code)) {
+    return promoError('already-redeemed', { promo: promo.code, balance: coins.balance(account.id) });
+  }
+  let credited;
+  try {
+    credited = coins.creditPromo(account.id, promo.coins, promo.code);
+  } catch (e) {
+    console.error('[promo] credit failed:', e && e.message);
+    return promoError('invalid');
+  }
+  if (!credited || !credited.ok) return promoError('invalid');
+  accounts.recordPromoRedemption(account.id, promo.code);
+  if (!credited.duplicate) promoCodes.noteUse(promo.code);
+  return {
+    ok: true,
+    code: promo.code,
+    coins: promo.coins,
+    granted: credited.duplicate ? 0 : promo.coins,
+    balance: coins.balance(account.id),
+    duplicate: !!credited.duplicate,
+    message: {
+      en: `+${promo.coins} coins added!`,
+      es: `¡+${promo.coins} monedas añadidas!`,
+    },
+  };
+}
+
+function promoStatus(result) {
+  if (result.ok) return 200;
+  if (result.error === 'not-signed-in') return 401;
+  if (result.error === 'already-redeemed') return 409;
+  if (result.error === 'coins-off') return 404;
+  return 400;
+}
+
+function handlePromoApi(req, res, p, method) {
+  if (p === '/api/promo/redeem' && method === 'POST') {
+    return readBody(req).then((body) => {
+      const me = requestAccount(req);
+      if (!me) return sendJson(res, 401, promoError('not-signed-in'));
+      const result = redeemPromoForAccount(me, body.code != null ? body.code : body.promo);
+      return sendJson(res, promoStatus(result), result.ok
+        ? { ...result, coinsBalance: result.balance }
+        : result);
+    });
+  }
+  if (p === '/api/admin/promo-codes' || p.startsWith('/api/admin/promo-codes/')) {
+    const owner = announcementOwner(req, res);
+    if (!owner) return;
+    if (method === 'GET' && p === '/api/admin/promo-codes') {
+      return sendJson(res, 200, { ok: true, codes: promoCodes.list() });
+    }
+    if (method === 'POST' && p === '/api/admin/promo-codes') {
+      return readBody(req).then((body) => {
+        const added = promoCodes.add(body);
+        if (added.error === 'exists') return sendJson(res, 409, { error: 'exists', code: 'exists' });
+        if (added.error) return sendJson(res, 400, { error: added.error, code: added.error });
+        return sendJson(res, 200, added);
+      });
+    }
+    if (method === 'PATCH' && p === '/api/admin/promo-codes') {
+      return readBody(req).then((body) => {
+        const updated = promoCodes.update(body.code, body);
+        if (updated.error === 'missing') return sendJson(res, 404, { error: 'missing', code: 'missing' });
+        if (updated.error) return sendJson(res, 400, { error: updated.error, code: updated.error });
+        return sendJson(res, 200, updated);
+      });
+    }
+    if (method === 'DELETE' && p === '/api/admin/promo-codes') {
+      return readBody(req).then((body) => {
+        const removed = promoCodes.remove(body.code);
+        if (removed.error === 'missing') return sendJson(res, 404, { error: 'missing', code: 'missing' });
+        if (removed.error) return sendJson(res, 400, { error: removed.error, code: removed.error });
+        return sendJson(res, 200, removed);
+      });
+    }
+    return sendJson(res, 405, { error: 'method not allowed' });
+  }
+  return sendJson(res, 404, { error: 'unknown api route' });
+}
+
 function announcementOwner(req, res) {
   const me = requestAccount(req);
   if (!me) {
@@ -3793,6 +3912,8 @@ if (require.main === module) {
   const restored = loadRooms();
   if (accounts.file) console.log(`Accounts ${accounts.file}: ${accounts.load() ? 'restored' : 'new'}`);
   if (announcements.file) console.log(`Announcements ${announcements.file}: ${announcements.load() ? 'restored' : 'new'}`);
+  if (promoCodes.file) console.log(`Promo codes ${promoCodes.file}: ${promoCodes.load() ? 'restored' : 'new'}`);
+  else promoCodes.load();
   if (suspensions.file) console.log(`Suspensions ${suspensions.file}: ${suspensions.load() ? 'restored' : 'none yet'}`);
   else console.warn('Accounts: no CHINCHON_STATE_FILE / CHINCHON_ACCOUNTS_FILE, so accounts live in memory only (lost on restart).');
   console.log(`Sign-in mail: ${mailer.name}`);
@@ -3801,7 +3922,7 @@ if (require.main === module) {
   // Daily backups of the volume (coins.db + accounts.json), newest 30 kept.
   if (STATE_FILE || process.env.CHINCHON_BACKUP_DIR) {
     const dir = process.env.CHINCHON_BACKUP_DIR || path.join(path.dirname(STATE_FILE), 'backups');
-    backupsMod.scheduleBackups({ dir, coins: coins && coins.file !== ':memory:' ? coins : null, accountsFile: accounts.file, extraFiles: [suspensions.file, announcements.file].filter(Boolean) });
+    backupsMod.scheduleBackups({ dir, coins: coins && coins.file !== ':memory:' ? coins : null, accountsFile: accounts.file, extraFiles: [suspensions.file, announcements.file, promoCodes.file].filter(Boolean) });
   }
   if (visitors.file) console.log(`Visitor counter ${visitors.file}: ${visitors.load() ? 'restored' : 'new'}`);
   if (STATE_FILE) console.log(`State file ${STATE_FILE}: restored ${restored} room(s), ${lobby.members.size} lobby member(s)`);
@@ -3825,4 +3946,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { createServer, rooms, _internals: { guidedSessions, guidedSweep, GUIDED_TTL_MS, continueRound, finishLayoff, beginLayoffForRoom, seatHandCount, roomChatEnabled, createRoom, runBotTurns, maybeRedeal, serialize, sweepRooms, sweepLobby, sweepLobbyChat, runCleanup, CLEANUP, SOLO_PAUSE_MS, soloPauseActive, pausedSoloFor, humanSeats, verifySeatClaim, applySeatClaim, evaluateStandIn, evaluateWaiting, DROPPED_MS, STANDIN_WAIT_MS, lobbyRef: lobby, lobbyTable, quickPlay, shuffledPlay, pruneTable, saveRooms, loadRooms, snapshot, activitySummary, visitors, cardDeckOf, isCardDeck, unlockedDecksFor, requestedDeckForNewHost, CARD_DECKS, DEFAULT_UNLOCKED_DECKS, HISPANIA_BACKS, hispaniaBackOf, nextHispaniaBack, hispaniaBackView, ensureHispaniaBack, rotateHispaniaBack, accounts, suspensions, announcements, translate: translateMod, setTranslateFetch: (fn) => { translateFetch = typeof fn === 'function' ? fn : ((...args) => globalThis.fetch(...args)); }, isOwnerAccount, enforceSuspension, suspensionRoutes, coinsRef: () => coins, coinsEnabled, canHostBigFor, hostLimits, buyEnabled, coinRoutes, mailer, awardMatchXp, STANDIN_XP_ROUNDS, countStandInRounds, lostXpToStandIn, startStandIn, SESSION_COOKIE, isReservedName, FAMILY_BOTS, botRecords } };
+module.exports = { createServer, rooms, _internals: { guidedSessions, guidedSweep, GUIDED_TTL_MS, continueRound, finishLayoff, beginLayoffForRoom, seatHandCount, roomChatEnabled, createRoom, runBotTurns, maybeRedeal, serialize, sweepRooms, sweepLobby, sweepLobbyChat, runCleanup, CLEANUP, SOLO_PAUSE_MS, soloPauseActive, pausedSoloFor, humanSeats, verifySeatClaim, applySeatClaim, evaluateStandIn, evaluateWaiting, DROPPED_MS, STANDIN_WAIT_MS, lobbyRef: lobby, lobbyTable, quickPlay, shuffledPlay, pruneTable, saveRooms, loadRooms, snapshot, activitySummary, visitors, cardDeckOf, isCardDeck, unlockedDecksFor, requestedDeckForNewHost, CARD_DECKS, DEFAULT_UNLOCKED_DECKS, HISPANIA_BACKS, hispaniaBackOf, nextHispaniaBack, hispaniaBackView, ensureHispaniaBack, rotateHispaniaBack, accounts, suspensions, announcements, promoCodes, translate: translateMod, setTranslateFetch: (fn) => { translateFetch = typeof fn === 'function' ? fn : ((...args) => globalThis.fetch(...args)); }, isOwnerAccount, enforceSuspension, suspensionRoutes, coinsRef: () => coins, coinsEnabled, canHostBigFor, hostLimits, buyEnabled, coinRoutes, mailer, awardMatchXp, STANDIN_XP_ROUNDS, countStandInRounds, lostXpToStandIn, startStandIn, SESSION_COOKIE, isReservedName, FAMILY_BOTS, botRecords } };

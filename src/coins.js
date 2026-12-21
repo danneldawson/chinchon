@@ -457,6 +457,28 @@ function createCoinStore(opts = {}) {
     return { ok: true, lastId, fromBonus };
   }
 
+  // Promo coins (Dec 21, 2026): credited as adjust so they spend like bought
+  // coins (welcome coins stay first, and tournaments can use them). The ledger
+  // reason is promo_code:CODE. The idempotency key stops a second credit if
+  // the same account retries the same code.
+  function creditPromo(accountId, amount, code) {
+    const n = Math.trunc(Number(amount) || 0);
+    const promo = String(code || '').trim().toUpperCase();
+    if (!accountId || !promo || n <= 0) return { ok: false, error: 'bad-promo' };
+    const reason = `promo_code:${promo}`;
+    const key = `promo:${accountId}:${promo}`;
+    try {
+      return tx(() => {
+        if (q.ledgerByKey.get(key)) return { ok: true, duplicate: true, balance: balance(accountId), coins: 0 };
+        const r = post(accountId, 'adjust', n, { key, ref: reason, note: reason });
+        return { ok: true, duplicate: false, balance: r.balance, coins: n };
+      });
+    } catch (e) {
+      if (e && e.code === 'insufficient') return { ok: false, error: 'not-enough-coins' };
+      throw e;
+    }
+  }
+
   // A manual correction by the owner (admin only). A negative adjust never
   // takes the balance below zero.
   function adjust(accountId, amount, note, key) {
@@ -631,7 +653,7 @@ function createCoinStore(opts = {}) {
   function close() { try { db.close(); } catch { /* closed */ } }
 
   return {
-    file, db, balance, recordCheckout, checkoutSession, seenEvent, noteEvent, creditPurchase, spend, adjust,
+    file, db, balance, recordCheckout, checkoutSession, seenEvent, noteEvent, creditPurchase, spend, adjust, creditPromo,
     lots, lot, refundQuote, notePendingRefund, applyRefund, applyDispute, owned, owns, equipped, equip,
     grantSignupBonus, bonusRemaining, coinKinds, spendFor, spendableFor,
     passFor, passByCustomer, passBySubscription, recordPassCheckout, passCheckout, savePass,
