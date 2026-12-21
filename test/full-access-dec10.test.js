@@ -19,7 +19,7 @@ test('the Dannel account has every deck and is flagged fullAccess; others are no
   try {
     assert.strictEqual(accounts.hasFullAccess(me), true);
     assert.strictEqual(accounts.publicAccount(accounts.get(me)).fullAccess, true);
-    assert.deepStrictEqual(unlockedDecksFor({ accountId: me }), ['classic', 'stained-glass', 'birra']);
+    assert.deepStrictEqual(unlockedDecksFor({ accountId: me }), ['classic', 'stained-glass', 'birra', 'hispania']);
     assert.strictEqual(accounts.hasFullAccess(other), false);
     assert.strictEqual(accounts.publicAccount(accounts.get(other)).fullAccess, false);
     assert.deepStrictEqual(unlockedDecksFor({ accountId: other }), ['classic']);
@@ -27,7 +27,7 @@ test('the Dannel account has every deck and is flagged fullAccess; others are no
     assert.strictEqual(accounts.hasFullAccess('nobody'), false);
     const tester = add('fa-lorena', 'Lorena');
     assert.strictEqual(accounts.hasFullAccess(tester), true, 'Lorena tests the game too');
-    assert.deepStrictEqual(unlockedDecksFor({ accountId: tester }), ['classic', 'stained-glass', 'birra']);
+    assert.deepStrictEqual(unlockedDecksFor({ accountId: tester }), ['classic', 'stained-glass', 'birra', 'hispania']);
   } finally {
     for (const id of [me, other, high, 'fa-lorena']) delete accounts._data().accounts[id];
   }

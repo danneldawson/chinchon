@@ -25,7 +25,7 @@ test('R58 prices: every deck 200, every card back 100, every table cloth 50', ()
     if (!(x.kind in want)) continue;
     assert.strictEqual(x.price, x.price === 0 ? 0 : want[x.kind], `${x.id} (${x.kind})`);
   }
-  assert.deepStrictEqual(shop.itemsOfKind('deck').map((x) => x.price), [0, 200, 200]);
+  assert.deepStrictEqual(shop.itemsOfKind('deck').map((x) => x.price), [0, 200, 200, 200]);
   assert.deepStrictEqual(shop.itemsOfKind('back').map((x) => x.price), [0, 100, 100, 100]);
   assert.deepStrictEqual(shop.itemsOfKind('table').map((x) => x.price), [0, 50, 50]); // + rainbow felt (Dec 14)
 });

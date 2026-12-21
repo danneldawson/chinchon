@@ -24,7 +24,7 @@ function give(accountId, packId = 'coins-600') {
 
 test('the catalog: prices (R58), free items, no bundles, and about-a-cent-per-coin labels', () => {
   const price = (id) => shop.item(id).price;
-  assert.deepStrictEqual(['classic', 'stained-glass', 'birra'].map(price), [0, 200, 200]);
+  assert.deepStrictEqual(['classic', 'stained-glass', 'birra', 'hispania'].map(price), [0, 200, 200, 200]);
   assert.deepStrictEqual(['dos-esquinas', 'horizonte', 'negro', 'rosa'].map(price), [0, 100, 100, 100]);
   assert.deepStrictEqual(['blue', 'green-felt'].map(price), [0, 50]);
   assert.strictEqual(price('bigger-rooms'), 200, 'Live Host unlock: 200 since Dec 15 (was 500)');

@@ -18,7 +18,7 @@ const APP = fs.readFileSync(path.join(ROOT, 'public/app.js'), 'utf8');
 
 test('one catalog: classic free, the art decks 200 coins (R58)', () => {
   const decks = shop.itemsOfKind('deck').map((d) => [d.id, d.price]);
-  assert.deepStrictEqual(decks, [['classic', 0], ['stained-glass', 200], ['birra', 200]]);
+  assert.deepStrictEqual(decks, [['classic', 0], ['stained-glass', 200], ['birra', 200], ['hispania', 200]]);
   assert.deepStrictEqual(_internals.DEFAULT_UNLOCKED_DECKS, ['classic']);
   assert.strictEqual(_internals.DECK_UNLOCK_LEVELS, undefined, 'the level table is gone');
 });

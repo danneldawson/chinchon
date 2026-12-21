@@ -88,7 +88,7 @@ test('R59 active: the pass opens every deck, back, table and the Live Host unloc
   assert.strictEqual(c.pass.active, true);
   assert.strictEqual(c.pass.status, 'active');
   assert.ok(c.pass.renewsAt > Date.now());
-  for (const id of ['stained-glass', 'birra', 'horizonte', 'negro', 'rosa', 'green-felt', 'bigger-rooms']) {
+  for (const id of ['stained-glass', 'birra', 'hispania', 'horizonte', 'negro', 'rosa', 'green-felt', 'bigger-rooms']) {
     assert.strictEqual(cat(c, id).open, true, id);
     assert.strictEqual(cat(c, id).viaPass, true, id + ' via pass');
   }
@@ -96,7 +96,7 @@ test('R59 active: the pass opens every deck, back, table and the Live Host unloc
   assert.strictEqual(c.balance, 200); // R60 welcome coins; the pass adds none
   assert.strictEqual((await H.api(base, 'POST', '/api/shop/equip', { kind: 'deck', item: 'birra' }, u.cookie)).status, 200);
   assert.strictEqual((await H.api(base, 'POST', '/api/shop/equip', { kind: 'table', item: 'green-felt' }, u.cookie)).json.equipped.table, 'green-felt');
-  assert.deepStrictEqual((await H.api(base, 'GET', '/api/auth/me', null, u.cookie)).json.unlockedDecks, ['classic', 'stained-glass', 'birra']);
+  assert.deepStrictEqual((await H.api(base, 'GET', '/api/auth/me', null, u.cookie)).json.unlockedDecks, ['classic', 'stained-glass', 'birra', 'hispania']);
   // Live Host: a 5-player private room is allowed with the pass.
   const made = await H.api(base, 'POST', '/api/room/new', { mode: 'multi', name: 'x', visibility: 'private', maxPlayers: 5 }, u.cookie);
   assert.strictEqual(made.status, 200, JSON.stringify(made.json));
