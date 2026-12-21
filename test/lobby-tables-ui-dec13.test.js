@@ -66,7 +66,6 @@ test('polling: the page sends the fingerprint, keeps its screen on a "same" repl
   assert.ok((APP.match(/startLobbyPolling\(\);/g) || []).length >= 4);
   assert.match(APP, /document\.addEventListener\('visibilitychange'/);
   assert.match(APP, /res\.youIn === undefined \? /);
-  assert.match(APP, /t\('lobbyMore'\)/);
 });
 
 test('layout: Quick Play and Multiplayer share one row; the lobby panel can still scroll', () => {

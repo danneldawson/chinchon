@@ -619,8 +619,6 @@ button, .card, .pile, input { touch-action: manipulation; }
   }
   .lobby-panel h3 { margin: 0 0 10px; color: var(--accent); }
   #lobby-title { margin: 6px 0 0; letter-spacing: 2px; color: var(--accent); }
-  ul.members { list-style: none; margin: 0 0 12px; padding: 0; }
-  ul.members li { padding: 5px 9px; border-radius: 8px; background: rgba(255,255,255,0.04); margin-bottom: 5px; }
   .lobby-actions { display: flex; gap: 10px; }
 
 /* Blue "Gameplay" info button (lobby, beside the red Leave button). */
@@ -997,8 +995,8 @@ button, .card, .pile, input { touch-action: manipulation; }
   #game > #south { grid-row: 13; align-self: end; }
 }
 
-/* ---- Lobby: fills the viewport; the player list and chat log
-   scroll inside their own panels instead of growing the page. ---- */
+/* ---- Lobby: fills the viewport; the chat log
+   scrolls inside its own panel instead of growing the page. ---- */
 #app:has(> #globby:not(.hidden) > #lobby-main:not(.hidden)) {
   height: 100vh; height: 100dvh; display: flex; flex-direction: column;
   padding-top: 8px; padding-bottom: 8px;
@@ -1011,8 +1009,8 @@ button, .card, .pile, input { touch-action: manipulation; }
   /* Keep the single column inside the panel; a min-content column was 20px
      wider than the phone and overflow:hidden clipped Salir and Enviar. */
   grid-template-columns: minmax(0, 1fr);
-  /* Header, players, the sign-up felt, then chat. The felt keeps a stable
-     size; the player list and chat log scroll inside their panels. */
+  /* Header, play actions, the sign-up felt, then chat. The felt keeps a stable
+     size; the chat log scrolls inside its panel. */
   grid-template-rows: auto auto auto minmax(0, 1fr);
 }
 #lobby-main > * { min-width: 0; max-width: 100%; }
@@ -1035,15 +1033,12 @@ button, .card, .pile, input { touch-action: manipulation; }
   margin: 8px 0;
 }
 #lobby-main .lobby-panel h3 { margin: 0 0 8px; color: var(--accent); }
-#lobby-main ul.members { list-style: none; margin: 0 0 10px; padding: 0; }
-#lobby-main ul.members li { padding: 5px 9px; border-radius: 8px; background: rgba(255,255,255,0.04); margin-bottom: 5px; }
 #lobby-main .lobby-actions { display: flex; gap: 10px; }
 #lobby-main .chat-send-row { display: flex; gap: 8px; margin-top: 8px; align-items: center; }
 #lobby-main #lobby-chat-input { flex: 1 1 auto; min-width: 0; width: auto; margin: 0; }
 #lobby-main .chat-send-row button { flex: 0 0 auto; margin: 0; }
 #lobby-players-panel { min-height: 0; display: flex; flex-direction: column; }
 #lobby-players-panel > * { flex-shrink: 0; }
-#lobby-main #lobby-members { flex: 0 1 auto; min-height: 2.2em; max-height: 5.2em; overflow-y: auto; }
 #lobby-chat { min-height: 0; display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
 @media (min-width: 641px) {
   #lobby-chat { min-height: 8.2em; }
@@ -1059,8 +1054,7 @@ button, .card, .pile, input { touch-action: manipulation; }
   #title { font-size: min(64px, 14vw, 11dvh); }
   .tagline { margin: 0 0 4px; }
   #globby:has(> #lobby-main:not(.hidden)) { flex: 1 1 auto; }
-  /* Lobby: players (with the room buttons) on the left; header and chat on
-     the right. */
+  /* Lobby: play actions on the left; header and chat on the right. */
   #globby > #lobby-main {
     flex: 1 1 auto; display: grid; column-gap: 14px;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -1073,7 +1067,6 @@ button, .card, .pile, input { touch-action: manipulation; }
   #lobby-chat { grid-column: 2; grid-row: 3; min-height: 0; overflow: hidden; }
   #lobby-main .lobby-panel { margin: 4px 0; padding: 8px 12px; }
   #lobby-main .lobby-panel h3 { margin: 0 0 6px; }
-  #lobby-main #lobby-members { flex: 1 1 auto; min-height: 2.6em; max-height: none; }
   #lobby-main #lobby-chat-log { flex: 1 1 0; height: auto; max-height: none; min-height: 1.4em; }
   /* The sign-up felt shrinks so a short landscape screen still shows chat. */
   #lobby-table .lt-felt { width: min(140px, 28vw); }
@@ -2111,7 +2104,7 @@ body.table-rainbow-felt #game > #table::before {
 }
 .coin-line { margin: 6px 0 2px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 /* Lobby coin line (Dec 13, 2026): compact, under the Multiplayer / Join room /
-   Play solo row, inside the Players here panel. */
+   Play solo row. */
 .coin-dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ffe38a, #d9a425 70%, #9c7212); box-shadow: 0 0 0 1px rgba(0,0,0,.25); }
 
 .shop-sheet h3 { margin: 0 0 4px; font-size: 1rem; }
@@ -2558,7 +2551,7 @@ body.shop-open { overflow: hidden; }
 .name-preview.error { color: #b3261e; font-weight: 600; }
 .name-confirm { display: flex; gap: 8px; justify-content: center; margin-top: 6px; }
 .name-confirm.hidden, .name-preview.hidden { display: none; }
-#lobby-members li, .lt-names, .go-name, .chat-name, .seat-name, .sc-name, .re-name { overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.lt-names, .go-name, .chat-name, .seat-name, .sc-name, .re-name { overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 
 /* Bigger hand on phones (Dec 15, 2026, Dannel: "the hand is small", "Do 30",
    then "Try 20 more"): in portrait the hand cards overlap like a held hand.
@@ -2655,7 +2648,6 @@ body.shop-open { overflow: hidden; }
   #lobby-table.quick-play-panel { padding: 8px 10px; margin: 6px 0; }
   #lobby-table #shuffled-play-explain { font-size: 0.72em; line-height: 1.25; }
   #lobby-main #lobby-chat-log { min-height: 2.4em; max-height: 7.5em; }
-  #lobby-main #lobby-members { max-height: 3.6em; }
 }
 
 /* Dec 21, 2026: compact Coming Soon / Proximamente board. Slim enough that

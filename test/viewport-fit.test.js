@@ -102,9 +102,8 @@ test('wide desktop: no separate chat float beside the board (same bubble everywh
   assert.match(css, /#app \{ max-width: 760px;/);
 });
 
-test('lobby fills the viewport; its list and chat log scroll inside their panels', () => {
+test('lobby fills the viewport; its chat log scrolls inside its panel', () => {
   assert.match(rule(fit, '#app:has(> #globby:not(.hidden) > #lobby-main:not(.hidden))'), /height:\s*100dvh/);
-  assert.match(rule(fit, '#lobby-main #lobby-members'), /overflow-y:\s*auto/);
   assert.match(rule(fit, '#lobby-main #lobby-chat-log'), /overflow-y:\s*auto/);
 });
 

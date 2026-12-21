@@ -159,7 +159,6 @@ const I18N = {
     rules: 'Rules',
     tagline: 'Gin Rummy\u2019s cousin',
     lobbyTitle: 'LOBBY',
-    playersHere: 'Players here',
     generalChat: 'General chat',
     comingSoon: 'Coming Soon',
     editBoard: 'Edit board',
@@ -187,7 +186,6 @@ const I18N = {
     tableYouIn: 'You are in',
     tableNoOne: 'Empty',
     tableStarting: 'Starting...',
-    lobbyMore: '+{n} more',
     upTableJoin: 'Up for a game',
     upTableLeave: 'Leave the table',
     upTableEmpty: 'Tap to add your name',
@@ -486,7 +484,6 @@ const I18N = {
     resume: 'Reanudar',
     tagline: 'El primo del Gin Rummy',
     lobbyTitle: 'LOBBY',
-    playersHere: 'Jugadores aquí',
     generalChat: 'Chat general',
     comingSoon: 'Próximamente',
     editBoard: 'Editar tablero',
@@ -514,7 +511,6 @@ const I18N = {
     tableYouIn: 'Estas dentro',
     tableNoOne: 'Vacia',
     tableStarting: 'Empezando...',
-    lobbyMore: '+{n} mas',
     upTableJoin: 'Me apunto',
     upTableLeave: 'Salir de la mesa',
     upTableEmpty: 'Toca para apuntarte',
@@ -4364,7 +4360,7 @@ async function lobbyPoll() {
   if (res.removed === 'suspended') { suspendedOut(res); return; }
   // Self-heal: if we have a token but the server no longer lists us (e.g. the
   // free instance restarted and wiped the in-memory lobby), re-enter so we stay
-  // visible instead of showing "Players here (0)". Guard against a loop.
+  // in the lobby. Guard against a loop.
   const listed = res.youIn === undefined ? res.members.some((m) => m.name === state.lobbyName) : res.youIn;
   if (!lobbyPoll._healing && state.lobbyName && !listed) {
     lobbyPoll._healing = true;
@@ -4388,23 +4384,6 @@ async function lobbyPoll() {
   renderAnnouncements(res);
   renderPausedSoloBanner(res.pausedSolo);
   lobbyV = res.v || null;
-  // Members + total.
-  $('lobby-total').textContent = res.total;
-  const ul = $('lobby-members');
-  ul.innerHTML = '';
-  for (const m of res.members) {
-    const li = document.createElement('li');
-    li.textContent = (m.name === state.lobbyName ? '★ ' : '') + dn(m);
-    ul.appendChild(li);
-  }
-  // The server lists up to 60 names (R50); the rest are counted, not listed.
-  const more = (res.total || 0) - res.members.length;
-  if (more > 0) {
-    const li = document.createElement('li');
-    li.className = 'dim';
-    li.textContent = t('lobbyMore').replace('{n}', more);
-    ul.appendChild(li);
-  }
   // General chat (append only unseen).
   const log = $('lobby-chat-log');
   const msgs = res.chat || [];
