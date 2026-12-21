@@ -3982,7 +3982,7 @@ async function tapQuickPlay() {
 }
 if ($('btn-quick-play')) $('btn-quick-play').onclick = tapQuickPlay;
 let shuffledPlayBusy = false;
-function canShuffledPlay() { return passActive(); }
+function canShuffledPlay() { return fullAccess() || passActive(); }
 function renderShuffledPlay(tv) {
   const btn = $('btn-shuffled-play');
   const badge = $('shuffled-play-badge');
