@@ -5,6 +5,7 @@
   const STEP_MS = 900;
   const TICK_MS = 70;
   const LOCK_MS = 140;
+  const SYNC_MS = 16;
   const WIN_XP = Object.freeze([500, 750, 1000, 1250, 1500]);
   const DECKS = Object.freeze(['classic', 'stained-glass', 'birra']);
   const BACKS = Object.freeze(['dos-esquinas', 'horizonte', 'negro', 'rosa']);
@@ -29,6 +30,8 @@
     let display = {};
     let settled = {};
     let lockedOrder = [];
+    let syncTick = null;
+    let lockTimesMs = null;
 
     function later(fn, ms) {
       const id = schedule(fn, ms);
@@ -129,17 +132,64 @@
       tick();
     }
 
-    function start(nextFinals) {
+    function validLockTimes(times) {
+      return Array.isArray(times) && times.length === ORDER.length
+        && times.every((n, i) => Number.isFinite(n) && n >= 0 && (i === 0 || n > times[i - 1]));
+    }
+
+    function runSynced(getNowMs) {
+      const clock = typeof getNowMs === 'function' ? getNowMs : () => 0;
+      const syncMs = Number.isFinite(opts.syncMs) ? opts.syncMs : SYNC_MS;
+      running = true;
+      step = 0;
+      const tick = () => {
+        if (!running) return;
+        const now = Number(clock()) || 0;
+        while (step < ORDER.length && now >= lockTimesMs[step]) {
+          lock(ORDER[step]);
+          step += 1;
+        }
+        if (step >= ORDER.length) {
+          running = false;
+          syncTick = null;
+          emit();
+          if (opts.onDone) opts.onDone(snapshot());
+          return;
+        }
+        cycle(ORDER[step]);
+        emit();
+        later(tick, syncMs);
+      };
+      syncTick = tick;
+      tick();
+    }
+
+    function pulse() {
+      if (typeof syncTick !== 'function') return snapshot();
+      clearTimers();
+      syncTick();
+      return snapshot();
+    }
+
+    function start(nextFinals, startOpts) {
       stop();
       finals = { ...nextFinals };
       display = {};
       settled = {};
       lockedOrder = [];
       step = -1;
+      syncTick = null;
+      lockTimesMs = null;
       if (opts.reducedMotion) {
         settleAll();
         emit();
         if (opts.onDone) opts.onDone(snapshot());
+        return snapshot();
+      }
+      const times = startOpts && startOpts.lockTimesMs;
+      if (validLockTimes(times)) {
+        lockTimesMs = times.slice();
+        runSynced(startOpts && startOpts.getNowMs);
         return snapshot();
       }
       running = true;
@@ -165,6 +215,7 @@
 
     function snap() {
       clearTimers();
+      syncTick = null;
       if (finals) settleAll();
       else {
         running = false;
@@ -177,12 +228,13 @@
     function stop() {
       clearTimers();
       running = false;
+      syncTick = null;
     }
 
-    return { ORDER, STEP_MS, start, updateLive, updateFinals, snap, stop, snapshot };
+    return { ORDER, STEP_MS, start, updateLive, updateFinals, snap, stop, snapshot, pulse };
   }
 
-  const api = { ORDER, STEP_MS, WIN_XP, createReveal };
+  const api = { ORDER, STEP_MS, WIN_XP, SYNC_MS, createReveal };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.ChinchonShuffledReveal = api;
 })(typeof window !== 'undefined' ? window : globalThis);

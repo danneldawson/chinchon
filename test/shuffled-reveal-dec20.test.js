@@ -120,5 +120,7 @@ test('waiting room markup and client wire the sequential reveal', () => {
   assert.match(APP, /shuffleRevealXp: 'XP al ganar'/);
   assert.match(CSS, /\.shuffled-reveal \.sr-row\.locked/);
   assert.match(CSS, /prefers-reduced-motion: reduce/);
-  assert.match(APP, /enterGame\(\) \{\s*snapShuffledReveal\(\);/);
+  assert.match(APP, /enterGame\(\) \{\s*stopRedHotWaitShow\(true\);/);
+  assert.match(APP, /lockTimesMs: cues/);
+  assert.match(APP, /redHotWaitNowMs/);
 });

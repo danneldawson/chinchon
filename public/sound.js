@@ -195,6 +195,7 @@
   }
   function unlock() {
     if (muted) return;
+    retryRedHotWait(); // a tap can unlock HTML audio after a blocked autoplay
     if (ctx) { wake(); return; }
     const AC = root.AudioContext || root.webkitAudioContext;
     if (!AC) return;
@@ -212,9 +213,17 @@
     } catch (_) { ctx = null; }
   }
   function onVisibility() {
-    if (!ctx || muted) return;
-    if (root.document.hidden) { ambStop(); if (ctx.state === 'running') ctx.suspend().catch(() => {}); }
-    else { wake(); ambSync(); }
+    if (root.document.hidden) {
+      pauseRedHotWaitForHide();
+      if (!ctx || muted) return;
+      ambStop();
+      if (ctx.state === 'running') ctx.suspend().catch(() => {});
+      return;
+    }
+    if (muted) return;
+    if (ctx) wake();
+    ambSync();
+    retryRedHotWait();
   }
   function play(name) {
     if (muted || !ctx || !RECIPES[name]) return false;
@@ -229,7 +238,7 @@
   function setMuted(m) {
     muted = !!m;
     try { root.localStorage && root.localStorage.setItem(MUTE_KEY, muted ? '1' : '0'); } catch (_) { /* private mode */ }
-    if (muted) ambStop();
+    if (muted) { ambStop(); stopRedHotWait({ immediate: true }); }
     if (muted && ctx && ctx.state === 'running') ctx.suspend().catch(() => {});
     if (!muted) unlock();
     ambSync();
@@ -308,7 +317,7 @@
   }
   // Start or stop the background to match what is wanted right now.
   function ambSync() {
-    const on = !muted && !ambOff && !!ctx && !(root.document && root.document.hidden) && !!ambWanted();
+    const on = !muted && !ambOff && !!ctx && !(root.document && root.document.hidden) && !!ambWanted() && !redHotWaitHoldsFloor();
     if (on) { wake(); ambStart(); } else ambStop();
   }
   function setAmbienceWanted(fn) { ambWanted = typeof fn === 'function' ? fn : () => false; ambSync(); }
@@ -409,6 +418,254 @@
     return true;
   }
 
+  // ---- Red Hot Shuffled Play reveal tracks (Dec 20, 2026, Dannel) ----
+  // Six one-shot 6-hit cues, not background loops. One is picked at random
+  // when a player enters a Red Hot waiting room and played once (loop=false).
+  // Each hit is timed to one shuffled-reveal lock-in. Repeated waiting-room
+  // polls never start a second instance.
+  const RED_HOT_WAIT_TRACKS = [1, 2, 3, 4, 5, 6].map((n) => 'beats/red-hot-wait-' + n + '.m4a');
+  const RED_HOT_WAIT_CUES = Object.freeze({
+    'beats/red-hot-wait-1.m4a': Object.freeze([800, 5250, 9600, 13450, 15650, 21650]),
+    'beats/red-hot-wait-2.m4a': Object.freeze([800, 5300, 9500, 13450, 15650, 21600]),
+    'beats/red-hot-wait-3.m4a': Object.freeze([800, 5250, 9600, 13450, 15600, 21600]),
+    'beats/red-hot-wait-4.m4a': Object.freeze([850, 5300, 10200, 13500, 16200, 21650]),
+    'beats/red-hot-wait-5.m4a': Object.freeze([850, 5300, 9100, 14000, 16450, 21650]),
+    'beats/red-hot-wait-6.m4a': Object.freeze([850, 4800, 9150, 13500, 15650, 21700]),
+  });
+  const RED_HOT_WAIT_GAIN = 0.45;
+  const RED_HOT_WAIT_FADE_MS = 280;
+  let waitEl = null;
+  let waitTrack = null;
+  let waitWanted = false;
+  let waitPlaying = false;
+  let waitStarting = false;
+  let waitGen = 0;
+  let waitFadeTimer = null;
+  let waitLastView = null;
+  let waitSessionCode = null;
+  let waitPausedForHide = false;
+  let waitPlayFailed = false;
+  let waitSessionStarted = false;
+  let waitPlayPromise = null;
+
+  function isRedHotWaitingView(view) {
+    return !!(view && view.shuffledPlay && !view.started);
+  }
+  function pickRedHotWaitTrack(rand) {
+    const r = typeof rand === 'function' ? rand : Math.random;
+    const i = Math.floor((r() || 0) * RED_HOT_WAIT_TRACKS.length);
+    return RED_HOT_WAIT_TRACKS[Math.max(0, Math.min(RED_HOT_WAIT_TRACKS.length - 1, i))];
+  }
+  function cuesForRedHotWaitTrack(track) {
+    const cues = RED_HOT_WAIT_CUES[track];
+    return cues ? cues.slice() : null;
+  }
+  function redHotWaitHoldsFloor() {
+    return !!(waitWanted && isRedHotWaitingView(waitLastView) && (waitPlaying || waitStarting));
+  }
+  function isRedHotWaitPlaying() {
+    return !!(waitEl && waitPlaying && !waitEl.paused);
+  }
+  function redHotWaitCurrent() { return waitTrack; }
+  function redHotWaitNowMs() {
+    if (!waitEl || typeof waitEl.currentTime !== 'number') return 0;
+    return waitEl.currentTime * 1000;
+  }
+  function redHotWaitLiveCount() {
+    if (!waitEl) return 0;
+    return (!waitEl.paused && (waitPlaying || waitStarting)) ? 1 : 0;
+  }
+  function redHotWaitLoop() { return !!(waitEl && waitEl.loop); }
+  function whenRedHotWaitPlaying() {
+    if (waitPlayPromise) return waitPlayPromise;
+    return Promise.resolve(isRedHotWaitPlaying());
+  }
+  function cancelWaitFade() {
+    if (waitFadeTimer) { clearInterval(waitFadeTimer); waitFadeTimer = null; }
+  }
+  function makeWaitAudio() {
+    const Ctor = root.Audio;
+    if (typeof Ctor !== 'function') return null;
+    try {
+      const el = new Ctor();
+      el.loop = false;
+      el.preload = 'auto';
+      el.volume = RED_HOT_WAIT_GAIN;
+      return el;
+    } catch (_) { return null; }
+  }
+  function armWaitPlay(el, gen) {
+    waitStarting = true;
+    waitPlaying = false;
+    let playResult;
+    try { playResult = el.play(); } catch (_) {
+      if (gen === waitGen) {
+        waitStarting = false;
+        waitPlaying = false;
+        waitPlayFailed = true;
+      }
+      waitPlayPromise = Promise.resolve(false);
+      return waitPlayPromise;
+    }
+    if (playResult && typeof playResult.then === 'function') {
+      waitPlayPromise = playResult.then(() => {
+        if (gen !== waitGen) return false;
+        waitStarting = false;
+        waitPlaying = true;
+        waitPlayFailed = false;
+        ambStop();
+        return true;
+      }).catch(() => {
+        if (gen !== waitGen) return false;
+        waitStarting = false;
+        waitPlaying = false;
+        waitPlayFailed = true;
+        return false;
+      });
+      return waitPlayPromise;
+    }
+    waitStarting = false;
+    waitPlaying = true;
+    waitPlayPromise = Promise.resolve(true);
+    return waitPlayPromise;
+  }
+  function startRedHotWait(rand) {
+    if (muted) return false;
+    if (root.document && root.document.hidden) return false;
+    if (!waitWanted) return false;
+    if (waitSessionStarted && waitTrack) return !waitPlayFailed;
+    if (waitEl && (waitPlaying || waitStarting) && waitTrack) return true;
+    ambStop();
+    cancelWaitFade();
+    if (!waitTrack) waitTrack = pickRedHotWaitTrack(rand);
+    if (!waitEl) waitEl = makeWaitAudio();
+    if (!waitEl) {
+      waitPlayFailed = true;
+      waitPlayPromise = Promise.resolve(false);
+      return false;
+    }
+    waitSessionStarted = true;
+    waitPlayFailed = false;
+    const gen = ++waitGen;
+    try {
+      waitEl.loop = false;
+      waitEl.src = waitTrack;
+      waitEl.volume = RED_HOT_WAIT_GAIN;
+      try { waitEl.currentTime = 0; } catch (_) { /* some fakes lack currentTime */ }
+      waitEl.onended = () => {
+        if (waitEl && gen === waitGen) {
+          waitPlaying = false;
+          waitStarting = false;
+          ambSync();
+        }
+      };
+    } catch (_) {
+      waitPlayFailed = true;
+      waitPlayPromise = Promise.resolve(false);
+      return false;
+    }
+    armWaitPlay(waitEl, gen);
+    return true;
+  }
+  function haltWaitEl(el) {
+    if (!el) return;
+    try { el.pause(); } catch (_) { /* already stopped */ }
+    try { el.currentTime = 0; } catch (_) { /* ignore */ }
+    try { el.volume = RED_HOT_WAIT_GAIN; } catch (_) { /* ignore */ }
+    try { el.loop = false; } catch (_) { /* ignore */ }
+  }
+  function stopRedHotWait(opts) {
+    const immediate = !!(opts && opts.immediate);
+    waitPlaying = false;
+    waitStarting = false;
+    waitPausedForHide = false;
+    waitPlayPromise = null;
+    const gen = ++waitGen;
+    cancelWaitFade();
+    const el = waitEl;
+    if (!el) {
+      if (!waitWanted) waitTrack = null;
+      ambSync();
+      return;
+    }
+    if (immediate || el.paused) {
+      haltWaitEl(el);
+      if (!waitWanted) waitTrack = null;
+      ambSync();
+      return;
+    }
+    const startVol = typeof el.volume === 'number' ? el.volume : RED_HOT_WAIT_GAIN;
+    const steps = 6;
+    let i = 0;
+    waitFadeTimer = setInterval(() => {
+      if (gen !== waitGen) { cancelWaitFade(); return; }
+      i++;
+      try { el.volume = Math.max(0, startVol * (1 - i / steps)); } catch (_) { /* ignore */ }
+      if (i >= steps) {
+        cancelWaitFade();
+        haltWaitEl(el);
+        if (!waitWanted) waitTrack = null;
+        ambSync();
+      }
+    }, Math.max(16, Math.round(RED_HOT_WAIT_FADE_MS / steps)));
+  }
+  function pauseRedHotWaitForHide() {
+    if (!waitEl || (!waitPlaying && !waitStarting)) return;
+    waitPausedForHide = true;
+    waitPlaying = false;
+    waitStarting = false;
+    cancelWaitFade();
+    try { waitEl.pause(); } catch (_) { /* ignore */ }
+  }
+  function retryRedHotWait() {
+    if (!waitWanted || muted || waitPlayFailed) return;
+    if (root.document && root.document.hidden) return;
+    if (!isRedHotWaitingView(waitLastView)) return;
+    if (waitPausedForHide && waitEl && waitTrack) {
+      waitPausedForHide = false;
+      armWaitPlay(waitEl, waitGen);
+      return;
+    }
+    if (waitEl && (waitPlaying || waitStarting) && waitTrack) return;
+    if (waitSessionStarted) return;
+    startRedHotWait();
+  }
+  function syncRedHotWait(view, rand) {
+    waitLastView = view || null;
+    const inWait = isRedHotWaitingView(view);
+    if (!inWait) {
+      waitWanted = false;
+      waitSessionCode = null;
+      waitPausedForHide = false;
+      waitSessionStarted = false;
+      waitPlayFailed = false;
+      if (waitEl || waitPlaying || waitStarting || waitTrack) stopRedHotWait({ immediate: true });
+      else ambSync();
+      return false;
+    }
+    const code = view.code || '';
+    if (waitSessionCode !== code) {
+      waitSessionCode = code;
+      waitTrack = null;
+      waitWanted = true;
+      waitSessionStarted = false;
+      waitPlayFailed = false;
+      waitPlayPromise = null;
+      if (waitEl || waitPlaying || waitStarting) stopRedHotWait({ immediate: true });
+    }
+    waitWanted = true;
+    if (muted) {
+      if (waitEl && (waitPlaying || waitStarting)) stopRedHotWait({ immediate: true });
+      return false;
+    }
+    if (root.document && root.document.hidden) return false;
+    if (waitSessionStarted && waitTrack) {
+      if (waitPlaying || waitStarting) ambStop();
+      return !waitPlayFailed;
+    }
+    return startRedHotWait(rand);
+  }
+
   if (root.addEventListener) {
     for (const ev of ['pointerdown', 'touchend', 'keydown']) {
       root.addEventListener(ev, unlock, { passive: true, capture: true });
@@ -418,7 +675,11 @@
 
   const api = { soundForStep, shouldShuffle, schedule, play, isMuted, setMuted, unlock, NAMES, MUTE_KEY,
     setAmbienceWanted, isAmbienceOff, isAmbiencePlaying, setAmbienceOff, ambSync, AMB_KEY, AMB_GAIN, AMB_GAP_MS, AMB_URL,
-    BEATS, beatForView, nextBeat, playBeat };
+    BEATS, beatForView, nextBeat, playBeat,
+    RED_HOT_WAIT_TRACKS, RED_HOT_WAIT_CUES, RED_HOT_WAIT_GAIN, RED_HOT_WAIT_FADE_MS,
+    isRedHotWaitingView, pickRedHotWaitTrack, cuesForRedHotWaitTrack, syncRedHotWait, stopRedHotWait,
+    isRedHotWaitPlaying, redHotWaitCurrent, redHotWaitNowMs, redHotWaitLiveCount, redHotWaitLoop,
+    whenRedHotWaitPlaying };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.ChinchonSound = api;
 })(typeof window !== 'undefined' ? window : globalThis);
