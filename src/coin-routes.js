@@ -19,6 +19,7 @@ const coinsMod = require('./coins');
 const stripeMod = require('./stripe');
 const passMod = require('./pass');
 const { createAdminAuth, tokenMatches } = require('./admin-auth');
+const { nameKey } = require('./accounts');
 const suspensionsMod = require('./suspensions');
 
 const MAX_WEBHOOK_BYTES = 512 * 1024;
@@ -322,6 +323,17 @@ function createCoinRoutes(deps) {
 
   // ---- admin refund ----------------------------------------------------
   const isAdmin = (req) => adminAuth.isAdmin(req);
+  // Family access-code admin: Bearer token, or the signed-in Dannel owner.
+  const isDannelOwner = (req) => {
+    const a = requestAccount ? requestAccount(req) : null;
+    return !!(a && nameKey(a.name) === 'dannel');
+  };
+  function denyAccessCodeAdmin(req, res) {
+    const a = requestAccount ? requestAccount(req) : null;
+    if (a) return sendJson(res, 403, { error: 'forbidden', code: 'owner-only' });
+    if (!adminToken()) return sendJson(res, 404, { error: 'not found' });
+    return sendJson(res, 401, { error: 'unauthorised' });
+  }
 
   async function adminRefund(req, res) {
     const body = await readBody(req);
@@ -478,23 +490,26 @@ function createCoinRoutes(deps) {
         return sendJson(res, 200, { ok: true, ...summary(a) });
       });
     }
-    // Only the coin & family-code admin routes; /api/admin/backup and the suspension routes live elsewhere.
-    if (p === '/api/admin/coins' || p === '/api/admin/refund' || p === '/api/admin/access-codes' || p === '/api/admin/access-codes/revoke') {
-      if (!adminToken()) return readBody(req).then(() => sendJson(res, 404, { error: 'not found' }));
-      if (!isAdmin(req)) return readBody(req).then(() => sendJson(res, 401, { error: 'unauthorised' }));
-      if (method === 'GET' && p === '/api/admin/coins') {
-        const id = url.searchParams.get('account') || '';
-        if (!id) return sendJson(res, 200, { flags: coins().flags(), verify: coins().verify() });
-        return sendJson(res, 200, { balance: coins().balance(id), lots: coins().lots(id), history: coins().history(id, 200), flags: coins().flags(id), owned: coins().owned(id) });
+    // Family access codes: Bearer CHINCHON_ADMIN_TOKEN or the signed-in Dannel owner.
+    if (p === '/api/admin/access-codes' || p === '/api/admin/access-codes/revoke') {
+      if (!isAdmin(req) && !isDannelOwner(req)) {
+        return readBody(req).then(() => denyAccessCodeAdmin(req, res));
       }
-      if (method === 'POST' && p === '/api/admin/refund') return adminRefund(req, res);
       if (method === 'GET' && p === '/api/admin/access-codes') {
         return sendJson(res, 200, { codes: accounts.listAccessCodes() });
       }
       if (method === 'POST' && p === '/api/admin/access-codes') {
         return readBody(req).then((body) => {
-          const count = Math.max(1, Math.min(20, Math.floor(Number(body.count) || 1)));
-          const note = body.note || '';
+          const note = (body && body.note) || '';
+          const custom = body && body.code != null ? String(body.code).trim() : '';
+          if (custom) {
+            const created = accounts.createAccessCode(note, custom);
+            if (created.error === 'invalid-code') return sendJson(res, 400, { error: 'invalid-code' });
+            if (created.error === 'code-exists') return sendJson(res, 409, { error: 'code-exists' });
+            if (created.error) return sendJson(res, 400, { error: created.error });
+            return sendJson(res, 200, { ok: true, codes: [created] });
+          }
+          const count = Math.max(1, Math.min(20, Math.floor(Number((body && body.count)) || 1)));
           const created = [];
           for (let i = 0; i < count; i++) created.push(accounts.createAccessCode(note));
           return sendJson(res, 200, { ok: true, codes: created });
@@ -507,6 +522,17 @@ function createCoinRoutes(deps) {
           return sendJson(res, 200, r);
         });
       }
+    }
+    // Coin admin routes stay Bearer-token only. /api/admin/backup and the suspension routes live elsewhere.
+    if (p === '/api/admin/coins' || p === '/api/admin/refund') {
+      if (!adminToken()) return readBody(req).then(() => sendJson(res, 404, { error: 'not found' }));
+      if (!isAdmin(req)) return readBody(req).then(() => sendJson(res, 401, { error: 'unauthorised' }));
+      if (method === 'GET' && p === '/api/admin/coins') {
+        const id = url.searchParams.get('account') || '';
+        if (!id) return sendJson(res, 200, { flags: coins().flags(), verify: coins().verify() });
+        return sendJson(res, 200, { balance: coins().balance(id), lots: coins().lots(id), history: coins().history(id, 200), flags: coins().flags(id), owned: coins().owned(id) });
+      }
+      if (method === 'POST' && p === '/api/admin/refund') return adminRefund(req, res);
     }
     return readBody(req).then(() => sendJson(res, 404, { error: 'not found' }));
   }

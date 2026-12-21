@@ -66,6 +66,20 @@ function makeAccessCode() {
   for (let i = 0; i < 8; i++) s += ACCESS_CODE_CHARS[crypto.randomInt(0, ACCESS_CODE_CHARS.length)];
   return `${s.slice(0, 4)}-${s.slice(4)}`;
 }
+// Optional custom family codes: ASCII letters, digits, spaces, hyphens.
+// Lookup always uses normAccessCode(); the stored display form is uppercase,
+// spaces stripped, and clean single hyphens kept when the admin typed them.
+function parseCustomAccessCode(raw) {
+  const trimmed = String(raw == null ? '' : raw).trim();
+  if (!trimmed) return null;
+  if (!/^[A-Za-z0-9 -]+$/.test(trimmed)) return { error: 'invalid-code' };
+  const key = normAccessCode(trimmed);
+  if (key.length < 4 || key.length > 24) return { error: 'invalid-code' };
+  let code = trimmed.toUpperCase().replace(/\s+/g, '');
+  code = code.replace(/-+/g, '-').replace(/^-+/, '').replace(/-+$/, '');
+  if (!code || normAccessCode(code) !== key) code = key;
+  return { code, key };
+}
 function checkName(raw, reserved = () => false) {
   const c = checkPlayerName(raw);
   if (c.error) return c;
@@ -366,11 +380,21 @@ function createStore(opts = {}) {
     if (!a) return null;
     return { id: a.id, name: a.name, email: maskEmail(a.email), ...xpMod.levelProgress(effXp(a)), fullAccess: !!(a.fullAccess || FULL_ACCESS_NAMES.has(nameKey(a.name))) };
   }
-  function createAccessCode(note = '') {
+  function createAccessCode(note = '', customCode = '') {
     if (!data.accessCodes || typeof data.accessCodes !== 'object') data.accessCodes = {};
-    let code = makeAccessCode();
-    let key = normAccessCode(code);
-    while (data.accessCodes[key]) { code = makeAccessCode(); key = normAccessCode(code); }
+    const custom = parseCustomAccessCode(customCode);
+    let code;
+    let key;
+    if (custom) {
+      if (custom.error) return custom;
+      code = custom.code;
+      key = custom.key;
+      if (data.accessCodes[key]) return { error: 'code-exists' };
+    } else {
+      code = makeAccessCode();
+      key = normAccessCode(code);
+      while (data.accessCodes[key]) { code = makeAccessCode(); key = normAccessCode(code); }
+    }
     const entry = {
       code,
       note: String(note || '').trim().slice(0, 80),
