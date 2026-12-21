@@ -126,6 +126,11 @@
           <button id="btn-auth-appear-continue" class="primary" type="button" data-i18n="continueBtn">Continue</button>
           <p class="auth-legal">By continuing, you agree to our <a href="/terms">Terms</a> and acknowledge our <a href="/privacy">Privacy Policy</a>. Player names are permanent; contact <a href="mailto:support@playchinchon.com">support@playchinchon.com</a> if you hit a typo.</p>
         </div>
+        <!-- Optional promo at sign-up (Dec 21, 2026). A bad code never blocks the account. -->
+        <div id="auth-promo" class="auth-promo">
+          <label for="auth-promo-input" data-i18n="promoCode">Promo code</label>
+          <input id="auth-promo-input" type="text" autocomplete="off" spellcheck="false" maxlength="32" data-i18n-placeholder="promoPlaceholder" placeholder="UP200" />
+        </div>
         <p id="auth-msg" class="msg"></p>
         <button id="btn-auth-back" class="small" type="button" data-i18n="back">Back</button>
       </div>
@@ -614,6 +619,15 @@
       <div id="shop-coin-packs" class="shop-packs"></div>
     </div>
     <p id="shop-billing" class="shop-billing">Payments, receipts, and applicable taxes are processed securely by Stripe on behalf of Play Chinchón. Coins never expire, cannot be cashed out or transferred, and unused coin packs are refundable within 14 days. The All-access pass ($8.99/year) renews automatically unless canceled before renewal.</p>
+    <!-- Promo codes: signed-in Coin Shop only, never at a game table. -->
+    <div id="shop-promo" class="shop-promo hidden">
+      <label for="shop-promo-input" data-i18n="promoCode">Promo code</label>
+      <div class="shop-promo-row">
+        <input id="shop-promo-input" type="text" autocomplete="off" spellcheck="false" maxlength="32" data-i18n-placeholder="promoPlaceholder" placeholder="UP200" />
+        <button id="btn-shop-promo" class="small" type="button" data-i18n="promoApply">Apply</button>
+      </div>
+      <p id="shop-promo-msg" class="msg" aria-live="polite"></p>
+    </div>
     <p id="shop-msg" class="msg"></p>
     <div id="shop-body"></div>
     <footer class="site-footer shop-footer">
