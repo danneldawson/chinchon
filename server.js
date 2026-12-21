@@ -32,6 +32,8 @@ const quickPlay = require('./src/quick-play'); // lobby Quick Play: fill an open
 const shuffledPlay = require('./src/shuffled-play'); // member-only Shuffled Play (Dec 20, 2026)
 const xpMod = require('./src/xp');
 const accountsMod = require('./src/accounts');
+const announcementsMod = require('./src/announcements');
+const translateMod = require('./src/translate');
 const mailerMod = require('./src/mailer');
 const guided = require('./src/guided-tutorial'); // scripted three-lesson tutorial (Dec 13, 2026)
 
@@ -43,7 +45,14 @@ const suspensionsMod = require('./src/suspensions');
 const suspensions = suspensionsMod.createSuspensionStore({ file: suspensionsMod.suspensionsFileFromEnv() });
 const adminAuth = require('./src/admin-auth').createAdminAuth();
 const accounts = accountsMod.createStore({ file: accountsMod.accountsFileFromEnv(), testLevels: accountsMod.testLevelsFromEnv(), suspensions });
+const announcements = announcementsMod.createStore({ file: announcementsMod.announcementsFileFromEnv() });
+if (announcements.file) announcements.load();
 const mailer = mailerMod.createMailer();
+let translateFetch = (...args) => globalThis.fetch(...args);
+function isOwnerAccount(accountId) {
+  const a = accountId && accounts.get(accountId);
+  return !!(a && accountsMod.nameKey(a.name) === 'dannel');
+}
 const SESSION_COOKIE = 'chinchon_sid';
 
 // Coins (Dec 11, 2026): bought only, spent in the shop (src/coins.js). The
@@ -362,6 +371,8 @@ function lobbyState(token, canBig) {
     pausedSolo: pausedSoloFor(token),
     openHostedSeats: quickPlay.openHostedSeatCount(rooms.values(), { lobbyToken: token }),
     shuffledPlay: shuffledPlayAllowed(token),
+    announcements: announcements.list(),
+    canEditAnnouncements: !!(token && lobby.members.get(token) && lobby.members.get(token).accountId && isOwnerAccount(lobby.members.get(token).accountId)),
   };
 }
 
@@ -2520,6 +2531,9 @@ function handleApi(req, res, url) {
       return sendJson(res, 200, { token: entered.token, name: entered.name });
     });
   }
+  if (p === '/api/lobby/announcements' && (method === 'POST' || method === 'PUT' || method === 'DELETE')) {
+    return readBody(req).then((body) => handleAnnouncements(req, res, method, body));
+  }
   if (method === 'POST' && p === '/api/lobby/chat') {
     return readBody(req).then((body) => {
       const member = lobby.members.get(body.token);
@@ -3556,6 +3570,128 @@ function handleApi(req, res, url) {
   return sendJson(res, 404, { error: 'unknown api route' });
 }
 
+function announcementOwner(req, res) {
+  const me = requestAccount(req);
+  if (!me) {
+    sendJson(res, 401, { error: 'sign in required', code: 'auth' });
+    return null;
+  }
+  if (accountsMod.nameKey(me.name) !== 'dannel') {
+    sendJson(res, 403, { error: 'forbidden', code: 'owner-only' });
+    return null;
+  }
+  return me;
+}
+
+function bothSides(body) {
+  const en = announcementsMod.clipText(body && body.en);
+  const es = announcementsMod.clipText(body && body.es);
+  return en && es ? { en, es } : null;
+}
+
+async function bilingualFromBody(body) {
+  const pair = bothSides(body);
+  const hint = body && body.lang === 'es' ? 'es' : 'en';
+  if (pair) {
+    const sourceLang = body.lang === 'es' || body.lang === 'en'
+      ? body.lang
+      : translateMod.detectLanguage(pair.en || pair.es, hint);
+    return { ...pair, sourceLang, translated: true };
+  }
+  const text = announcementsMod.clipText(body && (body.text || body.en || body.es));
+  if (!text) return { error: 'empty' };
+  const sourceLang = body.lang === 'es' || body.lang === 'en'
+    ? body.lang
+    : translateMod.detectLanguage(text, hint);
+  const result = await translateMod.translateNotice(text, {
+    hint,
+    sourceLang,
+    fetchImpl: translateFetch,
+  });
+  return {
+    en: announcementsMod.clipText(result.en),
+    es: announcementsMod.clipText(result.es),
+    sourceLang: result.sourceLang,
+    translated: !!result.translated,
+  };
+}
+
+async function handleAnnouncements(req, res, method, body) {
+  if (!announcementOwner(req, res)) return;
+  body = body || {};
+
+  if (method === 'POST') {
+    if (announcements.list().length >= announcementsMod.MAX_ITEMS) {
+      return sendJson(res, 400, { error: 'full', code: 'full', max: announcementsMod.MAX_ITEMS });
+    }
+    const built = await bilingualFromBody(body);
+    if (built.error) return sendJson(res, 400, { error: 'empty', code: 'empty' });
+    const added = announcements.add(built);
+    if (added.error === 'full') return sendJson(res, 400, { error: 'full', code: 'full', max: announcementsMod.MAX_ITEMS });
+    if (added.error === 'empty') return sendJson(res, 400, { error: 'empty', code: 'empty' });
+    if (added.error) return sendJson(res, 500, { error: added.error });
+    lobby.rev++;
+    return sendJson(res, 200, { ok: true, item: added.item, items: added.items, translated: built.translated });
+  }
+
+  if (method === 'PUT') {
+    if (Array.isArray(body.items)) {
+      const replaced = announcements.replace(body.items);
+      if (replaced.error) return sendJson(res, 400, { error: replaced.error });
+      lobby.rev++;
+      return sendJson(res, 200, { ok: true, items: replaced.items, translated: true });
+    }
+    const id = String(body.id || '');
+    if (!id) return sendJson(res, 400, { error: 'id required', code: 'id' });
+    const current = announcements.list().find((it) => it.id === id);
+    if (!current) return sendJson(res, 404, { error: 'missing', code: 'missing' });
+    const pair = bothSides(body);
+    let built;
+    if (pair) {
+      built = {
+        ...pair,
+        sourceLang: body.lang === 'es' || body.lang === 'en' ? body.lang : current.sourceLang,
+        translated: true,
+      };
+    } else if (body.en != null || body.es != null) {
+      built = {
+        en: announcementsMod.clipText(body.en != null ? body.en : current.en),
+        es: announcementsMod.clipText(body.es != null ? body.es : current.es),
+        sourceLang: current.sourceLang,
+        translated: true,
+      };
+      if (!built.en && !built.es) return sendJson(res, 400, { error: 'empty', code: 'empty' });
+    } else {
+      built = await bilingualFromBody(body);
+      if (built.error) return sendJson(res, 400, { error: 'empty', code: 'empty' });
+    }
+    const updated = announcements.update(id, built);
+    if (updated.error === 'missing') return sendJson(res, 404, { error: 'missing', code: 'missing' });
+    if (updated.error === 'empty') return sendJson(res, 400, { error: 'empty', code: 'empty' });
+    if (updated.error) return sendJson(res, 500, { error: updated.error });
+    lobby.rev++;
+    return sendJson(res, 200, { ok: true, item: updated.item, items: updated.items, translated: built.translated });
+  }
+
+  if (method === 'DELETE') {
+    if (body.all === true) {
+      const cleared = announcements.clear();
+      if (cleared.error) return sendJson(res, 500, { error: cleared.error });
+      lobby.rev++;
+      return sendJson(res, 200, { ok: true, items: [] });
+    }
+    const id = String(body.id || '');
+    if (!id) return sendJson(res, 400, { error: 'id required', code: 'id' });
+    const removed = announcements.remove(id);
+    if (removed.error === 'missing') return sendJson(res, 404, { error: 'missing', code: 'missing' });
+    if (removed.error) return sendJson(res, 500, { error: removed.error });
+    lobby.rev++;
+    return sendJson(res, 200, { ok: true, items: removed.items });
+  }
+
+  return sendJson(res, 405, { error: 'method not allowed' });
+}
+
 function createServer() {
   const srv = http.createServer((req, res) => {
     // Dec 2, 2026: a path starting with '//' (e.g. from the playchinchon.com
@@ -3656,6 +3792,7 @@ if (require.main === module) {
   const PORT = process.env.PORT || 3000;
   const restored = loadRooms();
   if (accounts.file) console.log(`Accounts ${accounts.file}: ${accounts.load() ? 'restored' : 'new'}`);
+  if (announcements.file) console.log(`Announcements ${announcements.file}: ${announcements.load() ? 'restored' : 'new'}`);
   if (suspensions.file) console.log(`Suspensions ${suspensions.file}: ${suspensions.load() ? 'restored' : 'none yet'}`);
   else console.warn('Accounts: no CHINCHON_STATE_FILE / CHINCHON_ACCOUNTS_FILE, so accounts live in memory only (lost on restart).');
   console.log(`Sign-in mail: ${mailer.name}`);
@@ -3664,7 +3801,7 @@ if (require.main === module) {
   // Daily backups of the volume (coins.db + accounts.json), newest 30 kept.
   if (STATE_FILE || process.env.CHINCHON_BACKUP_DIR) {
     const dir = process.env.CHINCHON_BACKUP_DIR || path.join(path.dirname(STATE_FILE), 'backups');
-    backupsMod.scheduleBackups({ dir, coins: coins && coins.file !== ':memory:' ? coins : null, accountsFile: accounts.file, extraFiles: suspensions.file ? [suspensions.file] : [] });
+    backupsMod.scheduleBackups({ dir, coins: coins && coins.file !== ':memory:' ? coins : null, accountsFile: accounts.file, extraFiles: [suspensions.file, announcements.file].filter(Boolean) });
   }
   if (visitors.file) console.log(`Visitor counter ${visitors.file}: ${visitors.load() ? 'restored' : 'new'}`);
   if (STATE_FILE) console.log(`State file ${STATE_FILE}: restored ${restored} room(s), ${lobby.members.size} lobby member(s)`);
@@ -3688,4 +3825,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { createServer, rooms, _internals: { guidedSessions, guidedSweep, GUIDED_TTL_MS, continueRound, finishLayoff, beginLayoffForRoom, seatHandCount, roomChatEnabled, createRoom, runBotTurns, maybeRedeal, serialize, sweepRooms, sweepLobby, sweepLobbyChat, runCleanup, CLEANUP, SOLO_PAUSE_MS, soloPauseActive, pausedSoloFor, humanSeats, verifySeatClaim, applySeatClaim, evaluateStandIn, evaluateWaiting, DROPPED_MS, STANDIN_WAIT_MS, lobbyRef: lobby, lobbyTable, quickPlay, shuffledPlay, pruneTable, saveRooms, loadRooms, snapshot, activitySummary, visitors, cardDeckOf, isCardDeck, unlockedDecksFor, requestedDeckForNewHost, CARD_DECKS, DEFAULT_UNLOCKED_DECKS, HISPANIA_BACKS, hispaniaBackOf, nextHispaniaBack, hispaniaBackView, ensureHispaniaBack, rotateHispaniaBack, accounts, suspensions, enforceSuspension, suspensionRoutes, coinsRef: () => coins, coinsEnabled, canHostBigFor, hostLimits, buyEnabled, coinRoutes, mailer, awardMatchXp, STANDIN_XP_ROUNDS, countStandInRounds, lostXpToStandIn, startStandIn, SESSION_COOKIE, isReservedName, FAMILY_BOTS, botRecords } };
+module.exports = { createServer, rooms, _internals: { guidedSessions, guidedSweep, GUIDED_TTL_MS, continueRound, finishLayoff, beginLayoffForRoom, seatHandCount, roomChatEnabled, createRoom, runBotTurns, maybeRedeal, serialize, sweepRooms, sweepLobby, sweepLobbyChat, runCleanup, CLEANUP, SOLO_PAUSE_MS, soloPauseActive, pausedSoloFor, humanSeats, verifySeatClaim, applySeatClaim, evaluateStandIn, evaluateWaiting, DROPPED_MS, STANDIN_WAIT_MS, lobbyRef: lobby, lobbyTable, quickPlay, shuffledPlay, pruneTable, saveRooms, loadRooms, snapshot, activitySummary, visitors, cardDeckOf, isCardDeck, unlockedDecksFor, requestedDeckForNewHost, CARD_DECKS, DEFAULT_UNLOCKED_DECKS, HISPANIA_BACKS, hispaniaBackOf, nextHispaniaBack, hispaniaBackView, ensureHispaniaBack, rotateHispaniaBack, accounts, suspensions, announcements, translate: translateMod, setTranslateFetch: (fn) => { translateFetch = typeof fn === 'function' ? fn : ((...args) => globalThis.fetch(...args)); }, isOwnerAccount, enforceSuspension, suspensionRoutes, coinsRef: () => coins, coinsEnabled, canHostBigFor, hostLimits, buyEnabled, coinRoutes, mailer, awardMatchXp, STANDIN_XP_ROUNDS, countStandInRounds, lostXpToStandIn, startStandIn, SESSION_COOKIE, isReservedName, FAMILY_BOTS, botRecords } };

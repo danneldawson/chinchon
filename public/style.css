@@ -2648,6 +2648,80 @@ body.shop-open { overflow: hidden; }
   #lobby-main #lobby-members { max-height: 3.6em; }
 }
 
+/* Dec 21, 2026: compact Coming Soon / Proximamente board. Slim enough that
+   #lobby-chat stays unclipped on a 390x844 phone with three notices showing. */
+#lobby-soon {
+  min-width: 0;
+  margin: 4px 0;
+  padding: 6px 10px 7px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: rgba(255, 207, 77, 0.06);
+}
+#lobby-soon.hidden { display: none; }
+#lobby-soon .lobby-soon-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  min-width: 0;
+}
+#lobby-soon h3 {
+  margin: 0; color: var(--accent); font-size: 0.82rem; letter-spacing: 0.04em;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+#lobby-soon .lobby-soon-edit {
+  flex: 0 0 auto; margin: 0; padding: 4px 10px; min-height: 32px;
+  border-radius: 999px; font-size: 0.75rem;
+}
+#lobby-soon .lobby-soon-list {
+  list-style: none; margin: 4px 0 0; padding: 0;
+}
+#lobby-soon .lobby-soon-list li {
+  margin: 0; padding: 2px 0; font-size: 0.78rem; line-height: 1.25;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+#lobby-soon.is-empty .lobby-soon-list { display: none; }
+#globby > #lobby-main:has(> #lobby-soon:not(.hidden)) {
+  grid-template-rows: auto auto auto auto auto;
+}
+.soon-modal {
+  position: fixed; inset: 0; z-index: 1100; display: flex; align-items: flex-start;
+  justify-content: center; padding: 16px 10px; background: rgba(0,0,0,.6); overflow-y: auto;
+}
+.soon-modal.hidden { display: none; }
+.soon-sheet {
+  width: 100%; max-width: 420px; padding: 12px 12px 14px; border-radius: 12px;
+  background: #1d2230; box-shadow: 0 12px 40px rgba(0,0,0,.6); text-align: left;
+}
+.soon-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.soon-sheet-head h3 { margin: 0; color: var(--accent); }
+.soon-auto { margin: 6px 0 8px; }
+.soon-label { display: block; margin: 0 0 6px; color: var(--dim); font-size: 0.82rem; }
+.soon-add-row { display: flex; gap: 8px; align-items: center; min-width: 0; }
+.soon-add-row input { flex: 1 1 auto; min-width: 0; margin: 0; }
+.soon-add-row button, .soon-sheet-actions button { flex: 0 0 auto; margin: 0; min-height: 40px; }
+.soon-editor-list { list-style: none; margin: 10px 0 0; padding: 0; }
+.soon-editor-list li {
+  margin: 0 0 8px; padding: 8px; border: 1px solid var(--border); border-radius: 10px;
+  background: rgba(255,255,255,0.03);
+}
+.soon-editor-list label { margin: 0 0 4px; }
+.soon-editor-list input { width: 100%; margin: 0 0 6px; }
+.soon-item-actions { display: flex; gap: 8px; }
+.soon-item-actions button { margin: 0; min-height: 36px; }
+.soon-sheet-actions { display: flex; gap: 8px; margin-top: 10px; }
+@media (max-width: 640px) and (orientation: portrait) {
+  #lobby-soon { margin: 3px 0; padding: 5px 8px 6px; }
+  #lobby-soon .lobby-soon-list li { font-size: 0.74rem; }
+  #globby > #lobby-main:has(> #lobby-soon:not(.hidden)) #lobby-main #lobby-chat-log,
+  #lobby-main:has(> #lobby-soon:not(.hidden)) #lobby-chat-log { max-height: 5.6em; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  #lobby-soon { grid-column: 2; grid-row: 3; margin: 2px 0; }
+  #lobby-main:has(> #lobby-soon:not(.hidden)) #lobby-chat { grid-row: 4; }
+  #globby > #lobby-main:has(> #lobby-soon:not(.hidden)) {
+    grid-template-rows: auto auto auto minmax(0, 1fr);
+  }
+}
+
 /* Footer and legal notices (Dec 20, 2026). Shown on landing, lobby and shop.
    Never placed inside #game, so the phone card table stays unchanged. */
 .site-footer { margin: 12px 0 4px; padding-top: 8px; }

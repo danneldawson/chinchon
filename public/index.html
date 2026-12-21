@@ -210,6 +210,16 @@
           <p id="quick-play-msg" class="msg"></p>
         </section>
 
+        <!-- Dec 21, 2026: compact Coming Soon / Próximamente board. Hidden for
+             players when empty; Dannel still sees a small edit pill. -->
+        <section id="lobby-soon" class="lobby-soon hidden" aria-live="polite">
+          <div class="lobby-soon-head">
+            <h3 id="lobby-soon-title" data-i18n="comingSoon">Coming Soon</h3>
+            <button id="btn-soon-edit" class="lobby-soon-edit hidden" type="button" data-i18n="editBoard">Edit board</button>
+          </div>
+          <ul id="lobby-soon-list" class="lobby-soon-list"></ul>
+        </section>
+
         <section id="lobby-chat" class="lobby-panel">
           <div class="chat-head"><span id="lobby-chat-label" data-i18n="generalChat">General chat</span></div>
           <div id="lobby-chat-log" class="chat-log"></div>
@@ -570,6 +580,27 @@
 
   <!-- Coin shop (Dec 11, 2026): the single place to choose and buy decks, card
      backs and tables. A dialog, so it opens from the lobby, a room or the table. -->
+<div id="soon-editor" class="soon-modal hidden" role="dialog" aria-modal="true" aria-labelledby="soon-editor-title">
+  <div class="soon-sheet">
+    <div class="soon-sheet-head">
+      <h3 id="soon-editor-title" data-i18n="comingSoon">Coming Soon</h3>
+      <button id="btn-soon-close" class="small" type="button" data-i18n="closeSoon">Close</button>
+    </div>
+    <p class="soon-auto dim" data-i18n="autoTranslate">Automatic translation</p>
+    <label class="soon-label" for="soon-new-text" data-i18n="addNotice">Add notice</label>
+    <div class="soon-add-row">
+      <input id="soon-new-text" type="text" maxlength="140" data-i18n-placeholder="soonPlaceholder" placeholder="Type in English or Spanish" />
+      <button id="btn-soon-add" class="primary" type="button" data-i18n="addSoon">Add</button>
+    </div>
+    <p id="soon-editor-msg" class="msg"></p>
+    <ul id="soon-editor-list" class="soon-editor-list"></ul>
+    <div class="soon-sheet-actions">
+      <button id="btn-soon-save" class="primary" type="button" data-i18n="saveSoon">Save</button>
+      <button id="btn-soon-clear" class="small danger" type="button" data-i18n="clearSoon">Clear</button>
+    </div>
+  </div>
+</div>
+
 <div id="shop-panel" class="shop-modal hidden" role="dialog" aria-modal="true" aria-labelledby="shop-title">
   <div class="shop-sheet">
     <div class="shop-head">

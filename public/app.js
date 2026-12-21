@@ -161,6 +161,21 @@ const I18N = {
     lobbyTitle: 'LOBBY',
     playersHere: 'Players here',
     generalChat: 'General chat',
+    comingSoon: 'Coming Soon',
+    editBoard: 'Edit board',
+    addSoon: 'Add',
+    addNotice: 'Add notice',
+    saveSoon: 'Save',
+    clearSoon: 'Clear',
+    editSoon: 'Edit',
+    deleteSoon: 'Delete',
+    closeSoon: 'Close',
+    autoTranslate: 'Automatic translation',
+    soonPlaceholder: 'Type in English or Spanish',
+    soonFull: 'The board already has 3 notices.',
+    soonEmpty: 'Type a notice first.',
+    soonOffline: 'Automatic translation could not reach the service. Both lines kept the original text.',
+    soonSaved: 'Saved.',
     saySomething: 'Say something…',
     backToLobby: '← Back to lobby',
     upTableTitle: 'The tables',
@@ -464,6 +479,21 @@ const I18N = {
     lobbyTitle: 'LOBBY',
     playersHere: 'Jugadores aquí',
     generalChat: 'Chat general',
+    comingSoon: 'Próximamente',
+    editBoard: 'Editar tablero',
+    addSoon: 'Añadir',
+    addNotice: 'Añadir aviso',
+    saveSoon: 'Guardar',
+    clearSoon: 'Vaciar',
+    editSoon: 'Editar',
+    deleteSoon: 'Borrar',
+    closeSoon: 'Cerrar',
+    autoTranslate: 'Traducción automática',
+    soonPlaceholder: 'Escribe en inglés o español',
+    soonFull: 'El tablero ya tiene 3 avisos.',
+    soonEmpty: 'Escribe un aviso primero.',
+    soonOffline: 'La traducción automática no pudo conectar. Las dos líneas conservan el texto original.',
+    soonSaved: 'Guardado.',
     saySomething: 'Escribe algo…',
     backToLobby: '← Volver al lobby',
     upTableTitle: 'Las mesas',
@@ -822,6 +852,8 @@ function loadLang() {
 }
 let lang = loadLang();
 const t = (key) => (I18N[lang] && I18N[lang][key]) || I18N.en[key];
+let soonState = { announcements: [], canEditAnnouncements: false };
+let soonEditorOpen = false;
 
 
 // Nov 8, 2026 (Dannel): server errors under the hand go through the EN/ES
@@ -1087,6 +1119,7 @@ function applyLang() {
   });
   renderQuickPlay(); // Quick Play labels and the open-seat hint follow the language
   renderShuffledPlay();
+  renderAnnouncements();
   // Re-render game if we're already in it (so labels update live).
   if (state.view) render();
 }
@@ -4332,6 +4365,7 @@ async function lobbyPoll() {
   if (res.placed && res.placed.code && !state.code) { enterTableRoom(res.placed.code, res.placed.seatId); return; }
   renderQuickPlay(res);
   renderShuffledPlay(res);
+  renderAnnouncements(res);
   renderPausedSoloBanner(res.pausedSolo);
   lobbyV = res.v || null;
   // Members + total.
@@ -4390,6 +4424,155 @@ function dn(o) {
 }
 function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function soonJson(method, body) {
+  const payload = JSON.stringify(body || {});
+  return fetch('/api/lobby/announcements', {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: payload,
+  }).then((r) => r.json().then((json) => ({ status: r.status, json })).catch(() => ({ status: r.status, json: null })));
+}
+
+function renderAnnouncements(res) {
+  if (res) {
+    soonState = {
+      announcements: Array.isArray(res.announcements) ? res.announcements : [],
+      canEditAnnouncements: !!res.canEditAnnouncements,
+    };
+  }
+  const board = $('lobby-soon');
+  const list = $('lobby-soon-list');
+  const editBtn = $('btn-soon-edit');
+  if (!board || !board.classList) return;
+  const items = soonState.announcements || [];
+  const canEdit = !!soonState.canEditAnnouncements;
+  const show = canEdit || items.length > 0;
+  board.classList.toggle('hidden', !show);
+  board.classList.toggle('is-empty', items.length === 0);
+  if (editBtn && editBtn.classList) {
+    editBtn.classList.toggle('hidden', !canEdit);
+    editBtn.textContent = t('editBoard');
+  }
+  if ($('lobby-soon-title')) $('lobby-soon-title').textContent = t('comingSoon');
+  if (list) {
+    list.innerHTML = '';
+    for (const item of items) {
+      const li = document.createElement('li');
+      li.textContent = lang === 'es' ? (item.es || item.en || '') : (item.en || item.es || '');
+      list.appendChild(li);
+    }
+  }
+  if (soonEditorOpen) fillSoonEditor(false);
+}
+
+function fillSoonEditor(resetMsg) {
+  const list = $('soon-editor-list');
+  if (!list) return;
+  if (resetMsg && $('soon-editor-msg')) $('soon-editor-msg').textContent = '';
+  list.innerHTML = '';
+  for (const item of soonState.announcements || []) {
+    const li = document.createElement('li');
+    li.dataset.id = item.id;
+    li.innerHTML = `<label>EN</label><input class="soon-en" maxlength="140" />`
+      + `<label>ES</label><input class="soon-es" maxlength="140" />`
+      + `<div class="soon-item-actions"><button type="button" class="small soon-del">${escapeHtml(t('deleteSoon'))}</button></div>`;
+    li.querySelector('.soon-en').value = item.en || '';
+    li.querySelector('.soon-es').value = item.es || '';
+    li.querySelector('.soon-del').onclick = async () => {
+      const out = await soonJson('DELETE', { id: item.id });
+      if (out.status === 200) {
+        soonState.announcements = (out.json && out.json.items) || [];
+        renderAnnouncements();
+        fillSoonEditor(true);
+        lobbyV = null;
+        lobbyPoll();
+      }
+    };
+    list.appendChild(li);
+  }
+}
+
+function openSoonEditor() {
+  if (!soonState.canEditAnnouncements) return;
+  soonEditorOpen = true;
+  $('soon-editor').classList.remove('hidden');
+  fillSoonEditor(true);
+  const input = $('soon-new-text');
+  if (input && input.focus) input.focus();
+}
+
+function closeSoonEditor() {
+  soonEditorOpen = false;
+  $('soon-editor').classList.add('hidden');
+}
+
+if ($('btn-soon-edit')) $('btn-soon-edit').onclick = openSoonEditor;
+if ($('btn-soon-close')) $('btn-soon-close').onclick = closeSoonEditor;
+if ($('soon-editor')) {
+  $('soon-editor').addEventListener('click', (e) => {
+    if (e.target === $('soon-editor')) closeSoonEditor();
+  });
+}
+if ($('btn-soon-add')) {
+  $('btn-soon-add').onclick = async () => {
+    const input = $('soon-new-text');
+    const text = input && input.value ? input.value.trim() : '';
+    const msg = $('soon-editor-msg');
+    if (!text) { if (msg) msg.textContent = t('soonEmpty'); return; }
+    if ((soonState.announcements || []).length >= 3) { if (msg) msg.textContent = t('soonFull'); return; }
+    const out = await soonJson('POST', { text, lang });
+    if (out.status !== 200) {
+      if (msg) msg.textContent = (out.json && out.json.code === 'full') ? t('soonFull') : t('soonEmpty');
+      return;
+    }
+    if (input) input.value = '';
+    soonState.announcements = (out.json && out.json.items) || [];
+    if (msg) msg.textContent = out.json && out.json.translated === false ? t('soonOffline') : t('soonSaved');
+    renderAnnouncements();
+    fillSoonEditor(false);
+    lobbyV = null;
+    lobbyPoll();
+  };
+}
+if ($('soon-new-text')) {
+  $('soon-new-text').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') $('btn-soon-add').click();
+  });
+}
+if ($('btn-soon-save')) {
+  $('btn-soon-save').onclick = async () => {
+    const rows = [...document.querySelectorAll('#soon-editor-list li')];
+    const items = rows.map((li) => ({
+      id: li.dataset.id,
+      en: (li.querySelector('.soon-en') && li.querySelector('.soon-en').value) || '',
+      es: (li.querySelector('.soon-es') && li.querySelector('.soon-es').value) || '',
+      sourceLang: lang,
+    }));
+    const out = await soonJson('PUT', { items });
+    const msg = $('soon-editor-msg');
+    if (out.status === 200) {
+      soonState.announcements = (out.json && out.json.items) || [];
+      if (msg) msg.textContent = t('soonSaved');
+      renderAnnouncements();
+      fillSoonEditor(false);
+      lobbyV = null;
+      lobbyPoll();
+    }
+  };
+}
+if ($('btn-soon-clear')) {
+  $('btn-soon-clear').onclick = async () => {
+    const out = await soonJson('DELETE', { all: true });
+    if (out.status === 200) {
+      soonState.announcements = [];
+      renderAnnouncements();
+      fillSoonEditor(true);
+      lobbyV = null;
+      lobbyPoll();
+    }
+  };
 }
 
 $('btn-lobby-enter').onclick = enterLobby;
