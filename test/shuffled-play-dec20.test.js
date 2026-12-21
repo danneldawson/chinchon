@@ -307,7 +307,7 @@ test('Shuffled Play is a Pass perk, not a coin shop item', () => {
   assert.match(APP, /passShuffledPerk: 'Includes exclusive Shuffled Play'/);
   assert.match(APP, /passShuffledPerk: 'Incluye Partida aleatoria exclusiva'/);
   assert.match(APP, /setShopOpen\(true, 'pass'\)/);
-  assert.match(APP, /function canShuffledPlay\(\) \{ return passActive\(\); \}/);
+  assert.match(APP, /function canShuffledPlay\(\) \{ return fullAccess\(\) \|\| passActive\(\); \}/);
   const tap = APP.slice(APP.indexOf('async function tapShuffledPlay('), APP.indexOf('if ($(\'btn-shuffled-play\'))'));
   assert.match(tap, /setShopOpen\(true, 'pass'\)/);
   assert.doesNotMatch(tap, /setShopOpen\(true, 'unlock'\)|buyItem|shopNeedMore/);

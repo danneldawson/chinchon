@@ -368,13 +368,13 @@ function lobbyState(token, canBig) {
 function shuffledPlayAllowed(token) {
   const member = token && lobby.members.get(token);
   const accountId = member && member.accountId;
-  return passActiveOf(accountId);
+  return canUseShuffledPlay(accountId);
 }
 
 function rejectShuffledWithoutPass(req, res, room) {
   if (!room || !room.shuffledPlay) return false;
   const me = requestAccount(req);
-  if (me && passActiveOf(me.id)) return false;
+  if (me && canUseShuffledPlay(me.id)) return false;
   sendJson(res, 403, { error: shuffledPlay.PASS_MSG.en, code: 'needs-pass', message: shuffledPlay.PASS_MSG });
   return true;
 }
@@ -650,6 +650,12 @@ function ownedItemsOf(accountId) {
 // R59 (Dec 13, 2026): is this account's yearly All-access pass active now?
 function passActiveOf(accountId) {
   return !!(coins && accountId && passRules.isPassActive(coins.passFor(accountId)));
+}
+
+// Red Hot Shuffled Play: Yearly All-access Pass members, plus full-access
+// accounts (Dannel, Lorena, and anyone who redeemed a family access code).
+function canUseShuffledPlay(accountId) {
+  return !!(accountId && (accounts.hasFullAccess(accountId) || passActiveOf(accountId)));
 }
 
 // R54 (Dec 13, 2026): may this account host rooms over the free size and sit at
@@ -2624,8 +2630,9 @@ function handleApi(req, res, url) {
       return sendJson(res, 200, { ok: true, code: room.code, seatId: id, token });
     });
   }
-  // Shuffled Play (Dec 20, 2026): All-access Pass members only. Rolls mode,
-  // cosmetics and a 2-7 seat table, always reserving 2 live human seats.
+  // Shuffled Play (Dec 20, 2026): All-access Pass members and full-access
+  // accounts. Rolls mode, cosmetics and a 2-7 seat table, always reserving
+  // 2 live human seats.
   if (method === 'POST' && p === '/api/lobby/shuffled-play') {
     return readBody(req).then((body) => {
       const member = lobby.members.get(body.token);
@@ -2634,7 +2641,7 @@ function handleApi(req, res, url) {
       member.lastActive = member.lastSeen;
       linkSignedIn(req, member);
       const me = requestAccount(req);
-      if (!me || !passActiveOf(me.id)) {
+      if (!me || !canUseShuffledPlay(me.id)) {
         return sendJson(res, 403, { error: shuffledPlay.PASS_MSG.en, code: 'needs-pass', message: shuffledPlay.PASS_MSG });
       }
       if (inLiveRoom(member.token)) return sendJson(res, 409, { error: 'already in a room', code: 'in-room' });
