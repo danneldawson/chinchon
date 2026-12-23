@@ -2,8 +2,19 @@
 
 // Quick Play (Dec 20, 2026): pick one open hosted waiting table so a lobby
 // player can fill a seat with one tap. Same rules for guests and members.
+// Dec 23, 2026: an open hosted Red Table (shuffledPlay) is a valid candidate
+// for signed-in players. Pass / full-access accounts are unlimited. A signed-in
+// free account may take one Red Table Quick Play per Pacific calendar day.
+// Guests skip Red Tables: they do not collect or lose XP.
+// Hosting a Red Table still needs a Pass.
 
 const HOST_ACTIVE_MS = 60 * 1000;
+// Same day key as visitor counts: America/Los_Angeles, YYYY-MM-DD.
+const DAY_ZONE = 'America/Los_Angeles';
+
+function dayKey(ms = Date.now()) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: DAY_ZONE, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));
+}
 
 const EMPTY_MSG = Object.freeze({
   en: 'No open hosted tables right now — start a solo game, host your own table, or try again in a moment.',
@@ -19,6 +30,12 @@ function roomCap(room) {
 }
 
 function openSeats(room) {
+  // Waiting Red Tables seat humans beside bots, and a join never replaces a
+  // bot. Count remaining physical seats so a table filled with humans + bots
+  // is not treated as open. Regular hosted waiting rooms stay humans-only.
+  if (room && room.shuffledPlay) {
+    return Math.max(0, roomCap(room) - (room.players || []).length);
+  }
   return Math.max(0, roomCap(room) - humanSeats(room).length);
 }
 
@@ -46,7 +63,6 @@ function isHiddenOrPrivate(room) {
 function isAcceptingPlayers(room, now = Date.now()) {
   if (!room || room.gone) return false;
   if (room.mode === 'solo') return false;
-  if (room.shuffledPlay) return false;
   if (room.pausedAt) return false;
   if (room.started) {
     // Rematch window: existing join-rematch rules accept players while pending.
@@ -58,8 +74,15 @@ function isAcceptingPlayers(room, now = Date.now()) {
   return true;
 }
 
-function isQuickPlayCandidate(room, { now = Date.now(), lobbyToken = null } = {}) {
+function allowsShuffled(opts = {}) {
+  if (opts.allowShuffled === false) return false;
+  if (opts.hasAccount === false) return false;
+  return true;
+}
+
+function isQuickPlayCandidate(room, { now = Date.now(), lobbyToken = null, allowShuffled, hasAccount } = {}) {
   if (!isAcceptingPlayers(room, now)) return false;
+  if (room.shuffledPlay && !allowsShuffled({ allowShuffled, hasAccount })) return false;
   if (isHiddenOrPrivate(room)) return false;
   if (!hostIsActive(room, now)) return false;
   if (openSeats(room) < 1) return false;
@@ -96,6 +119,8 @@ function openHostedSeatCount(roomList, opts = {}) {
 
 module.exports = {
   HOST_ACTIVE_MS,
+  DAY_ZONE,
+  dayKey,
   EMPTY_MSG,
   humanSeats,
   roomCap,
@@ -104,6 +129,7 @@ module.exports = {
   hostIsActive,
   isHiddenOrPrivate,
   isAcceptingPlayers,
+  allowsShuffled,
   isQuickPlayCandidate,
   compareCandidates,
   listQuickPlayRooms,
