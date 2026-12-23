@@ -1,0 +1,60 @@
+'use strict';
+
+// Dec 23, 2026 (Dannel): on the Shop Pass tab, the yearly price and Get the
+// pass button sit directly under the Pass / Decks / Card backs / Tables /
+// Extras tabs, above All-access pass and What the pass includes.
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const ROOT = path.join(__dirname, '..');
+const APP = fs.readFileSync(path.join(ROOT, 'public', 'app.js'), 'utf8');
+const CSS = fs.readFileSync(path.join(ROOT, 'public', 'style.css'), 'utf8');
+
+function fnSrc(decl) {
+  const start = APP.indexOf(decl);
+  assert.ok(start >= 0, `${decl} missing`);
+  let i = APP.indexOf('{', start);
+  let depth = 0;
+  for (; i < APP.length; i++) {
+    if (APP[i] === '{') depth++;
+    else if (APP[i] === '}' && --depth === 0) break;
+  }
+  return APP.slice(start, i + 1);
+}
+
+test('Pass tab renders price and Get the pass before All-access pass and the includes card', () => {
+  const render = fnSrc('function renderPassTab(');
+  const price = render.indexOf("t('passPriceLine')");
+  const get = render.indexOf("t('passGet')");
+  const title = render.indexOf("t('passTitle')");
+  const perk = render.indexOf("t('passShuffledPerk')");
+  const compare = render.indexOf('renderPassCompare(c)');
+  assert.ok(price >= 0 && get >= 0 && title >= 0 && perk >= 0 && compare >= 0);
+  assert.ok(price < title, 'price line comes before All-access pass');
+  assert.ok(get < title, 'Get the pass comes before All-access pass');
+  assert.ok(title < perk && perk < compare, 'title, Shuffled Play, then What the pass includes');
+  assert.match(render, /passSignIn/);
+  assert.match(render, /passManage/);
+  assert.match(render, /passActiveRenews/);
+  assert.ok(render.indexOf("t('passSignIn')") < title, 'signed-out note stays with the top CTA');
+  assert.ok(render.indexOf("t('passManage')") < title, 'manage action stays with the top CTA');
+});
+
+test('Pass tab CTA can wrap on a phone without overflowing the shop sheet', () => {
+  assert.match(CSS, /\.shop-item\.pass-card \{[^}]*max-width:\s*100%/);
+  assert.match(CSS, /\.shop-item\.pass-card \.pass-price \{[^}]*overflow-wrap:\s*anywhere/);
+  assert.match(CSS, /\.shop-tabs \{[^}]*flex-wrap:\s*wrap/);
+});
+
+test('What the pass includes no longer repeats the yearly price or savings line', () => {
+  assert.doesNotMatch(APP, /passCompareSave/);
+  assert.doesNotMatch(APP, /you save about/);
+  assert.doesNotMatch(APP, /ahorras unos/);
+  assert.doesNotMatch(APP, /pass-compare-save/);
+  assert.doesNotMatch(CSS, /\.pass-compare-save/);
+  assert.match(APP, /passCompareItems: 'Buying those items one by one costs \{coins\} coins/);
+  assert.match(CSS, /\.pass-compare-total \{/);
+});

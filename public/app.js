@@ -308,7 +308,6 @@ const I18N = {
     passCompareModes: 'Extra Game Modes',
     passCompareExtras: 'Live Host and The Unpredictable Family',
     passCompareItems: 'Buying those items one by one costs {coins} coins (about {dollars}).',
-    passCompareSave: 'The pass is {price} a year, so you save about {save} versus buying them with coins.',
     landingPreviewLabel: 'A Spanish deck on the table',
     signInForXp: 'Sign in and get 200 free coins, then earn XP as you play',
     signInXpOnly: 'Sign in and earn XP as you play',
@@ -633,7 +632,6 @@ const I18N = {
     passCompareModes: 'Modos de Juego',
     passCompareExtras: 'Mesas en vivo y La Familia Impredecible',
     passCompareItems: 'Comprar esos artículos uno a uno cuesta {coins} monedas (unos {dollars}).',
-    passCompareSave: 'El pase cuesta {price} al año, así que ahorras unos {save} frente a comprarlos con monedas.',
     landingPreviewLabel: 'Una baraja española en la mesa',
     signInForXp: 'Entra y recibe 200 monedas gratis, y gana XP al jugar',
     signInXpOnly: 'Entra y gana XP al jugar',
@@ -5451,24 +5449,14 @@ function renderPassCompare(c) {
   const otherUnlocks = (value.byKind.unlock || 0) - modes;
   if (otherUnlocks) ul.appendChild(shopEl('li', '', `${t('passCompareExtras')}: ${otherUnlocks.toLocaleString()} ${t('shopTabCoins').toLowerCase()}`));
   box.appendChild(ul);
-  const price = (c && c.pass && c.pass.price) || '$6.99';
-  const passDollars = Number(String(price).replace(/[^0-9.]/g, '')) || 6.99;
-  const saveNum = Math.max(0, value.coins / 100 - passDollars);
-  const save = window.ChinchonShop && window.ChinchonShop.dollars
-    ? window.ChinchonShop.dollars(Math.round(saveNum * 100))
-    : '$' + saveNum.toFixed(2);
   box.appendChild(shopEl('p', 'pass-compare-total', t('passCompareItems').replace('{coins}', value.coins.toLocaleString()).replace('{dollars}', value.dollars)));
-  box.appendChild(shopEl('p', 'pass-compare-save', t('passCompareSave').replace('{price}', price).replace('{save}', save)));
   return box;
 }
 function renderPassTab(panel, c) {
   const ps = c.pass || {};
-  panel.appendChild(shopEl('h4', '', t('passTitle')));
-  panel.appendChild(shopEl('p', 'dim', t('passBlurb')));
-  panel.appendChild(shopEl('p', 'pass-shuffled-perk', t('passShuffledPerk')));
-  panel.appendChild(renderPassCompare(c));
+  // Dec 23, 2026 (Dannel): price and Get the pass sit directly under the shop tabs.
   const card = shopEl('div', 'shop-item pass-card');
-  card.appendChild(shopEl('span', 'dim', t('passPriceLine').replace('{price}', ps.price || '$6.99')));
+  card.appendChild(shopEl('span', 'dim pass-price', t('passPriceLine').replace('{price}', ps.price || '$6.99')));
   const act = shopEl('div', 'shop-act');
   if (ps.active) {
     const date = passDate(ps.status === 'ending' ? ps.endsAt : ps.renewsAt);
@@ -5491,10 +5479,14 @@ function renderPassTab(panel, c) {
   }
   card.appendChild(act);
   panel.appendChild(card);
-  if (ps.canManage && ps.active) panel.appendChild(shopEl('p', 'dim', t('passManageNote')));
-  if (!c.signedIn) panel.appendChild(shopEl('p', 'dim', t('passSignIn')));
-  else if (!ps.active && !ps.buyEnabled) panel.appendChild(shopEl('p', 'dim', t('passBuyOff')));
-  else if (c.testMode && !ps.active) panel.appendChild(shopEl('p', 'dim shop-test', t('shopTestMode')));
+  if (ps.canManage && ps.active) panel.appendChild(shopEl('p', 'dim pass-note', t('passManageNote')));
+  if (!c.signedIn) panel.appendChild(shopEl('p', 'dim pass-note', t('passSignIn')));
+  else if (!ps.active && !ps.buyEnabled) panel.appendChild(shopEl('p', 'dim pass-note', t('passBuyOff')));
+  else if (c.testMode && !ps.active) panel.appendChild(shopEl('p', 'dim shop-test pass-note', t('shopTestMode')));
+  panel.appendChild(shopEl('h4', '', t('passTitle')));
+  panel.appendChild(shopEl('p', 'dim', t('passBlurb')));
+  panel.appendChild(shopEl('p', 'pass-shuffled-perk', t('passShuffledPerk')));
+  panel.appendChild(renderPassCompare(c));
 }
 async function passGo(url, btn) {
   shopMsg('');

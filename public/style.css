@@ -2500,10 +2500,16 @@ body.shop-open { overflow: hidden; }
   .shop-item .ds-card { flex-basis: 58px; width: 58px; font-size: 13px; --face-w: 58px; }
 }
 
-/* R59: the Pass card has no thumbnail, so stack it instead of the item grid. */
-.shop-item.pass-card { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 10px 12px; }
-.shop-item.pass-card .shop-act { margin-left: 0; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; }
-.shop-item.pass-card .pass-status { align-self: flex-start; }
+/* R59: the Pass card has no thumbnail, so stack it instead of the item grid.
+   Dec 23, 2026 (Dannel): price and Get the pass sit directly under the shop tabs. */
+.shop-item.pass-card {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
+  padding: 10px 12px; margin: 2px 0 8px; max-width: 100%;
+}
+.shop-item.pass-card .pass-price { display: block; max-width: 100%; line-height: 1.35; overflow-wrap: anywhere; }
+.shop-item.pass-card .shop-act { margin-left: 0; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; max-width: 100%; }
+.shop-item.pass-card .pass-status { align-self: flex-start; max-width: 100%; overflow-wrap: anywhere; }
+.shop-tabpanel .pass-note { margin: 0 0 8px; max-width: 100%; overflow-wrap: anywhere; }
 
 /* Shop card-back and felt swatches: real back photos and the same felt paints as the table. */
 .shop-back-swatch, .shop-felt-swatch { display: block; flex-shrink: 0; }
@@ -2540,8 +2546,7 @@ body.shop-open { overflow: hidden; }
 }
 .pass-compare-title { margin: 0 0 6px; }
 .pass-compare-list { margin: 6px 0; padding-left: 18px; font-size: .88rem; }
-.pass-compare-total, .pass-compare-save { margin: 6px 0 0; font-size: .88rem; }
-.pass-compare-save { color: var(--accent); font-weight: 700; }
+.pass-compare-total { margin: 6px 0 0; font-size: .88rem; }
 
 /* Landing preview: a small Spanish table, kept compact on a 390px phone. */
 .landing-preview { display: flex; justify-content: center; margin: 4px 0 2px; }

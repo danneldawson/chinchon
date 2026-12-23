@@ -59,8 +59,7 @@ test('Pass tab EN/ES copy and shop fallbacks show $6.99, never the old $8.99', (
   assert.match(APP, /passPriceLine: '\{price\} a year\. Renews every year until you cancel\.'/);
   assert.match(APP, /passPriceLine: '\{price\} al ano\. Se renueva cada ano hasta que lo canceles\.'/);
   assert.match(APP, /ps\.price \|\| '\$6\.99'/);
-  assert.match(APP, /\(c && c\.pass && c\.pass\.price\) \|\| '\$6\.99'/);
-  assert.match(APP, /\|\| 6\.99/);
+  assert.doesNotMatch(APP, /passCompareSave/);
   assert.doesNotMatch(APP, /\$8\.99/);
   assert.doesNotMatch(APP, /\|\| 8\.99/);
 });
