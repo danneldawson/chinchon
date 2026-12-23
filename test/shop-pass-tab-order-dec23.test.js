@@ -46,6 +46,9 @@ test('Pass tab renders price and Get the pass before All-access pass and the inc
 test('Pass tab CTA can wrap on a phone without overflowing the shop sheet', () => {
   assert.match(CSS, /\.shop-item\.pass-card \{[^}]*max-width:\s*100%/);
   assert.match(CSS, /\.shop-item\.pass-card \.pass-price \{[^}]*overflow-wrap:\s*anywhere/);
+  assert.match(CSS, /\.shop-item\.pass-card \.pass-price \{[^}]*color:\s*var\(--accent\)/);
+  assert.match(APP, /shopEl\('span', 'pass-price'/);
+  assert.doesNotMatch(APP, /shopEl\('span', 'dim pass-price'/);
   assert.match(CSS, /\.shop-tabs \{[^}]*flex-wrap:\s*wrap/);
 });
 

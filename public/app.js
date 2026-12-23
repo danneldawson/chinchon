@@ -5456,7 +5456,7 @@ function renderPassTab(panel, c) {
   const ps = c.pass || {};
   // Dec 23, 2026 (Dannel): price and Get the pass sit directly under the shop tabs.
   const card = shopEl('div', 'shop-item pass-card');
-  card.appendChild(shopEl('span', 'dim pass-price', t('passPriceLine').replace('{price}', ps.price || '$6.99')));
+  card.appendChild(shopEl('span', 'pass-price', t('passPriceLine').replace('{price}', ps.price || '$6.99')));
   const act = shopEl('div', 'shop-act');
   if (ps.active) {
     const date = passDate(ps.status === 'ending' ? ps.endsAt : ps.renewsAt);
