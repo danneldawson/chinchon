@@ -603,3 +603,6 @@ that **have not been made yet** (see "Pending code changes" in `../README.md`).
 
 ### Sun Dec 20, 2026: Classic XP raised to 250 / 500 / 1,000
 - **D:** Classic finish / play the full match **250 XP** (was 100); Classic normal win **500 XP** (was 250); Classic Chinchon close that ends the match **1,000 XP** (was 500). Minus 10 and Chinchon stay 250 finish / 750 win. The table header XP-to-win label follows the same win amounts (`500 XP to win` / `500 XP por ganar` on Classic; `750 XP to win` / `750 XP por ganar` on Minus 10 and Chinchon). Source of truth: `src/xp.js`.
+
+### Wed Dec 23, 2026: All-access pass price USD 6.99 a year (price change to R59)
+- **D:** "Put the yearly pass at 6.99". The all-access pass ("Pase de acceso total") goes from $8.99 to $6.99 a year (699 cents). Inline Checkout price, Pass tab text, EN/ES billing and legal copy, and tests updated. A Stripe Price set in `CHINCHON_STRIPE_PASS_PRICE_ID` overrides the inline price. Status: in code on branch, not merged, not deployed. Tests: test/pass-price-dec23.test.js, test/pass-r59-dec13.test.js, test/pass-entitlement-r59-dec13.test.js, test/legal-seo-dec20.test.js.

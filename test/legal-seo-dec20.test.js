@@ -21,8 +21,8 @@ const EN_FOOTER = 'Play Chinchón · Rules · FAQ · Terms · Privacy · Refunds
 const ES_FOOTER = 'Play Chinchón · Reglas · Preguntas frecuentes · Términos · Privacidad · Reembolsos · Cookies · soporte@playchinchon.com';
 const EN_SIGNIN = 'By continuing, you agree to our Terms and acknowledge our Privacy Policy. Player names are permanent; contact support@playchinchon.com if you hit a typo.';
 const ES_SIGNIN = 'Al continuar, aceptas nuestros Términos y reconoces nuestra Política de Privacidad. Los nombres de jugador son permanentes; escríbenos a soporte@playchinchon.com si cometiste un error tipográfico.';
-const EN_BILLING = 'Payments, receipts, and applicable taxes are processed securely by Stripe on behalf of Play Chinchón. Coins never expire, cannot be cashed out or transferred, and unused coin packs are refundable within 14 days. The All-access pass ($8.99/year) renews automatically unless canceled before renewal.';
-const ES_BILLING = 'Los pagos, recibos e impuestos aplicables son procesados de forma segura por Stripe en nombre de Play Chinchón. Las monedas no vencen, no son transferibles ni canjeables por efectivo, y los paquetes sin usar tienen reembolso dentro de 14 días. El pase de acceso total ($8.99/año) se renueva automáticamente salvo que se cancele antes de la renovación.';
+const EN_BILLING = 'Payments, receipts, and applicable taxes are processed securely by Stripe on behalf of Play Chinchón. Coins never expire, cannot be cashed out or transferred, and unused coin packs are refundable within 14 days. The All-access pass ($6.99/year) renews automatically unless canceled before renewal.';
+const ES_BILLING = 'Los pagos, recibos e impuestos aplicables son procesados de forma segura por Stripe en nombre de Play Chinchón. Las monedas no vencen, no son transferibles ni canjeables por efectivo, y los paquetes sin usar tienen reembolso dentro de 14 días. El pase de acceso total ($6.99/año) se renueva automáticamente salvo que se cancele antes de la renovación.';
 
 function textOf(html) {
   return html.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
@@ -160,6 +160,7 @@ test('public GET routes return 200 HTML or text, with SEO tags and accurate copy
     assert.match(textOf(es.body), /Play Chinchón · Reglas · Preguntas frecuentes · Términos · Privacidad · Reembolsos · Cookies[\s\S]*soporte@playchinchon\.com/);
     assert.match(es.body, /Al continuar, aceptas nuestros/);
     assert.match(es.body, /procesados de forma segura por Stripe/);
+    assert.match(es.body, /\$6\.99\/año/);
     assert.match(es.body, /href="\/es\/"/);
 
     const esBare = await get(port, '/es');
@@ -193,12 +194,18 @@ test('public GET routes return 200 HTML or text, with SEO tags and accurate copy
     const refunds = await get(port, '/refunds');
     assert.match(refunds.body, /14 days/);
     assert.match(refunds.body, /Stripe/);
+    assert.match(refunds.body, /\$6\.99\/year/);
+    const refundsEs = await get(port, '/refunds?lang=es');
+    assert.match(refundsEs.body, /\$6\.99\/año/);
     const privacy = await get(port, '/privacy');
     assert.match(privacy.body, /6-digit/);
     const cookies = await get(port, '/cookies');
     assert.match(cookies.body, /chinchon_sid/);
     const terms = await get(port, '/terms');
     assert.match(terms.body, /permanent/);
+    assert.match(terms.body, /\$6\.99\/year/);
+    const termsEs = await get(port, '/terms?lang=es');
+    assert.match(termsEs.body, /\$6\.99\/año/);
     assert.doesNotMatch(faq.body, /123 Main|Inc\.|LLC|S\.L\./);
 
     const robots = await get(port, '/robots.txt');
