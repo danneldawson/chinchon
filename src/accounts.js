@@ -380,6 +380,18 @@ function createStore(opts = {}) {
     if (!a) return null;
     return { id: a.id, name: a.name, email: maskEmail(a.email), ...xpMod.levelProgress(effXp(a)), fullAccess: !!(a.fullAccess || FULL_ACCESS_NAMES.has(nameKey(a.name))) };
   }
+  // Last Pacific calendar day this free account took a Red Table via Quick Play.
+  function lastRedTableQuickPlayDay(accountId) {
+    const a = data.accounts[accountId];
+    return (a && typeof a.redTableQuickPlayDay === 'string' && a.redTableQuickPlayDay) || null;
+  }
+  function markRedTableQuickPlayDay(accountId, day) {
+    const a = data.accounts[accountId];
+    if (!a || typeof day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return false;
+    a.redTableQuickPlayDay = day;
+    save();
+    return true;
+  }
   function createAccessCode(note = '', customCode = '') {
     if (!data.accessCodes || typeof data.accessCodes !== 'object') data.accessCodes = {};
     const custom = parseCustomAccessCode(customCode);
@@ -452,6 +464,7 @@ function createStore(opts = {}) {
   return {
     file, load, save, saveRefused, corruptCopyPath, requestCode, verifyCode, sessionOf, accountForToken, claimName, signOut,
     nameAvailable, isRegisteredName, addXp, levelOf, get, hasFullAccess, publicAccount, sweep,
+    lastRedTableQuickPlayDay, markRedTableQuickPlayDay,
     promoCodesOf, hasRedeemedPromo, recordPromoRedemption,
     suspensionForAccount, endSessionsFor, accountByEmail,
     createAccessCode, listAccessCodes, revokeAccessCode, redeemAccessCode,

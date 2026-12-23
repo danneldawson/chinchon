@@ -1,5 +1,5 @@
 'use strict';
-// R59 (Dec 13, 2026, Dannel): the yearly All-access pass, entitlement rules.
+// R59 (Dec 13, 2026, Dannel): the yearly Premium Pass, entitlement rules.
 const test = require('node:test');
 const assert = require('node:assert');
 const pass = require('../src/pass');
@@ -9,8 +9,8 @@ const DAY = 24 * 60 * 60 * 1000;
 const NOW = Date.UTC(2026, 11, 14);
 const YEAR = 365 * DAY;
 
-test('R59 product: All-access pass / Pase de acceso total, USD 6.99 a year', () => {
-  assert.deepStrictEqual([pass.PASS.en, pass.PASS.es, pass.PASS.cents, pass.PASS.currency, pass.PASS.interval], ['All-access pass', 'Pase de acceso total', 699, 'usd', 'year']);
+test('R59 product: Premium Pass / Pase Premium, USD 6.99 a year', () => {
+  assert.deepStrictEqual([pass.PASS.en, pass.PASS.es, pass.PASS.cents, pass.PASS.currency, pass.PASS.interval], ['Premium Pass', 'Pase Premium', 699, 'usd', 'year']);
   assert.doesNotMatch(pass.PASS.es, /[áéíóúü]/);
 });
 
