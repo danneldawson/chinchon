@@ -2,8 +2,10 @@
 
 // Quick Play (Dec 20, 2026): pick one open hosted waiting table so a lobby
 // player can fill a seat with one tap. Same rules for guests and members.
-// Dec 23, 2026: an open hosted Red Table (shuffledPlay) is a valid candidate.
-// Hosting a Red Table still needs a Pass; filling a waiting seat does not.
+// Dec 23, 2026: an open hosted Red Table (shuffledPlay) is a valid candidate
+// for signed-in players, including free accounts. Guests skip Red Tables:
+// they do not collect or lose XP, so seating them there would be unfair.
+// Hosting a Red Table still needs a Pass.
 
 const HOST_ACTIVE_MS = 60 * 1000;
 
@@ -65,8 +67,15 @@ function isAcceptingPlayers(room, now = Date.now()) {
   return true;
 }
 
-function isQuickPlayCandidate(room, { now = Date.now(), lobbyToken = null } = {}) {
+function allowsShuffled(opts = {}) {
+  if (opts.allowShuffled === false) return false;
+  if (opts.hasAccount === false) return false;
+  return true;
+}
+
+function isQuickPlayCandidate(room, { now = Date.now(), lobbyToken = null, allowShuffled, hasAccount } = {}) {
   if (!isAcceptingPlayers(room, now)) return false;
+  if (room.shuffledPlay && !allowsShuffled({ allowShuffled, hasAccount })) return false;
   if (isHiddenOrPrivate(room)) return false;
   if (!hostIsActive(room, now)) return false;
   if (openSeats(room) < 1) return false;
@@ -111,6 +120,7 @@ module.exports = {
   hostIsActive,
   isHiddenOrPrivate,
   isAcceptingPlayers,
+  allowsShuffled,
   isQuickPlayCandidate,
   compareCandidates,
   listQuickPlayRooms,

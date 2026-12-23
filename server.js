@@ -372,7 +372,10 @@ function lobbyState(token, canBig) {
     // Nov 29, 2026 (Dannel): the Active matches section is gone from the
     // lobby, so the lobby state no longer carries a matches feed.
     pausedSolo: pausedSoloFor(token),
-    openHostedSeats: quickPlay.openHostedSeatCount(rooms.values(), { lobbyToken: token }),
+    openHostedSeats: quickPlay.openHostedSeatCount(rooms.values(), {
+      lobbyToken: token,
+      allowShuffled: !!(token && lobby.members.get(token) && lobby.members.get(token).accountId),
+    }),
     shuffledPlay: shuffledPlayAllowed(token),
     announcements: announcements.list(),
     canEditAnnouncements: !!(token && lobby.members.get(token) && lobby.members.get(token).accountId && isOwnerAccount(lobby.members.get(token).accountId)),
@@ -396,7 +399,7 @@ function rejectShuffledWithoutPass(req, res, room, body = {}) {
   if (!room || !room.shuffledPlay) return false;
   const me = requestAccount(req);
   if (me && canUseShuffledPlay(me.id)) return false;
-  // A guest or free account already seated by Quick Play keeps that seat
+  // A signed-in free account already seated by Quick Play keeps that seat
   // through the waiting room and the match. Hosting still needs a Pass.
   if (seatHoldsPlayer(room, { accountId: me && me.id, lobbyToken: body && body.lobbyToken })) return false;
   sendJson(res, 403, { error: shuffledPlay.PASS_MSG.en, code: 'needs-pass', message: shuffledPlay.PASS_MSG });
@@ -2666,8 +2669,9 @@ function handleApi(req, res, url) {
   // Quick Play (Dec 20, 2026): one tap fills an open seat at a hosted waiting
   // table. Guests and yearly All-access members use the same path. The repo
   // has no WebSocket lobby, so this is an HTTP action like the other lobby routes.
-  // Dec 23, 2026: that includes a hosted Red Table waiting for players. Seating
-  // here does not call rejectShuffledWithoutPass; hosting a Red Table still does.
+  // Dec 23, 2026: signed-in players, including free accounts, can fill a hosted
+  // Red Table. Guests cannot: they do not collect or lose XP. Seating here does
+  // not call rejectShuffledWithoutPass; hosting a Red Table still does.
   if (method === 'POST' && p === '/api/lobby/quick-play') {
     return readBody(req).then((body) => {
       const member = lobby.members.get(body.token);
@@ -2679,11 +2683,16 @@ function handleApi(req, res, url) {
       const me = requestAccount(req);
       if (me) body.name = me.name;
       else body.name = member.name;
-      const room = quickPlay.pickQuickPlayRoom(rooms.values(), { lobbyToken: member.token });
+      const hasAccount = !!(me || member.accountId);
+      const room = quickPlay.pickQuickPlayRoom(rooms.values(), { lobbyToken: member.token, allowShuffled: hasAccount, hasAccount });
       if (!room) {
         return sendJson(res, 200, { ok: false, empty: true, code: 'no-open-table', message: quickPlay.EMPTY_MSG });
       }
       if (room.banned.includes(member.token)) {
+        return sendJson(res, 200, { ok: false, empty: true, code: 'no-open-table', message: quickPlay.EMPTY_MSG });
+      }
+      // Guests never land on a Red Table, even if a stale picker result slipped through.
+      if (room.shuffledPlay && !hasAccount) {
         return sendJson(res, 200, { ok: false, empty: true, code: 'no-open-table', message: quickPlay.EMPTY_MSG });
       }
       // Rematch windows use the same seat rules as /api/room/join-rematch.

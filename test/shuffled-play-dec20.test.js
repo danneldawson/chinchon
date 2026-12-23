@@ -121,10 +121,14 @@ test('non-members cannot host or code-join Shuffled Play; Quick Play can fill a 
   assert.strictEqual(freeJoin.json.code, 'needs-pass');
   const guestQuick = await H.api(base, 'POST', '/api/lobby/quick-play', { token: guest.json.token, name: 'Guestsp' });
   assert.strictEqual(guestQuick.status, 200, JSON.stringify(guestQuick.json));
-  assert.strictEqual(guestQuick.json.ok, true);
-  assert.strictEqual(guestQuick.json.code, created.json.code);
-  assert.ok(guestQuick.json.seatId);
-  assert.notStrictEqual(guestQuick.json.code, 'needs-pass');
+  assert.strictEqual(guestQuick.json.ok, false);
+  assert.strictEqual(guestQuick.json.empty, true);
+  assert.strictEqual(guestQuick.json.code, 'no-open-table');
+  const freeQuick = await H.api(base, 'POST', '/api/lobby/quick-play', { token: entered.json.token, name: 'Nomics' }, plain.cookie);
+  assert.strictEqual(freeQuick.status, 200, JSON.stringify(freeQuick.json));
+  assert.strictEqual(freeQuick.json.ok, true);
+  assert.strictEqual(freeQuick.json.code, created.json.code);
+  assert.ok(freeQuick.json.seatId);
 }));
 
 test('an All-access member launches Shuffled Play with a valid roll and waits for another live player', () => H.withServer(createServer, async (base) => {
