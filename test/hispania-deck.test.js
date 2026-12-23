@@ -10,6 +10,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const http = require('http');
+const { spawnSync } = require('child_process');
 const { SUITS, RANKS } = require('../src/cards');
 const { createServer, rooms, _internals } = require('../server');
 const shop = require('../public/deck-levels.js');
@@ -20,6 +21,7 @@ const DECK = path.join(PUB, 'decks', 'hispania');
 const BACKS_DIR = path.join(DECK, 'backs');
 const APP = fs.readFileSync(path.join(PUB, 'app.js'), 'utf8');
 const HTML = fs.readFileSync(path.join(PUB, 'index.html'), 'utf8');
+const CSS = fs.readFileSync(path.join(PUB, 'style.css'), 'utf8');
 
 const HISPANIA_BACKS = [
   'andalucia', 'aragon', 'asturias', 'canarias', 'cantabria',
@@ -91,7 +93,52 @@ test('hispania files cover every rank and suit, plus preview and 20 regional fla
     assert.deepStrictEqual(webpSize(file), [228, 330], slug);
     assert.ok(fs.statSync(file).size < 20000, slug + ' size');
   }
+  // Dec 23, 2026: landscape flags fill the portrait card (rotated 90°, Llivia
+  // covered upright). Card backs still paint with cover so the flag is edge to edge.
+  assert.match(CSS, /\.pile-stock \.card-back \{[^}]*center\/cover/);
+  assert.match(CSS, /\.mini-back \{[^}]*center\/cover/);
   assert.strictEqual(fs.readdirSync(BACKS_DIR).filter((n) => n.endsWith('.webp')).length, 20);
+});
+
+function decodeWebpRgb(file) {
+  const r = spawnSync('ffmpeg', ['-v', 'error', '-i', file, '-f', 'rawvideo', '-pix_fmt', 'rgb24', 'pipe:1'], {
+    maxBuffer: 10_000_000,
+  });
+  if (r.error || r.status !== 0) return null;
+  assert.strictEqual(r.stdout.length, 228 * 330 * 3, file);
+  return r.stdout;
+}
+
+function rgbAt(buf, x, y) {
+  const i = (y * 228 + x) * 3;
+  return [buf[i], buf[i + 1], buf[i + 2]];
+}
+
+function isCream(p) {
+  return p[0] >= 228 && p[1] >= 216 && p[2] >= 200 && Math.abs(p[0] - p[1]) <= 22 && Math.abs(p[1] - p[2]) <= 30;
+}
+
+test('Hispania flag backs fill the portrait card edge to edge', (t) => {
+  // Letterboxed originals had a cream band across the top of every back.
+  // After the landscape fill, these solid-colour flags reach the long edges.
+  const cataluna = decodeWebpRgb(path.join(BACKS_DIR, 'cataluna.webp'));
+  if (!cataluna) {
+    t.skip('ffmpeg is needed to read the Hispania flag backs');
+    return;
+  }
+  const catTop = rgbAt(cataluna, 114, 10);
+  const catBot = rgbAt(cataluna, 114, 320);
+  assert.ok(!isCream(catTop) && !isCream(catBot), 'cataluna still letterboxed: ' + catTop + ' / ' + catBot);
+  assert.ok((catTop[0] > 180 && catTop[1] > 140 && catTop[2] < 90) || (catTop[0] > 160 && catTop[1] < 80 && catTop[2] < 80),
+    'cataluna top is a senyera stripe, got ' + catTop);
+  const madrid = decodeWebpRgb(path.join(BACKS_DIR, 'madrid.webp'));
+  const mTop = rgbAt(madrid, 114, 10);
+  const mBot = rgbAt(madrid, 114, 320);
+  assert.ok(mTop[0] > 140 && mTop[1] < 90 && mTop[2] < 90, 'madrid top is flag red, got ' + mTop);
+  assert.ok(mBot[0] > 140 && mBot[1] < 90 && mBot[2] < 90, 'madrid bottom is flag red, got ' + mBot);
+  const aragon = decodeWebpRgb(path.join(BACKS_DIR, 'aragon.webp'));
+  const aTop = rgbAt(aragon, 114, 10);
+  assert.ok(!isCream(aTop), 'aragon top is still cream letterbox, got ' + aTop);
 });
 
 test('the Coin Shop sells Hispania for 200 coins and the Yearly Pass unlocks it', () => {
@@ -206,6 +253,7 @@ test('the client overrides --card-back only while a Hispania table is active', (
   assert.match(APP, /function applyHispaniaTableBack\(/);
   assert.match(APP, /url\("' \+ src \+ '"\)/);
   assert.match(APP, /\/decks\/hispania\/backs\//);
+  assert.match(APP, /\.webp\?v=20261223/);
   assert.match(APP, /document\.body\.style\.removeProperty\('--card-back'\)/);
   assert.match(APP, /state\.hispaniaBack = null/);
   const apply = APP.slice(APP.indexOf('function applyCardBack'), APP.indexOf('const HISPANIA_BACK_OK'));

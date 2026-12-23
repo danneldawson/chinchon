@@ -2084,7 +2084,8 @@ const HISPANIA_BACK_OK = {
   'la-rioja': 1, llivia: 1, madrid: 1, melilla: 1, murcia: 1, navarra: 1, 'pais-vasco': 1,
 };
 function hispaniaBackSrc(slug) {
-  return HISPANIA_BACK_OK[slug] ? '/decks/hispania/backs/' + slug + '.webp' : '';
+  // Dec 23, 2026: regional flags are rotated and cropped to fill the card.
+  return HISPANIA_BACK_OK[slug] ? '/decks/hispania/backs/' + slug + '.webp?v=20261223' : '';
 }
 function activeHispaniaBack() {
   const view = typeof state !== 'undefined' ? state.view : null;
