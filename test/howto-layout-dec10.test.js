@@ -47,6 +47,16 @@ test('How to play body has readable line spacing and space between sections at e
   assert.ok(gap && Number(gap[1]) >= 18, 'space between rules sections');
 });
 
+test('How to play overlay is its own scroll pane so a mouse wheel can move through the mode cards', () => {
+  const pane = declsFor('#gameplay:not(.hidden)');
+  assert.ok(pane, '#gameplay:not(.hidden) must be styled outside any media query');
+  assert.match(pane, /overflow-y:\s*auto/);
+  assert.match(pane, /max-height:\s*calc\(100dvh - 32px\)/);
+  assert.match(pane, /overscroll-behavior:\s*contain/);
+  assert.match(app, /pane\.scrollTop = 0/);
+  assert.match(app, /pane\.focus\(\{ preventScroll: true \}\)/);
+});
+
 test('How to play renders each heading as a real heading element', () => {
   const fn = app.slice(app.indexOf('function renderGameplayRules'), app.indexOf("$('btn-gameplay').onclick"));
   assert.match(fn, /createElement\('h2'\)/);

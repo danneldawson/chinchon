@@ -720,6 +720,18 @@ button, .card, .pile, input { touch-action: manipulation; }
   margin: 0 0 6px;
 }
 .rule-block .rule-body { display: block; color: #e6e6e6; line-height: 1.55; margin: 0; }
+/* The Rules overlay is its own scroll pane so a mouse wheel can move through
+   the three mode cards. html/body keep overflow-x hidden and overscroll none
+   for the table, and that pair otherwise swallows wheel scrolling. */
+#gameplay:not(.hidden) {
+  margin-top: 0;
+  max-height: calc(100dvh - 32px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+#gameplay:focus { outline: none; }
 @media (max-width: 640px) {
   .gameplay-rules { gap: 18px; margin-top: 14px; }
   .rules-mode { padding: 16px 14px 18px; gap: 16px; border-radius: 14px; }

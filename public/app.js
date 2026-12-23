@@ -268,7 +268,7 @@ const I18N = {
     shopSupportLabel: 'Need help?',
     shopSupportEmail: 'support@playchinchon.com',
     promoCode: 'Promo code',
-    promoPlaceholder: 'UP200',
+    promoPlaceholder: 'Enter Code',
     promoApply: 'Apply',
     promoAdded: '+{n} coins added!',
     promoInvalid: 'Invalid promo code.',
@@ -591,7 +591,7 @@ const I18N = {
     shopSupportLabel: 'Ayuda:',
     shopSupportEmail: 'soporte@playchinchon.com',
     promoCode: 'Código promocional',
-    promoPlaceholder: 'UP200',
+    promoPlaceholder: 'Escribe el código',
     promoApply: 'Canjear',
     promoAdded: '¡+{n} monedas añadidas!',
     promoInvalid: 'Código no válido.',
@@ -4754,6 +4754,10 @@ function openRules(from) {
     close.textContent = t(close.dataset.i18n);
   }
   show($('gameplay'));
+  const pane = $('gameplay');
+  pane.tabIndex = -1;
+  pane.scrollTop = 0;
+  pane.focus({ preventScroll: true });
 }
 function closeRules() {
   show($('globby'));
