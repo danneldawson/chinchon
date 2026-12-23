@@ -41,7 +41,8 @@ test('every item shows Use / In use when owned or free, and the price with a Buy
   assert.match(shop, /t\('shopInUse'\)/);
   assert.match(shop, /t\('shopUse'\)/);
   assert.match(shop, /t\('buyForCoins'\)/);
-  assert.match(shop, /t\('shopAbout'\)/, 'real-money value beside the price');
+  assert.doesNotMatch(shop, /t\('shopAbout'\)/, 'coin-priced items do not show an about-$ equivalent');
+  assert.doesNotMatch(shop, /shop-dollars/);
   assert.match(shop, /t\('shopNeedMore'\)/, 'a quiet "you need N more coins" when short');
   for (const line of ["shopUse: 'Use'", "shopInUse: 'In use'", "shopUse: 'Usar'", "shopInUse: 'En uso'", "getMoreCoins: 'Get more coins'", "getMoreCoins: 'Conseguir mas monedas'"]) {
     assert.ok(APP.includes(line), line);

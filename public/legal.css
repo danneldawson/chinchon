@@ -25,6 +25,28 @@ html, body {
 .legal-page h1 { margin: 0 0 16px; color: var(--accent); font-size: 1.6em; }
 .legal-page h2 { margin: 18px 0 6px; font-size: 1.05em; }
 .legal-page p { margin: 0 0 8px; line-height: 1.5; color: var(--ink); }
+.legal-page .rules-mode {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 16px 14px 8px;
+  margin: 0 0 18px;
+}
+.legal-page .rules-mode h2 {
+  margin: 0 0 12px;
+  padding: 0 0 10px;
+  border-bottom: 1px solid rgba(255, 207, 77, 0.38);
+  color: var(--accent);
+  font-size: 1.28em;
+  font-weight: 800;
+}
+.legal-page .rules-mode h3 {
+  margin: 14px 0 6px;
+  color: var(--accent);
+  font-size: 1.05em;
+  font-weight: 800;
+}
+.legal-page .rules-mode p { margin: 0 0 4px; }
 .site-footer { margin-top: 28px; padding-top: 12px; border-top: 1px solid var(--border); }
 .site-footer-nav { font-size: 0.78rem; line-height: 1.5; color: var(--dim); text-align: center; }
 .site-footer-nav a { color: var(--accent); }
