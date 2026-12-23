@@ -2,6 +2,8 @@
 
 // Quick Play (Dec 20, 2026): pick one open hosted waiting table so a lobby
 // player can fill a seat with one tap. Same rules for guests and members.
+// Dec 23, 2026: an open hosted Red Table (shuffledPlay) is a valid candidate.
+// Hosting a Red Table still needs a Pass; filling a waiting seat does not.
 
 const HOST_ACTIVE_MS = 60 * 1000;
 
@@ -19,6 +21,12 @@ function roomCap(room) {
 }
 
 function openSeats(room) {
+  // Waiting Red Tables seat humans beside bots, and a join never replaces a
+  // bot. Count remaining physical seats so a table filled with humans + bots
+  // is not treated as open. Regular hosted waiting rooms stay humans-only.
+  if (room && room.shuffledPlay) {
+    return Math.max(0, roomCap(room) - (room.players || []).length);
+  }
   return Math.max(0, roomCap(room) - humanSeats(room).length);
 }
 
@@ -46,7 +54,6 @@ function isHiddenOrPrivate(room) {
 function isAcceptingPlayers(room, now = Date.now()) {
   if (!room || room.gone) return false;
   if (room.mode === 'solo') return false;
-  if (room.shuffledPlay) return false;
   if (room.pausedAt) return false;
   if (room.started) {
     // Rematch window: existing join-rematch rules accept players while pending.

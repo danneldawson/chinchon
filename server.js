@@ -385,10 +385,20 @@ function shuffledPlayAllowed(token) {
   return canUseShuffledPlay(accountId);
 }
 
-function rejectShuffledWithoutPass(req, res, room) {
+function seatHoldsPlayer(room, { accountId = null, lobbyToken = null } = {}) {
+  if (!room || !Array.isArray(room.players)) return false;
+  return room.players.some((p) => p && !p.isBot && (
+    (accountId && p.accountId === accountId) || (lobbyToken && p.lobbyToken === lobbyToken)
+  ));
+}
+
+function rejectShuffledWithoutPass(req, res, room, body = {}) {
   if (!room || !room.shuffledPlay) return false;
   const me = requestAccount(req);
   if (me && canUseShuffledPlay(me.id)) return false;
+  // A guest or free account already seated by Quick Play keeps that seat
+  // through the waiting room and the match. Hosting still needs a Pass.
+  if (seatHoldsPlayer(room, { accountId: me && me.id, lobbyToken: body && body.lobbyToken })) return false;
   sendJson(res, 403, { error: shuffledPlay.PASS_MSG.en, code: 'needs-pass', message: shuffledPlay.PASS_MSG });
   return true;
 }
@@ -2656,6 +2666,8 @@ function handleApi(req, res, url) {
   // Quick Play (Dec 20, 2026): one tap fills an open seat at a hosted waiting
   // table. Guests and yearly All-access members use the same path. The repo
   // has no WebSocket lobby, so this is an HTTP action like the other lobby routes.
+  // Dec 23, 2026: that includes a hosted Red Table waiting for players. Seating
+  // here does not call rejectShuffledWithoutPass; hosting a Red Table still does.
   if (method === 'POST' && p === '/api/lobby/quick-play') {
     return readBody(req).then((body) => {
       const member = lobby.members.get(body.token);
@@ -2694,7 +2706,7 @@ function handleApi(req, res, url) {
         if (bad) return sendJson(res, 400, bad);
         body.name = cleanGuestName(body.name);
       }
-      if (!hostLimits.roomHasSpace(room)) {
+      if (!hostLimits.roomHasSpace(room) || quickPlay.openSeats(room) < 1) {
         return sendJson(res, 200, { ok: false, empty: true, code: 'no-open-table', message: quickPlay.EMPTY_MSG });
       }
       const id = newSeatId();
@@ -2968,8 +2980,9 @@ function handleApi(req, res, url) {
       // starts at once, so its code never lets anyone else in.
       if (room.started && room.mode === 'solo') return sendJson(res, 400, { error: 'private solo game', code: 'solo-private', message: SOLO_PRIVATE_MSG });
       if (room.started) return sendJson(res, 400, { error: 'game already started', code: 'game-started', message: GAME_STARTED_MSG });
-      // Free accounts cannot take a new seat at a Shuffled Play table.
-      if (rejectShuffledWithoutPass(req, res, room)) return;
+      // Code join to a Red Table still needs a Pass, unless this player is
+      // already seated (Quick Play fill, then a later reclaim without seatId).
+      if (rejectShuffledWithoutPass(req, res, room, body)) return;
       // A new guest seat: the typed name must pass the name rules (letters and
       // digits only, 3-14, not a bot's). Rejoin paths above are not affected.
       if (!me && body.name != null && body.name !== '') {
@@ -3063,7 +3076,7 @@ function handleApi(req, res, url) {
   if (method === 'POST' && p === '/api/room/join-rematch') {
     return withRoom((body, room) => {
       if (!room.pending) return sendJson(res, 403, { error: 'no rematch pending' });
-      if (rejectShuffledWithoutPass(req, res, room)) return;
+      if (rejectShuffledWithoutPass(req, res, room, body)) return;
       if (room.players.filter((pl) => !pl.isBot).length >= 7) return sendJson(res, 400, { error: 'room full (7 humans)' });
       if (!hostLimits.roomHasSpace(room)) return sendJson(res, 400, { error: 'room full', code: 'room-full', max: room.maxPlayers, message: ROOM_FULL_MSG });
       const seat = room.players.length;
