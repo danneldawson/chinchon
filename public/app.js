@@ -5434,22 +5434,10 @@ function renderPassCompare(c) {
   box.id = 'pass-compare';
   box.appendChild(shopEl('h4', 'pass-compare-title', t('passCompareTitle')));
   box.appendChild(shopEl('p', 'dim', t('passCompareIncludes')));
-  const value = passBuySeparately(c && c.catalog);
   const ul = shopEl('ul', 'pass-compare-list');
-  const rows = [
-    ['deck', 'passCompareDecks'],
-    ['back', 'passCompareBacks'],
-    ['table', 'passCompareFelts'],
-  ];
-  for (const [kind, key] of rows) {
-    const n = value.byKind[kind] || 0;
-    if (!n) continue;
-    ul.appendChild(shopEl('li', '', `${t(key)}: ${n.toLocaleString()} ${t('shopTabCoins').toLowerCase()}`));
+  for (const key of ['passCompareDecks', 'passCompareBacks', 'passCompareFelts', 'passCompareModes', 'passCompareExtras']) {
+    ul.appendChild(shopEl('li', '', t(key)));
   }
-  const modes = (value.paid || []).filter((it) => it.id === 'game-modes').reduce((s, it) => s + Number(it.price), 0);
-  if (modes) ul.appendChild(shopEl('li', '', `${t('passCompareModes')}: ${modes.toLocaleString()} ${t('shopTabCoins').toLowerCase()}`));
-  const otherUnlocks = (value.byKind.unlock || 0) - modes;
-  if (otherUnlocks) ul.appendChild(shopEl('li', '', `${t('passCompareExtras')}: ${otherUnlocks.toLocaleString()} ${t('shopTabCoins').toLowerCase()}`));
   box.appendChild(ul);
   return box;
 }

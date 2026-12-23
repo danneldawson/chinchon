@@ -71,3 +71,17 @@ test('What the pass includes no longer shows the one-by-one coin cost line', () 
   assert.match(render, /passCompareIncludes/);
   assert.match(render, /pass-compare-list/);
 });
+
+test('What the pass includes bullets list items without coin amounts', () => {
+  const render = fnSrc('function renderPassCompare(');
+  assert.match(render, /passCompareDecks/);
+  assert.match(render, /passCompareBacks/);
+  assert.match(render, /passCompareFelts/);
+  assert.match(render, /passCompareModes/);
+  assert.match(render, /passCompareExtras/);
+  assert.doesNotMatch(render, /shopTabCoins/);
+  assert.doesNotMatch(render, /toLocaleString/);
+  assert.doesNotMatch(render, /: \$\{/);
+  assert.match(APP, /passCompareDecks: 'All decks'/);
+  assert.match(APP, /passCompareDecks: 'Todas las barajas'/);
+});
