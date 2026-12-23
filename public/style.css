@@ -2883,3 +2883,64 @@ html.shop-open, body.shop-open { overflow: hidden; overscroll-behavior: none; }
   #hand { padding: 6px 2px 4px; }
   #game #btn-pause-match { margin-right: 4px; }
 }
+
+/* In-table buttons: outlined at rest; yellow or red fill while pressed. */
+#game button.primary,
+#game button.small:not(.danger):not(#btn-leave-match):not(#btn-tolobby),
+#game .sound-toggle,
+#game #btn-pause-match,
+#game #close-actions .close-plain,
+#game #close-actions .close-btn,
+#game #close-options .close-btn,
+#game #close-options .close-btn.lay-btn,
+#game #close-options .close-cancel {
+  background: transparent;
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  font-weight: 700;
+  box-shadow: none;
+}
+#game button.primary:active:not(:disabled),
+#game button.small:not(.danger):not(#btn-leave-match):not(#btn-tolobby):active:not(:disabled),
+#game .sound-toggle:active:not(:disabled),
+#game #btn-pause-match:active:not(:disabled),
+#game #close-actions .close-plain:active:not(:disabled),
+#game #close-actions .close-btn:active:not(:disabled),
+#game #close-options .close-btn:active:not(:disabled),
+#game #close-options .close-btn.lay-btn:active:not(:disabled),
+#game #close-options .close-cancel:active:not(:disabled) {
+  background: var(--accent);
+  color: #1a1d24;
+  border-color: var(--accent);
+}
+#game button.danger,
+#game button#btn-leave-match,
+#game button#btn-tolobby {
+  background: transparent;
+  color: #ff8e8e;
+  border: 1px solid #ff5a5a;
+}
+#game button.danger:active:not(:disabled),
+#game button#btn-leave-match:active:not(:disabled),
+#game button#btn-tolobby:active:not(:disabled) {
+  background: #e4453a;
+  color: #fff6ee;
+  border-color: #ff6a58;
+}
+#game button:disabled,
+#game #close-actions .close-btn:disabled,
+#game #close-options .close-btn:disabled {
+  opacity: 0.42;
+  cursor: default;
+  transform: none;
+  background: transparent;
+  color: #8a8f98;
+  border-color: #5a6070;
+}
+#game button:disabled:active,
+#game #close-actions .close-btn:disabled:active,
+#game #close-options .close-btn:disabled:active {
+  background: transparent;
+  color: #8a8f98;
+  border-color: #5a6070;
+}

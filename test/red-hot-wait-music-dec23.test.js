@@ -154,3 +154,11 @@ test('lobby action buttons rest outlined and fill on press', () => {
   assert.match(CSS, /#lobby-table #btn-shuffled-play \{[^}]*border: 2px solid #d4483c;[^}]*background: transparent;/);
   assert.match(CSS, /#lobby-table #btn-shuffled-play:active \{[^}]*background: #e4453a;/);
 });
+
+test('in-table buttons rest outlined and fill yellow or red on press', () => {
+  assert.match(CSS, /#game button\.primary,[\s\S]*#game #btn-pause-match,[\s\S]*background: transparent;[\s\S]*border: 1px solid var\(--accent\);/);
+  assert.match(CSS, /#game button\.primary:active:not\(:disabled\),[\s\S]*background: var\(--accent\);[\s\S]*color: #1a1d24;/);
+  assert.match(CSS, /#game button#btn-leave-match,[\s\S]*border: 1px solid #ff5a5a;/);
+  assert.match(CSS, /#game button#btn-leave-match:active:not\(:disabled\)[\s\S]*background: #e4453a;/);
+  assert.match(CSS, /#game button:disabled,[\s\S]*opacity: 0\.42;[\s\S]*border-color: #5a6070;/);
+});
