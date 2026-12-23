@@ -491,6 +491,11 @@
       el.loop = false;
       el.preload = 'auto';
       el.volume = RED_HOT_WAIT_GAIN;
+      el.playsInline = true;
+      if (el.setAttribute) {
+        el.setAttribute('playsinline', '');
+        el.setAttribute('webkit-playsinline', '');
+      }
       return el;
     } catch (_) { return null; }
   }
@@ -549,7 +554,8 @@
     const gen = ++waitGen;
     try {
       waitEl.loop = false;
-      waitEl.src = waitTrack;
+      // Root-absolute so /es/ does not resolve to /es/beats/... (404).
+      waitEl.src = waitTrack.charAt(0) === '/' ? waitTrack : '/' + waitTrack;
       waitEl.volume = RED_HOT_WAIT_GAIN;
       try { waitEl.currentTime = 0; } catch (_) { /* some fakes lack currentTime */ }
       waitEl.onended = () => {
@@ -618,7 +624,7 @@
     try { waitEl.pause(); } catch (_) { /* ignore */ }
   }
   function retryRedHotWait() {
-    if (!waitWanted || muted || waitPlayFailed) return;
+    if (!waitWanted || muted) return;
     if (root.document && root.document.hidden) return;
     if (!isRedHotWaitingView(waitLastView)) return;
     if (waitPausedForHide && waitEl && waitTrack) {
@@ -627,6 +633,13 @@
       return;
     }
     if (waitEl && (waitPlaying || waitStarting) && waitTrack) return;
+    // Autoplay can fail when the waiting-room poll starts the track after the
+    // tap that entered the room. A later tap must be allowed to start it.
+    if (waitPlayFailed && waitEl && waitTrack) {
+      waitPlayFailed = false;
+      armWaitPlay(waitEl, waitGen);
+      return;
+    }
     if (waitSessionStarted) return;
     startRedHotWait();
   }

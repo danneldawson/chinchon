@@ -282,9 +282,12 @@ test('lobby UI shows Shuffled Play in English and Spanish beside Quick Play and 
   assert.match(HTML, /role="tooltip"/);
   assert.match(HTML, /data-i18n="shuffledPlayExplain"/);
   assert.doesNotMatch(HTML, /<p id="shuffled-play-explain"/);
-  assert.match(APP, /shuffledPlayExplain: 'Red Hot table \(Yearly Pass\): random mode, deck, card back, seats \(live players \+ bots\), outing point \(45–126\), and 500–1,500 XP to win\. Catch: -250 XP if you abandon mid-match\. Yearly Pass only — not available for free accounts\.'/);
-  assert.match(APP, /shuffledPlayExplain: 'Mesa al rojo vivo \(Pase anual\): modo, baraja, dorso, asientos \(jugadores reales \+ bots\), eliminación \(45–126\) y 500–1,500 XP al azar\. Ojo: -250 XP si abandonas a mitad de partida\. Solo con Pase anual — no disponible para cuentas gratuitas\.'/);
-  assert.match(HTML, /Yearly Pass only — not available for free accounts/);
+  assert.match(APP, /shuffledPlayExplain: 'Red Hot table \(Yearly Pass\): random mode, deck, card back, seats \(live players \+ bots\), outing point \(45–126\), and 500–1,500 XP to win\. Catch: -250 XP if you abandon mid-match\. Yearly Pass only\.'/);
+  assert.match(APP, /shuffledPlayExplain: 'Mesa al rojo vivo \(Pase anual\): modo, baraja, dorso, asientos \(jugadores reales \+ bots\), eliminación \(45–126\) y 500–1,500 XP al azar\. Ojo: -250 XP si abandonas a mitad de partida\. Solo con Pase anual\.'/);
+  assert.match(HTML, /Yearly Pass only\./);
+  assert.doesNotMatch(HTML, /not available for free accounts/);
+  assert.doesNotMatch(APP, /shuffledPlayExplain: '[^']*not available for free accounts/);
+  assert.doesNotMatch(APP, /shuffledPlayExplain: '[^']*no disponible para cuentas gratuitas/);
   assert.match(APP, /btn-shuffled-info/);
   assert.match(APP, /stopPropagation/);
   const CSS = fs.readFileSync(path.join(__dirname, '..', 'public', 'style.css'), 'utf8');
@@ -294,7 +297,8 @@ test('lobby UI shows Shuffled Play in English and Spanish beside Quick Play and 
   assert.match(CSS, /\.shuffled-play-wrap:hover #shuffled-play-explain/);
   assert.match(CSS, /\.shuffled-play-wrap:focus-within #shuffled-play-explain/);
   assert.match(CSS, /\.shuffled-play-wrap\.open #shuffled-play-explain/);
-  assert.match(CSS, /#lobby-table #btn-shuffled-play \{[^}]*#d4483c|#a32428|#5a1014/);
+  assert.match(CSS, /#lobby-table #btn-shuffled-play \{[^}]*#d4483c/);
+  assert.match(CSS, /#lobby-table #btn-shuffled-play:active \{[^}]*#e4453a/);
   assert.match(CSS, /#lobby-table #btn-shuffled-info \.pandora-box/);
   assert.doesNotMatch(CSS, /body\.table-red-hot #game > #table \{[^}]*width:\s*368/);
   assert.doesNotMatch(HTML, /id="lt-grid"/);

@@ -17,11 +17,10 @@ const APP = fs.readFileSync(path.join(PUB, 'app.js'), 'utf8');
 const HTML = fs.readFileSync(path.join(PUB, 'index.html'), 'utf8');
 const CSS = fs.readFileSync(path.join(PUB, 'style.css'), 'utf8');
 
-test('the lobby Join room button reads "Waiting Room Code" / "Codigo de sala de espera"', () => {
-  assert.match(HTML, /<button id="btn-go-join" class="outline" data-i18n="waitingRoomCode">/);
-  assert.match(APP, /waitingRoomCode: 'Waiting Room Code'/);
-  assert.match(APP, /waitingRoomCode: 'Codigo de sala de espera'/);
-  assert.doesNotMatch(APP, /waitingRoomCode: '[^']*[áéíóú]/);
+test('the lobby Join room button reads "Join with Code" / "Unirse con código"', () => {
+  assert.match(HTML, /<button id="btn-go-join" class="outline" data-i18n="waitingRoomCode">Join with Code<\/button>/);
+  assert.match(APP, /waitingRoomCode: 'Join with Code'/);
+  assert.match(APP, /waitingRoomCode: 'Unirse con código'/);
 });
 
 test('the join pane keeps its heading and submit label', () => {
