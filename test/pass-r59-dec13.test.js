@@ -1,6 +1,6 @@
 'use strict';
 // R59 (Dec 13, 2026, Dannel): the yearly All-access pass ("Auto-renew yearly
-// until cancelled"), USD 8.99 a year, Stripe subscription in the sandbox.
+// until cancelled"), USD 6.99 a year, Stripe subscription in the sandbox.
 // Signed fake webhook events and a fake Stripe fetch; no network.
 process.env.STRIPE_SECRET_KEY = 'sk_test_FAKE_FOR_TESTS_ONLY';
 process.env.STRIPE_WEBHOOK_SECRET = 'whsec_FAKE_FOR_TESTS_ONLY';
@@ -47,7 +47,7 @@ async function startPass(base, accountId, tag, endS = nowS() + 365 * 86400) {
 const coinsOf = async (base, cookie) => (await H.api(base, 'GET', '/api/coins', null, cookie)).json;
 const cat = (c, id) => c.catalog.find((x) => x.id === id);
 
-test('R59 checkout: signed-in only; subscription mode, yearly USD 8.99, account metadata', () => H.withServer(createServer, async (base) => {
+test('R59 checkout: signed-in only; subscription mode, yearly USD 6.99, account metadata', () => H.withServer(createServer, async (base) => {
   assert.strictEqual((await H.api(base, 'POST', '/api/pass/checkout', {})).status, 401);
   const u = await H.signUp(base, mailer, 'pass-checkout@x.co', 'Passy');
   const calls = [];
@@ -58,13 +58,13 @@ test('R59 checkout: signed-in only; subscription mode, yearly USD 8.99, account 
     assert.deepStrictEqual([r.status, r.json.url], [200, 'https://checkout.stripe.com/c/pay/cs_pass_new']);
     const form = new URLSearchParams(calls[0].init.body);
     assert.strictEqual(form.get('mode'), 'subscription');
-    assert.strictEqual(form.get('line_items[0][price_data][unit_amount]'), '899');
+    assert.strictEqual(form.get('line_items[0][price_data][unit_amount]'), '699');
     assert.strictEqual(form.get('line_items[0][price_data][recurring][interval]'), 'year');
     assert.strictEqual(form.get('line_items[0][price_data][product_data][name]'), 'All-access pass');
     assert.strictEqual(form.get('subscription_data[metadata][account_id]'), u.id);
     assert.strictEqual(coins().passCheckout('cs_pass_new').account_id, u.id);
     const c = await coinsOf(base, u.cookie);
-    assert.deepStrictEqual([c.pass.en, c.pass.es, c.pass.price, c.pass.status, c.pass.active], ['All-access pass', 'Pase de acceso total', '$8.99', 'none', false]);
+    assert.deepStrictEqual([c.pass.en, c.pass.es, c.pass.price, c.pass.status, c.pass.active], ['All-access pass', 'Pase de acceso total', '$6.99', 'none', false]);
   } finally {
     stripe.setFetch(async (url, init) => {
       const m = /\/v1\/subscriptions\/([^/?]+)$/.exec(url);

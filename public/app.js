@@ -5403,8 +5403,8 @@ function renderPassCompare(c) {
   const otherUnlocks = (value.byKind.unlock || 0) - modes;
   if (otherUnlocks) ul.appendChild(shopEl('li', '', `${t('passCompareExtras')}: ${otherUnlocks.toLocaleString()} ${t('shopTabCoins').toLowerCase()}`));
   box.appendChild(ul);
-  const price = (c && c.pass && c.pass.price) || '$8.99';
-  const passDollars = Number(String(price).replace(/[^0-9.]/g, '')) || 8.99;
+  const price = (c && c.pass && c.pass.price) || '$6.99';
+  const passDollars = Number(String(price).replace(/[^0-9.]/g, '')) || 6.99;
   const saveNum = Math.max(0, value.coins / 100 - passDollars);
   const save = window.ChinchonShop && window.ChinchonShop.dollars
     ? window.ChinchonShop.dollars(Math.round(saveNum * 100))
@@ -5420,7 +5420,7 @@ function renderPassTab(panel, c) {
   panel.appendChild(shopEl('p', 'pass-shuffled-perk', t('passShuffledPerk')));
   panel.appendChild(renderPassCompare(c));
   const card = shopEl('div', 'shop-item pass-card');
-  card.appendChild(shopEl('span', 'dim', t('passPriceLine').replace('{price}', ps.price || '$8.99')));
+  card.appendChild(shopEl('span', 'dim', t('passPriceLine').replace('{price}', ps.price || '$6.99')));
   const act = shopEl('div', 'shop-act');
   if (ps.active) {
     const date = passDate(ps.status === 'ending' ? ps.endsAt : ps.renewsAt);
