@@ -374,7 +374,7 @@ function lobbyState(token, canBig) {
     pausedSolo: pausedSoloFor(token),
     openHostedSeats: quickPlay.openHostedSeatCount(rooms.values(), {
       lobbyToken: token,
-      allowShuffled: !!(token && lobby.members.get(token) && lobby.members.get(token).accountId),
+      allowShuffled: allowShuffledQuickPlay(token && lobby.members.get(token) && lobby.members.get(token).accountId),
     }),
     shuffledPlay: shuffledPlayAllowed(token),
     announcements: announcements.list(),
@@ -386,6 +386,25 @@ function shuffledPlayAllowed(token) {
   const member = token && lobby.members.get(token);
   const accountId = member && member.accountId;
   return canUseShuffledPlay(accountId);
+}
+
+// Injectable clock for the once-a-day Red Table Quick Play cap (tests).
+let quickPlayNow = () => Date.now();
+function setQuickPlayNow(fn) {
+  quickPlayNow = typeof fn === 'function' ? fn : () => Date.now();
+}
+
+// Guests never take a Red Table. Pass / full-access accounts are unlimited.
+// A signed-in free account gets one Red Table Quick Play per Pacific day.
+function allowShuffledQuickPlay(accountId) {
+  if (!accountId) return false;
+  if (canUseShuffledPlay(accountId)) return true;
+  return accounts.lastRedTableQuickPlayDay(accountId) !== quickPlay.dayKey(quickPlayNow());
+}
+
+function recordRedTableQuickPlay(accountId) {
+  if (!accountId || canUseShuffledPlay(accountId)) return;
+  accounts.markRedTableQuickPlayDay(accountId, quickPlay.dayKey(quickPlayNow()));
 }
 
 function seatHoldsPlayer(room, { accountId = null, lobbyToken = null } = {}) {
@@ -2669,9 +2688,10 @@ function handleApi(req, res, url) {
   // Quick Play (Dec 20, 2026): one tap fills an open seat at a hosted waiting
   // table. Guests and yearly All-access members use the same path. The repo
   // has no WebSocket lobby, so this is an HTTP action like the other lobby routes.
-  // Dec 23, 2026: signed-in players, including free accounts, can fill a hosted
-  // Red Table. Guests cannot: they do not collect or lose XP. Seating here does
-  // not call rejectShuffledWithoutPass; hosting a Red Table still does.
+  // Dec 23, 2026: Pass holders can fill a hosted Red Table without a daily cap.
+  // A signed-in free account can fill one Red Table per Pacific day. Guests
+  // cannot: they do not collect or lose XP. Seating here does not call
+  // rejectShuffledWithoutPass; hosting a Red Table still does.
   if (method === 'POST' && p === '/api/lobby/quick-play') {
     return readBody(req).then((body) => {
       const member = lobby.members.get(body.token);
@@ -2683,16 +2703,19 @@ function handleApi(req, res, url) {
       const me = requestAccount(req);
       if (me) body.name = me.name;
       else body.name = member.name;
-      const hasAccount = !!(me || member.accountId);
-      const room = quickPlay.pickQuickPlayRoom(rooms.values(), { lobbyToken: member.token, allowShuffled: hasAccount, hasAccount });
+      const accountId = (me && me.id) || member.accountId || null;
+      const hasAccount = !!accountId;
+      const allowShuffled = allowShuffledQuickPlay(accountId);
+      const room = quickPlay.pickQuickPlayRoom(rooms.values(), { lobbyToken: member.token, allowShuffled, hasAccount });
       if (!room) {
         return sendJson(res, 200, { ok: false, empty: true, code: 'no-open-table', message: quickPlay.EMPTY_MSG });
       }
       if (room.banned.includes(member.token)) {
         return sendJson(res, 200, { ok: false, empty: true, code: 'no-open-table', message: quickPlay.EMPTY_MSG });
       }
-      // Guests never land on a Red Table, even if a stale picker result slipped through.
-      if (room.shuffledPlay && !hasAccount) {
+      // Guests, and free accounts that already used today's Red Table seat,
+      // never land on a Red Table even if a stale picker result slipped through.
+      if (room.shuffledPlay && !allowShuffled) {
         return sendJson(res, 200, { ok: false, empty: true, code: 'no-open-table', message: quickPlay.EMPTY_MSG });
       }
       // Rematch windows use the same seat rules as /api/room/join-rematch.
@@ -2703,6 +2726,7 @@ function handleApi(req, res, url) {
         const id = newSeatId();
         const reclaim = newSessionToken();
         room.players.push({ id, name: body.name || member.name, seat: room.players.length, isBot: false, connected: true, lastSeen: Date.now(), lastActive: Date.now(), lobbyToken: member.token, sessionToken: reclaim, accountId: me ? me.id : null });
+        if (room.shuffledPlay) recordRedTableQuickPlay(accountId);
         lobby.rev++;
         lobbySystem(`${body.name || 'A player'} joined the rematch in room ${room.code}.`, room.code);
         return sendJson(res, 200, { ok: true, code: room.code, seatId: id, token: reclaim, rematch: true });
@@ -2721,6 +2745,7 @@ function handleApi(req, res, url) {
       const id = newSeatId();
       const token = newSessionToken();
       room.players.push({ id, name: body.name || member.name, seat: room.players.length, isBot: false, connected: true, lastSeen: Date.now(), lastActive: Date.now(), lobbyToken: member.token, sessionToken: token, accountId: me ? me.id : null });
+      if (room.shuffledPlay) recordRedTableQuickPlay(accountId);
       lobbyRoom.noteJoin(room, room.players[room.players.length - 1]);
       lobby.rev++;
       return sendJson(res, 200, { ok: true, code: room.code, seatId: id, token });
@@ -3969,4 +3994,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { createServer, rooms, _internals: { guidedSessions, guidedSweep, GUIDED_TTL_MS, continueRound, finishLayoff, beginLayoffForRoom, seatHandCount, roomChatEnabled, createRoom, runBotTurns, maybeRedeal, serialize, sweepRooms, sweepLobby, sweepLobbyChat, runCleanup, CLEANUP, SOLO_PAUSE_MS, soloPauseActive, pausedSoloFor, humanSeats, verifySeatClaim, applySeatClaim, evaluateStandIn, evaluateWaiting, DROPPED_MS, STANDIN_WAIT_MS, lobbyRef: lobby, lobbyTable, quickPlay, shuffledPlay, pruneTable, saveRooms, loadRooms, snapshot, activitySummary, visitors, cardDeckOf, isCardDeck, unlockedDecksFor, requestedDeckForNewHost, CARD_DECKS, DEFAULT_UNLOCKED_DECKS, HISPANIA_BACKS, hispaniaBackOf, nextHispaniaBack, hispaniaBackView, ensureHispaniaBack, rotateHispaniaBack, accounts, suspensions, announcements, promoCodes, translate: translateMod, setTranslateFetch: (fn) => { translateFetch = typeof fn === 'function' ? fn : ((...args) => globalThis.fetch(...args)); }, isOwnerAccount, enforceSuspension, suspensionRoutes, coinsRef: () => coins, coinsEnabled, canHostBigFor, hostLimits, buyEnabled, coinRoutes, mailer, awardMatchXp, STANDIN_XP_ROUNDS, countStandInRounds, lostXpToStandIn, startStandIn, SESSION_COOKIE, isReservedName, FAMILY_BOTS, botRecords } };
+module.exports = { createServer, rooms, _internals: { guidedSessions, guidedSweep, GUIDED_TTL_MS, continueRound, finishLayoff, beginLayoffForRoom, seatHandCount, roomChatEnabled, createRoom, runBotTurns, maybeRedeal, serialize, sweepRooms, sweepLobby, sweepLobbyChat, runCleanup, CLEANUP, SOLO_PAUSE_MS, soloPauseActive, pausedSoloFor, humanSeats, verifySeatClaim, applySeatClaim, evaluateStandIn, evaluateWaiting, DROPPED_MS, STANDIN_WAIT_MS, lobbyRef: lobby, lobbyTable, quickPlay, shuffledPlay, pruneTable, saveRooms, loadRooms, snapshot, activitySummary, visitors, cardDeckOf, isCardDeck, unlockedDecksFor, requestedDeckForNewHost, CARD_DECKS, DEFAULT_UNLOCKED_DECKS, HISPANIA_BACKS, hispaniaBackOf, nextHispaniaBack, hispaniaBackView, ensureHispaniaBack, rotateHispaniaBack, accounts, suspensions, announcements, promoCodes, translate: translateMod, setTranslateFetch: (fn) => { translateFetch = typeof fn === 'function' ? fn : ((...args) => globalThis.fetch(...args)); }, setQuickPlayNow, isOwnerAccount, enforceSuspension, suspensionRoutes, coinsRef: () => coins, coinsEnabled, canHostBigFor, hostLimits, buyEnabled, coinRoutes, mailer, awardMatchXp, STANDIN_XP_ROUNDS, countStandInRounds, lostXpToStandIn, startStandIn, SESSION_COOKIE, isReservedName, FAMILY_BOTS, botRecords } };

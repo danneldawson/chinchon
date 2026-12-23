@@ -2,7 +2,8 @@
 
 // Dec 23, 2026 (Dannel): Quick Play fills any host waiting for players,
 // including a hosted Red Table (Shuffled Play), for signed-in players.
-// Free accounts do not need a Yearly Pass to take that waiting seat.
+// Free accounts do not need a Yearly Pass to take that waiting seat,
+// but only once per Pacific calendar day. Pass holders are unlimited.
 // Guests cannot sit at a Red Table: they do not collect or lose XP.
 // Hosting a Red Table still requires a Pass.
 
@@ -12,7 +13,10 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { createServer, rooms, _internals } = require('../server');
 const QP = require('../src/quick-play');
+const visitors = require('../src/visitors');
 const H = require('./coins-helpers');
+
+test.afterEach(() => { _internals.setQuickPlayNow(null); });
 
 function grantPass(accountId) {
   _internals.coinsRef().savePass({
@@ -209,6 +213,126 @@ test('guest Quick Play still matches a regular hosted table when a Red Table is 
   assert.notStrictEqual(join.json.code, red.json.code);
   assert.ok(rooms.get(regular.json.code).players.some((p) => p.name === 'Guestmix' && !p.isBot));
   assert.ok(!rooms.get(red.json.code).players.some((p) => p.name === 'Guestmix' && !p.isBot));
+}));
+
+async function leaveAndReenter(base, { code, seatId, name, cookie }) {
+  const left = await H.api(base, 'POST', '/api/room/leave', { code, seat: seatId }, cookie);
+  assert.strictEqual(left.status, 200, JSON.stringify(left.json));
+  const entered = await H.api(base, 'POST', '/api/lobby/enter', { name }, cookie);
+  assert.strictEqual(entered.status, 200, JSON.stringify(entered.json));
+  return entered.json.token;
+}
+
+function nextPacificDayMs(from = Date.now()) {
+  const today = QP.dayKey(from);
+  let t = from + 60 * 60 * 1000;
+  while (QP.dayKey(t) === today) t += 60 * 60 * 1000;
+  return t;
+}
+
+test('day key matches the repo Pacific calendar convention', () => {
+  assert.strictEqual(QP.DAY_ZONE, visitors.TIME_ZONE);
+  assert.strictEqual(QP.dayKey(Date.parse('2026-10-30T06:59:00Z')), '2026-10-29');
+  assert.strictEqual(QP.dayKey(Date.parse('2026-10-30T07:01:00Z')), '2026-10-30');
+  assert.strictEqual(QP.dayKey(Date.parse('2026-10-30T06:59:00Z')), visitors.dayOf(Date.parse('2026-10-30T06:59:00Z')));
+});
+
+test('a signed-in non-Pass player can Quick Play into a Red Table once today', () => H.withServer(createServer, async (base) => {
+  rooms.clear();
+  const host = await member(base, 'qp-rt-once-host@x.co', 'Oncehost');
+  const created = await H.api(base, 'POST', '/api/lobby/shuffled-play', { token: host.token }, host.cookie);
+  assert.strictEqual(created.status, 200, JSON.stringify(created.json));
+  rooms.get(created.json.code).players[0].lastSeen = Date.now();
+
+  const free = await H.signUp(base, _internals.mailer, 'qp-rt-once@x.co', 'Onceseat');
+  const entered = await H.api(base, 'POST', '/api/lobby/enter', { name: 'Onceseat' }, free.cookie);
+  const join = await H.api(base, 'POST', '/api/lobby/quick-play', { token: entered.json.token, name: 'Onceseat' }, free.cookie);
+  assert.strictEqual(join.status, 200, JSON.stringify(join.json));
+  assert.strictEqual(join.json.ok, true);
+  assert.strictEqual(join.json.code, created.json.code);
+  assert.strictEqual(_internals.accounts.lastRedTableQuickPlayDay(free.id), QP.dayKey());
+}));
+
+test('a second same-day Quick Play by a non-Pass player skips Red Tables', () => H.withServer(createServer, async (base) => {
+  rooms.clear();
+  const host = await member(base, 'qp-rt-twice-host@x.co', 'Twicehos');
+  const red = await H.api(base, 'POST', '/api/lobby/shuffled-play', { token: host.token }, host.cookie);
+  assert.strictEqual(red.status, 200, JSON.stringify(red.json));
+  rooms.get(red.json.code).players[0].lastSeen = Date.now();
+
+  const free = await H.signUp(base, _internals.mailer, 'qp-rt-twice@x.co', 'Twiceseat');
+  let entered = await H.api(base, 'POST', '/api/lobby/enter', { name: 'Twiceseat' }, free.cookie);
+  const first = await H.api(base, 'POST', '/api/lobby/quick-play', { token: entered.json.token, name: 'Twiceseat' }, free.cookie);
+  assert.strictEqual(first.json.ok, true);
+  assert.strictEqual(first.json.code, red.json.code);
+
+  const token = await leaveAndReenter(base, { code: red.json.code, seatId: first.json.seatId, name: 'Twiceseat', cookie: free.cookie });
+  rooms.get(red.json.code).players[0].lastSeen = Date.now();
+
+  const lobby = await H.api(base, 'GET', '/api/lobby/state?token=' + token, null, free.cookie);
+  assert.strictEqual(lobby.json.openHostedSeats, 0, 'used daily Red Table seat is hidden from this free account');
+
+  const second = await H.api(base, 'POST', '/api/lobby/quick-play', { token, name: 'Twiceseat' }, free.cookie);
+  assert.strictEqual(second.status, 200, JSON.stringify(second.json));
+  assert.strictEqual(second.json.ok, false);
+  assert.strictEqual(second.json.empty, true);
+  assert.strictEqual(second.json.code, 'no-open-table');
+
+  const regularHost = await H.api(base, 'POST', '/api/lobby/enter', { name: 'Plainday' });
+  const regular = await H.api(base, 'POST', '/api/room/new', { mode: 'multi', name: 'Plainday', lobbyToken: regularHost.json.token });
+  rooms.get(regular.json.code).players[0].lastSeen = Date.now();
+  const third = await H.api(base, 'POST', '/api/lobby/quick-play', { token, name: 'Twiceseat' }, free.cookie);
+  assert.strictEqual(third.json.ok, true);
+  assert.strictEqual(third.json.code, regular.json.code);
+  assert.notStrictEqual(third.json.code, red.json.code);
+}));
+
+test('the next Pacific calendar day restores a free account Red Table Quick Play', () => H.withServer(createServer, async (base) => {
+  rooms.clear();
+  const host = await member(base, 'qp-rt-nextday-host@x.co', 'Nexthost');
+  const red = await H.api(base, 'POST', '/api/lobby/shuffled-play', { token: host.token }, host.cookie);
+  rooms.get(red.json.code).players[0].lastSeen = Date.now();
+
+  const free = await H.signUp(base, _internals.mailer, 'qp-rt-nextday@x.co', 'Nextday');
+  const entered = await H.api(base, 'POST', '/api/lobby/enter', { name: 'Nextday' }, free.cookie);
+  const first = await H.api(base, 'POST', '/api/lobby/quick-play', { token: entered.json.token, name: 'Nextday' }, free.cookie);
+  assert.strictEqual(first.json.ok, true);
+  const token = await leaveAndReenter(base, { code: red.json.code, seatId: first.json.seatId, name: 'Nextday', cookie: free.cookie });
+  rooms.get(red.json.code).players[0].lastSeen = Date.now();
+
+  const blocked = await H.api(base, 'POST', '/api/lobby/quick-play', { token, name: 'Nextday' }, free.cookie);
+  assert.strictEqual(blocked.json.empty, true);
+
+  const tomorrow = nextPacificDayMs();
+  _internals.setQuickPlayNow(() => tomorrow);
+  const lobby = await H.api(base, 'GET', '/api/lobby/state?token=' + token, null, free.cookie);
+  assert.ok(lobby.json.openHostedSeats >= 1, 'next day counts the Red Table seat again');
+
+  const again = await H.api(base, 'POST', '/api/lobby/quick-play', { token, name: 'Nextday' }, free.cookie);
+  assert.strictEqual(again.status, 200, JSON.stringify(again.json));
+  assert.strictEqual(again.json.ok, true);
+  assert.strictEqual(again.json.code, red.json.code);
+  assert.strictEqual(_internals.accounts.lastRedTableQuickPlayDay(free.id), QP.dayKey(tomorrow));
+}));
+
+test('a Premium Pass holder is not capped at one Red Table Quick Play a day', () => H.withServer(createServer, async (base) => {
+  rooms.clear();
+  const host = await member(base, 'qp-rt-pass-host@x.co', 'Passhost');
+  const red = await H.api(base, 'POST', '/api/lobby/shuffled-play', { token: host.token }, host.cookie);
+  rooms.get(red.json.code).players[0].lastSeen = Date.now();
+
+  const guestish = await member(base, 'qp-rt-pass-joiner@x.co', 'Passjoin');
+  const first = await H.api(base, 'POST', '/api/lobby/quick-play', { token: guestish.token, name: 'Passjoin' }, guestish.cookie);
+  assert.strictEqual(first.json.ok, true);
+  assert.strictEqual(first.json.code, red.json.code);
+  assert.strictEqual(_internals.accounts.lastRedTableQuickPlayDay(guestish.id), null);
+
+  const token = await leaveAndReenter(base, { code: red.json.code, seatId: first.json.seatId, name: 'Passjoin', cookie: guestish.cookie });
+  rooms.get(red.json.code).players[0].lastSeen = Date.now();
+  const second = await H.api(base, 'POST', '/api/lobby/quick-play', { token, name: 'Passjoin' }, guestish.cookie);
+  assert.strictEqual(second.status, 200, JSON.stringify(second.json));
+  assert.strictEqual(second.json.ok, true);
+  assert.strictEqual(second.json.code, red.json.code);
 }));
 
 test('creating or hosting a Red Table still requires a Pass', () => H.withServer(createServer, async (base) => {

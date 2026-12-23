@@ -3,11 +3,18 @@
 // Quick Play (Dec 20, 2026): pick one open hosted waiting table so a lobby
 // player can fill a seat with one tap. Same rules for guests and members.
 // Dec 23, 2026: an open hosted Red Table (shuffledPlay) is a valid candidate
-// for signed-in players, including free accounts. Guests skip Red Tables:
-// they do not collect or lose XP, so seating them there would be unfair.
+// for signed-in players. Pass / full-access accounts are unlimited. A signed-in
+// free account may take one Red Table Quick Play per Pacific calendar day.
+// Guests skip Red Tables: they do not collect or lose XP.
 // Hosting a Red Table still needs a Pass.
 
 const HOST_ACTIVE_MS = 60 * 1000;
+// Same day key as visitor counts: America/Los_Angeles, YYYY-MM-DD.
+const DAY_ZONE = 'America/Los_Angeles';
+
+function dayKey(ms = Date.now()) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: DAY_ZONE, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));
+}
 
 const EMPTY_MSG = Object.freeze({
   en: 'No open hosted tables right now — start a solo game, host your own table, or try again in a moment.',
@@ -112,6 +119,8 @@ function openHostedSeatCount(roomList, opts = {}) {
 
 module.exports = {
   HOST_ACTIVE_MS,
+  DAY_ZONE,
+  dayKey,
   EMPTY_MSG,
   humanSeats,
   roomCap,
