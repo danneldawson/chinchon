@@ -173,21 +173,20 @@
           <div class="quick-play-actions">
             <button id="btn-quick-play" class="outline" type="button" data-i18n="quickPlay">Quick Play</button>
             <button id="btn-go-create" class="outline" data-i18n="createRoomBtn">Multiplayer</button>
-            <div id="shuffled-play-wrap" class="shuffled-play-wrap">
-              <button id="btn-shuffled-play" class="shuffled-red-table" type="button" aria-describedby="shuffled-play-explain">
-                <span data-i18n="shuffledPlay">Shuffled Play</span>
-                <span id="shuffled-play-hot" class="red-hot-badge" data-i18n="redHot">Red Hot</span>
-                <span id="shuffled-play-badge" class="pass-badge hidden" data-i18n="passBadge">Pass</span>
-              </button>
-              <button id="btn-shuffled-info" class="shuffled-play-info" type="button" aria-expanded="false" aria-controls="shuffled-play-explain" aria-label="About Shuffled Play">
-                <span class="shuffled-info-icon" aria-hidden="true">ⓘ</span>
-                <span class="shuffled-info-label" data-i18n="infoBtn">Info</span>
-              </button>
-              <div id="shuffled-play-explain" class="shuffled-play-explain" role="tooltip" data-i18n="shuffledPlayExplain">Red Hot table (Yearly Pass): random mode, deck, card back, seats (live players + bots), outing point (45–126), and 500–1,500 XP to win. Catch: -250 XP if you abandon mid-match. Yearly Pass only.</div>
-            </div>
           </div>
           <p id="quick-play-help" class="dim" data-i18n="quickPlayHelp">Fill an open seat at a hosted table</p>
           <p id="quick-play-open" class="quick-play-open hidden" aria-live="polite"></p>
+          <div id="shuffled-play-wrap" class="shuffled-play-wrap">
+            <button id="btn-shuffled-play" class="shuffled-red-table" type="button" aria-describedby="shuffled-play-explain">
+              <span data-i18n="redTableBtn">The Red Table</span>
+              <span id="shuffled-play-badge" class="pass-badge hidden" data-i18n="passBadge">Pass</span>
+            </button>
+            <button id="btn-shuffled-info" class="shuffled-play-info" type="button" aria-expanded="false" aria-controls="shuffled-play-explain" aria-label="About The Red Table">
+              <span class="shuffled-info-icon" aria-hidden="true">ⓘ</span>
+              <span class="shuffled-info-label" data-i18n="infoBtn">Info</span>
+            </button>
+            <div id="shuffled-play-explain" class="shuffled-play-explain" role="tooltip" data-i18n="shuffledPlayExplain">Red Hot table (Yearly Pass): random mode, deck, card back, seats (live players + bots), outing point (45–126), and 500–1,500 XP to win. Catch: -250 XP if you abandon mid-match. Yearly Pass only.</div>
+          </div>
           <p id="shuffled-play-hint" class="dim hidden" data-i18n="shuffledPlayLocked">Premium Pass members only</p>
           <p id="shuffled-play-roll" class="shuffled-play-roll hidden" aria-live="polite"></p>
           <p id="quick-play-msg" class="msg"></p>
@@ -203,8 +202,12 @@
           <ul id="lobby-soon-list" class="lobby-soon-list"></ul>
         </section>
 
-        <section id="lobby-chat" class="lobby-panel">
-          <div class="chat-head"><span id="lobby-chat-label" data-i18n="generalChat">General chat</span></div>
+        <section id="lobby-chat" class="lobby-panel collapsed">
+          <button id="btn-lobby-chat-toggle" class="chat-head lobby-chat-toggle" type="button" aria-expanded="false" aria-controls="lobby-chat-log lobby-chat-input">
+            <span id="lobby-chat-label" data-i18n="generalChat">General chat</span>
+            <span id="lobby-chat-badge" class="lobby-chat-badge hidden"></span>
+            <span class="lobby-chat-caret" aria-hidden="true"></span>
+          </button>
           <div id="lobby-chat-log" class="chat-log"></div>
           <div class="chat-send-row">
             <input id="lobby-chat-input" type="text" data-i18n-placeholder="saySomething" placeholder="Say something…" maxlength="160" />
@@ -520,7 +523,7 @@
         <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M12 3C6.5 3 2 6.6 2 11c0 2.2 1.1 4.2 2.9 5.6L4 21l4.6-2.4c1.1.3 2.2.4 3.4.4 5.5 0 10-3.6 10-8s-4.5-8-10-8z"/></svg>
         <span id="chat-badge" class="chat-badge hidden"></span>
       </button>
-      <div id="chat" class="hidden" role="dialog" aria-modal="false">
+      <div id="chat" class="hidden" role="dialog" aria-modal="false" aria-hidden="true">
         <div class="chat-head">
           <span data-i18n="roomChat">Room chat</span>
           <button id="btn-chat-send" class="small primary" data-i18n="send">Send</button>

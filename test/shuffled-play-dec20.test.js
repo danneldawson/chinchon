@@ -259,11 +259,18 @@ test('joining an existing waiting Shuffled Play table with another live player w
   assert.ok(room.players.some((p) => p.accountId === b.id));
 }));
 
-test('lobby UI shows Shuffled Play in English and Spanish beside Quick Play and Multiplayer', () => {
+test('lobby UI shows The Red Table in English and Spanish beside Quick Play and Multiplayer', () => {
   const main = HTML.slice(HTML.indexOf('id="lobby-main"'), HTML.indexOf('<!-- GAMEPLAY RULES'));
   assert.match(main, /id="btn-shuffled-play"/);
   assert.ok(main.indexOf('id="btn-quick-play"') < main.indexOf('id="btn-shuffled-play"'));
   assert.ok(main.indexOf('id="btn-go-create"') < main.indexOf('id="btn-shuffled-play"'));
+  assert.ok(main.indexOf('id="quick-play-help"') < main.indexOf('id="btn-shuffled-play"'), 'Quick Play caption sits above The Red Table');
+  assert.ok(main.indexOf('id="btn-go-create"') < main.indexOf('id="quick-play-help"'));
+  assert.match(HTML, /data-i18n="redTableBtn">The Red Table</);
+  assert.doesNotMatch(HTML, /id="shuffled-play-hot"/);
+  assert.doesNotMatch(HTML, /id="btn-shuffled-play"[\s\S]*data-i18n="redHot"/);
+  assert.match(APP, /redTableBtn: 'The Red Table'/);
+  assert.match(APP, /redTableBtn: 'La Mesa Roja'/);
   assert.match(APP, /shuffledPlay: 'Shuffled Play'/);
   assert.match(APP, /shuffledPlay: 'Partida aleatoria'/);
   assert.match(APP, /shuffledPlayWait: 'Waiting for at least 1 more live player...'/);
@@ -275,7 +282,6 @@ test('lobby UI shows Shuffled Play in English and Spanish beside Quick Play and 
   assert.match(APP, /res\.isHost && \(humans >= 2 \|\| !!res\.shuffledPlay\)/);
   assert.match(APP, /shuffledPlayRoll: 'Rolled \{mode\} · \{deck\} · \{table\} · Out \{score\}'/);
   assert.match(APP, /shuffledPlayRoll: 'Salió \{mode\} · \{deck\} · \{table\} · Sale \{score\}'/);
-  assert.match(HTML, /data-i18n="redHot">Red Hot</);
   assert.match(APP, /redHot: 'Red Hot'/);
   assert.match(APP, /redHot: 'Al rojo vivo'/);
   assert.match(APP, /shuffledAbandonWarn: 'Leaving an active Shuffled Play match costs 250 XP.'/);

@@ -55,9 +55,10 @@ const I18N = {
     quickPlayEmpty: 'No open hosted tables right now — start a solo game, host your own table, or try again in a moment.',
     quickPlayFail: 'Could not join a table. Try again.',
     shuffledPlay: 'Shuffled Play',
+    redTableBtn: 'The Red Table',
     shuffledPlayLocked: 'Premium Pass members only',
     shuffledPlayExplain: 'Red Hot table (Yearly Pass): random mode, deck, card back, seats (live players + bots), outing point (45–126), and 500–1,500 XP to win. Catch: -250 XP if you abandon mid-match. Yearly Pass only.',
-    shuffledPlayInfo: 'About Shuffled Play',
+    shuffledPlayInfo: 'About The Red Table',
     shuffledPlayWait: 'Waiting for at least 1 more live player...',
     shuffledStartFill: 'Start & fill with bots',
     shuffledPlayRoll: 'Rolled {mode} · {deck} · {table} · Out {score}',
@@ -700,9 +701,10 @@ const I18N = {
     quickPlayEmpty: 'No hay mesas abiertas con anfitrión ahora mismo — juega solo, crea tu propia mesa o inténtalo de nuevo en un momento.',
     quickPlayFail: 'No se pudo entrar a una mesa. Inténtalo de nuevo.',
     shuffledPlay: 'Partida aleatoria',
+    redTableBtn: 'La Mesa Roja',
     shuffledPlayLocked: 'Solo para miembros del Pase Premium',
     shuffledPlayExplain: 'Mesa al rojo vivo (Pase anual): modo, baraja, dorso, asientos (jugadores reales + bots), eliminación (45–126) y 500–1,500 XP al azar. Ojo: -250 XP si abandonas a mitad de partida. Solo con Pase anual.',
-    shuffledPlayInfo: 'Sobre Partida aleatoria',
+    shuffledPlayInfo: 'Sobre La Mesa Roja',
     shuffledPlayWait: 'Esperando al menos 1 jugador real más...',
     shuffledStartFill: 'Empezar y completar con bots',
     shuffledPlayRoll: 'Salió {mode} · {deck} · {table} · Sale {score}',
@@ -1199,6 +1201,7 @@ function redrawNamesForLang() {
       const log = $('lobby-chat-log');
       if (log) log.innerHTML = '';
       lobbyChatSeen = 0;
+      lobbyChatPrimed = false;
       lobbyPoll();
     }
   } catch (_) { /* not in the lobby */ }
@@ -1495,6 +1498,10 @@ async function enterGame() {
   rememberPlaying();
   show($('game'));
   $('room-info').classList.add('hidden');
+  // Room chat starts contracted on every join / start; the player opens it.
+  setChatOpen(false);
+  _chatUnread = 0;
+  renderChatBadge();
   // Replace (never stack) the timer: watchRoom's interval, or a second
   // enterGame() from an overlapping watch tick, must not leave a poller behind.
   clearInterval(state.pollTimer);
@@ -3305,7 +3312,11 @@ function renderChat(v) {
   bubble.classList.remove('hidden');
   bubble.setAttribute('aria-label', t('roomChat'));
   const msgs = v.chat || [];
-  // Messages already there when we first see this room are history, not unread.
+  // A new room starts contracted. Messages already there are history, not unread.
+  if (_chatRoom !== state.code) {
+    setChatOpen(false);
+    _chatUnread = 0;
+  }
   const fresh = _chatRoom === state.code;
   _chatRoom = state.code;
   const me = (v.opponents || []).find((o) => o.isYou);
@@ -3344,6 +3355,7 @@ function renderChatBadge() {
 function setChatOpen(open) {
   const box = $('chat');
   box.classList.toggle('open', open);
+  box.setAttribute('aria-hidden', open ? 'false' : 'true');
   $('chat-bubble').setAttribute('aria-expanded', open ? 'true' : 'false');
   $('chat-bubble').classList.toggle('active', open);
   if (open) {
@@ -4055,6 +4067,9 @@ async function enterLobby() {
   applyLang(); // translate the lobby strings to the chosen language
   $('lobby-name').value = res.name;
   lobbyChatSeen = 0;
+  lobbyChatUnread = 0;
+  lobbyChatPrimed = false;
+  setLobbyChatOpen(false, { focus: false });
   await lobbyPoll();
   startLobbyPolling();
 }
@@ -4426,9 +4441,10 @@ async function lobbyPoll() {
   renderAnnouncements(res);
   renderPausedSoloBanner(res.pausedSolo);
   lobbyV = res.v || null;
-  // General chat (append only unseen).
+  // General chat (append only unseen). History already in the lobby is not unread.
   const log = $('lobby-chat-log');
   const msgs = res.chat || [];
+  const primed = lobbyChatPrimed;
   if (msgs.length < lobbyChatSeen) { lobbyChatSeen = 0; log.innerHTML = ''; }
   if (msgs.length === 0) {
     if (!log.querySelector('.chat-empty')) {
@@ -4443,10 +4459,14 @@ async function lobbyPoll() {
       div.className = 'chat-msg' + (m.system ? ' system' : '');
       div.innerHTML = `<b>${escapeHtml(m.system ? m.name : dn(m))}:</b> ${escapeHtml(m.text)}`;
       log.appendChild(div);
+      const mine = !m.system && (m.name === state.lobbyName || dn(m) === state.lobbyName);
+      if (primed && !lobbyChatIsOpen() && !mine) lobbyChatUnread++;
     }
   }
   lobbyChatSeen = msgs.length;
-  log.scrollTop = log.scrollHeight;
+  lobbyChatPrimed = true;
+  renderLobbyChatBadge();
+  if (lobbyChatIsOpen()) log.scrollTop = log.scrollHeight;
 }
 
 // Scores next to names (Nov 3, 2026, Dannel): the number is bold black on a
@@ -4636,6 +4656,44 @@ $('btn-lobby-chat-send').onclick = async () => {
 };
 $('lobby-chat-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('btn-lobby-chat-send').click(); });
 
+// Lobby General chat starts contracted. Opening is a player action; new
+// messages while contracted only bump the unread badge.
+let lobbyChatUnread = 0;
+let lobbyChatPrimed = false;
+function lobbyChatIsOpen() {
+  const box = $('lobby-chat');
+  return !!(box && box.classList && !box.classList.contains('collapsed'));
+}
+function renderLobbyChatBadge() {
+  const badge = $('lobby-chat-badge');
+  if (!badge || !badge.classList) return;
+  badge.textContent = lobbyChatUnread > 9 ? '9+' : String(lobbyChatUnread);
+  badge.classList.toggle('hidden', lobbyChatUnread === 0 || lobbyChatIsOpen());
+}
+function setLobbyChatOpen(open, opts) {
+  const box = $('lobby-chat');
+  const toggle = $('btn-lobby-chat-toggle');
+  if (!box || !box.classList) return;
+  const wantOpen = !!open;
+  box.classList.toggle('collapsed', !wantOpen);
+  if (toggle && toggle.setAttribute) toggle.setAttribute('aria-expanded', wantOpen ? 'true' : 'false');
+  if (wantOpen) {
+    lobbyChatUnread = 0;
+    renderLobbyChatBadge();
+    const log = $('lobby-chat-log');
+    if (log) log.scrollTop = log.scrollHeight;
+    if (!opts || opts.focus !== false) {
+      const input = $('lobby-chat-input');
+      if (input && input.focus) input.focus({ preventScroll: true });
+    }
+  } else {
+    renderLobbyChatBadge();
+  }
+}
+if ($('btn-lobby-chat-toggle') && $('btn-lobby-chat-toggle').addEventListener) {
+  $('btn-lobby-chat-toggle').addEventListener('click', () => setLobbyChatOpen(!lobbyChatIsOpen()));
+}
+
 // Create / Join from the lobby route into the room-setup screen.
 $('btn-go-create').onclick = () => {
   clearInterval(lobbyTimer);
@@ -4664,6 +4722,7 @@ function goToLobby() {
   show($('globby'));
   $('lobby-main').classList.remove('hidden');
   $('lobby-enter').classList.add('hidden');
+  setLobbyChatOpen(false, { focus: false });
   lobbyPoll();
   startLobbyPolling();
 }
