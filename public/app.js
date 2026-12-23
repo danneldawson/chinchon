@@ -307,6 +307,7 @@ const I18N = {
     passCompareModes: 'Access to Game Modes',
     passCompareExtras: 'Host Live Tables 5+ players',
     passCompareBots: 'Unlock The Unpredictable Family Advanced Bots',
+    passCompareRedHot: 'Host the Red Hot Table',
     landingPreviewLabel: 'A Spanish deck on the table',
     signInForXp: 'Sign in and get 200 free coins, then earn XP as you play',
     signInXpOnly: 'Sign in and earn XP as you play',
@@ -630,6 +631,7 @@ const I18N = {
     passCompareModes: 'Acceso a modos de juego',
     passCompareExtras: 'Crear mesas en vivo de 5+ jugadores',
     passCompareBots: 'Desbloquea los bots avanzados de La Familia Impredecible',
+    passCompareRedHot: 'Crear la mesa Al rojo vivo',
     landingPreviewLabel: 'Una baraja española en la mesa',
     signInForXp: 'Entra y recibe 200 monedas gratis, y gana XP al jugar',
     signInXpOnly: 'Entra y gana XP al jugar',
@@ -5435,7 +5437,7 @@ function renderPassCompare(c) {
   box.appendChild(shopEl('h4', 'pass-compare-title', t('passCompareTitle')));
   box.appendChild(shopEl('p', 'dim', t('passCompareIncludes')));
   const ul = shopEl('ul', 'pass-compare-list');
-  for (const key of ['passCompareDecks', 'passCompareBacks', 'passCompareFelts', 'passCompareModes', 'passCompareExtras', 'passCompareBots']) {
+  for (const key of ['passCompareDecks', 'passCompareBacks', 'passCompareFelts', 'passCompareModes', 'passCompareExtras', 'passCompareBots', 'passCompareRedHot']) {
     ul.appendChild(shopEl('li', '', t(key)));
   }
   box.appendChild(ul);

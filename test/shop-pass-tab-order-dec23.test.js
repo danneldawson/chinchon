@@ -84,6 +84,7 @@ test('What the pass includes bullets list items without coin amounts', () => {
   assert.match(render, /passCompareModes/);
   assert.match(render, /passCompareExtras/);
   assert.match(render, /passCompareBots/);
+  assert.match(render, /passCompareRedHot/);
   assert.doesNotMatch(render, /shopTabCoins/);
   assert.doesNotMatch(render, /toLocaleString/);
   assert.doesNotMatch(render, /: \$\{/);
@@ -99,6 +100,8 @@ test('What the pass includes bullets list items without coin amounts', () => {
   assert.match(APP, /passCompareExtras: 'Crear mesas en vivo de 5\+ jugadores'/);
   assert.match(APP, /passCompareBots: 'Unlock The Unpredictable Family Advanced Bots'/);
   assert.match(APP, /passCompareBots: 'Desbloquea los bots avanzados de La Familia Impredecible'/);
+  assert.match(APP, /passCompareRedHot: 'Host the Red Hot Table'/);
+  assert.match(APP, /passCompareRedHot: 'Crear la mesa Al rojo vivo'/);
   assert.doesNotMatch(APP, /passCompareDecks: 'All decks'/);
   assert.doesNotMatch(APP, /passCompareDecks: 'Todas las barajas'/);
   assert.doesNotMatch(APP, /passCompareBacks: 'All card backs'/);
