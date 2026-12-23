@@ -2518,6 +2518,9 @@ body.shop-open { overflow: hidden; }
   display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
   padding: 10px 12px; margin: 2px 0 8px; max-width: 100%;
 }
+.shop-item.pass-card .pass-card-title {
+  margin: 0; color: var(--accent); font-size: 1.05em; font-weight: 800; line-height: 1.25;
+}
 .shop-item.pass-card .pass-price {
   display: block; max-width: 100%; line-height: 1.35; overflow-wrap: anywhere;
   color: var(--accent); font-weight: 700;

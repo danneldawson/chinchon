@@ -191,12 +191,12 @@ const PAGES = {
   '/terms': {
     en: {
       title: 'Terms · Play Chinchón',
-      description: 'Play Chinchón terms: optional email sign-in, permanent player names, coins, the All-access pass, and Stripe payments.',
+      description: 'Play Chinchón terms: optional email sign-in, permanent player names, coins, the Premium Pass, and Stripe payments.',
       heading: 'Terms',
       sections: [
         { h: 'The game', p: 'Play Chinchón is a browser card game. These notes describe how the current game works. They do not list a company address.' },
         { h: 'Accounts and names', p: `Sign-in is optional and uses an emailed 6-digit code. A signed-in player name is permanent and stays with that email. If you hit a typo, write to ${SUPPORT_EN}.` },
-        { h: 'Coins and the pass', p: 'Coins never expire, cannot be cashed out or transferred, and unused coin packs are refundable within 14 days. The All-access pass ($6.99/year) renews automatically unless canceled before renewal.' },
+        { h: 'Coins and the pass', p: 'Coins never expire, cannot be cashed out or transferred, and unused coin packs are refundable within 14 days. The Premium Pass ($6.99/year) renews automatically unless canceled before renewal.' },
         { h: 'Free and promotional coins', p: 'Free and promotional coins (including signup and promo-code coins) have no cash value, can never be redeemed or exchanged for money, and cannot be refunded.' },
         { h: 'Payments', p: `Payments, receipts, and applicable taxes are processed securely by ${PAYMENT_PROCESSOR_NAME} on behalf of Play Chinchón.` },
         { h: 'Contact', p: `Questions about these terms: ${SUPPORT_EN}.` },
@@ -204,12 +204,12 @@ const PAGES = {
     },
     es: {
       title: 'Términos · Play Chinchón',
-      description: 'Términos de Play Chinchón: inicio de sesión opcional, nombres permanentes, monedas, el pase de acceso total y pagos con Stripe.',
+      description: 'Términos de Play Chinchón: inicio de sesión opcional, nombres permanentes, monedas, el Pase Premium y pagos con Stripe.',
       heading: 'Términos',
       sections: [
         { h: 'El juego', p: 'Play Chinchón es un juego de cartas en el navegador. Estas notas describen cómo funciona el juego actual. No indican una dirección de empresa.' },
         { h: 'Cuentas y nombres', p: `El inicio de sesión es opcional y usa un código de 6 cifras por correo. El nombre de un jugador con cuenta es permanente y queda unido a ese correo. Si cometiste un error tipográfico, escríbenos a ${SUPPORT_ES}.` },
-        { h: 'Monedas y el pase', p: 'Las monedas no vencen, no son transferibles ni canjeables por efectivo, y los paquetes sin usar tienen reembolso dentro de 14 días. El pase de acceso total ($6.99/año) se renueva automáticamente salvo que se cancele antes de la renovación.' },
+        { h: 'Monedas y el pase', p: 'Las monedas no vencen, no son transferibles ni canjeables por efectivo, y los paquetes sin usar tienen reembolso dentro de 14 días. El Pase Premium ($6.99/año) se renueva automáticamente salvo que se cancele antes de la renovación.' },
         { h: 'Monedas gratuitas y promocionales', p: 'Las monedas gratuitas y promocionales (incluidas las monedas de registro y las de código promocional) no tienen valor en efectivo, nunca pueden canjearse ni cambiarse por dinero y no pueden reembolsarse.' },
         { h: 'Pagos', p: `Los pagos, recibos e impuestos aplicables son procesados de forma segura por ${PAYMENT_PROCESSOR_NAME} en nombre de Play Chinchón.` },
         { h: 'Contacto', p: `Preguntas sobre estos términos: ${SUPPORT_ES}.` },
@@ -225,7 +225,7 @@ const PAGES = {
         { h: 'What this page covers', p: 'This page describes information Play Chinchón uses to run the game. It does not list a company address.' },
         { h: 'Account information', p: 'If you sign in, we use your email to send a 6-digit code and to keep your permanent player name, XP, coins, and shop items.' },
         { h: 'Play without an account', p: 'Guests can play with a table name. The game may keep a lobby or seat token on this device so you can rejoin.' },
-        { h: 'Payments', p: `If you buy coins or the All-access pass, ${PAYMENT_PROCESSOR_NAME} processes the payment. Play Chinchón does not store full card numbers.` },
+        { h: 'Payments', p: `If you buy coins or the Premium Pass, ${PAYMENT_PROCESSOR_NAME} processes the payment. Play Chinchón does not store full card numbers.` },
         { h: 'Contact', p: `Privacy questions: ${SUPPORT_EN}.` },
       ],
     },
@@ -237,7 +237,7 @@ const PAGES = {
         { h: 'Qué cubre esta página', p: 'Esta página describe la información que Play Chinchón usa para funcionar. No indica una dirección de empresa.' },
         { h: 'Datos de la cuenta', p: 'Si entras, usamos tu correo para enviar un código de 6 cifras y para guardar tu nombre permanente, XP, monedas y artículos de la tienda.' },
         { h: 'Jugar sin cuenta', p: 'Los invitados pueden jugar con un nombre de mesa. El juego puede guardar un token de lobby o de asiento en este dispositivo para que puedas volver.' },
-        { h: 'Pagos', p: `Si compras monedas o el pase de acceso total, ${PAYMENT_PROCESSOR_NAME} procesa el pago. Play Chinchón no guarda el número completo de la tarjeta.` },
+        { h: 'Pagos', p: `Si compras monedas o el Pase Premium, ${PAYMENT_PROCESSOR_NAME} procesa el pago. Play Chinchón no guarda el número completo de la tarjeta.` },
         { h: 'Contacto', p: `Preguntas de privacidad: ${SUPPORT_ES}.` },
       ],
     },
@@ -245,13 +245,13 @@ const PAGES = {
   '/refunds': {
     en: {
       title: 'Refunds · Play Chinchón',
-      description: 'Play Chinchón refunds: unused coin packs within 14 days, no partial refunds, and All-access pass renewal.',
+      description: 'Play Chinchón refunds: unused coin packs within 14 days, no partial refunds, and Premium Pass renewal.',
       heading: 'Refunds',
       sections: [
         { h: 'Coin packs', p: 'Coins never expire, cannot be cashed out or transferred, and unused coin packs are refundable within 14 days. A pack can be refunded only if none of its coins have been used. There are no partial refunds.' },
         { h: 'Free and promotional coins', p: 'Free and promotional coins (including signup and promo-code coins) have no cash value, can never be redeemed or exchanged for money, and cannot be refunded.' },
         { h: 'Refund amount', p: 'A refund of a wholly unused pack is the purchase price minus the payment processing fee for that purchase.' },
-        { h: 'All-access pass', p: 'The All-access pass ($6.99/year) renews automatically unless canceled before renewal. You can manage or cancel it from the billing page linked in the shop while the pass is active.' },
+        { h: 'Premium Pass', p: 'The Premium Pass ($6.99/year) renews automatically unless canceled before renewal. You can manage or cancel it from the billing page linked in the shop while the pass is active.' },
         { h: 'Payments', p: `Payments, receipts, and applicable taxes are processed securely by ${PAYMENT_PROCESSOR_NAME} on behalf of Play Chinchón.` },
         { h: 'Contact', p: `Refund questions: ${SUPPORT_EN}.` },
       ],
@@ -264,7 +264,7 @@ const PAGES = {
         { h: 'Paquetes de monedas', p: 'Las monedas no vencen, no son transferibles ni canjeables por efectivo, y los paquetes sin usar tienen reembolso dentro de 14 días. Un paquete solo se reembolsa si no se ha usado ninguna de sus monedas. No hay reembolsos parciales.' },
         { h: 'Monedas gratuitas y promocionales', p: 'Las monedas gratuitas y promocionales (incluidas las monedas de registro y las de código promocional) no tienen valor en efectivo, nunca pueden canjearse ni cambiarse por dinero y no pueden reembolsarse.' },
         { h: 'Importe del reembolso', p: 'El reembolso de un paquete totalmente sin usar es el precio de compra menos la comisión de procesamiento de ese pago.' },
-        { h: 'Pase de acceso total', p: 'El pase de acceso total ($6.99/año) se renueva automáticamente salvo que se cancele antes de la renovación. Puedes administrarlo o cancelarlo desde la página de pagos enlazada en la tienda mientras el pase esté activo.' },
+        { h: 'Pase Premium', p: 'El Pase Premium ($6.99/año) se renueva automáticamente salvo que se cancele antes de la renovación. Puedes administrarlo o cancelarlo desde la página de pagos enlazada en la tienda mientras el pase esté activo.' },
         { h: 'Pagos', p: `Los pagos, recibos e impuestos aplicables son procesados de forma segura por ${PAYMENT_PROCESSOR_NAME} en nombre de Play Chinchón.` },
         { h: 'Contacto', p: `Preguntas de reembolso: ${SUPPORT_ES}.` },
       ],
@@ -360,8 +360,8 @@ function applyGameHead(html, lang) {
       'Al continuar, aceptas nuestros <a href="/terms?lang=es">Términos</a> y reconoces nuestra <a href="/privacy?lang=es">Política de Privacidad</a>. Los nombres de jugador son permanentes; escríbenos a <a href="mailto:soporte@playchinchon.com">soporte@playchinchon.com</a> si cometiste un error tipográfico.'
     );
     out = out.replace(
-      /Payments, receipts, and applicable taxes are processed securely by Stripe on behalf of Play Chinchón\. Coins never expire, cannot be cashed out or transferred, and unused coin packs are refundable within 14 days\. The All-access pass \(\$6\.99\/year\) renews automatically unless canceled before renewal\./g,
-      'Los pagos, recibos e impuestos aplicables son procesados de forma segura por Stripe en nombre de Play Chinchón. Las monedas no vencen, no son transferibles ni canjeables por efectivo, y los paquetes sin usar tienen reembolso dentro de 14 días. El pase de acceso total ($6.99/año) se renueva automáticamente salvo que se cancele antes de la renovación.'
+      /Payments, receipts, and applicable taxes are processed securely by Stripe on behalf of Play Chinchón\. Coins never expire, cannot be cashed out or transferred, and unused coin packs are refundable within 14 days\. The Premium Pass \(\$6\.99\/year\) renews automatically unless canceled before renewal\./g,
+      'Los pagos, recibos e impuestos aplicables son procesados de forma segura por Stripe en nombre de Play Chinchón. Las monedas no vencen, no son transferibles ni canjeables por efectivo, y los paquetes sin usar tienen reembolso dentro de 14 días. El Pase Premium ($6.99/año) se renueva automáticamente salvo que se cancele antes de la renovación.'
     );
     out = out.replace(/href="\/"([^>]*)>Play Chinchón<\/a>/g, 'href="/es/"$1>Play Chinchón</a>');
     out = out.replace(/>Rules<\/a>/g, '>Reglas</a>');

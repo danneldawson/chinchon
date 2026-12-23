@@ -55,7 +55,7 @@ const I18N = {
     quickPlayEmpty: 'No open hosted tables right now — start a solo game, host your own table, or try again in a moment.',
     quickPlayFail: 'Could not join a table. Try again.',
     shuffledPlay: 'Shuffled Play',
-    shuffledPlayLocked: 'All-access Pass members only',
+    shuffledPlayLocked: 'Premium Pass members only',
     shuffledPlayExplain: 'Red Hot table (Yearly Pass): random mode, deck, card back, seats (live players + bots), outing point (45–126), and 500–1,500 XP to win. Catch: -250 XP if you abandon mid-match. Yearly Pass only.',
     shuffledPlayInfo: 'About Shuffled Play',
     shuffledPlayWait: 'Waiting for at least 1 more live player...',
@@ -232,8 +232,7 @@ const I18N = {
     shopGameModesNote: 'One-time unlock: Minus 10 and Chinchon. Classic stays free.',
     modesLockedShop: 'Unlock Extra Game Modes in the lobby shop',
     shopTabPass: 'Pass',
-    passTitle: 'All-access pass',
-    passBlurb: 'Use every deck, card back and table, and host live tables of 5 to 7 players, while your pass is active. Tournament entries are not included.',
+    passTitle: 'Premium Pass',
     passPriceLine: '{price} a year. Renews every year until you cancel.',
     passGet: 'Get the pass',
     passActiveRenews: 'Your pass is active. It renews on {date}.',
@@ -555,8 +554,7 @@ const I18N = {
     shopGameModesNote: 'Se desbloquea una vez: Menos 10 y Chinchon. Clasico sigue gratis.',
     modesLockedShop: 'Desbloquea Modos de Juego en la tienda del lobby',
     shopTabPass: 'Pase',
-    passTitle: 'Pase de acceso total',
-    passBlurb: 'Usa todas las barajas, reversos y mesas, y organiza mesas en vivo de 5 a 7 jugadores, mientras tu pase este activo. No incluye entradas a torneos.',
+    passTitle: 'Pase Premium',
     passPriceLine: '{price} al ano. Se renueva cada ano hasta que lo canceles.',
     passGet: 'Obtener el pase',
     passActiveRenews: 'Tu pase esta activo. Se renueva el {date}.',
@@ -698,7 +696,7 @@ const I18N = {
     quickPlayEmpty: 'No hay mesas abiertas con anfitrión ahora mismo — juega solo, crea tu propia mesa o inténtalo de nuevo en un momento.',
     quickPlayFail: 'No se pudo entrar a una mesa. Inténtalo de nuevo.',
     shuffledPlay: 'Partida aleatoria',
-    shuffledPlayLocked: 'Solo para miembros del Pase de acceso total',
+    shuffledPlayLocked: 'Solo para miembros del Pase Premium',
     shuffledPlayExplain: 'Mesa al rojo vivo (Pase anual): modo, baraja, dorso, asientos (jugadores reales + bots), eliminación (45–126) y 500–1,500 XP al azar. Ojo: -250 XP si abandonas a mitad de partida. Solo con Pase anual.',
     shuffledPlayInfo: 'Sobre Partida aleatoria',
     shuffledPlayWait: 'Esperando al menos 1 jugador real más...',
@@ -2016,7 +2014,7 @@ const BACK_KEY = 'chinchon-card-back';
 const TABLE_KEY = 'chinchon-table';
 const BACK_CLASS = { horizonte: 'back-alt', negro: 'back-negro', rosa: 'back-rosa' };
 function fullAccess() { return !!(state.account && state.account.fullAccess); }
-// R59: an active All-access pass opens every deck, back and table.
+// R59: an active Premium Pass opens every deck, back and table.
 function passActive() { return !!(state.account && state.coins && state.coins.pass && state.coins.pass.active); }
 function allLooksOpen() { return fullAccess() || passActive(); }
 function ownedItems() { return state.account && state.coins && Array.isArray(state.coins.owned) ? state.coins.owned : []; }
@@ -5318,7 +5316,7 @@ function shopItemDesc(it) {
   const text = t(key);
   return text && text !== key ? text : '';
 }
-// Paid catalog items the All-access pass covers, summed from the live catalog
+// Paid catalog items the Premium Pass covers, summed from the live catalog
 // (never a hardcoded total). 1 coin is about $0.01.
 const PASS_COVERED_KINDS = ['deck', 'back', 'table', 'unlock'];
 function passBuySeparately(catalog) {
@@ -5445,6 +5443,7 @@ function renderPassTab(panel, c) {
   const ps = c.pass || {};
   // Dec 23, 2026 (Dannel): price and Get the pass sit directly under the shop tabs.
   const card = shopEl('div', 'shop-item pass-card');
+  card.appendChild(shopEl('h4', 'pass-card-title', t('passTitle')));
   card.appendChild(shopEl('span', 'pass-price', t('passPriceLine').replace('{price}', ps.price || '$6.99')));
   const act = shopEl('div', 'shop-act');
   if (ps.active) {
@@ -5472,8 +5471,6 @@ function renderPassTab(panel, c) {
   if (!c.signedIn) panel.appendChild(shopEl('p', 'dim pass-note', t('passSignIn')));
   else if (!ps.active && !ps.buyEnabled) panel.appendChild(shopEl('p', 'dim pass-note', t('passBuyOff')));
   else if (c.testMode && !ps.active) panel.appendChild(shopEl('p', 'dim shop-test pass-note', t('shopTestMode')));
-  panel.appendChild(shopEl('h4', '', t('passTitle')));
-  panel.appendChild(shopEl('p', 'dim', t('passBlurb')));
   panel.appendChild(shopEl('p', 'pass-shuffled-perk', t('passShuffledPerk')));
   panel.appendChild(renderPassCompare(c));
 }

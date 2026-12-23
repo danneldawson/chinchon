@@ -31,8 +31,8 @@ test('GET /api/coins reports the Yearly Pass at $6.99', () => H.withServer(creat
   const c = (await H.api(base, 'GET', '/api/coins')).json;
   assert.strictEqual(c.pass.price, '$6.99');
   assert.strictEqual(c.pass.interval, 'year');
-  assert.strictEqual(c.pass.en, 'All-access pass');
-  assert.strictEqual(c.pass.es, 'Pase de acceso total');
+  assert.strictEqual(c.pass.en, 'Premium Pass');
+  assert.strictEqual(c.pass.es, 'Pase Premium');
 }));
 
 test('Stripe Checkout sends inline unit_amount 699 when no pass Price id is set', () => H.withServer(createServer, async (base) => {
@@ -65,11 +65,11 @@ test('Pass tab EN/ES copy and shop fallbacks show $6.99, never the old $8.99', (
 });
 
 test('EN and ES billing, terms, and refunds copy show $6.99', () => {
-  assert.match(HTML, /The All-access pass \(\$6\.99\/year\) renews automatically unless canceled before renewal\./);
-  assert.match(LEGAL, /The All-access pass \(\$6\.99\/year\) renews automatically unless canceled before renewal\./);
-  assert.match(LEGAL, /El pase de acceso total \(\$6\.99\/año\) se renueva automáticamente salvo que se cancele antes de la renovación\./);
-  assert.match(PAGES, /The All-access pass \(\$6\.99\/year\)/);
-  assert.match(PAGES, /El pase de acceso total \(\$6\.99\/año\)/);
+  assert.match(HTML, /The Premium Pass \(\$6\.99\/year\) renews automatically unless canceled before renewal\./);
+  assert.match(LEGAL, /The Premium Pass \(\$6\.99\/year\) renews automatically unless canceled before renewal\./);
+  assert.match(LEGAL, /El Pase Premium \(\$6\.99\/año\) se renueva automáticamente salvo que se cancele antes de la renovación\./);
+  assert.match(PAGES, /The Premium Pass \(\$6\.99\/year\)/);
+  assert.match(PAGES, /El Pase Premium \(\$6\.99\/año\)/);
   assert.doesNotMatch(HTML, /\$8\.99/);
   assert.doesNotMatch(LEGAL, /\$8\.99/);
   assert.doesNotMatch(PAGES, /\$8\.99/);
