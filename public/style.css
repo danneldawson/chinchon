@@ -1082,7 +1082,7 @@ button, .card, .pile, input { touch-action: manipulation; }
   #room-info { margin-top: 4px; }
   #room-info p { margin: 4px 0; }
   ul#lobby-players { columns: 3; margin: 4px 0; }
-  #lobby .share-buttons button, #btn-host-start, #btn-back-lobby { margin-top: 4px; }
+  #lobby .share-buttons button, #btn-host-start, #btn-shuffled-reshuffle, #btn-back-lobby { margin-top: 4px; }
 }
 
 /* ======================================================================
@@ -1548,12 +1548,14 @@ body.back-rosa { --card-back: url("/card-back-rosa.webp?v=20261210"); }
 #room-info > #shuffled-reveal { order: 2; }
 #room-info > #room-waiting { order: 3; }
 #room-info > #ready-row { order: 4; }
-#room-info > #btn-host-start { order: 5; align-self: flex-start; }
-#room-info > #reaction-row { order: 6; }
-#room-info > #deck-preview { order: 7; }
-#room-info > #room-deck-row { order: 8; }
-#room-info > #voice-link-row { order: 9; }
-#room-info > #tip-card { order: 10; }
+#room-info > #btn-shuffled-reshuffle { order: 5; align-self: flex-start; }
+#room-info > #btn-host-start { order: 6; align-self: flex-start; }
+#room-info > #reaction-row { order: 7; }
+#room-info > #deck-preview { order: 8; }
+#room-info > #room-deck-row { order: 9; }
+#room-info > #voice-link-row { order: 10; }
+#room-info > #tip-card { order: 11; }
+#btn-shuffled-reshuffle { max-width: 100%; }
 .shuffled-reveal {
   display: grid; gap: 4px; margin: 8px 0 4px; padding: 8px 10px;
   border: 1px solid #e07030; border-radius: 12px;

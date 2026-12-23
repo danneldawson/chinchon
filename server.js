@@ -117,8 +117,12 @@ const lobby = {
   // Dec 13, 2026: lobby token -> { at, message } for tabs whose account was
   // just suspended, so the tab is told why (once its next poll arrives).
   suspended: new Map(),
+  // Remaining Red Table humans whose host closed the table (token -> { at, code }).
+  hostLeftClosed: new Map(),
 };
 const PLACED_TTL_MS = 2 * 60 * 1000;
+const closedShuffled = new Map(); // code -> { at, hostLeft: true }
+const CLOSED_SHUFFLED_TTL_MS = 2 * 60 * 1000;
 
 // Cleanup timings (see sweepRooms). "Idle" = no /api poll from that human.
 const CLEANUP = {
@@ -374,6 +378,7 @@ function lobbyState(token, canBig) {
     pausedSolo: pausedSoloFor(token),
     openHostedSeats: quickPlay.openHostedSeatCount(rooms.values(), { lobbyToken: token }),
     shuffledPlay: shuffledPlayAllowed(token),
+    hostLeftNotice: hostLeftNoticeFor(token),
     announcements: announcements.list(),
     canEditAnnouncements: !!(token && lobby.members.get(token) && lobby.members.get(token).accountId && isOwnerAccount(lobby.members.get(token).accountId)),
   };
@@ -501,6 +506,54 @@ function fillShuffledBots(room, { finishing = false } = {}) {
   while (room.players.filter((p) => p.isBot).length < want && room.players.length < max) {
     if (!addFamilyBot(room)) break;
   }
+}
+
+function shuffledReshufflesLeft(room) {
+  if (!room || !room.shuffledPlay) return 0;
+  const used = Number(room.reshufflesUsed) || 0;
+  return Math.max(0, shuffledPlay.MAX_RESHUFFLES - used);
+}
+
+function shuffledReshuffleView(room, viewer) {
+  const waiting = !!(room && room.shuffledPlay && !room.started && room.pending);
+  const left = waiting ? shuffledReshufflesLeft(room) : 0;
+  return {
+    reshufflesLeft: room && room.shuffledPlay ? left : null,
+    canReshuffle: !!(waiting && left > 0 && viewer && viewer.id === room.hostId && !viewer.isBot),
+  };
+}
+
+function trimShuffledWaitingBots(room, want) {
+  const target = Math.max(0, want || 0);
+  for (let i = room.players.length - 1; i >= 0; i--) {
+    if (room.players.filter((p) => p.isBot).length <= target) break;
+    if (room.players[i] && room.players[i].isBot) room.players.splice(i, 1);
+  }
+  room.players.forEach((p, i) => { p.seat = i; });
+}
+
+function applyShuffledWaitingRoll(room, roll) {
+  room.gameMode = gameModes.normalize(roll.gameMode);
+  room.cardDeck = cardDeckOf(roll.deck);
+  room.cardBack = roll.back;
+  room.maxPlayers = roll.size;
+  room.eliminationScore = roll.targetScore;
+  room.botDifficulty = roll.botDifficulty;
+  room.winXp = roll.winXp;
+  if (room.cardDeck === 'hispania') ensureHispaniaBack(room);
+  const humans = humanSeats(room).length;
+  const max = room.maxPlayers || shuffledPlay.MAX_SEATS;
+  const reserved = Math.max(shuffledPlay.MIN_HUMANS, humans);
+  const wantBots = Math.min(
+    Math.max(0, roll.bots || 0),
+    Math.max(0, max - reserved),
+    Math.max(0, max - humans),
+  );
+  room.shuffledBots = wantBots;
+  trimShuffledWaitingBots(room, wantBots);
+  fillShuffledBots(room);
+  room.players.forEach((p, i) => { p.seat = i; });
+  rollRoomBotMoods(room);
 }
 
 function startFreshMatch(room) {
@@ -1293,11 +1346,17 @@ function sweepRooms(now = Date.now(), opts = {}) {
     if (!room.started) {
       // Waiting room: drop departed seats first.
       const before = room.players.length;
+      const hostId = room.hostId;
       room.players = room.players.filter((p) => p.isBot || idleFor(p) < c.WAITING_SEAT_IDLE_MS);
       const removed = before - room.players.length;
       if (removed) {
         out.seats += removed;
         room.players.forEach((p, i) => { p.seat = i; });
+        if (room.shuffledPlay && !room.players.some((p) => p.id === hostId && !p.isBot)) {
+          closeShuffledRoomByHost(room, { id: hostId, isBot: false });
+          out.rooms.push(code);
+          continue;
+        }
         if (!room.players.some((p) => p.id === room.hostId)) {
           const next = room.players.find((p) => !p.isBot);
           room.hostId = next ? next.id : null;
@@ -1496,6 +1555,7 @@ function loadRooms(file = STATE_FILE, now = Date.now()) {
     // Snapshots without a game mode stay Classic.
     stampGameMode(room);
     if (room.shuffledPlay && !shuffledPlay.isWinXpTier(room.winXp)) room.winXp = shuffledPlay.rollWinXp();
+    if (room.shuffledPlay && room.reshufflesUsed == null) room.reshufflesUsed = 0;
     rooms.set(room.code, room);
     n++;
   }
@@ -1661,6 +1721,54 @@ function chargeShuffledAbandon(room, seat) {
   if (!shuffledMatchLive(room) || !seat || seat.isBot || !seat.accountId) return null;
   const key = `shuffled-abandon:${room.code}:${room.startedAt || 0}`;
   return accounts.addXp(seat.accountId, -shuffledPlay.ABANDON_XP, key);
+}
+
+function pruneClosedShuffled(now = Date.now()) {
+  for (const [code, closed] of closedShuffled) {
+    if (!closed || now - (closed.at || 0) > CLOSED_SHUFFLED_TTL_MS) closedShuffled.delete(code);
+  }
+  for (const [token, note] of lobby.hostLeftClosed) {
+    if (!note || now - (note.at || 0) > CLOSED_SHUFFLED_TTL_MS) lobby.hostLeftClosed.delete(token);
+  }
+}
+
+function hostLeftNoticeFor(token) {
+  if (!token) return null;
+  pruneClosedShuffled();
+  const note = lobby.hostLeftClosed.get(token);
+  if (!note) return null;
+  lobby.hostLeftClosed.delete(token);
+  return shuffledPlay.HOST_LEFT_MSG;
+}
+
+function closedShuffledReply(code) {
+  pruneClosedShuffled();
+  const closed = code && closedShuffled.get(code);
+  if (!closed) return null;
+  return {
+    error: 'room expired',
+    gone: true,
+    code,
+    hostLeft: true,
+    abandonXp: 0,
+    message: shuffledPlay.HOST_LEFT_MSG,
+  };
+}
+
+// Host leaving a Red Table closes it. Other humans go back to the lobby with
+// 0 XP lost; only the host pays ABANDON_XP, and only if the match was live.
+function closeShuffledRoomByHost(room, hostSeat) {
+  if (!room || !room.shuffledPlay) return null;
+  const others = (room.players || []).filter((p) => p && !p.isBot && (!hostSeat || p.id !== hostSeat.id));
+  const abandon = hostSeat ? chargeShuffledAbandon(room, hostSeat) : null;
+  room.gone = true;
+  closedShuffled.set(room.code, { at: Date.now(), hostLeft: true });
+  rooms.delete(room.code);
+  for (const p of others) {
+    if (p.lobbyToken) lobby.hostLeftClosed.set(p.lobbyToken, { at: Date.now(), code: room.code });
+  }
+  lobby.rev++;
+  return { abandon, others: others.length };
 }
 
 function awardMatchXp(room) {
@@ -1914,6 +2022,7 @@ function serialize(room, seatId, since) {
         abandonXp: room.shuffledPlay ? shuffledPlay.ABANDON_XP : null,
         waitingForLive: !!(room.shuffledPlay && !room.started && humanSeats(room).length < shuffledPlay.MIN_HUMANS),
         waitLiveMessage: room.shuffledPlay ? shuffledPlay.WAIT_MSG : null,
+        ...shuffledReshuffleView(room, viewer),
         gameOver: false,
         pending: room.pending ? pendingView(room) : null,
         chinchonWin: false,
@@ -2034,6 +2143,7 @@ function serialize(room, seatId, since) {
     humanCount: room.shuffledPlay ? humanSeats(room).length : null,
     winXp: room.shuffledPlay && shuffledPlay.isWinXpTier(room.winXp) ? room.winXp : null,
     abandonXp: room.shuffledPlay ? shuffledPlay.ABANDON_XP : null,
+    ...shuffledReshuffleView(room, viewer),
     cardDeck: cardDeckOf(room.cardDeck),
     hispaniaBack: hispaniaBackView(room),
     unlockedDecks: unlockedDecksFor(viewer),
@@ -2742,6 +2852,7 @@ function handleApi(req, res, url) {
       const room = createRoom({ mode: 'multi', name: me.name, lobbyToken: member.token, deck: roll.deck, maxPlayers: roll.size, gameMode: roll.gameMode });
       room.players[0].accountId = me.id;
       room.shuffledPlay = true;
+      room.reshufflesUsed = 0;
       room.shuffledBots = roll.bots;
       room.eliminationScore = roll.targetScore;
       room.botDifficulty = roll.botDifficulty;
@@ -2812,7 +2923,7 @@ function handleApi(req, res, url) {
       const v = lobbyRevision();
       // A paused solo game is per player, so that poll always gets the full
       // reply (with the resume banner). Everyone else still gets the tiny same.
-      if (v === seenV && !pausedSoloFor(token)) return sendJson(res, 200, { same: true, v, build: assetVersion() });
+      if (v === seenV && !pausedSoloFor(token) && !lobby.hostLeftClosed.has(token)) return sendJson(res, 200, { same: true, v, build: assetVersion() });
     }
     const out = lobbyState(token, canHostBigFor(lobbyAccountId(req, token ? lobby.members.get(token) : null)));
     // A table Start seated this player: hand over the room once, then forget it.
@@ -2828,7 +2939,11 @@ function handleApi(req, res, url) {
     const code = url.searchParams.get('code');
     const seat = url.searchParams.get('seat');
     const room = rooms.get(code);
-    if (!room) return sendJson(res, 404, { error: 'no such room' });
+    if (!room) {
+      const closed = closedShuffledReply(code);
+      if (closed) return sendJson(res, 410, closed);
+      return sendJson(res, 404, { error: 'no such room' });
+    }
     if (expireSoloPause(room)) return sendJson(res, 410, { error: 'room expired', gone: true, code });
     const sus = suspendedSeatReply(room, seat);
     if (sus) return sendJson(res, sus.status, sus.body);
@@ -3019,6 +3134,46 @@ function handleApi(req, res, url) {
     });
   }
 
+  // Host-only waiting-room re-roll for a Red Table. One free shuffle; leaving
+  // an active match still costs ABANDON_XP.
+  if (method === 'POST' && p === '/api/room/reshuffle') {
+    return withRoom((body, room) => {
+      if (!room.shuffledPlay) return sendJson(res, 400, { error: 'reshuffle is only for Red Table rooms', code: 'not-shuffled' });
+      if (room.started || !room.pending) return sendJson(res, 400, { error: 'reshuffle is only available in the waiting room', code: 'not-waiting' });
+      if (body.seat !== room.hostId) return sendJson(res, 403, { error: 'only the host can reshuffle' });
+      if (shuffledReshufflesLeft(room) < 1) {
+        return sendJson(res, 409, { error: 'the free reshuffle has already been used', code: 'reshuffle-used' });
+      }
+      const humans = humanSeats(room);
+      const roll = shuffledPlay.rollShuffledPlayForRoom({ minHumans: humans.length });
+      applyShuffledWaitingRoll(room, roll);
+      room.reshufflesUsed = (Number(room.reshufflesUsed) || 0) + 1;
+      lobby.rev++;
+      const host = humans.find((p) => p.id === room.hostId) || humans[0];
+      return sendJson(res, 200, {
+        ok: true,
+        xpCost: 0,
+        roll: {
+          gameMode: room.gameMode,
+          deck: room.cardDeck,
+          back: room.cardBack,
+          table: shuffledPlay.FELT,
+          size: room.maxPlayers,
+          bots: room.players.filter((p) => p.isBot).length,
+          targetScore: room.eliminationScore,
+          botDifficulty: room.botDifficulty,
+          winXp: room.winXp,
+        },
+        reshufflesLeft: shuffledReshufflesLeft(room),
+        canReshuffle: false,
+        humans: humanSeats(room).length,
+        bots: room.players.filter((p) => p.isBot).length,
+        maxPlayers: room.maxPlayers,
+        hostSeatId: host ? host.id : null,
+      });
+    });
+  }
+
   // Host controls when a player has dropped: wait longer (holds the stand-in
   // another 60s), or let the stand-in bot play for them now.
   if (method === 'POST' && p === '/api/room/wait') {
@@ -3196,6 +3351,17 @@ function handleApi(req, res, url) {
     return withRoom((body, room) => {
       const viewer = room.players.find((pl) => pl.id === body.seat);
       if (!viewer) return sendJson(res, 404, { error: 'not in this room' });
+      if (room.shuffledPlay && viewer.id === room.hostId) {
+        const closed = closeShuffledRoomByHost(room, viewer);
+        const abandon = closed && closed.abandon;
+        return sendJson(res, 200, {
+          ok: true,
+          remaining: 0,
+          roomDeleted: true,
+          hostLeft: true,
+          abandonXp: abandon && !abandon.duplicate ? -shuffledPlay.ABANDON_XP : 0,
+        });
+      }
       const humansBefore = room.players.filter((pl) => !pl.isBot).length;
       const abandon = chargeShuffledAbandon(room, viewer);
       const r = removePlayer(room, body.seat);
