@@ -58,6 +58,16 @@ test('What the pass includes no longer repeats the yearly price or savings line'
   assert.doesNotMatch(APP, /ahorras unos/);
   assert.doesNotMatch(APP, /pass-compare-save/);
   assert.doesNotMatch(CSS, /\.pass-compare-save/);
-  assert.match(APP, /passCompareItems: 'Buying those items one by one costs \{coins\} coins/);
-  assert.match(CSS, /\.pass-compare-total \{/);
+});
+
+test('What the pass includes no longer shows the one-by-one coin cost line', () => {
+  assert.doesNotMatch(APP, /passCompareItems/);
+  assert.doesNotMatch(APP, /Buying those items one by one/);
+  assert.doesNotMatch(APP, /Comprar esos art/);
+  assert.doesNotMatch(APP, /pass-compare-total/);
+  assert.doesNotMatch(CSS, /\.pass-compare-total/);
+  const render = fnSrc('function renderPassCompare(');
+  assert.match(render, /passCompareTitle/);
+  assert.match(render, /passCompareIncludes/);
+  assert.match(render, /pass-compare-list/);
 });

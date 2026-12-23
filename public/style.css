@@ -2548,8 +2548,7 @@ body.shop-open { overflow: hidden; }
   background: rgba(255,255,255,.06); border: 1px solid rgba(255,207,77,.28);
 }
 .pass-compare-title { margin: 0 0 6px; }
-.pass-compare-list { margin: 6px 0; padding-left: 18px; font-size: .88rem; }
-.pass-compare-total { margin: 6px 0 0; font-size: .88rem; }
+.pass-compare-list { margin: 6px 0 0; padding-left: 18px; font-size: .88rem; }
 
 /* Landing preview: a small Spanish table, kept compact on a 390px phone. */
 .landing-preview { display: flex; justify-content: center; margin: 4px 0 2px; }

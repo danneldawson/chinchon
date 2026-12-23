@@ -307,7 +307,6 @@ const I18N = {
     passCompareFelts: 'All felt tables',
     passCompareModes: 'Extra Game Modes',
     passCompareExtras: 'Live Host and The Unpredictable Family',
-    passCompareItems: 'Buying those items one by one costs {coins} coins (about {dollars}).',
     landingPreviewLabel: 'A Spanish deck on the table',
     signInForXp: 'Sign in and get 200 free coins, then earn XP as you play',
     signInXpOnly: 'Sign in and earn XP as you play',
@@ -631,7 +630,6 @@ const I18N = {
     passCompareFelts: 'Todos los paños',
     passCompareModes: 'Modos de Juego',
     passCompareExtras: 'Mesas en vivo y La Familia Impredecible',
-    passCompareItems: 'Comprar esos artículos uno a uno cuesta {coins} monedas (unos {dollars}).',
     landingPreviewLabel: 'Una baraja española en la mesa',
     signInForXp: 'Entra y recibe 200 monedas gratis, y gana XP al jugar',
     signInXpOnly: 'Entra y gana XP al jugar',
@@ -5449,7 +5447,6 @@ function renderPassCompare(c) {
   const otherUnlocks = (value.byKind.unlock || 0) - modes;
   if (otherUnlocks) ul.appendChild(shopEl('li', '', `${t('passCompareExtras')}: ${otherUnlocks.toLocaleString()} ${t('shopTabCoins').toLowerCase()}`));
   box.appendChild(ul);
-  box.appendChild(shopEl('p', 'pass-compare-total', t('passCompareItems').replace('{coins}', value.coins.toLocaleString()).replace('{dollars}', value.dollars)));
   return box;
 }
 function renderPassTab(panel, c) {
