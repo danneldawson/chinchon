@@ -105,7 +105,7 @@ const I18N = {
     gameOver: 'wins!',
     yourTurn: 'Your turn',
     waiting: 'Waiting for others…',
-    deadwood: 'deadwood',
+    deadwood: 'leftover',
     stock: 'Stock',
     discard: 'Discard',
     yourHand: 'Your hand',
@@ -160,6 +160,8 @@ const I18N = {
     tagline: 'Gin Rummy\u2019s cousin',
     lobbyTitle: 'LOBBY',
     generalChat: 'General chat',
+    noMessagesYet: 'No messages yet',
+    infoBtn: 'Info',
     comingSoon: 'Coming Soon',
     editBoard: 'Edit board',
     addSoon: 'Add',
@@ -485,6 +487,8 @@ const I18N = {
     tagline: 'El primo del Gin Rummy',
     lobbyTitle: 'LOBBY',
     generalChat: 'Chat general',
+    noMessagesYet: 'Sin mensajes todavia',
+    infoBtn: 'Info',
     comingSoon: 'Próximamente',
     editBoard: 'Editar tablero',
     addSoon: 'Añadir',
@@ -4387,13 +4391,21 @@ async function lobbyPoll() {
   // General chat (append only unseen).
   const log = $('lobby-chat-log');
   const msgs = res.chat || [];
-  if (msgs.length < lobbyChatSeen) lobbyChatSeen = 0;
-  for (let i = lobbyChatSeen; i < msgs.length; i++) {
-    const m = msgs[i];
-    const div = document.createElement('div');
-    div.className = 'chat-msg' + (m.system ? ' system' : '');
-    div.innerHTML = `<b>${escapeHtml(m.system ? m.name : dn(m))}:</b> ${escapeHtml(m.text)}`;
-    log.appendChild(div);
+  if (msgs.length < lobbyChatSeen) { lobbyChatSeen = 0; log.innerHTML = ''; }
+  if (msgs.length === 0) {
+    if (!log.querySelector('.chat-empty')) {
+      log.innerHTML = `<div class="chat-empty dim">${escapeHtml(t('noMessagesYet'))}</div>`;
+    }
+  } else {
+    const empty = log.querySelector('.chat-empty');
+    if (empty) empty.remove();
+    for (let i = lobbyChatSeen; i < msgs.length; i++) {
+      const m = msgs[i];
+      const div = document.createElement('div');
+      div.className = 'chat-msg' + (m.system ? ' system' : '');
+      div.innerHTML = `<b>${escapeHtml(m.system ? m.name : dn(m))}:</b> ${escapeHtml(m.text)}`;
+      log.appendChild(div);
+    }
   }
   lobbyChatSeen = msgs.length;
   log.scrollTop = log.scrollHeight;
@@ -4824,8 +4836,9 @@ function updateNamePreview() {
   const box = $('name-preview');
   const input = $('lobby-name');
   if (state.account) {
-    box.textContent = appearText(state.account.name);
-    box.classList.remove('hidden', 'error');
+    box.textContent = '';
+    box.classList.add('hidden');
+    box.classList.remove('error');
     return true;
   }
   const raw = input.value;
@@ -4866,7 +4879,7 @@ function hideNameConfirm(edit) {
   if (edit && !state.account) { $('lobby-name').focus(); }
 }
 function landingGo() {
-  if (state.account && signedInNameConfirmed) return enterLobby();
+  if (state.account) { signedInNameConfirmed = true; return enterLobby(); }
   if (!nameConfirming) return showNameConfirm();
   return undefined;
 }
@@ -5092,7 +5105,6 @@ function renderShop() {
   }
   renderShopCoins(c, box);
   renderShopPromo();
-  box.appendChild(shopEl('p', 'dim shop-rules', t('shopRules')));
 
   // Tabs. The chosen tab is kept while the shop stays open, so a purchase or
   // Use does not jump back to the default.
@@ -5192,6 +5204,7 @@ function renderShop() {
     }
     box.appendChild(codeWrap);
   }
+  box.appendChild(shopEl('p', 'dim shop-rules', t('shopRules')));
   const sup = shopEl('p', 'dim shop-support', `${t('shopSupportLabel')} `);
   const supLink = shopEl('a', 'shop-support-link', t('shopSupportEmail'));
   supLink.href = `mailto:${t('shopSupportEmail')}`;
@@ -5337,8 +5350,8 @@ function shopItemCard(it, c, eq) {
   }
   const act = shopEl('div', 'shop-act');
   if (it.kind === 'unlock' && it.open) {
-    // An unlock is owned for good; there is nothing to "use".
-    act.appendChild(shopEl('span', 'shop-inuse', it.viaPass ? t('passIncluded') : t('shopOwned')));
+    // An unlock is owned for good; there is nothing to "use" (#25 muted badge).
+    act.appendChild(shopEl('span', 'shop-owned-badge', it.viaPass ? t('passIncluded') : t('shopOwned')));
   } else if (it.kind !== 'pack' && it.open) {
     if (eq[it.kind] === it.id) act.appendChild(shopEl('span', 'shop-inuse', t('shopInUse')));
     else if (state.account || it.free) {
@@ -5407,7 +5420,6 @@ function renderPassTab(panel, c) {
   panel.appendChild(shopEl('p', 'pass-shuffled-perk', t('passShuffledPerk')));
   panel.appendChild(renderPassCompare(c));
   const card = shopEl('div', 'shop-item pass-card');
-  card.appendChild(shopEl('b', 'shop-name', t('passTitle')));
   card.appendChild(shopEl('span', 'dim', t('passPriceLine').replace('{price}', ps.price || '$8.99')));
   const act = shopEl('div', 'shop-act');
   if (ps.active) {
@@ -5587,6 +5599,7 @@ function setShopOpen(open, want) {
   if (!panel) return;
   panel.classList.toggle('hidden', !open);
   document.body.classList.toggle('shop-open', !!open);
+  document.documentElement.classList.toggle('shop-open', !!open);
   if (open) {
     shopMsg('');
     if ($('shop-promo-msg')) $('shop-promo-msg').textContent = '';

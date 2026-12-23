@@ -9,7 +9,7 @@ const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'),
 test('Multiplayer button label is short in both languages', () => {
   assert.match(js, /createRoomBtn: 'Multiplayer',/);
   assert.match(js, /createRoomBtn: 'Multijugador',/);
-  assert.match(html, /id="btn-go-create" class="primary" data-i18n="createRoomBtn">Multiplayer<\/button>/);
+  assert.match(html, /id="btn-go-create" class="outline" data-i18n="createRoomBtn">Multiplayer<\/button>/);
   assert.doesNotMatch(js + html, /Sala multijugador|Multiplayer room'/);
 });
 

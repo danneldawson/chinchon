@@ -18,7 +18,7 @@ const HTML = fs.readFileSync(path.join(PUB, 'index.html'), 'utf8');
 const CSS = fs.readFileSync(path.join(PUB, 'style.css'), 'utf8');
 
 test('the lobby Join room button reads "Waiting Room Code" / "Codigo de sala de espera"', () => {
-  assert.match(HTML, /<button id="btn-go-join" class="primary" data-i18n="waitingRoomCode">/);
+  assert.match(HTML, /<button id="btn-go-join" class="outline" data-i18n="waitingRoomCode">/);
   assert.match(APP, /waitingRoomCode: 'Waiting Room Code'/);
   assert.match(APP, /waitingRoomCode: 'Codigo de sala de espera'/);
   assert.doesNotMatch(APP, /waitingRoomCode: '[^']*[áéíóú]/);

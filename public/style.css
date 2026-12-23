@@ -2187,13 +2187,13 @@ body.shop-open { overflow: hidden; }
    desktops (over 1440px) are untouched. ====================================================================== */
 @media (orientation: landscape) and (min-width: 760px) and (max-width: 1440px) and (min-height: 520px) and (min-aspect-ratio: 1.15/1) {
   #game {
-    grid-template-columns: minmax(0, 1fr) clamp(300px, 29vw, 400px);
+    grid-template-columns: minmax(0, 1fr) clamp(330px, 32vw, 440px);
     column-gap: 14px;
   }
   /* The hand and the lay-off hand wrap into rows of four. */
   #hand, #layoff-hand {
     --hgap: 8px;
-    --hc-w: clamp(52px, calc((100cqw - 3 * var(--hgap) - 14px) / 4), 86px);
+    --hc-w: clamp(62px, calc((100cqw - 3 * var(--hgap) - 10px) / 4), 100px);
     flex-wrap: wrap; justify-content: center; align-content: flex-start;
     overflow: visible; gap: var(--hgap);
     padding: 14px 6px 8px;
@@ -2213,7 +2213,7 @@ body.shop-open { overflow: hidden; }
      top. */
   #game > #south {
     position: absolute; grid-row: 1 / -1; top: 50%; transform: translateY(-50%);
-    right: 10px; width: clamp(300px, 29vw, 400px);
+    right: 10px; width: clamp(330px, 32vw, 440px);
   }
   /* ...and "move the player name on the table towards where the cards are":
      your seat plate sits on the right rim of the felt, facing the hand.
@@ -2221,7 +2221,8 @@ body.shop-open { overflow: hidden; }
   #game > #table #me-seat { left: calc(50% + 50cqmin); top: 50%; transform: translate(-100%, -50%); }
   /* Short landscape windows (e.g. 1366x650): the centred hand would rise into
      the turn marker, so keep it at least below the header and marker. */
-  #game > #south { top: max(50%, 360px); }
+  #game > #south { top: max(43%, 290px); }
+  #turn-marker { margin: 4px auto 4px; }
 }
 
 /* Lobby buttons: one row, side by side, filling the panel (Dec 13, 2026, Dannel:
@@ -2733,3 +2734,143 @@ body.shop-open { overflow: hidden; }
 .auth-legal a { color: var(--accent); }
 .shop-billing { margin: 8px 0 0; font-size: 0.78rem; line-height: 1.45; color: var(--dim); }
 .shop-footer { margin-top: 14px; }
+
+/* ---- UI Polish Batch A (Dec 22, 2026): Home & Rules (#8, #9, #10, #17) ---- */
+#globby > .brand-lockup { justify-content: center; }
+.lobby-enter { margin: 14px auto; width: 100%; max-width: 360px; align-items: stretch; }
+.lobby-enter .lang-row { justify-content: center; }
+.lobby-enter #lobby-name { max-width: none; width: 100%; }
+.lobby-enter .landing-buttons { display: flex; flex-direction: column; }
+.lobby-enter #btn-go-lobby { width: 100%; margin: 0; }
+.lobby-enter .landing-tutorial { text-align: center; }
+.lobby-enter .account-bar { text-align: center; }
+.lobby-enter .coin-line { justify-content: center; gap: 10px; }
+.lobby-enter .home-shop-btn { margin: 0; padding: 6px 14px; font-size: 0.9rem; }
+.xp-bar {
+  height: 10px; border-radius: 5px;
+  background: rgba(255, 255, 255, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  margin: 6px auto; max-width: 280px;
+}
+.xp-fill {
+  min-width: 4px;
+  background: linear-gradient(90deg, #ffcf4d, #ffe38a);
+  box-shadow: 0 0 8px rgba(255, 207, 77, 0.35);
+}
+.site-footer { margin: 18px 0 6px; padding: 12px 8px 20px; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+.site-footer-nav { font-size: 0.84rem; line-height: 1.7; color: var(--dim); text-align: center; }
+.site-footer-support { margin: 6px 0 0; font-size: 0.84rem; text-align: center; }
+.site-footer-support a { color: var(--accent); }
+
+/* ---- UI Polish Batch B (Dec 22, 2026): Shop Modal (#2, #11, #12, #18, #20, #24, #25) ---- */
+html.shop-open, body.shop-open { overflow: hidden; overscroll-behavior: none; }
+.shop-modal { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.shop-coins-label {
+  font-size: 0.85rem; font-weight: 700; letter-spacing: 0.03em;
+  text-transform: uppercase; color: #c8ceda; margin-right: 2px;
+}
+.shop-sheet .dim, .shop-sheet .shop-includes, .shop-sheet .shop-desc,
+.shop-sheet .shop-rules, .shop-sheet .shop-billing, .shop-sheet .shop-support {
+  color: #c2c8d4;
+}
+.shop-sheet .shop-rules { margin: 14px 0 6px; font-size: 0.82rem; line-height: 1.45; }
+.shop-sheet .shop-billing { margin: 10px 0 0; font-size: 0.8rem; line-height: 1.45; }
+.shop-act button { padding: 7px 14px; min-height: 34px; font-weight: 600; }
+.shop-owned-badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 4px 11px; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #c8ceda; font-size: 0.8rem; font-weight: 600; white-space: nowrap;
+}
+@media (max-width: 640px) {
+  .shop-tabs {
+    flex-wrap: nowrap; overflow-x: auto; gap: 4px;
+    scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  }
+  .shop-tabs::-webkit-scrollbar { display: none; }
+  .shop-tab { padding: 5px 9px; font-size: 0.78rem; }
+}
+
+/* ---- UI Polish Batch C (Dec 22, 2026): Lobby (#3, #13, #14, #19, #26) ---- */
+#globby:has(> #lobby-main:not(.hidden)) { padding-top: 46px; }
+#globby > .lobby-corner { top: 8px; right: 10px; gap: 10px; }
+#globby > .lobby-corner .corner-pill {
+  height: 32px; padding: 0 13px; font-size: 0.85em; gap: 4px;
+}
+#lobby-table #btn-shuffled-info {
+  flex: 0 0 auto; padding: 0 12px; gap: 4px;
+  font-size: 0.85em; font-weight: 700; min-width: 60px;
+}
+#lobby-table #quick-play-help,
+#lobby-table #shuffled-play-hint { color: #cfd5e0; }
+.chat-empty {
+  padding: 12px 6px; text-align: center; font-size: 0.86rem;
+  color: #a5acb8; font-style: italic;
+}
+#lobby-soon .lobby-soon-list li {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  line-height: 1.35;
+}
+
+/* ---- UI Polish Batch D (Dec 22, 2026): Game Table (#1, #5, #6, #7, #21, #22, #23) ---- */
+/* #1: keep stacked stock card-backs clear of the Stock label below (desktop & mobile). */
+.pile-stock .stock-stack,
+#center .pile-stock .stock-stack {
+  margin-bottom: 12px;
+  margin-right: 10px;
+}
+
+/* #7: bigger, brighter audio, Pause, Leave, and call controls. */
+#game .board-top-row { gap: 6px 8px; }
+#game .sound-toggle {
+  min-width: 34px; min-height: 30px; padding: 4px 9px;
+  font-size: 0.95rem; line-height: 1;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  color: #f3f5f8;
+}
+#game .board-top-row > .sound-toggle.off { opacity: 0.58; }
+#game #btn-pause-match,
+#game #btn-leave-match {
+  padding: 5px 11px; font-size: 0.8em; min-height: 30px; font-weight: 700;
+}
+#game #btn-pause-match {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: #eef1f6;
+}
+#game #btn-leave-match {
+  border-color: #ff7a7a; color: #ff8e8e;
+}
+#game #btn-voice-call {
+  padding: 5px 11px; min-height: 30px; font-size: 0.8em; font-weight: 700;
+}
+
+@media (min-width: 1441px) {
+  #hand {
+    --hc-w: clamp(48px, calc((100cqw - 8 * var(--hgap) - 10px) / 8.4), 96px);
+  }
+}
+
+/* #22: widen truncated seat names on small tables / phones. */
+@media (max-width: 640px) {
+  .seat { min-width: 72px; max-width: 112px; padding: 3px 6px; }
+  .seat-name { max-width: 102px; }
+}
+@container table (max-width: 560px) or (max-height: 330px) {
+  .seat { min-width: 72px; max-width: 112px; padding: 3px 6px; }
+  .seat-name { max-width: 102px; }
+}
+
+/* #21 & #23: mobile portrait — hide empty dashed drawn-card box, trim tray padding & space Pause/Leave. */
+@media (max-width: 640px) and (orientation: portrait) {
+  #hand:not(:has(> .drawn-locked))::after { display: none; }
+  #your-area h2 { margin: 2px 0; }
+  #hand { padding: 6px 2px 4px; }
+  #game #btn-pause-match { margin-right: 4px; }
+}

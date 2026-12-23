@@ -99,7 +99,7 @@ test('the old lobby coin line and its Shop buttons are gone; no Get more coins i
   // The only shop opener left in the lobby body is the coin button.
   assert.strictEqual((lobbyMain.match(/data-open-shop/g) || []).length, 1);
   // Landing page keeps its coin line, Shop, Get more coins and guest Open shop.
-  for (const id of ['coin-line', 'coin-balance', 'btn-shop', 'btn-more-coins', 'btn-shop-guest']) assert.match(HTML, new RegExp('id="' + id + '"'), id);
+  for (const id of ['coin-line', 'coin-balance', 'btn-shop', 'btn-shop-guest']) assert.match(HTML, new RegExp('id="' + id + '"'), id);
 });
 
 test('signed in: coin icon and the live balance; guests: Shop / Tienda; both open the shop', () => {

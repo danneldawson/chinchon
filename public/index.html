@@ -80,7 +80,7 @@
                     <p class="account-line"><span data-i18n="signedInAs">Signed in as</span> <b id="account-name"></b> · <span data-i18n="levelWord">Level</span> <b id="account-level">0</b></p>
                     <div class="xp-bar" aria-hidden="true"><div id="account-xp-fill" class="xp-fill"></div></div>
                     <p class="dim"><span id="account-xp">0</span> XP · <span id="account-next"></span></p>
-                    <p id="coin-line" class="coin-line hidden"><span class="coin-dot" aria-hidden="true"></span> <b id="coin-balance">0 coins</b> <button id="btn-shop" class="link-btn" type="button" data-open-shop data-i18n="shopOpen">Shop</button> <button id="btn-more-coins" class="link-btn dim-link" type="button" data-open-shop data-i18n="getMoreCoins">Get more coins</button></p>
+                    <p id="coin-line" class="coin-line hidden"><span class="coin-dot" aria-hidden="true"></span> <b id="coin-balance">0 coins</b> <button id="btn-shop" class="outline small home-shop-btn" type="button" data-open-shop data-i18n="shopOpen">Shop</button></p>
                     <p id="coin-bonus-note" class="coin-bonus-note hidden"></p>
                     <button id="btn-signout" class="link-btn" type="button" data-i18n="signOut">Sign out</button>
                   </div>
@@ -160,7 +160,7 @@
             <button id="btn-resume-solo" class="primary" type="button" data-i18n="resumeSolo">Resume</button>
           </div>
           <div class="lobby-actions">
-            <button id="btn-go-join" class="primary" data-i18n="waitingRoomCode">Join room</button>
+            <button id="btn-go-join" class="outline" data-i18n="waitingRoomCode">Join room</button>
             <button id="btn-gameplay" class="primary" data-i18n="soloVsBots">Play solo</button>
           </div>
         </section>
@@ -171,37 +171,17 @@
              beside it so a host can still open a table. -->
         <section id="lobby-table" class="table-board-panel quick-play-panel">
           <div class="quick-play-actions">
-            <button id="btn-quick-play" class="primary" type="button" data-i18n="quickPlay">Quick Play</button>
-            <button id="btn-go-create" class="primary" data-i18n="createRoomBtn">Multiplayer</button>
+            <button id="btn-quick-play" class="outline" type="button" data-i18n="quickPlay">Quick Play</button>
+            <button id="btn-go-create" class="outline" data-i18n="createRoomBtn">Multiplayer</button>
             <div id="shuffled-play-wrap" class="shuffled-play-wrap">
-              <button id="btn-shuffled-play" class="primary shuffled-red-table" type="button" aria-describedby="shuffled-play-explain">
+              <button id="btn-shuffled-play" class="shuffled-red-table" type="button" aria-describedby="shuffled-play-explain">
                 <span data-i18n="shuffledPlay">Shuffled Play</span>
                 <span id="shuffled-play-hot" class="red-hot-badge" data-i18n="redHot">Red Hot</span>
                 <span id="shuffled-play-badge" class="pass-badge hidden" data-i18n="passBadge">Pass</span>
               </button>
               <button id="btn-shuffled-info" class="shuffled-play-info" type="button" aria-expanded="false" aria-controls="shuffled-play-explain" aria-label="About Shuffled Play">
-                <svg class="pandora-box" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
-                  <defs>
-                    <radialGradient id="pandora-glow" cx="50%" cy="58%" r="48%">
-                      <stop offset="0%" stop-color="#ffe7a3" stop-opacity="0.95"/>
-                      <stop offset="55%" stop-color="#f0b43a" stop-opacity="0.45"/>
-                      <stop offset="100%" stop-color="#f0b43a" stop-opacity="0"/>
-                    </radialGradient>
-                    <linearGradient id="pandora-gold" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stop-color="#ffe9a8"/>
-                      <stop offset="45%" stop-color="#e0b14a"/>
-                      <stop offset="100%" stop-color="#9a6a1c"/>
-                    </linearGradient>
-                  </defs>
-                  <ellipse cx="32" cy="36" rx="22" ry="16" fill="url(#pandora-glow)"/>
-                  <path d="M14 30h36v18c0 3-3 6-8 6H22c-5 0-8-3-8-6V30z" fill="url(#pandora-gold)" stroke="#7a4e12" stroke-width="1.4"/>
-                  <path d="M16 30h32v4H16z" fill="#8a5a16"/>
-                  <path d="M13 27.5c0-2 3-4 8-4h22c5 0 8 2 8 4v3H13v-3z" fill="#f3d27a" stroke="#7a4e12" stroke-width="1.3" transform="rotate(-16 32 26)"/>
-                  <path d="M30 34h4v8h-4z" fill="#fff3c4"/>
-                  <circle cx="32" cy="33" r="2.1" fill="#fff8dc"/>
-                  <path d="M46 16l1.2 3.2 3.2 1.2-3.2 1.2L46 25l-1.2-3.4-3.2-1.2 3.2-1.2z" fill="#ffe9a8"/>
-                  <path d="M18 18l.8 2.1 2.1.8-2.1.8L18 24l-.8-2.3-2.1-.8 2.1-.8z" fill="#ffd978"/>
-                </svg>
+                <span class="shuffled-info-icon" aria-hidden="true">ⓘ</span>
+                <span class="shuffled-info-label" data-i18n="infoBtn">Info</span>
               </button>
               <div id="shuffled-play-explain" class="shuffled-play-explain" role="tooltip" data-i18n="shuffledPlayExplain">Red Hot table (Yearly Pass): random mode, deck, card back, seats (live players + bots), outing point (45–126), and 500–1,500 XP to win. Catch: -250 XP if you abandon mid-match. Yearly Pass only — not available for free accounts.</div>
             </div>
@@ -234,8 +214,9 @@
       </div>
       <footer id="site-footer" class="site-footer">
         <nav id="site-footer-nav" class="site-footer-nav" aria-label="Legal">
-          <a href="/" data-footer="brand">Play Chinchón</a> · <a href="/rules" data-footer="rules">Rules</a> · <a href="/faq" data-footer="faq">FAQ</a> · <a href="/terms" data-footer="terms">Terms</a> · <a href="/privacy" data-footer="privacy">Privacy</a> · <a href="/refunds" data-footer="refunds">Refunds</a> · <a href="/cookies" data-footer="cookies">Cookies</a> · <a href="mailto:support@playchinchon.com" data-footer="support">support@playchinchon.com</a>
+          <a href="/" data-footer="brand">Play Chinchón</a> · <a href="/rules" data-footer="rules">Rules</a> · <a href="/faq" data-footer="faq">FAQ</a> · <a href="/terms" data-footer="terms">Terms</a> · <a href="/privacy" data-footer="privacy">Privacy</a> · <a href="/refunds" data-footer="refunds">Refunds</a> · <a href="/cookies" data-footer="cookies">Cookies</a>
         </nav>
+        <p class="site-footer-support"><a href="mailto:support@playchinchon.com" data-footer="support">support@playchinchon.com</a></p>
       </footer>
     </section>
 
@@ -611,12 +592,11 @@
       <button id="btn-shop-close" class="small" type="button" data-i18n="shopClose">Close shop</button>
     </div>
     <p id="shop-balance" class="shop-balance"></p>
-    <!-- Dec 16, 2026 (Dannel): the yellow Coins pill with the buy buttons beside it. -->
+    <!-- Dec 22, 2026 (#11): plain Coins label beside the pack buttons so it never reads as a tab. -->
     <div id="shop-coin-row" class="shop-coin-row hidden">
-      <span class="shop-tab active shop-coins-pill" data-i18n="shopTabCoins">Coins</span>
+      <span class="shop-coins-label" data-i18n="shopTabCoins">Coins</span>
       <div id="shop-coin-packs" class="shop-packs"></div>
     </div>
-    <p id="shop-billing" class="shop-billing">Payments, receipts, and applicable taxes are processed securely by Stripe on behalf of Play Chinchón. Coins never expire, cannot be cashed out or transferred, and unused coin packs are refundable within 14 days. The All-access pass ($8.99/year) renews automatically unless canceled before renewal.</p>
     <!-- Promo codes: signed-in Coin Shop only, never at a game table. -->
     <div id="shop-promo" class="shop-promo hidden">
       <label for="shop-promo-input" data-i18n="promoCode">Promo code</label>
@@ -628,11 +608,7 @@
     </div>
     <p id="shop-msg" class="msg"></p>
     <div id="shop-body"></div>
-    <footer class="site-footer shop-footer">
-      <nav id="shop-footer-nav" class="site-footer-nav" aria-label="Legal">
-        <a href="/" data-footer="brand">Play Chinchón</a> · <a href="/rules" data-footer="rules">Rules</a> · <a href="/faq" data-footer="faq">FAQ</a> · <a href="/terms" data-footer="terms">Terms</a> · <a href="/privacy" data-footer="privacy">Privacy</a> · <a href="/refunds" data-footer="refunds">Refunds</a> · <a href="/cookies" data-footer="cookies">Cookies</a> · <a href="mailto:support@playchinchon.com" data-footer="support">support@playchinchon.com</a>
-      </nav>
-    </footer>
+    <p id="shop-billing" class="shop-billing">Payments, receipts, and applicable taxes are processed securely by Stripe on behalf of Play Chinchón. Coins never expire, cannot be cashed out or transferred, and unused coin packs are refundable within 14 days. The All-access pass ($8.99/year) renews automatically unless canceled before renewal.</p>
   </div>
 </div>
   <!-- GUIDED TUTORIAL (Dec 13, 2026): three scripted lessons, solo and private.

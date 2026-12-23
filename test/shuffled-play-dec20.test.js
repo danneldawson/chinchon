@@ -274,8 +274,8 @@ test('lobby UI shows Shuffled Play in English and Spanish beside Quick Play and 
   assert.match(APP, /shuffledAbandonWarn: 'Abandonar una Partida aleatoria en curso cuesta 250 XP.'/);
   assert.match(HTML, /id="shuffled-play-explain"/);
   assert.match(HTML, /id="btn-shuffled-info"/);
-  assert.match(HTML, /class="pandora-box"/);
-  assert.match(HTML, /<svg class="pandora-box"/);
+  assert.match(HTML, /class="shuffled-info-label"/);
+  assert.match(HTML, /class="shuffled-info-icon"/);
   assert.doesNotMatch(HTML, /btn-shuffled-info[^>]*>\?</);
   assert.match(HTML, /shuffled-red-table/);
   assert.match(HTML, /aria-describedby="shuffled-play-explain"/);

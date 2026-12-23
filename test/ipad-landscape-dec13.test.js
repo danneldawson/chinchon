@@ -41,7 +41,7 @@ test('tablet landscape block exists, is landscape-only and sits after the older 
 });
 
 test('the table keeps the wide column and the right strip is a fixed slim width', () => {
-  assert.match(block, /#game \{[^}]*grid-template-columns:\s*minmax\(0, 1fr\) clamp\(300px, 29vw, 400px\)/);
+  assert.match(block, /#game \{[^}]*grid-template-columns:\s*minmax\(0, 1fr\) clamp\(330px, 32vw, 440px\)/);
   assert.ok(!/#game > #table \{/.test(block), 'the table box itself is not resized, only the columns');
 });
 
@@ -50,7 +50,7 @@ test('the hand and the lay-off hand wrap into rows of four big cards', () => {
   const body = rule.slice(0, rule.indexOf('}'));
   assert.match(body, /flex-wrap:\s*wrap/);
   assert.match(body, /justify-content:\s*center/);
-  assert.match(body, /--hc-w:\s*clamp\(52px, calc\(\(100cqw - 3 \* var\(--hgap\) - 14px\) \/ 4\), 86px\)/, 'four cards per row, 52 to 86px wide');
+  assert.match(body, /--hc-w:\s*clamp\(62px, calc\(\(100cqw - 3 \* var\(--hgap\) - 10px\) \/ 4\), 100px\)/, 'four cards per row, 62 to 100px wide');
   assert.match(body, /overflow:\s*visible/, 'no sideways swipe in the grid');
   assert.match(block, /#hand \{ min-height: calc\(var\(--hc-w\) \* 2\.9091/, 'two rows are reserved so the hand never jumps');
   assert.match(block, /#hand \.hand-sep \{ display: none; \}/, 'the arrow is dropped; the dashed outline still marks the drawn card');
@@ -78,7 +78,7 @@ const MQ = '(orientation: landscape) and (min-width: 760px) and (max-width: 1440
 
 test('v2: the hand block is centred on the screen height in the right column', () => {
   assert.match(block, /#game > #south \{[^}]*position: absolute; grid-row: 1 \/ -1; top: 50%; transform: translateY\(-50%\)/);
-  assert.match(block, /#game > #south \{ top: max\(50%, 360px\); \}/, 'short landscape windows keep it below the header');
+  assert.match(block, /#game > #south \{ top: max\(43%, 290px\); \}/, 'short landscape windows keep it below the header');
 });
 
 test('v2: your seat plate sits on the right rim, facing the hand, inside the felt', () => {
