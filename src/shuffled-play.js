@@ -16,6 +16,8 @@ const MODES = Object.freeze([gameModes.CLASSIC, gameModes.MINUS10, gameModes.CHI
 const SCORE_MIN = 45;
 const SCORE_MAX = 126;
 const ABANDON_XP = 250;
+// Host may re-roll a waiting Red Table once, at no XP cost.
+const MAX_RESHUFFLES = 1;
 // Shuffled Play win XP is one of these five values, independent of mode.
 const WIN_XP_TIERS = Object.freeze([500, 750, 1000, 1250, 1500]);
 const FELT = 'red-hot';
@@ -34,6 +36,11 @@ const PASS_MSG = Object.freeze({
 const WAIT_MSG = Object.freeze({
   en: 'Waiting for at least 1 more live player...',
   es: 'Esperando al menos 1 jugador real más...',
+});
+
+const HOST_LEFT_MSG = Object.freeze({
+  en: 'The host left the Red Table. You were returned to the lobby with no XP lost.',
+  es: 'El anfitrión dejó la mesa al rojo vivo. Volviste al lobby sin perder XP.',
 });
 
 function pick(list, rng) {
@@ -56,6 +63,35 @@ function rollMix(size, rng) {
 function rollShuffledPlay(rng = Math.random) {
   const size = MIN_SEATS + Math.floor(rng() * (MAX_SEATS - MIN_SEATS + 1));
   const mix = rollMix(size, rng);
+  return shuffledRollFromMix(mix, rng);
+}
+
+function reservedHumansForReshuffle(minHumans) {
+  const n = Number(minHumans);
+  const seated = Number.isFinite(n) && n > 0 ? Math.floor(n) : MIN_HUMANS;
+  return Math.max(MIN_HUMANS, seated);
+}
+
+// Re-roll a waiting Red Table. Size never drops below the humans already
+// seated, and bots never take a seat those humans still need.
+function rollShuffledPlayForRoom({ minHumans = MIN_HUMANS } = {}, rng = Math.random) {
+  const seated = Number(minHumans);
+  const humans = Number.isFinite(seated) && seated > 0 ? Math.floor(seated) : MIN_HUMANS;
+  const reserved = reservedHumansForReshuffle(humans);
+  const minSize = Math.min(MAX_SEATS, Math.max(MIN_SEATS, humans));
+  const size = minSize + Math.floor(rng() * (MAX_SEATS - minSize + 1));
+  const seats = Math.max(minSize, Math.min(MAX_SEATS, size));
+  const maxBots = Math.max(0, seats - reserved);
+  const bots = maxBots === 0 ? 0 : Math.floor(rng() * (maxBots + 1));
+  return shuffledRollFromMix({
+    size: seats,
+    bots,
+    openSeats: seats - 1 - bots,
+    humanSeats: seats - bots,
+  }, rng);
+}
+
+function shuffledRollFromMix(mix, rng) {
   return {
     gameMode: pick(MODES, rng),
     deck: pick(catalogIds('deck'), rng),
@@ -123,15 +159,18 @@ module.exports = {
   SCORE_MIN,
   SCORE_MAX,
   ABANDON_XP,
+  MAX_RESHUFFLES,
   WIN_XP_TIERS,
   FELT,
   BOT_DIFFICULTIES,
   difficultyOf,
   PASS_MSG,
   WAIT_MSG,
+  HOST_LEFT_MSG,
   catalogIds,
   rollMix,
   rollShuffledPlay,
+  rollShuffledPlayForRoom,
   rollWinXp,
   isWinXpTier,
   isShuffledRoom,

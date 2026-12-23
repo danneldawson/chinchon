@@ -57,7 +57,9 @@ const I18N = {
     shuffledPlay: 'Shuffled Play',
     redTableBtn: 'The Red Table',
     shuffledPlayLocked: 'Premium Pass members only',
-    shuffledPlayExplain: 'Red Hot table (Yearly Pass): random mode, deck, card back, seats (live players + bots), outing point (45–126), and 500–1,500 XP to win. Catch: -250 XP if you abandon mid-match. Yearly Pass only.',
+    shuffledPlayExplain: 'Red Hot table (Yearly Pass): random mode, deck, card back, seats (live players + bots), outing point (45–126), and 500–1,500 XP to win. Host gets 1 free re-shuffle in the waiting room. If the host leaves, the table closes and other players return to the lobby with no XP lost. Catch: -250 XP if you abandon mid-match. Yearly Pass only.',
+    shuffledReshuffle: 'Shuffle again (1 free)',
+    shuffledHostLeft: 'The host left the Red Table. You were returned to the lobby with no XP lost.',
     shuffledPlayInfo: 'About The Red Table',
     shuffledPlayWait: 'Waiting for at least 1 more live player...',
     shuffledStartFill: 'Start & fill with bots',
@@ -703,7 +705,9 @@ const I18N = {
     shuffledPlay: 'Partida aleatoria',
     redTableBtn: 'La Mesa Roja',
     shuffledPlayLocked: 'Solo para miembros del Pase Premium',
-    shuffledPlayExplain: 'Mesa al rojo vivo (Pase anual): modo, baraja, dorso, asientos (jugadores reales + bots), eliminación (45–126) y 500–1,500 XP al azar. Ojo: -250 XP si abandonas a mitad de partida. Solo con Pase anual.',
+    shuffledPlayExplain: 'Mesa al rojo vivo (Pase anual): modo, baraja, dorso, asientos (jugadores reales + bots), eliminación (45–126) y 500–1,500 XP al azar. El anfitrión puede barajar de nuevo 1 vez gratis en la sala de espera. Si el anfitrión se va, la mesa se cierra y los demás vuelven al lobby sin perder XP. Ojo: -250 XP si abandonas a mitad de partida. Solo con Pase anual.',
+    shuffledReshuffle: 'Barajar de nuevo (1 gratis)',
+    shuffledHostLeft: 'El anfitrión dejó la mesa al rojo vivo. Volviste al lobby sin perder XP.',
     shuffledPlayInfo: 'Sobre La Mesa Roja',
     shuffledPlayWait: 'Esperando al menos 1 jugador real más...',
     shuffledStartFill: 'Empezar y completar con bots',
@@ -1309,6 +1313,34 @@ function wireHostStart() {
     // Go straight in rather than waiting for the next 1.5s watch tick.
     watchRoom().catch(() => null);
   };
+  wireShuffledReshuffle();
+}
+
+function renderShuffledReshuffle(res) {
+  const btn = $('btn-shuffled-reshuffle');
+  if (!btn) return;
+  const show = !!(res && res.shuffledPlay && !res.started && res.isHost && (res.reshufflesLeft || 0) > 0);
+  btn.classList.toggle('hidden', !show);
+  btn.disabled = false;
+  if (show) btn.textContent = t('shuffledReshuffle');
+}
+
+function wireShuffledReshuffle() {
+  const btn = $('btn-shuffled-reshuffle');
+  if (!btn) return;
+  btn.disabled = false;
+  btn.onclick = async () => {
+    btn.disabled = true;
+    const res = await postJson('/api/room/reshuffle', { code: state.code, seat: state.seatId }).then((r) => r.json()).catch(() => ({ error: t('startFailed') }));
+    if (!res || res.error) {
+      $('room-waiting').textContent = (res && res.error) || t('startFailed');
+      btn.disabled = false;
+      return;
+    }
+    if (res.roll) applyShuffledLook(res.roll);
+    btn.classList.add('hidden');
+    watchRoom().catch(() => null);
+  };
 }
 
 // Voice-call link (Nov 3, 2026; Nov 28, 2026: any seated human can set or
@@ -1409,7 +1441,8 @@ async function watchRoom() {
   } catch { return; }
   if (!res || typeof res !== 'object') return;
   if (res.error === 'account-suspended') { suspendedOut(res); return; }
-  if (res.gone) { goToLobby(); return; }
+  if (res.gone || res.hostLeft) { noteHostLeftClosed(res); goToLobby(); return; }
+  if (res.error === 'no such room' || res.error === 'room expired') { goToLobby(); return; }
   if (Array.isArray(res.unlockedDecks)) noteUnlockedDecks(res.unlockedDecks);
   if (res.hispaniaBack) state.hispaniaBack = res.hispaniaBack;
   else if (res.cardDeck !== 'hispania') state.hispaniaBack = null;
@@ -1438,6 +1471,7 @@ async function watchRoom() {
     startBtn.disabled = false;
     if (res.shuffledPlay) startBtn.textContent = t('shuffledStartFill');
   }
+  renderShuffledReshuffle(res);
 }
 
 $('btn-join').onclick = () => {
@@ -1825,6 +1859,7 @@ async function poll() {
   // p.seat, which the server never sends (the old code assumed it did).
   if (staleBuild(res.build)) return;
   if (res.error === 'account-suspended') { suspendedOut(res); return; }
+  if (res.hostLeft || res.gone) { noteHostLeftClosed(res); goToLobby(); return; }
   if (res.error || (res.scoreboard && !res.scoreboard.some((p) => p.id === state.seatId))) {
     goToLobby();
     return;
@@ -4436,6 +4471,7 @@ async function lobbyPoll() {
   }
   // A table Start seated us in a room (R49): walk in, once.
   if (res.placed && res.placed.code && !state.code) { enterTableRoom(res.placed.code, res.placed.seatId); return; }
+  if (res.hostLeftNotice) showHostLeftNotice(res.hostLeftNotice[lang] || res.hostLeftNotice.en);
   renderQuickPlay(res);
   renderShuffledPlay(res);
   renderAnnouncements(res);
@@ -4706,6 +4742,17 @@ $('btn-go-join').onclick = () => {
   showJoinPane();
 };
 $('back-to-create').onclick = showCreatePane;
+function noteHostLeftClosed(res) {
+  const msg = (res && res.message && (res.message[lang] || res.message.en)) || t('shuffledHostLeft');
+  state.hostLeftNotice = msg;
+}
+function showHostLeftNotice(msg) {
+  const text = msg || state.hostLeftNotice;
+  if (!text) return;
+  state.hostLeftNotice = null;
+  const el = $('quick-play-msg');
+  if (el) el.textContent = text;
+}
 function goToLobby() {
   clearInterval(state.pollTimer);
   clearPlaying();
@@ -4722,6 +4769,7 @@ function goToLobby() {
   show($('globby'));
   $('lobby-main').classList.remove('hidden');
   $('lobby-enter').classList.add('hidden');
+  showHostLeftNotice();
   setLobbyChatOpen(false, { focus: false });
   lobbyPoll();
   startLobbyPolling();

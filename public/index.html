@@ -185,7 +185,7 @@
               <span class="shuffled-info-icon" aria-hidden="true">ⓘ</span>
               <span class="shuffled-info-label" data-i18n="infoBtn">Info</span>
             </button>
-            <div id="shuffled-play-explain" class="shuffled-play-explain" role="tooltip" data-i18n="shuffledPlayExplain">Red Hot table (Yearly Pass): random mode, deck, card back, seats (live players + bots), outing point (45–126), and 500–1,500 XP to win. Catch: -250 XP if you abandon mid-match. Yearly Pass only.</div>
+            <div id="shuffled-play-explain" class="shuffled-play-explain" role="tooltip" data-i18n="shuffledPlayExplain">Red Hot table (Yearly Pass): random mode, deck, card back, seats (live players + bots), outing point (45–126), and 500–1,500 XP to win. Host gets 1 free re-shuffle in the waiting room. If the host leaves, the table closes and other players return to the lobby with no XP lost. Catch: -250 XP if you abandon mid-match. Yearly Pass only.</div>
           </div>
           <p id="shuffled-play-hint" class="dim hidden" data-i18n="shuffledPlayLocked">Premium Pass members only</p>
           <p id="shuffled-play-roll" class="shuffled-play-roll hidden" aria-live="polite"></p>
@@ -360,6 +360,7 @@
           <button id="btn-ready" class="primary" type="button" aria-pressed="false" data-i18n="readyUp">Ready</button>
           <span id="ready-count" class="dim"></span>
         </div>
+        <button id="btn-shuffled-reshuffle" class="outline hidden" type="button" data-i18n="shuffledReshuffle">Shuffle again (1 free)</button>
         <button id="btn-host-start" class="primary hidden" data-i18n="startGameShort">Start game</button>
         <!-- Tip of the day: picked by date, tap for the next one. The list is
              public/lobby-tips.json. Hidden until Dannel approves. -->

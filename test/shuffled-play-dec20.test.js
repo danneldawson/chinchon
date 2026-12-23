@@ -296,8 +296,8 @@ test('lobby UI shows The Red Table in English and Spanish beside Quick Play and 
   assert.match(HTML, /role="tooltip"/);
   assert.match(HTML, /data-i18n="shuffledPlayExplain"/);
   assert.doesNotMatch(HTML, /<p id="shuffled-play-explain"/);
-  assert.match(APP, /shuffledPlayExplain: 'Red Hot table \(Yearly Pass\): random mode, deck, card back, seats \(live players \+ bots\), outing point \(45–126\), and 500–1,500 XP to win\. Catch: -250 XP if you abandon mid-match\. Yearly Pass only\.'/);
-  assert.match(APP, /shuffledPlayExplain: 'Mesa al rojo vivo \(Pase anual\): modo, baraja, dorso, asientos \(jugadores reales \+ bots\), eliminación \(45–126\) y 500–1,500 XP al azar\. Ojo: -250 XP si abandonas a mitad de partida\. Solo con Pase anual\.'/);
+  assert.match(APP, /shuffledPlayExplain: 'Red Hot table \(Yearly Pass\): random mode, deck, card back, seats \(live players \+ bots\), outing point \(45–126\), and 500–1,500 XP to win\. Host gets 1 free re-shuffle in the waiting room\. If the host leaves, the table closes and other players return to the lobby with no XP lost\. Catch: -250 XP if you abandon mid-match\. Yearly Pass only\.'/);
+  assert.match(APP, /shuffledPlayExplain: 'Mesa al rojo vivo \(Pase anual\): modo, baraja, dorso, asientos \(jugadores reales \+ bots\), eliminación \(45–126\) y 500–1,500 XP al azar\. El anfitrión puede barajar de nuevo 1 vez gratis en la sala de espera\. Si el anfitrión se va, la mesa se cierra y los demás vuelven al lobby sin perder XP\. Ojo: -250 XP si abandonas a mitad de partida\. Solo con Pase anual\.'/);
   assert.match(HTML, /Yearly Pass only\./);
   assert.doesNotMatch(HTML, /not available for free accounts/);
   assert.doesNotMatch(APP, /shuffledPlayExplain: '[^']*not available for free accounts/);
