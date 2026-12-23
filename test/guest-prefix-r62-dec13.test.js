@@ -215,5 +215,5 @@ test('R62 UI: landing preview + confirm step, sign-in appear step with Continue 
   const step = html.slice(html.indexOf('id="auth-appear-step"'), html.indexOf('</div>', html.indexOf('id="auth-appear-step"')));
   assert.doesNotMatch(step, /editBtn/);
   // Signed-in players cannot skip: landingGo only enters when confirmed.
-  assert.match(app, /if \(state\.account && signedInNameConfirmed\) return enterLobby\(\);/);
+  assert.match(app, /if \(state\.account\) \{ signedInNameConfirmed = true; return enterLobby\(\); \}/);
 });

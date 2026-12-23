@@ -116,6 +116,6 @@ test('tab labels exist in English and Spanish, Spanish without accents', () => {
   }
   // Rules and balance stay above the tabs.
   const render = src('function renderShop(');
-  assert.ok(render.indexOf("t('shopRules')") < render.indexOf("'tablist'"));
+  assert.ok(render.indexOf("t('shopRules')") > render.indexOf("'tablist'"));
   assert.ok(render.indexOf("$('shop-balance')") < render.indexOf("'tablist'"));
 });

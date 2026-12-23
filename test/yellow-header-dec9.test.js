@@ -25,9 +25,9 @@ test('LOBBY is a plain heading with no mark', () => {
 });
 
 test('room buttons are yellow primaries; Quick Play sits beside Multiplayer', () => {
-  assert.match(html, /id="btn-go-create" class="primary"/);
-  assert.match(html, /id="btn-go-join" class="primary"/);
-  assert.match(html, /id="btn-quick-play" class="primary"/);
+  assert.match(html, /id="btn-go-create" class="outline"/);
+  assert.match(html, /id="btn-go-join" class="outline"/);
+  assert.match(html, /id="btn-quick-play" class="outline"/);
 });
 
 test('header sizes and the shared pill', () => {

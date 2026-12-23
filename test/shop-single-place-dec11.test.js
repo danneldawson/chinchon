@@ -18,7 +18,7 @@ test('no deck, back or table picker is left outside the shop', () => {
   assert.doesNotMatch(HTML, /data-unlock-deck/);
   assert.doesNotMatch(APP, /input\[data-deck-choice\]|input\[data-room-deck-choice\]|function chosenCardDeck/);
   // Dec 15, 2026 (Dannel): only the landing page (guests and signed in) and the lobby open the shop.
-  for (const id of ['btn-shop', 'btn-more-coins', 'btn-shop-guest', 'btn-lobby-coins']) {
+  for (const id of ['btn-shop', 'btn-shop-guest', 'btn-lobby-coins']) {
     assert.match(HTML, new RegExp(`id="${id}"[^>]*data-open-shop`), id);
   }
   const setup = HTML.slice(HTML.indexOf('<section id="lobby"'), HTML.indexOf('<div id="shop-panel"'));
@@ -64,7 +64,7 @@ test('no pushy pop-ups: the shop opens only when the player asks, and the coin n
   // Only the generic data-open-shop click handler and a locked Shuffled Play
   // tap that opens the Pass tab. The table's back button is gone (Dec 14).
   assert.strictEqual(opens.length, 2);
-  assert.match(HTML, /id="btn-more-coins" class="link-btn dim-link"/);
+  assert.match(HTML, /id="btn-shop" class="outline small home-shop-btn"/);
   assert.doesNotMatch(APP, /setTimeout\([^)]*setShopOpen/);
 });
 

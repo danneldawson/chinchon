@@ -29,3 +29,20 @@ html, body {
 .site-footer-nav { font-size: 0.78rem; line-height: 1.5; color: var(--dim); text-align: center; }
 .site-footer-nav a { color: var(--accent); }
 .site-footer-brand { color: var(--ink); font-weight: 700; }
+
+/* UI polish (Dec 22, 2026): single top bar (#15) and cleaner 2-row legal footer (#10). */
+.legal-topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; flex-wrap: wrap;
+  margin: 0 0 18px; padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.legal-home-link { font-weight: 700; text-decoration: none; }
+.legal-home-link:hover { text-decoration: underline; }
+.legal-lang-toggle { font-size: 0.92rem; color: var(--dim); }
+.legal-lang-toggle a { text-decoration: underline; }
+.legal-lang-active { color: var(--ink); font-weight: 700; text-decoration: none; }
+.site-footer { margin-top: 32px; padding: 14px 8px 20px; border-top: 1px solid var(--border); }
+.site-footer-nav { font-size: 0.85rem; line-height: 1.7; color: var(--dim); text-align: center; }
+.site-footer-support { margin: 8px 0 0; font-size: 0.85rem; text-align: center; }
+.site-footer-support a { color: var(--accent); }

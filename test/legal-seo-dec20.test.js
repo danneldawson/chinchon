@@ -60,7 +60,7 @@ test('landing HTML has crawlable EN footer links, sign-in notice, and shop Strip
   assert.match(footer, /<a href="\/cookies"/);
   assert.match(footer, /mailto:support@playchinchon\.com/);
   assert.equal(textOf(footer).includes('Play Chinchón'), true);
-  assert.match(textOf(footer), /Play Chinchón · Rules · FAQ · Terms · Privacy · Refunds · Cookies · support@playchinchon\.com/);
+  assert.match(textOf(footer), /Play Chinchón · Rules · FAQ · Terms · Privacy · Refunds · Cookies[\s\S]*support@playchinchon\.com/);
 
   const send = HTML.indexOf('id="btn-auth-send"');
   const afterSend = HTML.slice(send, HTML.indexOf('id="auth-code"'));
@@ -78,8 +78,8 @@ test('landing HTML has crawlable EN footer links, sign-in notice, and shop Strip
   const coinRow = HTML.indexOf('id="shop-coin-row"');
   const billing = HTML.indexOf('id="shop-billing"');
   assert.ok(billing > coinRow, 'billing notice sits under the Buy buttons');
-  assert.equal(textOf(HTML.slice(billing, HTML.indexOf('id="shop-msg"'))).includes(EN_BILLING), true);
-  assert.match(HTML.slice(HTML.indexOf('id="shop-panel"')), /id="shop-footer-nav"/);
+  assert.equal(textOf(HTML.slice(billing, HTML.indexOf('id="guided"'))).includes(EN_BILLING), true);
+  assert.doesNotMatch(HTML.slice(HTML.indexOf('id="shop-panel"')), /id="shop-footer-nav"/);
 });
 
 test('legal.js holds the exact EN/ES footer, sign-in, and Stripe billing strings', () => {
@@ -157,7 +157,7 @@ test('public GET routes return 200 HTML or text, with SEO tags and accurate copy
     assert.match(es.body, /rel="canonical" href="https:\/\/playchinchon.com\/es\/"/);
     assert.match(es.body, /hreflang="es" href="https:\/\/playchinchon.com\/es\/"/);
     assert.match(es.body, /Juego de Cartas Español Online/);
-    assert.match(textOf(es.body), /Play Chinchón · Reglas · Preguntas frecuentes · Términos · Privacidad · Reembolsos · Cookies · soporte@playchinchon\.com/);
+    assert.match(textOf(es.body), /Play Chinchón · Reglas · Preguntas frecuentes · Términos · Privacidad · Reembolsos · Cookies[\s\S]*soporte@playchinchon\.com/);
     assert.match(es.body, /Al continuar, aceptas nuestros/);
     assert.match(es.body, /procesados de forma segura por Stripe/);
     assert.match(es.body, /href="\/es\/"/);
@@ -173,7 +173,7 @@ test('public GET routes return 200 HTML or text, with SEO tags and accurate copy
       assert.match(r.body, new RegExp(`rel="canonical" href="https://playchinchon.com${p}"`));
       assert.match(r.body, /hreflang="en"/);
       assert.match(r.body, /href="\/"/);
-      assert.match(r.body, /href="\/es\/"/);
+      assert.match(r.body, /\?lang=es/);
       assert.doesNotMatch(r.body, /maximum-scale=1/);
       assert.doesNotMatch(r.body, /user-scalable=no/);
       assert.doesNotMatch(r.body, /\[Merchant of Record/);

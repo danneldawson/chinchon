@@ -56,7 +56,7 @@ function footerHtml(lang) {
     : [['/rules', 'Rules'], ['/faq', 'FAQ'], ['/terms', 'Terms'], ['/privacy', 'Privacy'], ['/refunds', 'Refunds'], ['/cookies', 'Cookies']];
   const email = es ? SUPPORT_ES : SUPPORT_EN;
   const links = items.map(([href, label]) => `<a href="${href}">${esc(label)}</a>`).join(' · ');
-  return `<footer class="site-footer"><nav class="site-footer-nav" aria-label="Legal"><a href="${home}">Play Chinchón</a> · ${links} · <a href="mailto:${email}">${email}</a></nav></footer>`;
+  return `<footer class="site-footer"><nav class="site-footer-nav" aria-label="Legal"><a href="${home}">Play Chinchón</a> · ${links}</nav><p class="site-footer-support"><a href="mailto:${email}">${email}</a></p></footer>`;
 }
 
 function pageShell({ lang, title, description, canonicalPath, body }) {
@@ -75,8 +75,12 @@ function pageShell({ lang, title, description, canonicalPath, body }) {
 </head>
 <body>
   <main class="legal-page">
-    <p class="legal-back-row"><a href="/">Play Chinchón</a> · <a href="/es/">Español</a></p>
-    <p class="legal-lang"><a href="${canonicalPath}">English</a> · <a href="${canonicalPath}?lang=es">Español</a></p>
+    <header class="legal-topbar">
+      <a class="legal-home-link" href="${lang === 'es' ? '/es/' : '/'}">← Play Chinchón</a>
+      <nav class="legal-lang-toggle" aria-label="Language">${lang === 'es'
+        ? `<a href="${canonicalPath}">English</a> · <span class="legal-lang-active" aria-current="page">Español</span>`
+        : `<span class="legal-lang-active" aria-current="page">English</span> · <a href="${canonicalPath}?lang=es">Español</a>`}</nav>
+    </header>
     ${body}
     ${footerHtml(lang)}
   </main>
