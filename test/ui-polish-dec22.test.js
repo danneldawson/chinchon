@@ -51,8 +51,8 @@ test('Dec 22 UI polish: Shop modal (#2, #11, #12, #18, #20, #24, #25)', () => {
 });
 
 test('Dec 22 UI polish: Lobby (#3, #13, #14, #19, #26)', () => {
-  // #3: Play solo is the one yellow primary; Join room, Quick Play, Multiplayer are outline
-  assert.match(HTML, /id="btn-gameplay" class="primary"/);
+  // #3: Join, Play solo, Quick Play, and Multiplayer are outline at rest
+  assert.match(HTML, /id="btn-gameplay" class="outline"/);
   assert.match(HTML, /id="btn-go-join" class="outline"/);
   assert.match(HTML, /id="btn-quick-play" class="outline"/);
   assert.match(HTML, /id="btn-go-create" class="outline"/);
