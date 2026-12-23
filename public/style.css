@@ -2265,7 +2265,8 @@ body.shop-open { overflow: hidden; }
   display: flex; flex-direction: row; flex-wrap: wrap; align-items: stretch; gap: 8px; width: 100%;
 }
 #lobby-table .shuffled-play-wrap {
-  position: relative; flex: 1 1 100%; display: flex; align-items: stretch; gap: 6px; min-width: 0;
+  position: relative; display: flex; align-items: stretch; gap: 6px; min-width: 0; width: 100%;
+  margin-top: 8px;
 }
 #lobby-table #btn-shuffled-play {
   flex: 1 1 auto; gap: 6px; color: #ff8a78;
@@ -2307,7 +2308,8 @@ body.shop-open { overflow: hidden; }
 #lobby-table .shuffled-play-wrap.open #shuffled-play-explain { display: block; }
 #lobby-table #shuffled-play-hint { margin: 6px 0 0; text-align: center; font-size: 0.8em; }
 #lobby-table #shuffled-play-roll { margin: 6px 0 0; text-align: center; font-size: 0.85em; color: var(--accent); }
-#lobby-table .quick-play-actions button {
+#lobby-table .quick-play-actions button,
+#lobby-table .shuffled-play-wrap button {
   flex: 1 1 0; width: auto; min-width: 0; margin: 0;
   display: flex; align-items: center; justify-content: center; text-align: center;
   padding: 10px 8px; line-height: 1.15;
@@ -2322,11 +2324,19 @@ body.shop-open { overflow: hidden; }
   color: #1a1d24;
   border-color: var(--accent);
 }
-#lobby-table #quick-play-help { margin: 8px 0 0; text-align: center; font-size: 0.85em; }
-#lobby-table #quick-play-open { margin: 4px 0 0; text-align: center; font-size: 0.8em; color: var(--accent); }
+#lobby-table #quick-play-help {
+  margin: 6px 0 0;
+  text-align: left;
+  font-size: 0.85em;
+  max-width: calc(50% - 4px);
+}
+#lobby-table #quick-play-open { margin: 2px 0 0; text-align: left; font-size: 0.8em; color: var(--accent); max-width: calc(50% - 4px); }
 #lobby-table #quick-play-msg { margin: 6px 0 0; text-align: center; }
 @media (max-width: 420px) {
-  #lobby-table .quick-play-actions button { font-size: 0.84em; padding: 10px 4px; }
+  #lobby-table .quick-play-actions button,
+  #lobby-table .shuffled-play-wrap button { font-size: 0.84em; padding: 10px 4px; }
+  #lobby-table #quick-play-help,
+  #lobby-table #quick-play-open { max-width: none; }
 }
 
 /* ---- Four lobby tables (R50, Dec 13, 2026, Dannel: tables for 7, 6, 5 and 4

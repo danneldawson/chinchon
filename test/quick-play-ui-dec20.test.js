@@ -39,6 +39,8 @@ test('lobby markup replaces the table cards with Quick Play and Multiplayer', ()
   assert.match(HTML, /id="btn-quick-play"[^>]*data-i18n="quickPlay">Quick Play</);
   assert.match(HTML, /id="btn-go-create"[^>]*data-i18n="createRoomBtn">Multiplayer</);
   assert.match(HTML, /data-i18n="quickPlayHelp">Fill an open seat at a hosted table</);
+  assert.ok(HTML.indexOf('id="btn-quick-play"') < HTML.indexOf('id="quick-play-help"'));
+  assert.ok(HTML.indexOf('id="quick-play-help"') < HTML.indexOf('id="btn-shuffled-play"'), 'caption sits under Quick Play, above The Red Table');
 });
 
 test('Quick Play copy is the same for every lobby player, in English and Spanish', () => {

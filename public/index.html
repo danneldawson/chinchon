@@ -173,21 +173,20 @@
           <div class="quick-play-actions">
             <button id="btn-quick-play" class="outline" type="button" data-i18n="quickPlay">Quick Play</button>
             <button id="btn-go-create" class="outline" data-i18n="createRoomBtn">Multiplayer</button>
-            <div id="shuffled-play-wrap" class="shuffled-play-wrap">
-              <button id="btn-shuffled-play" class="shuffled-red-table" type="button" aria-describedby="shuffled-play-explain">
-                <span data-i18n="shuffledPlay">Shuffled Play</span>
-                <span id="shuffled-play-hot" class="red-hot-badge" data-i18n="redHot">Red Hot</span>
-                <span id="shuffled-play-badge" class="pass-badge hidden" data-i18n="passBadge">Pass</span>
-              </button>
-              <button id="btn-shuffled-info" class="shuffled-play-info" type="button" aria-expanded="false" aria-controls="shuffled-play-explain" aria-label="About Shuffled Play">
-                <span class="shuffled-info-icon" aria-hidden="true">ⓘ</span>
-                <span class="shuffled-info-label" data-i18n="infoBtn">Info</span>
-              </button>
-              <div id="shuffled-play-explain" class="shuffled-play-explain" role="tooltip" data-i18n="shuffledPlayExplain">Red Hot table (Yearly Pass): random mode, deck, card back, seats (live players + bots), outing point (45–126), and 500–1,500 XP to win. Catch: -250 XP if you abandon mid-match. Yearly Pass only.</div>
-            </div>
           </div>
           <p id="quick-play-help" class="dim" data-i18n="quickPlayHelp">Fill an open seat at a hosted table</p>
           <p id="quick-play-open" class="quick-play-open hidden" aria-live="polite"></p>
+          <div id="shuffled-play-wrap" class="shuffled-play-wrap">
+            <button id="btn-shuffled-play" class="shuffled-red-table" type="button" aria-describedby="shuffled-play-explain">
+              <span data-i18n="redTableBtn">The Red Table</span>
+              <span id="shuffled-play-badge" class="pass-badge hidden" data-i18n="passBadge">Pass</span>
+            </button>
+            <button id="btn-shuffled-info" class="shuffled-play-info" type="button" aria-expanded="false" aria-controls="shuffled-play-explain" aria-label="About The Red Table">
+              <span class="shuffled-info-icon" aria-hidden="true">ⓘ</span>
+              <span class="shuffled-info-label" data-i18n="infoBtn">Info</span>
+            </button>
+            <div id="shuffled-play-explain" class="shuffled-play-explain" role="tooltip" data-i18n="shuffledPlayExplain">Red Hot table (Yearly Pass): random mode, deck, card back, seats (live players + bots), outing point (45–126), and 500–1,500 XP to win. Catch: -250 XP if you abandon mid-match. Yearly Pass only.</div>
+          </div>
           <p id="shuffled-play-hint" class="dim hidden" data-i18n="shuffledPlayLocked">All-access Pass members only</p>
           <p id="shuffled-play-roll" class="shuffled-play-roll hidden" aria-live="polite"></p>
           <p id="quick-play-msg" class="msg"></p>
