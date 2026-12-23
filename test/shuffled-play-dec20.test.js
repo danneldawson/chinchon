@@ -94,7 +94,7 @@ test('engine respects a Shuffled Play target score of 45 and 126', () => {
   assert.strictEqual(m.eliminationScore, 45);
 });
 
-test('non-members are rejected by Shuffled Play server-side', () => H.withServer(createServer, async (base) => {
+test('non-members cannot host or code-join Shuffled Play; Quick Play can fill a waiting Red Table', () => H.withServer(createServer, async (base) => {
   rooms.clear();
   const guest = await H.api(base, 'POST', '/api/lobby/enter', { name: 'Guestsp' });
   const denied = await H.api(base, 'POST', '/api/lobby/shuffled-play', { token: guest.json.token });
@@ -120,7 +120,15 @@ test('non-members are rejected by Shuffled Play server-side', () => H.withServer
   assert.strictEqual(freeJoin.status, 403);
   assert.strictEqual(freeJoin.json.code, 'needs-pass');
   const guestQuick = await H.api(base, 'POST', '/api/lobby/quick-play', { token: guest.json.token, name: 'Guestsp' });
-  assert.ok(guestQuick.json.empty || guestQuick.json.code !== created.json.code, 'Quick Play does not seat a free account at Shuffled Play');
+  assert.strictEqual(guestQuick.status, 200, JSON.stringify(guestQuick.json));
+  assert.strictEqual(guestQuick.json.ok, false);
+  assert.strictEqual(guestQuick.json.empty, true);
+  assert.strictEqual(guestQuick.json.code, 'no-open-table');
+  const freeQuick = await H.api(base, 'POST', '/api/lobby/quick-play', { token: entered.json.token, name: 'Nomics' }, plain.cookie);
+  assert.strictEqual(freeQuick.status, 200, JSON.stringify(freeQuick.json));
+  assert.strictEqual(freeQuick.json.ok, true);
+  assert.strictEqual(freeQuick.json.code, created.json.code);
+  assert.ok(freeQuick.json.seatId);
 }));
 
 test('an All-access member launches Shuffled Play with a valid roll and waits for another live player', () => H.withServer(createServer, async (base) => {
@@ -251,11 +259,18 @@ test('joining an existing waiting Shuffled Play table with another live player w
   assert.ok(room.players.some((p) => p.accountId === b.id));
 }));
 
-test('lobby UI shows Shuffled Play in English and Spanish beside Quick Play and Multiplayer', () => {
+test('lobby UI shows The Red Table in English and Spanish beside Quick Play and Multiplayer', () => {
   const main = HTML.slice(HTML.indexOf('id="lobby-main"'), HTML.indexOf('<!-- GAMEPLAY RULES'));
   assert.match(main, /id="btn-shuffled-play"/);
   assert.ok(main.indexOf('id="btn-quick-play"') < main.indexOf('id="btn-shuffled-play"'));
   assert.ok(main.indexOf('id="btn-go-create"') < main.indexOf('id="btn-shuffled-play"'));
+  assert.ok(main.indexOf('id="quick-play-help"') < main.indexOf('id="btn-shuffled-play"'), 'Quick Play caption sits above The Red Table');
+  assert.ok(main.indexOf('id="btn-go-create"') < main.indexOf('id="quick-play-help"'));
+  assert.match(HTML, /data-i18n="redTableBtn">The Red Table</);
+  assert.doesNotMatch(HTML, /id="shuffled-play-hot"/);
+  assert.doesNotMatch(HTML, /id="btn-shuffled-play"[\s\S]*data-i18n="redHot"/);
+  assert.match(APP, /redTableBtn: 'The Red Table'/);
+  assert.match(APP, /redTableBtn: 'La Mesa Roja'/);
   assert.match(APP, /shuffledPlay: 'Shuffled Play'/);
   assert.match(APP, /shuffledPlay: 'Partida aleatoria'/);
   assert.match(APP, /shuffledPlayWait: 'Waiting for at least 1 more live player...'/);
@@ -267,7 +282,6 @@ test('lobby UI shows Shuffled Play in English and Spanish beside Quick Play and 
   assert.match(APP, /res\.isHost && \(humans >= 2 \|\| !!res\.shuffledPlay\)/);
   assert.match(APP, /shuffledPlayRoll: 'Rolled \{mode\} · \{deck\} · \{table\} · Out \{score\}'/);
   assert.match(APP, /shuffledPlayRoll: 'Salió \{mode\} · \{deck\} · \{table\} · Sale \{score\}'/);
-  assert.match(HTML, /data-i18n="redHot">Red Hot</);
   assert.match(APP, /redHot: 'Red Hot'/);
   assert.match(APP, /redHot: 'Al rojo vivo'/);
   assert.match(APP, /shuffledAbandonWarn: 'Leaving an active Shuffled Play match costs 250 XP.'/);

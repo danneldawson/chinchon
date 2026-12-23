@@ -690,7 +690,26 @@ button, .card, .pile, input { touch-action: manipulation; }
    Before, these rules sat inside the phones-only media query, so on screens
    wider than 640px (desktop, iPad) each heading ran straight into its text and
    lines were tight (body line-height 1.15). */
-.gameplay-rules { display: flex; flex-direction: column; gap: 26px; margin-top: 18px; }
+.gameplay-rules { display: flex; flex-direction: column; gap: 22px; margin-top: 18px; }
+.rules-mode {
+  background: #14161c;
+  border: 1px solid #333845;
+  border-radius: 16px;
+  padding: 18px 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.rules-mode-title {
+  display: block;
+  margin: 0;
+  padding: 0 0 10px;
+  border-bottom: 1px solid rgba(255, 207, 77, 0.38);
+  color: var(--accent);
+  font-weight: 800;
+  font-size: 1.35em;
+  line-height: 1.25;
+}
 .rule-block { line-height: 1.55; }
 .rule-block .rule-title {
   display: block;
@@ -701,8 +720,22 @@ button, .card, .pile, input { touch-action: manipulation; }
   margin: 0 0 6px;
 }
 .rule-block .rule-body { display: block; color: #e6e6e6; line-height: 1.55; margin: 0; }
+/* The Rules overlay is its own scroll pane so a mouse wheel can move through
+   the three mode cards. html/body keep overflow-x hidden and overscroll none
+   for the table, and that pair otherwise swallows wheel scrolling. */
+#gameplay:not(.hidden) {
+  margin-top: 0;
+  max-height: calc(100dvh - 32px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+#gameplay:focus { outline: none; }
 @media (max-width: 640px) {
-  .gameplay-rules { gap: 22px; margin-top: 14px; }
+  .gameplay-rules { gap: 18px; margin-top: 14px; }
+  .rules-mode { padding: 16px 14px 18px; gap: 16px; border-radius: 14px; }
+  .rules-mode-title { font-size: 1.28em; }
   .gameplay-screen { padding: 18px 16px 48px; }
 }
 
@@ -2148,7 +2181,6 @@ body.table-rainbow-felt #game > #table::before {
 .shop-name { grid-area: name; }
 .shop-includes { grid-area: inc; font-size: .78rem; }
 .shop-act { grid-area: act; margin-left: 10px; display: flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: 2px; }
-.shop-dollars { font-size: .75rem; }
 .shop-inuse { font-weight: 700; color: var(--accent); }
 .shop-history { margin: 0; padding-left: 18px; font-size: .8rem; }
 
@@ -2267,7 +2299,8 @@ body.shop-open { overflow: hidden; }
   display: flex; flex-direction: row; flex-wrap: wrap; align-items: stretch; gap: 8px; width: 100%;
 }
 #lobby-table .shuffled-play-wrap {
-  position: relative; flex: 1 1 100%; display: flex; align-items: stretch; gap: 6px; min-width: 0;
+  position: relative; display: flex; align-items: stretch; gap: 6px; min-width: 0; width: 100%;
+  margin-top: 8px;
 }
 #lobby-table #btn-shuffled-play {
   flex: 1 1 auto; gap: 6px; color: #ff8a78;
@@ -2309,7 +2342,8 @@ body.shop-open { overflow: hidden; }
 #lobby-table .shuffled-play-wrap.open #shuffled-play-explain { display: block; }
 #lobby-table #shuffled-play-hint { margin: 6px 0 0; text-align: center; font-size: 0.8em; }
 #lobby-table #shuffled-play-roll { margin: 6px 0 0; text-align: center; font-size: 0.85em; color: var(--accent); }
-#lobby-table .quick-play-actions button {
+#lobby-table .quick-play-actions button,
+#lobby-table .shuffled-play-wrap button {
   flex: 1 1 0; width: auto; min-width: 0; margin: 0;
   display: flex; align-items: center; justify-content: center; text-align: center;
   padding: 10px 8px; line-height: 1.15;
@@ -2324,11 +2358,19 @@ body.shop-open { overflow: hidden; }
   color: #1a1d24;
   border-color: var(--accent);
 }
-#lobby-table #quick-play-help { margin: 8px 0 0; text-align: center; font-size: 0.85em; }
-#lobby-table #quick-play-open { margin: 4px 0 0; text-align: center; font-size: 0.8em; color: var(--accent); }
+#lobby-table #quick-play-help {
+  margin: 6px 0 0;
+  text-align: left;
+  font-size: 0.85em;
+  max-width: calc(50% - 4px);
+}
+#lobby-table #quick-play-open { margin: 2px 0 0; text-align: left; font-size: 0.8em; color: var(--accent); max-width: calc(50% - 4px); }
 #lobby-table #quick-play-msg { margin: 6px 0 0; text-align: center; }
 @media (max-width: 420px) {
-  #lobby-table .quick-play-actions button { font-size: 0.84em; padding: 10px 4px; }
+  #lobby-table .quick-play-actions button,
+  #lobby-table .shuffled-play-wrap button { font-size: 0.84em; padding: 10px 4px; }
+  #lobby-table #quick-play-help,
+  #lobby-table #quick-play-open { max-width: none; }
 }
 
 /* ---- Four lobby tables (R50, Dec 13, 2026, Dannel: tables for 7, 6, 5 and 4
@@ -2482,10 +2524,22 @@ body.shop-open { overflow: hidden; }
   .shop-item .ds-card { flex-basis: 58px; width: 58px; font-size: 13px; --face-w: 58px; }
 }
 
-/* R59: the Pass card has no thumbnail, so stack it instead of the item grid. */
-.shop-item.pass-card { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 10px 12px; }
-.shop-item.pass-card .shop-act { margin-left: 0; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; }
-.shop-item.pass-card .pass-status { align-self: flex-start; }
+/* R59: the Pass card has no thumbnail, so stack it instead of the item grid.
+   Dec 23, 2026 (Dannel): price and Get the pass sit directly under the shop tabs. */
+.shop-item.pass-card {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
+  padding: 10px 12px; margin: 2px 0 8px; max-width: 100%;
+}
+.shop-item.pass-card .pass-card-title {
+  margin: 0; color: var(--accent); font-size: 1.05em; font-weight: 800; line-height: 1.25;
+}
+.shop-item.pass-card .pass-price {
+  display: block; max-width: 100%; line-height: 1.35; overflow-wrap: anywhere;
+  color: var(--accent); font-weight: 700;
+}
+.shop-item.pass-card .shop-act { margin-left: 0; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; max-width: 100%; }
+.shop-item.pass-card .pass-status { align-self: flex-start; max-width: 100%; overflow-wrap: anywhere; }
+.shop-tabpanel .pass-note { margin: 0 0 8px; max-width: 100%; overflow-wrap: anywhere; }
 
 /* Shop card-back and felt swatches: real back photos and the same felt paints as the table. */
 .shop-back-swatch, .shop-felt-swatch { display: block; flex-shrink: 0; }
@@ -2521,9 +2575,7 @@ body.shop-open { overflow: hidden; }
   background: rgba(255,255,255,.06); border: 1px solid rgba(255,207,77,.28);
 }
 .pass-compare-title { margin: 0 0 6px; }
-.pass-compare-list { margin: 6px 0; padding-left: 18px; font-size: .88rem; }
-.pass-compare-total, .pass-compare-save { margin: 6px 0 0; font-size: .88rem; }
-.pass-compare-save { color: var(--accent); font-weight: 700; }
+.pass-compare-list { margin: 6px 0 0; padding-left: 18px; font-size: .88rem; }
 
 /* Landing preview: a small Spanish table, kept compact on a 390px phone. */
 .landing-preview { display: flex; justify-content: center; margin: 4px 0 2px; }
@@ -2945,4 +2997,71 @@ html.shop-open, body.shop-open { overflow: hidden; overscroll-behavior: none; }
   background: transparent;
   color: #8a8f98;
   border-color: #5a6070;
+}
+
+/* Dec 23, 2026: General chat starts contracted. The compact bar is the
+   toggle; the log and Send row appear only after the player opens it. */
+#btn-lobby-chat-toggle.lobby-chat-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  border-radius: 8px;
+  min-height: 28px;
+}
+#lobby-chat-label { flex: 1 1 auto; min-width: 0; }
+.lobby-chat-badge {
+  flex: 0 0 auto;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 10px;
+  background: #ff5a5a;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+  box-sizing: border-box;
+}
+.lobby-chat-caret {
+  flex: 0 0 auto;
+  width: 0.55em;
+  height: 0.55em;
+  border-right: 2px solid var(--accent);
+  border-bottom: 2px solid var(--accent);
+  transform: rotate(45deg);
+  margin: 0 4px 3px 2px;
+}
+#lobby-chat:not(.collapsed) .lobby-chat-caret {
+  transform: rotate(-135deg);
+  margin: 4px 4px 0 2px;
+}
+#lobby-chat.collapsed #lobby-chat-log,
+#lobby-chat.collapsed > .chat-send-row {
+  display: none;
+}
+#lobby-main #lobby-chat.collapsed,
+#lobby-chat.collapsed {
+  min-height: 0;
+  height: auto;
+  overflow: hidden;
+}
+#lobby-chat:not(.collapsed) > .chat-head {
+  margin-bottom: 6px;
+}
+@media (pointer: coarse) {
+  #btn-lobby-chat-toggle { position: relative; }
+  #btn-lobby-chat-toggle::after {
+    content: ""; position: absolute; left: 50%; top: 50%;
+    width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%);
+  }
 }

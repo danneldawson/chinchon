@@ -107,11 +107,12 @@ test('All-access pass comparison uses the real catalog coin total, never a made-
   assert.match(compare, /Number\(it\.price\)/);
   assert.doesNotMatch(compare, /1600|1100|7\.01/, 'totals come from the catalog, not literals');
   const render = src(APP, 'function renderPassCompare(');
-  assert.match(render, /passBuySeparately/);
   assert.match(render, /passCompareModes/);
+  assert.doesNotMatch(render, /shopTabCoins/);
+  assert.doesNotMatch(render, /toLocaleString/);
   assert.match(src(APP, 'function renderPassTab('), /renderPassCompare\(c\)/);
-  assert.match(APP, /passCompareSave: 'The pass is \{price\} a year/);
-  assert.match(APP, /passCompareSave: 'El pase cuesta \{price\} al año/);
+  assert.doesNotMatch(APP, /passCompareSave/);
+  assert.doesNotMatch(src(APP, 'function renderPassCompare('), /pass-compare-save/);
   assert.match(APP, /passCompareIncludes: 'All decks, card backs, felt tables, Extra Game Modes/);
   assert.match(CSS, /\.pass-compare \{/);
   assert.strictEqual(pass.PASS.cents, 699);
