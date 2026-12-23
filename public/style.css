@@ -2944,3 +2944,70 @@ html.shop-open, body.shop-open { overflow: hidden; overscroll-behavior: none; }
   color: #8a8f98;
   border-color: #5a6070;
 }
+
+/* Dec 23, 2026: General chat starts contracted. The compact bar is the
+   toggle; the log and Send row appear only after the player opens it. */
+#btn-lobby-chat-toggle.lobby-chat-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  border-radius: 8px;
+  min-height: 28px;
+}
+#lobby-chat-label { flex: 1 1 auto; min-width: 0; }
+.lobby-chat-badge {
+  flex: 0 0 auto;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 10px;
+  background: #ff5a5a;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+  box-sizing: border-box;
+}
+.lobby-chat-caret {
+  flex: 0 0 auto;
+  width: 0.55em;
+  height: 0.55em;
+  border-right: 2px solid var(--accent);
+  border-bottom: 2px solid var(--accent);
+  transform: rotate(45deg);
+  margin: 0 4px 3px 2px;
+}
+#lobby-chat:not(.collapsed) .lobby-chat-caret {
+  transform: rotate(-135deg);
+  margin: 4px 4px 0 2px;
+}
+#lobby-chat.collapsed #lobby-chat-log,
+#lobby-chat.collapsed > .chat-send-row {
+  display: none;
+}
+#lobby-main #lobby-chat.collapsed,
+#lobby-chat.collapsed {
+  min-height: 0;
+  height: auto;
+  overflow: hidden;
+}
+#lobby-chat:not(.collapsed) > .chat-head {
+  margin-bottom: 6px;
+}
+@media (pointer: coarse) {
+  #btn-lobby-chat-toggle { position: relative; }
+  #btn-lobby-chat-toggle::after {
+    content: ""; position: absolute; left: 50%; top: 50%;
+    width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%);
+  }
+}
