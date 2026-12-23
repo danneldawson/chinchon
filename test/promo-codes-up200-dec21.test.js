@@ -314,7 +314,9 @@ test('signup and shop promo markup, ?promo= prefill logic, EN/ES accents, never 
   assert.match(HTML, /id="shop-promo"/);
   assert.match(HTML, /id="shop-promo-input"/);
   assert.match(HTML, /id="btn-shop-promo"/);
-  assert.match(HTML, /placeholder="UP200"/);
+  assert.match(HTML, /id="auth-promo-input"[^>]*placeholder="Enter Code"/);
+  assert.match(HTML, /id="shop-promo-input"[^>]*placeholder="Enter Code"/);
+  assert.doesNotMatch(HTML, /placeholder="UP200"/);
   assert.match(HTML, /data-i18n="promoCode">Promo code</);
   assert.match(HTML, /data-i18n="promoApply">Apply</);
 
@@ -331,7 +333,9 @@ test('signup and shop promo markup, ?promo= prefill logic, EN/ES accents, never 
   assert.match(APP, /promoAdded: '¡\+\{n\} monedas añadidas!'/);
   assert.match(APP, /promoInvalid: 'Código no válido\.'/);
   assert.match(APP, /promoAlready: 'Ya canjeaste este código\.'/);
-  assert.match(APP, /promoPlaceholder: 'UP200'/);
+  assert.match(APP, /promoPlaceholder: 'Enter Code'/);
+  assert.match(APP, /promoPlaceholder: 'Escribe el código'/);
+  assert.doesNotMatch(APP, /promoPlaceholder: 'UP200'/);
   assert.match(APP, /sessionStorage/);
   assert.match(APP, /chinchon-promo/);
   assert.match(APP, /function promoFromSearch/);

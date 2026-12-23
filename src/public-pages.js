@@ -16,23 +16,67 @@ const ES_DESC = 'Juega a Play Chinchón online: el juego de cartas español. Jue
 const PUBLIC_PATHS = ['/', '/es/', '/rules', '/faq', '/privacy', '/terms', '/refunds', '/cookies'];
 
 const RULES_EN = [
-  { title: 'How to win', body: 'You win Chinchón by getting all 7 of your cards into melds, with nothing left over. That is a chinchón, and you win the hand outright. If you cannot make a perfect hand, you win by having the lowest leftover points when the match ends.' },
-  { title: 'The deck', body: 'We play with 80 cards: two Spanish decks of 40. Each suit — Oros (coins), Copas (cups), Espadas (swords), Bastos (clubs) — has ranks 1 through 7, plus 10, 11, and 12. The 1 of Oros is wild: it can stand in for any card in a meld (only one wild per meld), but it can also be used as a natural 1.' },
-  { title: 'Your hand', body: 'You will always hold seven cards. On your turn, draw one card from the stock or the discard pile, then discard one, so you always have seven cards in your hand.' },
-  { title: 'Runs', body: 'A run is three or more cards of the same suit, in order. Because the deck skips 8 and 9, the sequence flows right from 7 to 10, so 6-7-10 is a valid run, and 11-12-1 is also a valid run. The wild 1 of Oros can fill in anywhere a card is needed.' },
-  { title: 'Sets', body: 'A set is three or more cards of the same rank, any suits, like three 10s.' },
-  { title: 'Closing', body: 'When your 7 cards are melds with a small leftover, you can close. A clean close is a 4-card meld plus a 3-card meld with nothing left. That scores −10. You can also close with two 3-card melds and one leftover card worth 5 or less.' },
-  { title: 'Scoring', body: 'The computer keeps the score. After everyone reveals their hands, leftover cards are counted. Face cards 10, 11, 12 count as 10 each; the 1 of Oros counts as 0; other cards count their number. A clean close scores −10. When a player reaches 101 or more points, they are out. The last player standing wins the match. 2 to 7 players.' },
+  {
+    mode: 'Classic Mode',
+    sections: [
+      { title: 'How to win', body: 'You win Chinchón by getting all 7 of your cards into melds, with nothing left over. That is a chinchón, and you win the hand outright. If you cannot make a perfect hand, you win by having the lowest leftover points when the match ends.' },
+      { title: 'The deck', body: 'We play with 80 cards: two Spanish decks of 40. Each suit — Oros (coins), Copas (cups), Espadas (swords), Bastos (clubs) — has ranks 1 through 7, plus 10, 11, and 12. The 1 of Oros is wild: it can stand in for any card in a meld (only one wild per meld), but it can also be used as a natural 1.' },
+      { title: 'Your hand', body: 'You will always hold seven cards. On your turn, draw one card from the stock or the discard pile, then discard one, so you always have seven cards in your hand.' },
+      { title: 'Runs', body: 'A run is three or more cards of the same suit, in order. Because the deck skips 8 and 9, the sequence flows right from 7 to 10, so 6-7-10 is a valid run, and 11-12-1 is also a valid run. The wild 1 of Oros can fill in anywhere a card is needed.' },
+      { title: 'Sets', body: 'A set is three or more cards of the same rank, any suits, like three 10s.' },
+      { title: 'Closing', body: 'When your 7 cards are melds with a small leftover, you can close. A clean close is a 4-card meld plus a 3-card meld with nothing left. That scores −10. You can also close with two 3-card melds and one leftover card worth 5 or less.' },
+      { title: 'Scoring', body: 'The computer keeps the score. After everyone reveals their hands, leftover cards are counted. Face cards 10, 11, 12 count as 10 each; the 1 of Oros counts as 0; other cards count their number. A clean close scores −10.' },
+      { title: 'Out and match', body: 'Players who reach 101 or more points are out — eliminated on their own, by their own score. More than one player can be eliminated in the same round, until only one player remains standing as the winner. 2 to 7 players.' },
+    ],
+  },
+  {
+    mode: 'Minus 10 Mode',
+    sections: [
+      { title: 'Closing', body: 'Minus 10 uses the same deck, deal, runs, and sets as Classic. You can only close with a clean hand — all 7 cards melded and 0 leftover cards. You cannot close with a leftover card of 5 or less.' },
+      { title: 'Scoring', body: 'Every legal close scores −10, including a 7-card Chinchón, so a Chinchón does not win the match on the spot. Leftover cards still count as in Classic. Standard two-round lay-offs stay on, and the closer\'s melds stay locked, just like a −10 close in Classic.' },
+      { title: 'Out and match', body: 'Players are out at 51 points or more. Reaching −50 points or lower wins the match immediately. The Close button is always available on your discard turn; a false close leaves your hand face up until the round ends. 2 to 7 players.' },
+    ],
+  },
+  {
+    mode: 'Chinchón Mode',
+    sections: [
+      { title: 'Closing', body: 'Chinchón mode uses the same deck, deal, runs, and sets as Classic. You can only close with a 7-card Chinchón — either a 7-card continuous run of the same suit or 7 cards of the same number. You cannot close with 4+3, 3+3, or a leftover card.' },
+      { title: 'Scoring', body: 'Closing with a Chinchón scores 0 points and play continues; it does not win the match on the spot. There are no lay-offs onto other players\' melds. After someone closes, each remaining player gets one turn to lay down their own melds and count their leftover cards.' },
+      { title: 'Out and match', body: 'Players are out at 76 points or more. If the last two active players are both eliminated on the same round with the same total, they play one sudden-death round to decide the winner. The Close button is always available on your discard turn; a false close leaves your hand face up until the round ends. 2 to 7 players.' },
+    ],
+  },
 ];
 
 const RULES_ES = [
-  { title: 'Cómo ganar', body: 'Ganas el Chinchón dejando las 7 cartas en combinaciones, sin nada de sobrante. Eso es un chinchón, y ganas la mano directamente. Si no puedes armar la mano perfecta, ganas teniendo los puntos sobrantes más bajos cuando termina la partida.' },
-  { title: 'La baraja', body: 'Jugamos con 80 cartas: dos barajas españolas de 40. Cada palo — Oros, Copas, Espadas, Bastos — tiene los números del 1 al 7, más el 10, el 11 y el 12. El 1 de Oros es comodín: puede ocupar el lugar de cualquier carta en una combinación (solo un comodín por combinación), pero también puede usarse como un 1 natural.' },
-  { title: 'Tu mano', body: 'Siempre tendrás siete cartas. En tu turno, robas una carta del mazo o de la pila de descarte, y luego debes descartar una, así siempre tienes siete cartas en la mano.' },
-  { title: 'Escaleras', body: 'Una escalera es tres o más cartas del mismo palo, en orden. Como la baraja salta el 8 y el 9, la secuencia pasa del 7 al 10, así que 6-7-10 es una escalera válida, y también lo es 11-12-1. El comodín 1 de Oros puede llenar cualquier hueco.' },
-  { title: 'Grupos', body: 'Un grupo es tres o más cartas del mismo número, de cualquier palo, como tres 10.' },
-  { title: 'Cerrar', body: 'Cuando tus 7 cartas forman combinaciones con un pequeño sobrante, puedes cerrar. Un cierre limpio es una combinación de 4 más una de 3 sin nada de sobrante. Eso suma −10. También puedes cerrar con dos combinaciones de 3 y una carta sobrante que valga 5 o menos.' },
-  { title: 'Puntaje', body: 'La computadora lleva el puntaje. Cuando todos muestran sus manos, se cuentan las cartas sobrantes. Las figuras 10, 11 y 12 valen 10 cada una; el 1 de Oros vale 0; las demás cartas valen su número. Un cierre limpio suma −10. Cuando un jugador llega a 101 puntos o más, queda fuera. El último jugador gana la partida. De 2 a 7 jugadores.' },
+  {
+    mode: 'Modo Clásico',
+    sections: [
+      { title: 'Cómo ganar', body: 'Ganas el Chinchón dejando las 7 cartas en combinaciones, sin nada de sobrante. Eso es un chinchón, y ganas la mano directamente. Si no puedes armar la mano perfecta, ganas teniendo los puntos sobrantes más bajos cuando termina la partida.' },
+      { title: 'La baraja', body: 'Jugamos con 80 cartas: dos barajas españolas de 40. Cada palo — Oros, Copas, Espadas, Bastos — tiene los números del 1 al 7, más el 10, el 11 y el 12. El 1 de Oros es comodín: puede ocupar el lugar de cualquier carta en una combinación (solo un comodín por combinación), pero también puede usarse como un 1 natural.' },
+      { title: 'Tu mano', body: 'Siempre tendrás siete cartas. En tu turno, robas una carta del mazo o de la pila de descarte, y luego debes descartar una, así siempre tienes siete cartas en la mano.' },
+      { title: 'Escaleras', body: 'Una escalera es tres o más cartas del mismo palo, en orden. Como la baraja salta el 8 y el 9, la secuencia pasa del 7 al 10, así que 6-7-10 es una escalera válida, y también lo es 11-12-1. El comodín 1 de Oros puede llenar cualquier hueco.' },
+      { title: 'Grupos', body: 'Un grupo es tres o más cartas del mismo número, de cualquier palo, como tres 10.' },
+      { title: 'Cerrar', body: 'Cuando tus 7 cartas forman combinaciones con un pequeño sobrante, puedes cerrar. Un cierre limpio es una combinación de 4 más una de 3 sin nada de sobrante. Eso suma −10. También puedes cerrar con dos combinaciones de 3 y una carta sobrante que valga 5 o menos.' },
+      { title: 'Puntaje', body: 'La computadora lleva el puntaje. Cuando todos muestran sus manos, se cuentan las cartas sobrantes. Las figuras 10, 11 y 12 valen 10 cada una; el 1 de Oros vale 0; las demás cartas valen su número. Un cierre limpio suma −10.' },
+      { title: 'Salida y partida', body: 'Los jugadores que llegan a 101 puntos o más quedan fuera — eliminados por su propia cuenta, por su propio puntaje. Más de un jugador puede quedar fuera en la misma ronda, hasta que solo quede un jugador en pie como ganador. De 2 a 7 jugadores.' },
+    ],
+  },
+  {
+    mode: 'Modo Menos 10',
+    sections: [
+      { title: 'Cerrar', body: 'Menos 10 usa la misma baraja, el mismo reparto, las mismas escaleras y los mismos grupos que el modo Clásico. Solo puedes cerrar con la mano limpia — las 7 cartas en combinaciones y 0 cartas sobrantes. No puedes cerrar con una carta sobrante de 5 o menos.' },
+      { title: 'Puntaje', body: 'Cada cierre legal suma −10, incluido un Chinchón de 7 cartas, así que un Chinchón no gana la partida en el acto. Las cartas sobrantes siguen valiendo como en Clásico. Siguen las dos rondas normales para pegar cartas, y las combinaciones de quien cierra quedan bloqueadas, igual que en un cierre de −10 en Clásico.' },
+      { title: 'Salida y partida', body: 'Quedas fuera con 51 puntos o más. Llegar a −50 puntos o menos gana la partida al momento. El botón Cerrar está siempre disponible en tu turno de descarte; un cierre falso deja tu mano boca arriba hasta que termina la ronda. De 2 a 7 jugadores.' },
+    ],
+  },
+  {
+    mode: 'Modo Chinchón',
+    sections: [
+      { title: 'Cerrar', body: 'El modo Chinchón usa la misma baraja, el mismo reparto, las mismas escaleras y los mismos grupos que el modo Clásico. Solo puedes cerrar con un Chinchón de 7 cartas — una escalera continua de 7 cartas del mismo palo, o 7 cartas del mismo número. No valen los cierres de 4+3, de 3+3 ni con carta sobrante.' },
+      { title: 'Puntaje', body: 'Cerrar con un Chinchón suma 0 puntos y el juego sigue; no ganas la partida en el acto. No se pegan cartas en las combinaciones de otros jugadores. Cuando alguien cierra, cada jugador que queda tiene un turno para bajar sus propias combinaciones y contar sus cartas sobrantes.' },
+      { title: 'Salida y partida', body: 'Quedas fuera con 76 puntos o más. Si los dos últimos jugadores activos quedan fuera en la misma ronda con el mismo total, juegan una ronda de muerte súbita para decidir al ganador. El botón Cerrar está siempre disponible en tu turno de descarte; un cierre falso deja tu mano boca arriba hasta que termina la ronda. De 2 a 7 jugadores.' },
+    ],
+  },
 ];
 
 function esc(s) {
@@ -90,6 +134,12 @@ function pageShell({ lang, title, description, canonicalPath, body }) {
 }
 
 function sectionsHtml(sections) {
+  if (sections[0] && sections[0].mode) {
+    return sections.map((group) => {
+      const inner = group.sections.map((s) => `<h3>${esc(s.title)}</h3><p>${esc(s.body)}</p>`).join('\n      ');
+      return `<section class="rules-mode"><h2>${esc(group.mode)}</h2>\n      ${inner}\n    </section>`;
+    }).join('\n    ');
+  }
   return sections.map((s) => `<h2>${esc(s.h || s.title)}</h2><p>${esc(s.p || s.body)}</p>`).join('\n    ');
 }
 
@@ -97,13 +147,13 @@ const PAGES = {
   '/rules': {
     en: {
       title: 'Rules · Play Chinchón',
-      description: 'How to play Chinchón on Play Chinchón: melds, closing, scoring, and winning the match.',
+      description: 'How to play Chinchón on Play Chinchón: melds, closing, scoring, winning the match, Chinchón mode, and Minus 10 mode.',
       heading: 'Rules',
       sections: RULES_EN,
     },
     es: {
       title: 'Reglas · Play Chinchón',
-      description: 'Cómo jugar al Chinchón en Play Chinchón: combinaciones, cierre, puntaje y cómo ganar la partida.',
+      description: 'Cómo jugar al Chinchón en Play Chinchón: combinaciones, cierre, puntaje, cómo ganar la partida, el modo Chinchón y el modo Menos 10.',
       heading: 'Reglas',
       sections: RULES_ES,
     },
@@ -141,12 +191,12 @@ const PAGES = {
   '/terms': {
     en: {
       title: 'Terms · Play Chinchón',
-      description: 'Play Chinchón terms: optional email sign-in, permanent player names, coins, the All-access pass, and Stripe payments.',
+      description: 'Play Chinchón terms: optional email sign-in, permanent player names, coins, the Premium Pass, and Stripe payments.',
       heading: 'Terms',
       sections: [
         { h: 'The game', p: 'Play Chinchón is a browser card game. These notes describe how the current game works. They do not list a company address.' },
         { h: 'Accounts and names', p: `Sign-in is optional and uses an emailed 6-digit code. A signed-in player name is permanent and stays with that email. If you hit a typo, write to ${SUPPORT_EN}.` },
-        { h: 'Coins and the pass', p: 'Coins never expire, cannot be cashed out or transferred, and unused coin packs are refundable within 14 days. The All-access pass ($6.99/year) renews automatically unless canceled before renewal.' },
+        { h: 'Coins and the pass', p: 'Coins never expire, cannot be cashed out or transferred, and unused coin packs are refundable within 14 days. The Premium Pass ($6.99/year) renews automatically unless canceled before renewal.' },
         { h: 'Free and promotional coins', p: 'Free and promotional coins (including signup and promo-code coins) have no cash value, can never be redeemed or exchanged for money, and cannot be refunded.' },
         { h: 'Payments', p: `Payments, receipts, and applicable taxes are processed securely by ${PAYMENT_PROCESSOR_NAME} on behalf of Play Chinchón.` },
         { h: 'Contact', p: `Questions about these terms: ${SUPPORT_EN}.` },
@@ -154,12 +204,12 @@ const PAGES = {
     },
     es: {
       title: 'Términos · Play Chinchón',
-      description: 'Términos de Play Chinchón: inicio de sesión opcional, nombres permanentes, monedas, el pase de acceso total y pagos con Stripe.',
+      description: 'Términos de Play Chinchón: inicio de sesión opcional, nombres permanentes, monedas, el Pase Premium y pagos con Stripe.',
       heading: 'Términos',
       sections: [
         { h: 'El juego', p: 'Play Chinchón es un juego de cartas en el navegador. Estas notas describen cómo funciona el juego actual. No indican una dirección de empresa.' },
         { h: 'Cuentas y nombres', p: `El inicio de sesión es opcional y usa un código de 6 cifras por correo. El nombre de un jugador con cuenta es permanente y queda unido a ese correo. Si cometiste un error tipográfico, escríbenos a ${SUPPORT_ES}.` },
-        { h: 'Monedas y el pase', p: 'Las monedas no vencen, no son transferibles ni canjeables por efectivo, y los paquetes sin usar tienen reembolso dentro de 14 días. El pase de acceso total ($6.99/año) se renueva automáticamente salvo que se cancele antes de la renovación.' },
+        { h: 'Monedas y el pase', p: 'Las monedas no vencen, no son transferibles ni canjeables por efectivo, y los paquetes sin usar tienen reembolso dentro de 14 días. El Pase Premium ($6.99/año) se renueva automáticamente salvo que se cancele antes de la renovación.' },
         { h: 'Monedas gratuitas y promocionales', p: 'Las monedas gratuitas y promocionales (incluidas las monedas de registro y las de código promocional) no tienen valor en efectivo, nunca pueden canjearse ni cambiarse por dinero y no pueden reembolsarse.' },
         { h: 'Pagos', p: `Los pagos, recibos e impuestos aplicables son procesados de forma segura por ${PAYMENT_PROCESSOR_NAME} en nombre de Play Chinchón.` },
         { h: 'Contacto', p: `Preguntas sobre estos términos: ${SUPPORT_ES}.` },
@@ -175,7 +225,7 @@ const PAGES = {
         { h: 'What this page covers', p: 'This page describes information Play Chinchón uses to run the game. It does not list a company address.' },
         { h: 'Account information', p: 'If you sign in, we use your email to send a 6-digit code and to keep your permanent player name, XP, coins, and shop items.' },
         { h: 'Play without an account', p: 'Guests can play with a table name. The game may keep a lobby or seat token on this device so you can rejoin.' },
-        { h: 'Payments', p: `If you buy coins or the All-access pass, ${PAYMENT_PROCESSOR_NAME} processes the payment. Play Chinchón does not store full card numbers.` },
+        { h: 'Payments', p: `If you buy coins or the Premium Pass, ${PAYMENT_PROCESSOR_NAME} processes the payment. Play Chinchón does not store full card numbers.` },
         { h: 'Contact', p: `Privacy questions: ${SUPPORT_EN}.` },
       ],
     },
@@ -187,7 +237,7 @@ const PAGES = {
         { h: 'Qué cubre esta página', p: 'Esta página describe la información que Play Chinchón usa para funcionar. No indica una dirección de empresa.' },
         { h: 'Datos de la cuenta', p: 'Si entras, usamos tu correo para enviar un código de 6 cifras y para guardar tu nombre permanente, XP, monedas y artículos de la tienda.' },
         { h: 'Jugar sin cuenta', p: 'Los invitados pueden jugar con un nombre de mesa. El juego puede guardar un token de lobby o de asiento en este dispositivo para que puedas volver.' },
-        { h: 'Pagos', p: `Si compras monedas o el pase de acceso total, ${PAYMENT_PROCESSOR_NAME} procesa el pago. Play Chinchón no guarda el número completo de la tarjeta.` },
+        { h: 'Pagos', p: `Si compras monedas o el Pase Premium, ${PAYMENT_PROCESSOR_NAME} procesa el pago. Play Chinchón no guarda el número completo de la tarjeta.` },
         { h: 'Contacto', p: `Preguntas de privacidad: ${SUPPORT_ES}.` },
       ],
     },
@@ -195,13 +245,13 @@ const PAGES = {
   '/refunds': {
     en: {
       title: 'Refunds · Play Chinchón',
-      description: 'Play Chinchón refunds: unused coin packs within 14 days, no partial refunds, and All-access pass renewal.',
+      description: 'Play Chinchón refunds: unused coin packs within 14 days, no partial refunds, and Premium Pass renewal.',
       heading: 'Refunds',
       sections: [
         { h: 'Coin packs', p: 'Coins never expire, cannot be cashed out or transferred, and unused coin packs are refundable within 14 days. A pack can be refunded only if none of its coins have been used. There are no partial refunds.' },
         { h: 'Free and promotional coins', p: 'Free and promotional coins (including signup and promo-code coins) have no cash value, can never be redeemed or exchanged for money, and cannot be refunded.' },
         { h: 'Refund amount', p: 'A refund of a wholly unused pack is the purchase price minus the payment processing fee for that purchase.' },
-        { h: 'All-access pass', p: 'The All-access pass ($6.99/year) renews automatically unless canceled before renewal. You can manage or cancel it from the billing page linked in the shop while the pass is active.' },
+        { h: 'Premium Pass', p: 'The Premium Pass ($6.99/year) renews automatically unless canceled before renewal. You can manage or cancel it from the billing page linked in the shop while the pass is active.' },
         { h: 'Payments', p: `Payments, receipts, and applicable taxes are processed securely by ${PAYMENT_PROCESSOR_NAME} on behalf of Play Chinchón.` },
         { h: 'Contact', p: `Refund questions: ${SUPPORT_EN}.` },
       ],
@@ -214,7 +264,7 @@ const PAGES = {
         { h: 'Paquetes de monedas', p: 'Las monedas no vencen, no son transferibles ni canjeables por efectivo, y los paquetes sin usar tienen reembolso dentro de 14 días. Un paquete solo se reembolsa si no se ha usado ninguna de sus monedas. No hay reembolsos parciales.' },
         { h: 'Monedas gratuitas y promocionales', p: 'Las monedas gratuitas y promocionales (incluidas las monedas de registro y las de código promocional) no tienen valor en efectivo, nunca pueden canjearse ni cambiarse por dinero y no pueden reembolsarse.' },
         { h: 'Importe del reembolso', p: 'El reembolso de un paquete totalmente sin usar es el precio de compra menos la comisión de procesamiento de ese pago.' },
-        { h: 'Pase de acceso total', p: 'El pase de acceso total ($6.99/año) se renueva automáticamente salvo que se cancele antes de la renovación. Puedes administrarlo o cancelarlo desde la página de pagos enlazada en la tienda mientras el pase esté activo.' },
+        { h: 'Pase Premium', p: 'El Pase Premium ($6.99/año) se renueva automáticamente salvo que se cancele antes de la renovación. Puedes administrarlo o cancelarlo desde la página de pagos enlazada en la tienda mientras el pase esté activo.' },
         { h: 'Pagos', p: `Los pagos, recibos e impuestos aplicables son procesados de forma segura por ${PAYMENT_PROCESSOR_NAME} en nombre de Play Chinchón.` },
         { h: 'Contacto', p: `Preguntas de reembolso: ${SUPPORT_ES}.` },
       ],
@@ -310,8 +360,8 @@ function applyGameHead(html, lang) {
       'Al continuar, aceptas nuestros <a href="/terms?lang=es">Términos</a> y reconoces nuestra <a href="/privacy?lang=es">Política de Privacidad</a>. Los nombres de jugador son permanentes; escríbenos a <a href="mailto:soporte@playchinchon.com">soporte@playchinchon.com</a> si cometiste un error tipográfico.'
     );
     out = out.replace(
-      /Payments, receipts, and applicable taxes are processed securely by Stripe on behalf of Play Chinchón\. Coins never expire, cannot be cashed out or transferred, and unused coin packs are refundable within 14 days\. The All-access pass \(\$6\.99\/year\) renews automatically unless canceled before renewal\./g,
-      'Los pagos, recibos e impuestos aplicables son procesados de forma segura por Stripe en nombre de Play Chinchón. Las monedas no vencen, no son transferibles ni canjeables por efectivo, y los paquetes sin usar tienen reembolso dentro de 14 días. El pase de acceso total ($6.99/año) se renueva automáticamente salvo que se cancele antes de la renovación.'
+      /Payments, receipts, and applicable taxes are processed securely by Stripe on behalf of Play Chinchón\. Coins never expire, cannot be cashed out or transferred, and unused coin packs are refundable within 14 days\. The Premium Pass \(\$6\.99\/year\) renews automatically unless canceled before renewal\./g,
+      'Los pagos, recibos e impuestos aplicables son procesados de forma segura por Stripe en nombre de Play Chinchón. Las monedas no vencen, no son transferibles ni canjeables por efectivo, y los paquetes sin usar tienen reembolso dentro de 14 días. El Pase Premium ($6.99/año) se renueva automáticamente salvo que se cancele antes de la renovación.'
     );
     out = out.replace(/href="\/"([^>]*)>Play Chinchón<\/a>/g, 'href="/es/"$1>Play Chinchón</a>');
     out = out.replace(/>Rules<\/a>/g, '>Reglas</a>');

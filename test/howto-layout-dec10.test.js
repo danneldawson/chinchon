@@ -47,10 +47,22 @@ test('How to play body has readable line spacing and space between sections at e
   assert.ok(gap && Number(gap[1]) >= 18, 'space between rules sections');
 });
 
+test('How to play overlay is its own scroll pane so a mouse wheel can move through the mode cards', () => {
+  const pane = declsFor('#gameplay:not(.hidden)');
+  assert.ok(pane, '#gameplay:not(.hidden) must be styled outside any media query');
+  assert.match(pane, /overflow-y:\s*auto/);
+  assert.match(pane, /max-height:\s*calc\(100dvh - 32px\)/);
+  assert.match(pane, /overscroll-behavior:\s*contain/);
+  assert.match(app, /pane\.scrollTop = 0/);
+  assert.match(app, /pane\.focus\(\{ preventScroll: true \}\)/);
+});
+
 test('How to play renders each heading as a real heading element', () => {
   const fn = app.slice(app.indexOf('function renderGameplayRules'), app.indexOf("$('btn-gameplay').onclick"));
+  assert.match(fn, /createElement\('h2'\)/);
   assert.match(fn, /createElement\('h3'\)/);
   assert.match(fn, /createElement\('p'\)/);
+  assert.match(fn, /rules-mode/);
 });
 
 test('Spanish How to play text has no accents (n-tilde kept)', () => {
@@ -60,11 +72,16 @@ test('Spanish How to play text has no accents (n-tilde kept)', () => {
   assert.match(es, /mel[e]s/);
 });
 
-test('Dannel\'s Doc edits (Dec 10, 2026): Spanish headings end with a colon; 8 sections in each language', () => {
+test('Dannel\'s Doc edits (Dec 10, 2026): Spanish headings end with a colon; three mode cards in each language', () => {
   const en = app.slice(app.indexOf('const RULES_EN'), app.indexOf('const RULES_ES'));
   const es = app.slice(app.indexOf('const RULES_ES'), app.indexOf('function rulesForLang'));
   const titles = (blk) => [...blk.matchAll(/\{ title: '((?:\\'|[^'])*)'/g)].map((m) => m[1]);
-  assert.equal(titles(en).length, 8);
-  assert.equal(titles(es).length, 8);
+  const modes = (blk) => [...blk.matchAll(/mode: '((?:\\'|[^'])*)'/g)].map((m) => m[1]);
+  assert.deepEqual(modes(en), ['Classic Mode', 'Minus 10 Mode', 'Chinchon Mode']);
+  assert.deepEqual(modes(es), ['Modo Clasico:', 'Modo Menos 10:', 'Modo Chinchon:']);
+  assert.equal(titles(en).filter((t) => t === 'How to win' || t === 'Closing' || t === 'Scoring' || t === 'Out and match').length >= 4, true);
+  assert.ok(titles(en).includes('How to win'));
+  assert.ok(titles(en).includes('Out and match'));
   for (const t of titles(es)) assert.ok(t.endsWith(':'), `Spanish heading "${t}" ends with a colon`);
+  for (const t of modes(es)) assert.ok(t.endsWith(':'), `Spanish mode heading "${t}" ends with a colon`);
 });
