@@ -4519,7 +4519,6 @@ function canShuffledPlay() { return fullAccess() || passActive(); }
 function renderShuffledPlay(tv) {
   const btn = $('btn-shuffled-play');
   const badge = $('shuffled-play-badge');
-  const hint = $('shuffled-play-hint');
   const info = $('btn-shuffled-info');
   const open = !!(tv && tv.shuffledPlay) || canShuffledPlay();
   if (btn) {
@@ -4533,7 +4532,6 @@ function renderShuffledPlay(tv) {
     info.setAttribute('aria-label', t('shuffledPlayInfo'));
   }
   if (badge) badge.classList.toggle('hidden', open);
-  if (hint) hint.classList.toggle('hidden', open);
 }
 function setShuffledExplainOpen(open) {
   const wrap = $('shuffled-play-wrap');

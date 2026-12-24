@@ -2458,7 +2458,6 @@ body.shop-open { overflow: hidden; }
 #lobby-table .shuffled-play-wrap:hover #shuffled-play-explain,
 #lobby-table .shuffled-play-wrap:focus-within #shuffled-play-explain,
 #lobby-table .shuffled-play-wrap.open #shuffled-play-explain { display: block; }
-#lobby-table #shuffled-play-hint { margin: 6px 0 0; text-align: center; font-size: 0.8em; }
 #lobby-table #shuffled-play-roll { margin: 6px 0 0; text-align: center; font-size: 0.85em; color: var(--accent); }
 #lobby-table .quick-play-actions button,
 #lobby-table .shuffled-play-wrap button {
@@ -3003,7 +3002,6 @@ html.shop-open, body.shop-open { overflow: hidden; overscroll-behavior: none; }
   flex: 0 0 auto; padding: 0 12px; gap: 4px;
   font-size: 0.85em; font-weight: 700; min-width: 60px;
 }
-#lobby-table #shuffled-play-hint { color: #cfd5e0; }
 .chat-empty {
   padding: 12px 6px; text-align: center; font-size: 0.86rem;
   color: #a5acb8; font-style: italic;
