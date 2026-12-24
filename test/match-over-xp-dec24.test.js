@@ -74,7 +74,7 @@ test('Leave from Match Over opens the XP summary; mid-match Leave still goes to 
   assert.match(leaveOver, /renderPostMatchSummary\(\)/);
   const leaveMatch = APP.slice(APP.indexOf("$('btn-leave-match').onclick"), APP.indexOf("$('btn-leave-match').onclick") + 1400);
   assert.doesNotMatch(leaveMatch, /postmatch-xp/);
-  assert.match(leaveMatch, /show\(\$\('lobby'\)\)/);
+  assert.match(leaveMatch, /goToLobby\(\)/);
   assert.match(APP, /\$\('btn-pm-lobby'\)\.onclick = \(\) => \{[\s\S]*goToLobby\(\);/);
 });
 

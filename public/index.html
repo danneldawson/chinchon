@@ -60,6 +60,7 @@
                   <button id="btn-name-edit" class="small" type="button" data-i18n="editBtn">Edit</button>
                 </div>
                 <div class="landing-buttons">
+                  <button id="btn-play-guest" class="primary" type="button" data-i18n="playNowGuest">Play Now as a Guest</button>
                   <button id="btn-go-lobby" class="primary" data-i18n="joinLobby">Join lobby</button>
                 </div>
                 <p id="lobby-msg" class="msg"></p>
@@ -95,6 +96,21 @@
                   </div>
                 </div>
               </div>
+
+      <!-- Dec 24, 2026: Play Now as a Guest opens this zero-typing choice card. -->
+      <div id="guest-choice" class="guest-choice hidden">
+        <div class="guest-choice-card">
+          <button id="btn-guest-guided" class="guest-choice-option" type="button">
+            <span class="guest-choice-title" data-i18n="guestGuidedHand">Guided hand</span>
+            <span class="guest-choice-sub" data-i18n="guestGuidedHint">Learn as you play</span>
+          </button>
+          <button id="btn-guest-regular" class="guest-choice-option" type="button">
+            <span class="guest-choice-title" data-i18n="guestRegularHand">Regular hand</span>
+            <span class="guest-choice-sub" data-i18n="guestRegularHint">Jump straight into a match</span>
+          </button>
+          <button id="btn-guest-choice-back" class="guest-choice-back" type="button" data-i18n="back">Back</button>
+        </div>
+      </div>
 
       <!-- Email sign-in: email -> 6-digit code -> (first time) name -> confirm. -->
       <div id="auth-box" class="auth-box hidden">

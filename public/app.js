@@ -37,6 +37,11 @@ const I18N = {
   en: {
     title: 'CHINCHON',
     joinLobby: 'Join lobby',
+    playNowGuest: 'Play Now as a Guest',
+    guestGuidedHand: 'Guided hand',
+    guestGuidedHint: 'Learn as you play',
+    guestRegularHand: 'Regular hand',
+    guestRegularHint: 'Jump straight into a match',
     yourName: 'Your name',
     createRoom: 'Create room',
     gameModeLabel: 'Game mode',
@@ -518,6 +523,11 @@ const I18N = {
   es: {
     title: 'CHINCHON',
     joinLobby: 'Entrar a la sala',
+    playNowGuest: 'Jugar ahora como invitado',
+    guestGuidedHand: 'Mano guiada',
+    guestGuidedHint: 'Aprende jugando',
+    guestRegularHand: 'Mano normal',
+    guestRegularHint: 'Entra directo a jugar',
     gameOver: '¡gana!',
     yourTurn: 'Tu turno',
     waiting: 'Esperando a los demás…',
@@ -4406,7 +4416,7 @@ $('btn-leave-match').onclick = async () => {
   if (!window.confirm(msg)) return;
   const res = await postJson('/api/room/leave', { code: state.code, seat: state.seatId }).then((r) => r.json()).catch(() => null);
   if (res && res.error) { alert(res.error); return; }
-  // Return to the LOBBY (players/rooms view), not the global landing screen.
+  // Return to the global Lobby, not the empty room-setup panel.
   clearInterval(state.pollTimer);
   clearSeat(state.code);
   clearPlaying();
@@ -4417,8 +4427,7 @@ $('btn-leave-match').onclick = async () => {
   state.selected.clear();
   closeMeldZoom();
   stopRedHotWaitShow(false);
-  show($('lobby'));
-  $('lobby-main').classList.remove('hidden');
+  goToLobby();
 };
 $('btn-tolobby').onclick = async () => {
   // Leave from Match Over: drop the seat, then show the XP and Level summary.
@@ -4438,7 +4447,7 @@ $('btn-tolobby').onclick = async () => {
   closeMeldZoom();
   stopRedHotWaitShow(false);
   if (!fromMatchOver) {
-    show($('lobby'));
+    goToLobby();
     return;
   }
   const me = await refreshAccount().catch(() => null);
@@ -5481,6 +5490,7 @@ function backToLanding(msg) {
   show($('globby'));
   $('lobby-main').classList.add('hidden');
   $('lobby-enter').classList.remove('hidden');
+  if ($('guest-choice')) $('guest-choice').classList.add('hidden');
   $('lobby-name').value = state.account ? state.account.name : '';
   $('lobby-msg').textContent = msg || '';
   hideNameConfirm(false);
@@ -5575,6 +5585,7 @@ function showNameConfirm() {
   nameConfirming = true;
   $('name-confirm').classList.remove('hidden');
   $('btn-go-lobby').classList.add('hidden');
+  if ($('btn-play-guest')) $('btn-play-guest').classList.add('hidden');
   $('btn-name-edit').classList.toggle('hidden', !!state.account);
   $('btn-name-continue').disabled = !ok;
   $('lobby-name').readOnly = true;
@@ -5584,8 +5595,63 @@ function hideNameConfirm(edit) {
   nameConfirming = false;
   $('name-confirm').classList.add('hidden');
   $('btn-go-lobby').classList.remove('hidden');
+  renderGuestPlayButton();
   if (!state.account) $('lobby-name').readOnly = false;
   if (edit && !state.account) { $('lobby-name').focus(); }
+}
+// Signed-out ads visitors can skip typing: a blank name becomes Player / Jugador,
+// which the guest helper then shows as Guest Player / Invitado Jugador.
+function defaultGuestPlayName() {
+  return t('player');
+}
+function renderGuestPlayButton() {
+  const btn = $('btn-play-guest');
+  if (!btn) return;
+  const hide = !!state.account || nameConfirming;
+  btn.classList.toggle('hidden', hide);
+  if (state.account && $('guest-choice')) $('guest-choice').classList.add('hidden');
+}
+function showGuestChoice() {
+  if (state.account) return;
+  hideNameConfirm(false);
+  $('lobby-enter').classList.add('hidden');
+  $('guest-choice').classList.remove('hidden');
+}
+function hideGuestChoice() {
+  $('guest-choice').classList.add('hidden');
+  $('lobby-enter').classList.remove('hidden');
+  renderGuestPlayButton();
+}
+function tapPlayAsGuest() {
+  if (state.account) return;
+  showGuestChoice();
+}
+function tapGuestGuided() {
+  hideGuestChoice();
+  if (window.GuidedTutorial) window.GuidedTutorial.start('landing');
+}
+let guestPlayBusy = false;
+async function tapGuestRegular() {
+  if (guestPlayBusy || enteringLobby || quickPlayBusy) return;
+  if (state.account) return;
+  guestPlayBusy = true;
+  const btn = $('btn-guest-regular');
+  if (btn) btn.disabled = true;
+  $('lobby-msg').textContent = '';
+  try {
+    const typed = $('lobby-name').value.trim();
+    if (!typed) $('lobby-name').value = defaultGuestPlayName();
+    $('guest-choice').classList.add('hidden');
+    await enterLobby();
+    if (!state.lobbyToken) {
+      showGuestChoice();
+      return;
+    }
+    await tapQuickPlay();
+  } finally {
+    guestPlayBusy = false;
+    if (btn) btn.disabled = false;
+  }
 }
 function landingGo() {
   if (state.account) { signedInNameConfirmed = true; return enterLobby(); }
@@ -5696,6 +5762,7 @@ function renderAccount(me) {
   applyTable(savedTable());
   $('account-guest').classList.toggle('hidden', !!a);
   $('account-in').classList.toggle('hidden', !a);
+  renderGuestPlayButton();
   const nameInput = $('lobby-name');
   if (a) {
     $('account-name').textContent = a.name;
@@ -7254,9 +7321,15 @@ function paintLandingPreview() {
   $('lobby-name').focus();
 })();
 
-// Landing page: the single "Join lobby" button saves the name and opens the
-// lobby, where the player picks Play solo / Multiplayer room / Join room.
+// Landing page: "Join lobby" saves the name and opens the lobby, where the
+// player picks Play solo / Multiplayer room / Join room. Signed-out visitors
+// can also tap Play Now as a Guest to choose a guided or regular hand.
 $('btn-go-lobby').onclick = landingGo;
+if ($('btn-play-guest')) $('btn-play-guest').onclick = tapPlayAsGuest;
+if ($('btn-guest-guided')) $('btn-guest-guided').onclick = tapGuestGuided;
+if ($('btn-guest-regular')) $('btn-guest-regular').onclick = tapGuestRegular;
+if ($('btn-guest-choice-back')) $('btn-guest-choice-back').onclick = hideGuestChoice;
+renderGuestPlayButton();
 
 // Light the saved language's buttons, then translate the page.
 document.querySelectorAll('.lang-btn').forEach((x) => x.classList.toggle('active', x.dataset.lang === lang));
