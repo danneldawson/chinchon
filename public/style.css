@@ -2279,6 +2279,8 @@ body.table-rainbow-felt #game > #table::before {
 .account-details dd { margin: 0; overflow-wrap: anywhere; line-height: 1.25; }
 .account-details .msg { min-height: 0; margin: 2px 0 0; }
 .account-details .msg:empty { display: none; }
+.account-username-note { margin: 3px 0 0; font-size: 0.82em; line-height: 1.3; }
+.account-username-note.hidden { display: none; }
 .auth-dob-label { display: block; margin: 8px 0 4px; font-weight: 700; }
 #auth-dob-input { width: 100%; box-sizing: border-box; }
 .account-items { margin: 8px 0 0; }
@@ -3306,10 +3308,11 @@ html.shop-open, body.shop-open { overflow: hidden; overscroll-behavior: none; }
 .lobby-player-handle { display: block; font-size: 0.78em; opacity: 0.9; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lobby-player-handle.hidden { display: none; }
 .auth-handle-hint { margin: 4px 0 0; font-size: 0.82em; }
-#auth-country-input, #account-country-input { width: 100%; box-sizing: border-box; }
+#auth-country-input, #account-username-input, #account-country-input { width: 100%; box-sizing: border-box; }
 .account-handle-edit, .account-country-edit { display: flex; flex-wrap: nowrap; gap: 6px; align-items: center; }
 .account-handle-edit input, .account-country-edit select { flex: 1 1 6rem; min-width: 0; }
 .account-handle-edit .small, .account-country-edit .small { flex: 0 0 auto; margin: 0; }
+.account-username-row.hidden, #account-username-input.hidden { display: none; }
 .account-handle-at, .account-country-flag { font-weight: 800; color: var(--accent); }
 .chat-mention {
   display: inline-block; padding: 0 6px; margin: 0 1px; border-radius: 999px;

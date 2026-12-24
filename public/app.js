@@ -257,6 +257,10 @@ const I18N = {
     handleReserved: 'That handle is reserved. Pick another.',
     handleTaken: 'That handle is already taken.',
     handleInvalid: 'That handle is not valid.',
+    usernamePassRequired: 'Yearly Pass is required to change your username.',
+    usernamePassNote: 'Yearly Pass members can change their username once a year (keeping XP & items).',
+    usernameNextChange: 'Next username change available on {date}',
+    usernameChangeWait: 'Next username change available on {date}',
     birthYearLabel: 'Birth year',
     mentionPlayer: 'Mention a player',
     countryLabel: 'Location',
@@ -354,6 +358,7 @@ const I18N = {
     passCompareExtras: 'Host Live Tables 5+ players',
     passCompareBots: 'Unlock The Unpredictable Family Advanced Bots',
     passCompareRedHot: 'Host the Red Hot Table',
+    passCompareUsername: 'Change your @username once a year (keep your XP)',
     landingPreviewLabel: 'A Spanish deck on the table',
     signInForXp: 'Sign in and get 200 free coins, then earn XP as you play',
     signInXpOnly: 'Sign in and earn XP as you play',
@@ -377,7 +382,7 @@ const I18N = {
     editBtn: 'Edit',
     appearAs: 'You will appear as:',
     confirmNameTitle: 'Is this your name?',
-    nameForever: 'You can never change this username. It stays with this email and your XP for good.',
+    nameForever: 'This username stays with this email and your XP. You can change it later in Account.',
     confirmName: 'Yes, that\'s my name',
     changeIt: 'Change it',
     back: 'Back',
@@ -633,6 +638,10 @@ const I18N = {
     handleReserved: 'Ese identificador esta reservado. Elige otro.',
     handleTaken: 'Ese identificador ya esta en uso.',
     handleInvalid: 'Ese identificador no es valido.',
+    usernamePassRequired: 'Necesitas el Pase anual para cambiar tu nombre de usuario.',
+    usernamePassNote: 'Los miembros del Pase anual pueden cambiar su nombre de usuario una vez al año (conservando XP y artículos).',
+    usernameNextChange: 'El próximo cambio de nombre de usuario estará disponible el {date}',
+    usernameChangeWait: 'El próximo cambio de nombre de usuario estará disponible el {date}',
     birthYearLabel: 'Año de nacimiento',
     mentionPlayer: 'Mencionar a un jugador',
     countryLabel: 'Ubicación',
@@ -730,6 +739,7 @@ const I18N = {
     passCompareExtras: 'Crear mesas en vivo de 5+ jugadores',
     passCompareBots: 'Desbloquea los bots avanzados de La Familia Impredecible',
     passCompareRedHot: 'Crear la mesa Al rojo vivo',
+    passCompareUsername: 'Cambia tu @usuario una vez al año (conserva tu XP)',
     landingPreviewLabel: 'Una baraja española en la mesa',
     signInForXp: 'Entra y recibe 200 monedas gratis, y gana XP al jugar',
     signInXpOnly: 'Entra y gana XP al jugar',
@@ -753,7 +763,7 @@ const I18N = {
     editBtn: 'Editar',
     appearAs: 'Apareceras como:',
     confirmNameTitle: 'Es este tu nombre?',
-    nameForever: 'Nunca podras cambiar este nombre de usuario. Queda unido a este correo y a tu XP para siempre.',
+    nameForever: 'Este nombre de usuario queda unido a este correo y a tu XP. Puedes cambiarlo luego en Cuenta.',
     confirmName: 'Si, ese es mi nombre',
     changeIt: 'Cambiarlo',
     back: 'Volver',
@@ -5544,6 +5554,8 @@ const AUTH_ERRORS = {
   'handle-chars': 'handleChars', 'handle-short': 'handleShort', 'handle-long': 'handleLong',
   'handle-reserved': 'handleReserved', 'handle-taken': 'handleTaken', 'handle-invalid': 'handleInvalid',
   'country-invalid': 'countryInvalid',
+  'username-pass-required': 'usernamePassRequired',
+  'username-change-wait': 'usernameChangeWait',
 };
 function parseDobClient(raw) {
   const s = String(raw || '').trim();
@@ -5579,6 +5591,11 @@ function authErrorText(res) {
   // Dec 13, 2026: a suspended email is told so in the player's language (the server sends { en, es }).
   if (res && res.error === 'suspended') return serverMsg(res);
   if (res && res.error === 'wrong-code') return t('authWrongCode').replace('{n}', String(res.triesLeft ?? 0));
+  if (res && res.error === 'username-pass-required') return (res.message && res.message[lang === 'es' ? 'es' : 'en']) || t('usernamePassRequired');
+  if (res && res.error === 'username-change-wait') {
+    const date = res.nextUsernameChangeAt ? passDate(res.nextUsernameChangeAt) : '';
+    return t('usernameChangeWait').replace('{date}', date);
+  }
   return t((res && AUTH_ERRORS[res.error]) || 'authError');
 }
 const authState = { email: '', name: '', dateOfBirth: '', handle: '', country: '' };
@@ -5960,6 +5977,27 @@ function renderAccountModal() {
   const a = state.account || {};
   const usernameShown = signed && a.name ? ('@' + String(a.name).replace(/^@/, '')) : (state.lobbyName ? dn({ name: state.lobbyName, guest: true }) : t('guestWord'));
   if ($('account-detail-name')) $('account-detail-name').textContent = usernameShown;
+  const usernameRow = $('account-username-row');
+  if (usernameRow) usernameRow.classList.toggle('hidden', false);
+  const canEditUsername = signed && !!a.canChangeUsername;
+  if ($('account-username-input')) {
+    $('account-username-input').classList.toggle('hidden', !canEditUsername);
+    if (document.activeElement !== $('account-username-input')) {
+      $('account-username-input').value = signed && a.name ? String(a.name).replace(/^@/, '') : '';
+    }
+  }
+  if ($('btn-account-username-save')) $('btn-account-username-save').classList.toggle('hidden', !canEditUsername);
+  const usernameNote = $('account-username-note');
+  if (usernameNote) {
+    let note = '';
+    if (signed && !canEditUsername && a.nextUsernameChangeAt) {
+      note = t('usernameNextChange').replace('{date}', passDate(a.nextUsernameChangeAt));
+    } else if (signed && !canEditUsername) {
+      note = t('usernamePassNote');
+    }
+    usernameNote.textContent = note;
+    usernameNote.classList.toggle('hidden', !note);
+  }
   const year = signed && Number.isInteger(Number(a.birthYear)) && String(a.birthYear).length === 4 ? String(a.birthYear) : '';
   if ($('account-birth-year-row')) $('account-birth-year-row').classList.toggle('hidden', !year);
   if ($('account-detail-birth-year')) $('account-detail-birth-year').textContent = year;
@@ -6279,7 +6317,7 @@ function renderPassCompare(c) {
   box.appendChild(shopEl('h4', 'pass-compare-title', t('passCompareTitle')));
   box.appendChild(shopEl('p', 'dim', t('passCompareIncludes')));
   const ul = shopEl('ul', 'pass-compare-list');
-  for (const key of ['passCompareDecks', 'passCompareBacks', 'passCompareFelts', 'passCompareModes', 'passCompareExtras', 'passCompareBots', 'passCompareRedHot']) {
+  for (const key of ['passCompareDecks', 'passCompareBacks', 'passCompareFelts', 'passCompareModes', 'passCompareExtras', 'passCompareBots', 'passCompareRedHot', 'passCompareUsername']) {
     ul.appendChild(shopEl('li', '', t(key)));
   }
   box.appendChild(ul);
@@ -6629,6 +6667,17 @@ $('auth-email-input').addEventListener('keydown', (e) => { if (e.key === 'Enter'
 $('auth-code-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') authVerify(); });
 $('auth-name-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') authCheckName(); });
 fillCountrySelects();
+if ($('btn-account-username-save')) {
+  $('btn-account-username-save').onclick = async () => {
+    const msg = $('account-username-msg');
+    const raw = $('account-username-input') ? $('account-username-input').value : '';
+    const res = await postJson('/api/auth/handle', { handle: raw }).then((r) => r.json()).catch(() => null);
+    if (!res || !res.ok) { if (msg) msg.textContent = authErrorText(res); return; }
+    if (msg) msg.textContent = t('handleSaved');
+    await refreshAccount();
+    renderAccountModal();
+  };
+}
 if ($('btn-account-country-save')) {
   $('btn-account-country-save').onclick = async () => {
     const msg = $('account-country-msg');

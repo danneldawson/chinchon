@@ -118,7 +118,7 @@
         <div id="auth-confirm" class="auth-step hidden">
           <h2 data-i18n="confirmNameTitle">Is this your name?</h2>
           <p id="auth-confirm-name" class="auth-big-name"></p>
-          <p class="auth-warning" data-i18n="nameForever">You can never change this username. It stays with this email and your XP for good.</p>
+          <p class="auth-warning" data-i18n="nameForever">This username stays with this email and your XP. You can change it later in Account.</p>
           <p id="auth-appear" class="name-preview" aria-live="polite"></p>
           <button id="btn-auth-confirm" class="primary" type="button" data-i18n="continueBtn">Continue</button>
           <p class="auth-legal">By continuing, you agree to our <a href="/terms">Terms</a> and acknowledge our <a href="/privacy">Privacy Policy</a>. Player names are permanent; contact <a href="mailto:support@playchinchon.com">support@playchinchon.com</a> if you hit a typo.</p>
@@ -663,7 +663,15 @@
       <h3 id="account-title" data-i18n="accountTitle">Account</h3>
     </div>
     <dl id="account-details" class="account-details">
-      <div id="account-username-row"><dt data-i18n="accountName">Username</dt><dd id="account-detail-name" class="account-handle-at"></dd></div>
+      <div id="account-username-row"><dt data-i18n="accountName">Username</dt><dd>
+        <div class="account-handle-edit">
+          <span id="account-detail-name" class="account-handle-at"></span>
+          <input id="account-username-input" type="text" maxlength="21" spellcheck="false" autocomplete="username" />
+          <button id="btn-account-username-save" class="small" type="button" data-i18n="handleSave">Save</button>
+        </div>
+        <p id="account-username-note" class="dim account-username-note hidden"></p>
+        <p id="account-username-msg" class="msg" aria-live="polite"></p>
+      </dd></div>
       <div id="account-birth-year-row" class="hidden"><dt data-i18n="birthYearLabel">Birth year</dt><dd id="account-detail-birth-year"></dd></div>
       <div id="account-country-row"><dt data-i18n="countryLabel">Location</dt><dd>
         <div class="account-country-edit">

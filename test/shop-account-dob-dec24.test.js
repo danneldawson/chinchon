@@ -165,7 +165,7 @@ test('the redesigned shop header has a back arrow, level badge, giant coin and u
 });
 
 test('the Account modal shows username, email, plan and owned items, and never date of birth', () => {
-  for (const id of ['account-detail-name', 'account-detail-email', 'account-detail-membership', 'account-items', 'account-items-body', 'btn-account-back', 'account-detail-birth-year', 'account-country-input']) {
+  for (const id of ['account-detail-name', 'account-detail-email', 'account-detail-membership', 'account-items', 'account-items-body', 'btn-account-back', 'account-username-input', 'account-detail-birth-year', 'account-country-input']) {
     assert.match(account, new RegExp('id="' + id + '"'), id);
   }
   assert.doesNotMatch(account, /account-detail-dob|Date of birth/);

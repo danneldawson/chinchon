@@ -8,7 +8,7 @@
 //   - First sign-in: pick a username. It is the same identity as the @handle
 //     used for mentions: 3-20 letters, numbers or underscores, unique ignoring
 //     case. Display keeps the typed casing. The client shows a confirm step,
-//     and the server needs confirm: true. The username cannot be changed later.
+//     and the server needs confirm: true. Account can change it later.
 //   - One email = one username = one XP total. No transfers, no merges.
 // Everything lives in one JSON file (next to rooms.json on the Railway
 // volume) so it survives redeploys. Session tokens are stored hashed.
@@ -113,6 +113,7 @@ function maskEmail(email) {
   return `${user.slice(0, 1)}${'*'.repeat(Math.max(1, Math.min(6, user.length - 1)))}@${domain}`;
 }
 
+const USERNAME_CHANGE_MS = 365 * 24 * 60 * 60 * 1000;
 const MIN_ACCOUNT_AGE = 18;
 const DOB_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
@@ -430,6 +431,45 @@ function createStore(opts = {}) {
     }
     return handleAvailable(raw, account.id);
   }
+  function usernameChangeState(accountId, passActive, at = now()) {
+    const a = data.accounts[accountId];
+    const changedAt = a && Number.isFinite(Number(a.usernameChangedAt)) ? Number(a.usernameChangedAt) : null;
+    const next = changedAt ? changedAt + USERNAME_CHANGE_MS : null;
+    const cooling = !!(next && at < next);
+    return {
+      usernameChangedAt: changedAt,
+      canChangeUsername: !!a && !!passActive && !cooling,
+      nextUsernameChangeAt: cooling ? next : null,
+    };
+  }
+  function setHandle(accountId, raw, opts = {}) {
+    const a = data.accounts[accountId];
+    if (!a) return { error: 'not-signed-in' };
+    if (!opts.passActive) return { error: 'username-pass-required', status: 403 };
+    const gate = usernameChangeState(accountId, true);
+    const avail = nameAvailable(raw, accountId);
+    if (!avail.ok) {
+      const mapped = avail.error === 'name-taken' ? 'handle-taken'
+        : avail.error === 'name-short' ? 'handle-short'
+        : avail.error === 'name-long' ? 'handle-long'
+        : avail.error === 'name-reserved' || avail.error === 'name-bot' ? 'handle-reserved'
+        : avail.error === 'name-chars' ? 'handle-chars'
+        : avail.error;
+      return { error: mapped };
+    }
+    const same = a.name === avail.name && a.handle === avail.handle;
+    if (!same && !gate.canChangeUsername) {
+      return { error: 'username-change-wait', status: 429, nextUsernameChangeAt: gate.nextUsernameChangeAt };
+    }
+    if (!same) {
+      a.name = avail.name;
+      a.handle = avail.handle;
+      a.usernameChangedAt = now();
+      idx = index();
+      save();
+    }
+    return { ok: true, name: a.name, handle: a.handle, account: publicAccount(a), ...usernameChangeState(accountId, true) };
+  }
   function ensureHandle(accountId) {
     const a = data.accounts[accountId];
     if (!a) return null;
@@ -650,7 +690,7 @@ function createStore(opts = {}) {
 
   return {
     file, load, save, saveRefused, corruptCopyPath, requestCode, verifyCode, sessionOf, accountForToken, claimName, signOut,
-    nameAvailable, isRegisteredName, handleAvailable, setCountry, ensureHandle, migrateAccounts, addXp, levelOf, get, hasFullAccess, publicAccount, birthYearOf, sweep,
+    nameAvailable, isRegisteredName, handleAvailable, setHandle, usernameChangeState, setCountry, ensureHandle, migrateAccounts, addXp, levelOf, get, hasFullAccess, publicAccount, birthYearOf, sweep,
     lastRedTableQuickPlayDay, markRedTableQuickPlayDay,
     promoCodesOf, hasRedeemedPromo, recordPromoRedemption,
     suspensionForAccount, endSessionsFor, accountByEmail,
@@ -681,5 +721,5 @@ module.exports = {
   createStore, accountsFileFromEnv, testLevelsFromEnv, normEmail, nameKey, checkName, maskEmail,
   parseDateOfBirth, ageOnDate, checkDateOfBirth, cleanCountry, checkCountry: countriesMod.checkCountry, MIN_ACCOUNT_AGE,
   checkHandle: handlesMod.checkHandle, suggestHandle: handlesMod.suggestHandle,
-  CODE_TTL_MS, CODE_MAX_TRIES, SESSION_TTL_MS, LIMITS, NAME_MIN, NAME_MAX,
+  CODE_TTL_MS, CODE_MAX_TRIES, SESSION_TTL_MS, LIMITS, NAME_MIN, NAME_MAX, USERNAME_CHANGE_MS,
 };
