@@ -2,7 +2,11 @@
 
 // Accounts: email sign-in by one-time code, a permanent display name, and XP.
 // (Dannel, Nov 29, 2026.)
-//   - No passwords. You type your email, we send a 6-digit code, you type it.
+//   - Email 6-digit code sign-in is the default for everyone. You type your
+//     email, we send a 6-digit code, you type it.
+//   - Optional 4-digit recovery PIN (Dec 24, 2026): salted scrypt hash only,
+//     never required. 5 wrong tries start a 1-hour cooldown; 10 wrong tries
+//     hard-lock PIN sign-in until email-code sign-in or an admin reset.
 //   - Codes expire after 10 minutes and allow 5 wrong tries. Only a hash of the
 //     code is kept.
 //   - First sign-in: pick a username. It is the same identity as the @handle
@@ -35,6 +39,13 @@ const LIMITS = {
 };
 const HOUR = 60 * 60 * 1000;
 const FILE_VERSION = 1;
+const PIN_RE = /^\d{4}$/;
+const PIN_COOLDOWN_TRIES = 5;
+const PIN_HARD_LOCK_TRIES = 10;
+const PIN_COOLDOWN_MS = HOUR;
+const PIN_SCRYPT = { N: 16384, r: 8, p: 1, maxmem: 64 * 1024 * 1024 };
+const DUMMY_PIN_SALT = crypto.randomBytes(16);
+const DUMMY_PIN_HASH = crypto.scryptSync('0000', DUMMY_PIN_SALT, 32, PIN_SCRYPT);
 
 function sha256(s) {
   return crypto.createHash('sha256').update(String(s)).digest('hex');
@@ -113,6 +124,33 @@ function maskEmail(email) {
   return `${user.slice(0, 1)}${'*'.repeat(Math.max(1, Math.min(6, user.length - 1)))}@${domain}`;
 }
 
+function normPin(raw) {
+  const pin = String(raw == null ? '' : raw).trim();
+  return PIN_RE.test(pin) ? pin : null;
+}
+
+function hashPin(pin, salt) {
+  return crypto.scryptSync(String(pin), salt, 32, PIN_SCRYPT);
+}
+
+function pinHashEqual(pin, saltHex, hashHex) {
+  let salt;
+  let want;
+  try {
+    salt = Buffer.from(String(saltHex || ''), 'hex');
+    want = Buffer.from(String(hashHex || ''), 'hex');
+  } catch {
+    salt = DUMMY_PIN_SALT;
+    want = DUMMY_PIN_HASH;
+  }
+  if (salt.length !== 16 || want.length !== 32) {
+    salt = DUMMY_PIN_SALT;
+    want = DUMMY_PIN_HASH;
+  }
+  const got = hashPin(pin || '0000', salt);
+  return crypto.timingSafeEqual(got, want);
+}
+
 const USERNAME_CHANGE_MS = 365 * 24 * 60 * 60 * 1000;
 const MIN_ACCOUNT_AGE = 18;
 const DOB_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -181,6 +219,7 @@ function createStore(opts = {}) {
 
   let data = { version: FILE_VERSION, accounts: {}, sessions: {}, accessCodes: {} };
   const codes = new Map();     // email -> { hash, expiresAt, tries, sentAt }
+  const recoveries = new Map(); // newEmail -> { accountId, oldEmail, hash, expiresAt, tries }
   const sent = new Map();      // email -> [timestamps]
   const ipHits = new Map();    // 'req:'+ip / 'ver:'+ip -> [timestamps]
 
@@ -378,6 +417,8 @@ function createStore(opts = {}) {
     }
     codes.delete(email); // one use only
     const account = idx.byEmail.get(email) || null;
+    // Email-code sign-in is the unlock path after a PIN hard lock or cooldown.
+    if (account) clearPinFailures(account);
     const token = newSession(account ? { accountId: account.id } : { email });
     save();
     return account ? { ok: true, token, account: publicAccount(account) } : { ok: true, token, needsName: true };
@@ -679,11 +720,186 @@ function createStore(opts = {}) {
     save();
     return { ok: true, account: publicAccount(a) };
   }
+  function pinIsSet(a) {
+    return !!(a && a.pinHash && a.pinSalt);
+  }
+  function clearPinFailures(a) {
+    if (!a) return;
+    a.pinFailedAttempts = 0;
+    a.pinLockedUntil = null;
+    a.pinHardLocked = false;
+  }
+  function pinBlockError(a) {
+    if (!a) return null;
+    if (a.pinHardLocked) return { error: 'pin-locked' };
+    if (a.pinLockedUntil && now() < Number(a.pinLockedUntil)) {
+      return { error: 'pin-cooldown', retryAfterMs: Number(a.pinLockedUntil) - now() };
+    }
+    return null;
+  }
+  function recordPinFailure(a) {
+    if (!a) return { error: 'invalid-credentials' };
+    a.pinFailedAttempts = Math.max(0, Math.floor(Number(a.pinFailedAttempts) || 0)) + 1;
+    if (a.pinFailedAttempts >= PIN_HARD_LOCK_TRIES) {
+      a.pinHardLocked = true;
+      a.pinLockedUntil = null;
+      save();
+      return { error: 'pin-locked' };
+    }
+    // Cooldown starts on the 5th consecutive miss. Later misses (6-9) keep
+    // counting toward the hard lock without starting another hour.
+    if (a.pinFailedAttempts === PIN_COOLDOWN_TRIES) {
+      a.pinLockedUntil = now() + PIN_COOLDOWN_MS;
+      save();
+      return { error: 'pin-cooldown', retryAfterMs: PIN_COOLDOWN_MS };
+    }
+    save();
+    return { error: 'invalid-credentials' };
+  }
+  function dummyPinCheck(pin) {
+    pinHashEqual(pin || '0000', DUMMY_PIN_SALT.toString('hex'), DUMMY_PIN_HASH.toString('hex'));
+  }
+  // Shared PIN check for sign-in and lost-email recovery. Unauthenticated
+  // failures never say whether the email exists or has a PIN.
+  function verifyAccountPin(rawEmail, rawPin, ip = '') {
+    const email = normEmail(rawEmail);
+    const pin = normPin(rawPin);
+    if (!email) return { error: 'bad-email' };
+    const susp = suspensionOf(email);
+    if (susp) return { error: 'suspended', suspension: susp };
+    const ipList = hit(ipHits, `pin:${ip}`, HOUR);
+    if (ipList.length >= LIMITS.verifyPerIpPerHour) return { error: 'rate-limited' };
+    const account = idx.byEmail.get(email) || null;
+    if (!account || !pinIsSet(account)) {
+      dummyPinCheck(pin);
+      ipList.push(now());
+      return { error: 'invalid-credentials' };
+    }
+    const blocked = pinBlockError(account);
+    if (blocked) return blocked;
+    if (!pin || !pinHashEqual(pin, account.pinSalt, account.pinHash)) {
+      ipList.push(now());
+      return recordPinFailure(account);
+    }
+    clearPinFailures(account);
+    save();
+    return { ok: true, account };
+  }
+  function setPin(accountId, rawPin, rawConfirm, rawCurrent) {
+    const a = data.accounts[accountId];
+    if (!a) return { error: 'not-signed-in' };
+    const pin = normPin(rawPin);
+    const confirm = normPin(rawConfirm);
+    if (!pin) return { error: 'pin-invalid' };
+    if (!confirm || confirm !== pin) return { error: 'pin-mismatch' };
+    if (pinIsSet(a)) {
+      const current = normPin(rawCurrent);
+      const blocked = pinBlockError(a);
+      if (blocked) return blocked;
+      if (!current || !pinHashEqual(current, a.pinSalt, a.pinHash)) return recordPinFailure(a);
+    }
+    const salt = crypto.randomBytes(16);
+    a.pinSalt = salt.toString('hex');
+    a.pinHash = hashPin(pin, salt).toString('hex');
+    clearPinFailures(a);
+    save();
+    return { ok: true, pinSet: true };
+  }
+  function removePin(accountId, rawCurrent) {
+    const a = data.accounts[accountId];
+    if (!a) return { error: 'not-signed-in' };
+    if (!pinIsSet(a)) return { ok: true, pinSet: false };
+    const blocked = pinBlockError(a);
+    if (blocked) return blocked;
+    const current = normPin(rawCurrent);
+    if (!current || !pinHashEqual(current, a.pinSalt, a.pinHash)) return recordPinFailure(a);
+    delete a.pinSalt;
+    delete a.pinHash;
+    clearPinFailures(a);
+    save();
+    return { ok: true, pinSet: false };
+  }
+  function signInWithPin(rawEmail, rawPin, ip = '') {
+    const checked = verifyAccountPin(rawEmail, rawPin, ip);
+    if (checked.error) return checked;
+    const token = newSession({ accountId: checked.account.id });
+    save();
+    return { ok: true, token, account: publicAccount(checked.account) };
+  }
+  function startEmailRecovery(rawOldEmail, rawPin, rawNewEmail, ip = '') {
+    const oldEmail = normEmail(rawOldEmail);
+    const newEmail = normEmail(rawNewEmail);
+    if (!oldEmail || !newEmail) return { error: 'bad-email' };
+    if (oldEmail === newEmail) return { error: 'same-email' };
+    if (idx.byEmail.has(newEmail)) return { error: 'email-exists' };
+    const checked = verifyAccountPin(oldEmail, rawPin, ip);
+    if (checked.error) return checked;
+    const t = now();
+    const ipList = hit(ipHits, `req:${ip}`, HOUR);
+    if (ipList.length >= LIMITS.perIpPerHour) return { error: 'rate-limited', retryAfterMs: HOUR - (t - ipList[0]) };
+    const list = hit(sent, newEmail, HOUR);
+    const last = list[list.length - 1];
+    if (last && t - last < LIMITS.perEmailGapMs) return { error: 'rate-limited', retryAfterMs: LIMITS.perEmailGapMs - (t - last) };
+    if (list.length >= LIMITS.perEmailPerHour) return { error: 'rate-limited', retryAfterMs: HOUR - (t - list[0]) };
+    const code = randomCode();
+    recoveries.set(newEmail, {
+      accountId: checked.account.id,
+      oldEmail,
+      hash: sha256(`${newEmail}:${code}`),
+      expiresAt: t + CODE_TTL_MS,
+      tries: 0,
+    });
+    list.push(t); ipList.push(t);
+    return { ok: true, email: newEmail, oldEmail, code, expiresInMs: CODE_TTL_MS, accountId: checked.account.id };
+  }
+  function verifyEmailRecovery(rawNewEmail, rawCode, ip = '') {
+    const newEmail = normEmail(rawNewEmail);
+    const code = String(rawCode || '').replace(/\D/g, '');
+    if (!newEmail) return { error: 'bad-email' };
+    const ipList = hit(ipHits, `ver:${ip}`, HOUR);
+    if (ipList.length >= LIMITS.verifyPerIpPerHour) return { error: 'rate-limited' };
+    const entry = recoveries.get(newEmail);
+    if (!entry) return { error: 'no-code' };
+    if (now() > entry.expiresAt) { recoveries.delete(newEmail); return { error: 'expired' }; }
+    if (entry.tries >= CODE_MAX_TRIES) { recoveries.delete(newEmail); return { error: 'too-many-tries' }; }
+    const a = Buffer.from(sha256(`${newEmail}:${code}`));
+    const b = Buffer.from(entry.hash);
+    if (code.length !== 6 || !crypto.timingSafeEqual(a, b)) {
+      entry.tries += 1;
+      ipList.push(now());
+      if (entry.tries >= CODE_MAX_TRIES) recoveries.delete(newEmail);
+      return { error: 'wrong-code', triesLeft: Math.max(0, CODE_MAX_TRIES - entry.tries) };
+    }
+    recoveries.delete(newEmail);
+    const account = data.accounts[entry.accountId];
+    if (!account) return { error: 'invalid-credentials' };
+    if (idx.byEmail.has(newEmail) && idx.byEmail.get(newEmail).id !== account.id) return { error: 'email-exists' };
+    const susp = suspensionOf(account.email) || suspensionOf(newEmail);
+    if (susp) return { error: 'suspended', suspension: susp };
+    const oldEmail = account.email;
+    account.email = newEmail;
+    clearPinFailures(account);
+    idx = index();
+    codes.delete(oldEmail);
+    codes.delete(newEmail);
+    const token = newSession({ accountId: account.id });
+    save();
+    return { ok: true, token, account: publicAccount(account), oldEmail, newEmail, accountId: account.id };
+  }
+  function adminResetPinLockout(rawEmail) {
+    const a = accountByEmail(rawEmail);
+    if (!a) return { error: 'not-found' };
+    clearPinFailures(a);
+    save();
+    return { ok: true, email: a.email, pinSet: pinIsSet(a) };
+  }
+
   function sweep() {
     const t = now();
     let n = 0;
     for (const [k, s] of Object.entries(data.sessions)) if (t > s.expiresAt) { delete data.sessions[k]; n++; }
     for (const [e, c] of codes) if (t > c.expiresAt) codes.delete(e);
+    for (const [e, c] of recoveries) if (t > c.expiresAt) recoveries.delete(e);
     if (n) save();
     return n;
   }
@@ -695,6 +911,8 @@ function createStore(opts = {}) {
     promoCodesOf, hasRedeemedPromo, recordPromoRedemption,
     suspensionForAccount, endSessionsFor, accountByEmail,
     createAccessCode, listAccessCodes, revokeAccessCode, redeemAccessCode,
+    pinIsSet: (accountId) => pinIsSet(data.accounts[accountId]),
+    setPin, removePin, signInWithPin, startEmailRecovery, verifyEmailRecovery, adminResetPinLockout,
     _data: () => data,
   };
 }
@@ -722,4 +940,5 @@ module.exports = {
   parseDateOfBirth, ageOnDate, checkDateOfBirth, cleanCountry, checkCountry: countriesMod.checkCountry, MIN_ACCOUNT_AGE,
   checkHandle: handlesMod.checkHandle, suggestHandle: handlesMod.suggestHandle,
   CODE_TTL_MS, CODE_MAX_TRIES, SESSION_TTL_MS, LIMITS, NAME_MIN, NAME_MAX, USERNAME_CHANGE_MS,
+  PIN_RE, PIN_COOLDOWN_TRIES, PIN_HARD_LOCK_TRIES, PIN_COOLDOWN_MS, normPin,
 };

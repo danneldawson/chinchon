@@ -8,10 +8,28 @@
 // last few in memory (tests read them). It is the fallback whenever a real
 // provider is not fully configured, so sign-in always works in development.
 
-function subjectFor(locale) {
+function kindOf(kind) {
+  return kind === 'recovery' || kind === 'email-changed' ? kind : 'signin';
+}
+
+function subjectFor(locale, kind) {
+  const k = kindOf(kind);
+  if (k === 'email-changed') return locale === 'es' ? 'Tu correo de Chinchon cambio' : 'Your Chinchon email changed';
+  if (k === 'recovery') return locale === 'es' ? 'Tu codigo de recuperacion de Chinchon' : 'Your Chinchon recovery code';
   return locale === 'es' ? 'Tu codigo de Chinchon' : 'Your Chinchon code';
 }
-function textFor(code, locale) {
+function textFor(code, locale, kind) {
+  const k = kindOf(kind);
+  if (k === 'email-changed') {
+    return locale === 'es'
+      ? 'El correo de tu cuenta de Chinchon se cambio con el PIN de recuperacion. Si no fuiste tu, escribe a support@playchinchon.com.'
+      : 'The email on your Chinchon account was changed using a recovery PIN. If this was not you, contact support@playchinchon.com.';
+  }
+  if (k === 'recovery') {
+    return locale === 'es'
+      ? `Tu codigo para recuperar tu cuenta de Chinchon es ${code}\n\nCaduca en 10 minutos. Si no lo pediste, ignora este correo.`
+      : `Your Chinchon account recovery code is ${code}\n\nIt expires in 10 minutes. If you did not ask for it, ignore this email.`;
+  }
   return locale === 'es'
     ? `Tu codigo para entrar en Chinchon es ${code}\n\nCaduca en 10 minutos. Si no lo pediste, ignora este correo.`
     : `Your Chinchon sign-in code is ${code}\n\nIt expires in 10 minutes. If you did not ask for it, ignore this email.`;
@@ -22,10 +40,14 @@ function consoleMailer() {
   return {
     name: 'console',
     outbox,
-    async send({ to, code, locale }) {
-      outbox.push({ to, code, locale, at: Date.now(), subject: subjectFor(locale) });
+    async send({ to, code, locale, kind }) {
+      const k = kindOf(kind);
+      outbox.push({ to, code, locale, kind: k, at: Date.now(), subject: subjectFor(locale, k) });
       if (outbox.length > 20) outbox.shift();
-      if (process.env.NODE_ENV !== 'test' && !process.env.CHINCHON_QUIET_MAIL) console.log(`[mail:console] sign-in code for ${to}: ${code}`);
+      if (process.env.NODE_ENV !== 'test' && !process.env.CHINCHON_QUIET_MAIL) {
+        if (k === 'email-changed') console.log(`[mail:console] email-changed notice for ${to}`);
+        else console.log(`[mail:console] ${k === 'recovery' ? 'recovery' : 'sign-in'} code for ${to}: ${code}`);
+      }
       return { ok: true };
     },
   };
@@ -39,11 +61,15 @@ const SEND_TIMEOUT_MS = 10000;
 function httpMailer(name, url, headers, bodyFor, fetchImpl, timeoutMs = SEND_TIMEOUT_MS) {
   return {
     name,
-    async send({ to, code, locale }) {
+    async send(msg) {
+      const to = msg && msg.to;
+      const code = msg && msg.code;
+      const locale = msg && msg.locale;
+      const kind = kindOf(msg && msg.kind);
       let r;
       try {
         const signal = typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(timeoutMs) : undefined;
-        r = await fetchImpl(url, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...headers }, body: JSON.stringify(bodyFor(to, code, locale)), signal });
+        r = await fetchImpl(url, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...headers }, body: JSON.stringify(bodyFor(to, code, locale, kind)), signal });
       } catch (e) {
         console.error(`[mail:${name}] send failed: ${e && e.name === 'TimeoutError' ? 'timed out' : (e && e.message) || e}`);
         return { ok: false, error: 'network' };
@@ -73,7 +99,7 @@ function createMailer(env = process.env, fetchImpl = globalThis.fetch, opts = {}
     const key = envOf(env, 'RESEND_API_KEY');
     if (key && fromOk && fetchImpl) {
       return httpMailer('resend', 'https://api.resend.com/emails', { Authorization: `Bearer ${key}` },
-        (to, code, locale) => ({ from, to: [to], subject: subjectFor(locale), text: textFor(code, locale) }), fetchImpl, opts.timeoutMs);
+        (to, code, locale, kind) => ({ from, to: [to], subject: subjectFor(locale, kind), text: textFor(code, locale, kind) }), fetchImpl, opts.timeoutMs);
     }
     warn(`[mail] resend is not fully configured (${[!key && 'RESEND_API_KEY', !fromOk && 'CHINCHON_MAIL_FROM'].filter(Boolean).join(', ') || 'fetch'} missing or invalid); codes go to the server log instead.`);
     return consoleMailer();
@@ -82,7 +108,7 @@ function createMailer(env = process.env, fetchImpl = globalThis.fetch, opts = {}
     const token = envOf(env, 'POSTMARK_SERVER_TOKEN');
     if (token && fromOk && fetchImpl) {
       return httpMailer('postmark', 'https://api.postmarkapp.com/email', { 'X-Postmark-Server-Token': token },
-        (to, code, locale) => ({ From: from, To: to, Subject: subjectFor(locale), TextBody: textFor(code, locale), MessageStream: 'outbound' }), fetchImpl, opts.timeoutMs);
+        (to, code, locale, kind) => ({ From: from, To: to, Subject: subjectFor(locale, kind), TextBody: textFor(code, locale, kind), MessageStream: 'outbound' }), fetchImpl, opts.timeoutMs);
     }
     warn(`[mail] postmark is not fully configured (${[!token && 'POSTMARK_SERVER_TOKEN', !fromOk && 'CHINCHON_MAIL_FROM'].filter(Boolean).join(', ') || 'fetch'} missing or invalid); codes go to the server log instead.`);
     return consoleMailer();
