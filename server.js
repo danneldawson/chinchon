@@ -893,19 +893,6 @@ function linkSignedIn(req, member) {
   }
   lobby.rev++;
 }
-// A username change updates the live lobby entry and any seat already tied
-// to this account, so the table and chat keep showing the same identity.
-function renameAccountPresence(accountId, name) {
-  if (!accountId || !name) return;
-  for (const member of lobby.members.values()) {
-    if (member.accountId === accountId) member.name = name;
-  }
-  for (const room of rooms.values()) {
-    for (const p of room.players || []) {
-      if (p.accountId === accountId) p.name = name;
-    }
-  }
-}
 function lobbyAccountId(req, member) {
   const me = requestAccount(req);
   return me && member && me.name.toLowerCase() === member.name.toLowerCase() ? me.id : null;
@@ -2457,15 +2444,8 @@ function handleAuth(req, res, p, method) {
       // Birth year is private: only the signed-in owner sees it, and only here.
       const row = coinsEnabled() && coins ? coins.passFor(a.id) : null;
       const st = passRules.passState(row);
-      const passActive = !!(st.active || accounts.hasFullAccess(a.id));
-      const change = accounts.usernameChangeState(a.id, passActive);
-      // Birth year and username-change timing are private: only the signed-in owner sees them, and only here.
-      const account = {
-        ...accounts.publicAccount(a), emailFull: a.email, birthYear: accounts.birthYearOf(a),
-        usernameChangedAt: change.usernameChangedAt,
-        canChangeUsername: change.canChangeUsername,
-        nextUsernameChangeAt: change.nextUsernameChangeAt,
-      };
+      // Birth year is private: only the signed-in owner sees it, and only here.
+      const account = { ...accounts.publicAccount(a), emailFull: a.email, birthYear: accounts.birthYearOf(a) };
       return sendJson(res, 200, {
         signedIn: true, account, unlockedDecks: unlockedDecksFor({ accountId: a.id }),
         coins: coinsEnabled() ? coins.balance(a.id) : null,
@@ -2498,38 +2478,6 @@ function handleAuth(req, res, p, method) {
     return readBody(req).then((body) => {
       const r = accounts.nameAvailable(body.name);
       return sendJson(res, 200, r.ok ? { ok: true, name: r.name, handle: r.handle } : { ok: false, error: r.error });
-    });
-  }
-  if (method === 'POST' && p === '/api/auth/handle-check') {
-    return readBody(req).then((body) => {
-      const me = requestAccount(req);
-      const r = accounts.handleAvailable(body.handle, me && me.id);
-      return sendJson(res, 200, r.ok ? { ok: true, handle: r.handle } : { ok: false, error: r.error });
-    });
-  }
-  if (method === 'POST' && p === '/api/auth/handle') {
-    return readBody(req).then((body) => {
-      const me = requestAccount(req);
-      if (!me) return sendJson(res, 401, { error: 'not-signed-in' });
-      const passActive = passActiveOf(me.id) || accounts.hasFullAccess(me.id);
-      const r = accounts.setHandle(me.id, body.handle != null ? body.handle : body.name, { passActive });
-      if (r.error) {
-        const status = r.status || 400;
-        return sendJson(res, status, {
-          error: r.error,
-          nextUsernameChangeAt: r.nextUsernameChangeAt || null,
-          message: r.error === 'username-pass-required'
-            ? { en: 'Yearly Pass is required to change your username.', es: 'Necesitas el Pase anual para cambiar tu nombre de usuario.' }
-            : undefined,
-        });
-      }
-      renameAccountPresence(me.id, r.name);
-      lobby.rev++;
-      return sendJson(res, 200, {
-        ok: true, name: r.name, handle: r.handle,
-        usernameChangedAt: r.usernameChangedAt, canChangeUsername: r.canChangeUsername, nextUsernameChangeAt: r.nextUsernameChangeAt,
-        account: accounts.publicAccount(accounts.get(me.id)),
-      });
     });
   }
   if (method === 'POST' && p === '/api/auth/country') {

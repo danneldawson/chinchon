@@ -95,76 +95,19 @@ test('birth year stores the 4-digit year only and /api/auth/me returns it', () =
   assert.strictEqual(meOld.json.account.name, 'Oldie');
 }));
 
-function grantPass(accountId) {
-  require('../server')._internals.coinsRef().savePass({
-    accountId,
-    customerId: 'cus_un_' + accountId,
-    subscriptionId: 'sub_un_' + accountId,
-    status: 'active',
-    currentPeriodEnd: Date.now() + 365 * 24 * 60 * 60 * 1000,
-    cancelAtPeriodEnd: false,
-    stateAt: Date.now(),
-  });
-}
-
-test('Free accounts cannot change username', () => H.withServer(createServer, async (base) => {
-  const a = await H.signUp(base, require('../server')._internals.mailer, 'freeuser@example.com', 'Freeuser');
+test('username stays fixed: no change endpoint and /api/auth/me has no change cooldown', () => H.withServer(createServer, async (base) => {
+  const a = await H.signUp(base, require('../server')._internals.mailer, 'fixeduser@example.com', 'Fixeduser');
   const me = await H.api(base, 'GET', '/api/auth/me', null, a.cookie);
-  assert.strictEqual(me.json.account.canChangeUsername, false);
-  const denied = await H.api(base, 'POST', '/api/auth/handle', { handle: 'Newfree' }, a.cookie);
-  assert.strictEqual(denied.status, 403);
-  assert.strictEqual(denied.json.error, 'username-pass-required');
-  assert.strictEqual(denied.json.message.en, 'Yearly Pass is required to change your username.');
-  assert.strictEqual(denied.json.message.es, 'Necesitas el Pase anual para cambiar tu nombre de usuario.');
+  assert.strictEqual(me.json.account.name, 'Fixeduser');
+  assert.strictEqual(me.json.account.handle, 'fixeduser');
+  assert.strictEqual(me.json.account.canChangeUsername, undefined);
+  assert.strictEqual(me.json.account.usernameChangedAt, undefined);
+  assert.strictEqual(me.json.account.nextUsernameChangeAt, undefined);
+  const gone = await H.api(base, 'POST', '/api/auth/handle', { handle: 'Newfixed' }, a.cookie);
+  assert.strictEqual(gone.status, 404);
   const again = await H.api(base, 'GET', '/api/auth/me', null, a.cookie);
-  assert.strictEqual(again.json.account.name, 'Freeuser');
-  assert.strictEqual(again.json.account.handle, 'freeuser');
-}));
-
-test('Yearly Pass members can change username once, keeping account id and XP, then wait 365 days', () => H.withServer(createServer, async (base) => {
-  const a = await H.signUp(base, require('../server')._internals.mailer, 'passuser@example.com', 'Passuser');
-  const b = await H.signUp(base, require('../server')._internals.mailer, 'otherpass@example.com', 'Otherpass');
-  const store = require('../server')._internals.accounts;
-  grantPass(a.id);
-  grantPass(b.id);
-  store.addXp(a.id, 250, 'ROOM:username');
-  const before = await H.api(base, 'GET', '/api/auth/me', null, a.cookie);
-  assert.strictEqual(before.json.account.canChangeUsername, true);
-  const xpBefore = before.json.account.xp;
-  const idBefore = before.json.account.id;
-
-  const taken = await H.api(base, 'POST', '/api/auth/handle', { handle: 'passuser' }, b.cookie);
-  assert.strictEqual(taken.status, 400);
-  assert.strictEqual(taken.json.error, 'handle-taken');
-  const bad = await H.api(base, 'POST', '/api/auth/handle', { handle: 'no' }, a.cookie);
-  assert.strictEqual(bad.json.error, 'handle-short');
-
-  const ok = await H.api(base, 'POST', '/api/auth/handle', { handle: '@NewHandle' }, a.cookie);
-  assert.strictEqual(ok.status, 200, JSON.stringify(ok.json));
-  assert.strictEqual(ok.json.handle, 'newhandle');
-  assert.strictEqual(ok.json.name, 'NewHandle');
-  const me = await H.api(base, 'GET', '/api/auth/me', null, a.cookie);
-  assert.strictEqual(me.json.account.id, idBefore);
-  assert.strictEqual(me.json.account.xp, xpBefore);
-  assert.strictEqual(me.json.account.handle, 'newhandle');
-  assert.strictEqual(me.json.account.name, 'NewHandle');
-  assert.strictEqual(me.json.account.canChangeUsername, false);
-  assert.ok(me.json.account.usernameChangedAt);
-  assert.ok(me.json.account.nextUsernameChangeAt > me.json.account.usernameChangedAt);
-
-  const second = await H.api(base, 'POST', '/api/auth/handle', { handle: 'Newerone' }, a.cookie);
-  assert.strictEqual(second.status, 429);
-  assert.strictEqual(second.json.error, 'username-change-wait');
-  assert.ok(second.json.nextUsernameChangeAt);
-
-  store.get(a.id).usernameChangedAt = Date.now() - (365 * 24 * 60 * 60 * 1000) - 1000;
-  const later = await H.api(base, 'POST', '/api/auth/handle', { handle: 'Latername' }, a.cookie);
-  assert.strictEqual(later.status, 200, JSON.stringify(later.json));
-  assert.strictEqual(later.json.name, 'Latername');
-  assert.strictEqual(later.json.handle, 'latername');
-  const after = await H.api(base, 'GET', '/api/auth/me', null, a.cookie);
-  assert.strictEqual(after.json.account.id, idBefore);
-  assert.strictEqual(after.json.account.xp, xpBefore);
+  assert.strictEqual(again.json.account.name, 'Fixeduser');
+  assert.strictEqual(again.json.account.handle, 'fixeduser');
 }));
 
 test('country codes persist, reject junk, and appear on the scoreboard only', () => H.withServer(createServer, async (base) => {
@@ -267,17 +210,17 @@ test('birthYear is absent from lobby, room, chat and scoreboard broadcasts', () 
 }));
 
 test('UI: Account shows one username and birth year; seats stay flag-free; scoreboards can show flags', () => {
-  assert.match(HTML, /id="account-username-input"/);
+  assert.match(HTML, /id="account-detail-name"/);
   assert.match(HTML, /id="account-detail-birth-year"/);
   assert.doesNotMatch(HTML, /id="auth-handle-input"/);
   assert.doesNotMatch(HTML, /id="account-handle-row"/);
+  assert.doesNotMatch(HTML, /id="account-username-input"/);
+  assert.doesNotMatch(HTML, /id="btn-account-username-save"/);
+  assert.doesNotMatch(HTML, /id="account-username-note"/);
   assert.match(HTML, /data-i18n="accountName">Username</);
-  assert.match(HTML, /id="account-username-note"/);
-  assert.match(APP, /usernamePassNote: 'Yearly Pass members can change their username once a year \(keeping XP & items\).'/);
-  assert.match(APP, /usernamePassNote: 'Los miembros del Pase anual pueden cambiar su nombre de usuario una vez al año \(conservando XP y artículos\).'/);
-  assert.match(APP, /passCompareUsername: 'Change your @username once a year \(keep your XP\)'/);
-  assert.match(APP, /passCompareUsername: 'Cambia tu @usuario una vez al año \(conserva tu XP\)'/);
-  assert.match(APP, /passCompareUsername/);
+  assert.doesNotMatch(APP, /usernamePassNote/);
+  assert.doesNotMatch(APP, /passCompareUsername/);
+  assert.doesNotMatch(APP, /\/api\/auth\/handle/);
   assert.match(HTML, /id="lobby-mention-pop"/);
   assert.match(HTML, /id="table-mention-pop"/);
   assert.match(APP, /birthYearLabel: 'Birth year'/);
