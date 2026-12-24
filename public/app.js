@@ -163,7 +163,7 @@ const I18N = {
     // Lobby (global landing) strings — these were previously hardcoded English.
     rules: 'Rules',
     tagline: 'Gin Rummy\u2019s cousin',
-    lobbyTitle: 'LOBBY',
+    lobbyTitle: 'Lobby',
     generalChat: 'General chat',
     noMessagesYet: 'No messages yet',
     infoBtn: 'Info',
@@ -546,7 +546,7 @@ const I18N = {
     hold: 'Pausar',
     resume: 'Reanudar',
     tagline: 'El primo del Gin Rummy',
-    lobbyTitle: 'LOBBY',
+    lobbyTitle: 'Sala',
     generalChat: 'Chat general',
     noMessagesYet: 'Sin mensajes todavia',
     infoBtn: 'Info',
@@ -5785,11 +5785,19 @@ function renderCoins() {
       $('lobby-player-handle').classList.add('hidden');
     }
     if ($('lobby-player-level')) $('lobby-player-level').textContent = levelText;
-    if ($('lobby-coin-balance')) $('lobby-coin-balance').textContent = coinText;
     cb.setAttribute('aria-label', t('lobbyPlayerOpenShop')
       .replace('{name}', shownName)
       .replace('{level}', levelText)
       .replace('{coins}', coinText));
+  }
+  const flip = $('btn-lobby-coin-flip');
+  if (flip) {
+    const amount = Number((c && c.balance) || 0);
+    const amountText = state.account ? amount.toLocaleString() : '0';
+    flip.classList.toggle('hidden', !on);
+    flip.classList.toggle('digits-4', amountText.replace(/\D/g, '').length >= 4);
+    if ($('lobby-coin-amount')) $('lobby-coin-amount').textContent = amountText;
+    flip.setAttribute('aria-label', `${t('shopCoinFlip')}: ${amountText}`);
   }
   // R60: small note while the account still holds welcome coins.
   const bonus = on && state.account && c.signedIn ? Math.max(0, Number(c.bonusCoins) || 0) : 0;
@@ -5983,6 +5991,7 @@ function renderAccountItems(signed) {
   }
   box.appendChild(details);
 }
+let accountCountryEditing = false;
 function renderAccountModal() {
   const signed = !!state.account;
   const a = state.account || {};
@@ -6012,12 +6021,20 @@ function renderAccountModal() {
   if ($('account-detail-birth-year')) $('account-detail-birth-year').textContent = year;
   const countryRow = $('account-country-row');
   if (countryRow) countryRow.classList.toggle('hidden', !signed);
+  const hasCountry = !!(signed && a.country);
+  const countryEditing = signed && (!hasCountry || accountCountryEditing);
   fillCountrySelect($('account-country-input'), signed ? (a.country || '') : '');
+  if ($('account-country-input')) $('account-country-input').classList.toggle('hidden', !countryEditing);
   const C = countriesApi();
   if ($('account-detail-country')) {
-    $('account-detail-country').textContent = signed && a.country && C ? `${C.flagEmoji(a.country)} ${C.countryName(a.country, lang)}` : t('countryNone');
+    $('account-detail-country').textContent = hasCountry && C ? `${C.flagEmoji(a.country)} ${C.countryName(a.country, lang)}` : '';
+    $('account-detail-country').classList.toggle('hidden', !hasCountry || countryEditing);
   }
-  if ($('btn-account-country-save')) $('btn-account-country-save').classList.toggle('hidden', !signed);
+  if ($('btn-account-country-save')) {
+    $('btn-account-country-save').classList.toggle('hidden', !signed);
+    $('btn-account-country-save').textContent = countryEditing ? t('handleSave') : t('editBtn');
+    $('btn-account-country-save').dataset.mode = countryEditing ? 'save' : 'edit';
+  }
   if ($('account-detail-email')) $('account-detail-email').textContent = signed ? String(a.emailFull || a.email || t('accountNotProvided')) : t('accountNotProvided');
   if ($('account-detail-membership')) $('account-detail-membership').textContent = signed ? membershipLine() : t('guestWord');
   renderAccountItems(signed);
@@ -6028,7 +6045,7 @@ function renderAccountModal() {
 function setAccountOpen(open) {
   const panel = $('account-panel');
   if (!panel) return;
-  if (open) renderAccountModal();
+  if (open) { accountCountryEditing = false; renderAccountModal(); }
   panel.classList.toggle('hidden', !open);
   if (open) { const back = $('btn-account-back'); if (back) back.focus(); }
 }
@@ -6550,6 +6567,12 @@ if ($('shop-coin-flip')) {
   coin.addEventListener('click', flip);
   coin.addEventListener('focus', flip);
 }
+if ($('btn-lobby-coin-flip')) {
+  const coin = $('btn-lobby-coin-flip');
+  const flip = () => { coin.classList.remove('flipped'); void coin.offsetWidth; coin.classList.add('flipped'); };
+  coin.addEventListener('click', flip);
+  coin.addEventListener('focus', flip);
+}
 refreshCoins();
 async function authSend() {
   const email = $('auth-email-input').value.trim();
@@ -6689,10 +6712,18 @@ if ($('btn-account-username-save')) {
 }
 if ($('btn-account-country-save')) {
   $('btn-account-country-save').onclick = async () => {
+    const btn = $('btn-account-country-save');
+    if (btn && btn.dataset.mode === 'edit') {
+      accountCountryEditing = true;
+      renderAccountModal();
+      if ($('account-country-input')) $('account-country-input').focus();
+      return;
+    }
     const msg = $('account-country-msg');
     const raw = $('account-country-input') ? $('account-country-input').value : '';
     const res = await postJson('/api/auth/country', { country: raw }).then((r) => r.json()).catch(() => null);
     if (!res || !res.ok) { if (msg) msg.textContent = authErrorText(res); return; }
+    accountCountryEditing = false;
     if (msg) msg.textContent = t('countrySaved');
     await refreshAccount();
     renderAccountModal();

@@ -221,6 +221,16 @@ test('the Account modal shows username, email, plan and owned items, and never d
   assert.match(fnSource('renderAccountItems'), /accountNoItems/);
   assert.match(fnSource('renderAccountItems'), /account-assets/);
   assert.match(fnSource('renderAccountItems'), /accountItemCount/);
+  assert.match(fnSource('renderAccountModal'), /accountCountryEditing/);
+  assert.match(fnSource('renderAccountModal'), /editBtn/);
+  assert.match(fnSource('renderAccountModal'), /handleSave/);
+  assert.match(APP, /btn\.dataset\.mode === 'edit'/);
+  assert.match(HTML, /id="btn-account-country-save"/);
+  assert.doesNotMatch(HTML, /id="btn-account-country-save"[^>]*data-i18n=/);
+  assert.strictEqual(EN.get('editBtn'), 'Edit');
+  assert.strictEqual(ES.get('editBtn'), 'Editar');
+  assert.strictEqual(EN.get('handleSave'), 'Save');
+  assert.strictEqual(ES.get('handleSave'), 'Guardar');
   assert.match(HTML, /id="auth-dob-input"[^>]*type="date"/);
   assert.match(HTML, /data-i18n="dobLabel">Date of birth</);
 });

@@ -63,6 +63,9 @@ h1 { margin: 0; letter-spacing: 2px; color: var(--accent); }
 #title { font-size: min(64px, 14vw); }
 /* Landing tagline under the CHINCHON title: same yellow, smaller. Spanish in both languages (not translated). */
 .tagline { margin: 4px 0 12px; color: var(--accent); font-size: 1em; font-weight: 600; }
+.lobby-screen-label { display: none; }
+#globby:has(> #lobby-main:not(.hidden)) #tagline { display: none; }
+#globby:has(> #lobby-main:not(.hidden)) .lobby-screen-label { display: block; }
 
 label { display: block; margin: 12px 0 6px; color: var(--dim); font-size: 0.85em; }
 input {
@@ -624,7 +627,6 @@ button, .card, .pile, input { touch-action: manipulation; }
     border-radius: 12px; padding: 14px 16px; margin: 14px 0;
   }
   .lobby-panel h3 { margin: 0 0 10px; color: var(--accent); }
-  #lobby-title { margin: 6px 0 0; letter-spacing: 2px; color: var(--accent); }
   .lobby-actions { display: flex; gap: 10px; }
 
 /* Blue "Gameplay" info button (lobby, beside the red Leave button). */
@@ -1100,7 +1102,6 @@ button, .card, .pile, input { touch-action: manipulation; }
     grid-template-rows: auto auto minmax(0, 1fr);
   }
   #lobby-main > .lobby-header { grid-column: 1 / -1; grid-row: 1; }
-  #lobby-title { font-size: 1.6em; margin: 0; }
   #lobby-players-panel { grid-column: 1; grid-row: 2 / 4; }
   #lobby-table { grid-column: 2; grid-row: 2; min-height: 0; }
   #lobby-chat { grid-column: 2; grid-row: 3; min-height: 0; overflow: hidden; }
@@ -2127,7 +2128,6 @@ html, body { line-height: 1.15; }
 #title { font-family: "Baloo 2", sans-serif; font-weight: 800; }
 /* Dec 9 (Dannel): the LOBBY heading in the UI font too; size, colour and
    letter-spacing unchanged. "How to play" stays in Chinchon Display. */
-#lobby-title { font-family: "Baloo 2", sans-serif; font-weight: 800; }
 /* The yellow mark spans the title's capitals: Baloo 2's caps are shorter and,
    at line-height 1.15, sit higher than Chinchon Display's did. */
 .brand-mark-yellow { height: 0.65em; margin-top: 0.2em; }
@@ -2629,16 +2629,15 @@ body.shop-open { overflow: hidden; }
 }
 #lobby-main .lobby-header .lobby-player-level { flex: 1 0 100%; white-space: nowrap; text-align: center; }
 #lobby-main .lobby-header .lobby-player-sep { display: none; }
-#lobby-main .lobby-header .lobby-coin-btn .coin-dot { width: 10px; height: 10px; flex: 0 0 auto; }
-#lobby-main .lobby-header .lobby-coin-btn.guest .coin-dot { display: none; }
-#lobby-main .lobby-header #lobby-coin-balance {
-  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
-  min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
+#lobby-main .lobby-header .lobby-coin-flip { --coin-size: 92px; }
+#lobby-main .lobby-header .lobby-coin-flip.hidden { display: none; }
+#lobby-coin-amount { font-size: 1.45rem; line-height: 1; font-variant-numeric: tabular-nums; }
+#lobby-main .lobby-header .lobby-coin-flip.digits-4 #lobby-coin-amount { font-size: 1.02rem; }
 @media (max-width: 640px) {
   #lobby-main .lobby-header { align-items: center; flex-wrap: nowrap; }
   #lobby-main .lobby-header .header-actions { max-width: none; flex: 0 0 auto; margin-left: auto; }
   #lobby-main .lobby-header .lobby-coin-btn { width: 108px; height: 108px; min-width: 108px; max-width: 108px; min-height: 108px; }
+  #lobby-main .lobby-header .lobby-coin-flip { --coin-size: 88px; }
 }
 @media (max-width: 420px) {
   #globby > .lobby-corner { top: 6px; right: 6px; gap: 5px; }
@@ -3317,7 +3316,7 @@ html.shop-open, body.shop-open { overflow: hidden; overscroll-behavior: none; }
 .account-handle-edit, .account-country-edit { display: flex; flex-wrap: nowrap; gap: 6px; align-items: center; }
 .account-handle-edit input, .account-country-edit select { flex: 1 1 6rem; min-width: 0; }
 .account-handle-edit .small, .account-country-edit .small { flex: 0 0 auto; margin: 0; }
-.account-username-row.hidden, #account-username-input.hidden { display: none; }
+.account-username-row.hidden, #account-username-input.hidden, #account-country-input.hidden, #account-detail-country.hidden { display: none; }
 .account-handle-at, .account-country-flag { font-weight: 800; color: var(--accent); }
 .chat-mention {
   display: inline-block; padding: 0 6px; margin: 0 1px; border-radius: 999px;

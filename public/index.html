@@ -34,6 +34,7 @@
         <div>
           <h1 id="title">CHINCHON</h1>
           <p id="tagline" class="tagline" data-i18n="tagline">Gin Rummy&rsquo;s cousin</p>
+          <p id="lobby-screen-label" class="tagline lobby-screen-label" data-i18n="lobbyTitle">Lobby</p>
         </div>
       </div>
 
@@ -148,18 +149,17 @@
 
       <div id="lobby-main" class="hidden">
         <div class="lobby-header">
-          <h1 id="lobby-title" data-i18n="lobbyTitle">LOBBY</h1>
+          <button id="btn-lobby-coin-flip" class="shop-giant-coin lobby-coin-flip hidden" type="button" data-open-shop aria-label="Coins">
+            <span class="shop-coin-face"><span id="lobby-coin-amount">0</span></span>
+          </button>
           <div class="header-actions">
-            <!-- Dec 24, 2026 (Dannel): the lobby coin button is a player summary.
-                 Name, level and coins sit together; tapping it opens the shop. -->
+            <!-- Dec 24, 2026 (Dannel): the lobby card shows @username and Level.
+                 The coin balance sits on the flipping coin; both open the shop. -->
             <button id="btn-lobby-coins" class="lobby-coin-btn hidden" type="button" data-open-shop aria-label="Shop">
               <span id="lobby-player-name" class="lobby-player-name"></span>
               <span id="lobby-player-handle" class="lobby-player-handle"></span>
               <span class="lobby-player-meta">
                 <span id="lobby-player-level" class="lobby-player-level"></span>
-                <span class="lobby-player-sep" aria-hidden="true">·</span>
-                <span class="coin-dot" aria-hidden="true"></span>
-                <span id="lobby-coin-balance">Shop</span>
               </span>
             </button>
           </div>
@@ -678,7 +678,7 @@
         <div class="account-country-edit">
           <span id="account-detail-country" class="account-country-flag"></span>
           <select id="account-country-input"></select>
-          <button id="btn-account-country-save" class="small" type="button" data-i18n="handleSave">Save</button>
+          <button id="btn-account-country-save" class="small" type="button">Save</button>
         </div>
         <p id="account-country-msg" class="msg" aria-live="polite"></p>
       </dd></div>
