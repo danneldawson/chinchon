@@ -1122,9 +1122,10 @@ button, .card, .pile, input { touch-action: manipulation; }
    Card-based close + lay-off melds on the felt (Oct 8, 2026).
    The closer taps Close, puts their own cards into melds (face up on the
    felt), then picks the discard. During the lay-off every table meld sits
-   on the felt with the seat that laid it; tap one to attach a card. The
-   piles are hidden meanwhile. Felt cards shrink (JS: fitFelt) until every
-   meld fits inside the felt, so nothing scrolls.
+   on the felt with the seat that laid it; tap one to attach a card, or to
+   zoom it when nothing is selected. The piles are hidden meanwhile. Felt
+   cards shrink (JS: fitFelt) until every meld fits inside the felt, so
+   nothing scrolls.
    ====================================================================== */
 #felt-melds {
   --fm-w: 58px;
@@ -1148,6 +1149,16 @@ button, .card, .pile, input { touch-action: manipulation; }
 }
 .felt-meld.locked .fm-owner { color: #ffd6d3; }
 .felt-meld.tappable { cursor: pointer; box-shadow: 0 0 0 1px rgba(255, 207, 77, 0.55); }
+.felt-meld.locked.tappable,
+.felt-meld.locked.inspectable {
+  box-shadow: 0 0 0 1px rgba(255, 59, 48, 0.55), 0 0 12px 2px rgba(255, 59, 48, 0.55);
+}
+.felt-meld.inspectable {
+  cursor: pointer;
+  user-select: none; -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+}
 .fm-owner {
   font-size: clamp(9px, calc(var(--fm-w) * 0.27), 12px); line-height: 1.1; color: #f3efe2;
   max-width: calc(var(--fm-w) * 3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -3048,6 +3059,79 @@ html.shop-open, body.shop-open { overflow: hidden; overscroll-behavior: none; }
 }
 #lobby-chat:not(.collapsed) > .chat-head {
   margin-bottom: 6px;
+}
+
+/* Table-meld zoom (Dec 24, 2026): tap or press-and-hold a felt meld to read
+   every card large, then tap the backdrop, the zoomed meld, Close, or Escape. */
+.meld-zoom {
+  position: fixed; inset: 0; z-index: 70;
+  display: flex; align-items: center; justify-content: center;
+  padding: max(12px, env(safe-area-inset-top, 0px)) 12px max(12px, env(safe-area-inset-bottom, 0px));
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.meld-zoom.hidden { display: none; }
+.meld-zoom-backdrop {
+  position: absolute; inset: 0;
+  background: rgba(6, 10, 16, 0.72);
+}
+.meld-zoom-panel {
+  position: relative; z-index: 1;
+  width: min(560px, 100%);
+  max-height: min(86dvh, 640px);
+  overflow: auto;
+  padding: 16px 14px 18px;
+  border-radius: 16px;
+  background: rgba(16, 28, 22, 0.97);
+  border: 1px solid rgba(255, 207, 77, 0.35);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+  color: #f6f3e8;
+  cursor: pointer;
+}
+.meld-zoom-close {
+  position: absolute; top: 8px; right: 8px;
+  background: none; border: 0; color: rgba(246, 243, 232, 0.78);
+  font-size: 1.35rem; line-height: 1; cursor: pointer; padding: 4px 8px;
+}
+.meld-zoom-head {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+  gap: 8px; padding: 4px 28px 12px; text-align: center;
+}
+.meld-zoom-owner { font-weight: 700; font-size: 1.02rem; }
+.meld-zoom-locked {
+  display: inline-block; padding: 2px 8px; border-radius: 999px;
+  border: 1px solid rgba(255, 90, 90, 0.7);
+  background: rgba(255, 59, 48, 0.16);
+  color: #ffd6d3; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.03em;
+}
+.meld-zoom-locked.hidden { display: none; }
+.meld-zoom-cards {
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: center;
+  gap: 8px; max-width: 100%;
+}
+.meld-zoom-card {
+  width: clamp(62px, 18vw, 88px);
+  height: calc(clamp(62px, 18vw, 88px) * 1.45);
+  --face-w: clamp(62px, 18vw, 88px);
+  cursor: pointer; flex: 0 0 auto;
+}
+.meld-zoom-card:hover { transform: none; border-color: #d8cfb8; }
+.meld-zoom:not(.hidden) .meld-zoom-backdrop { animation: meldZoomFade .16s ease both; }
+.meld-zoom:not(.hidden) .meld-zoom-panel { animation: meldZoomIn .18s ease both; }
+@keyframes meldZoomFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes meldZoomIn {
+  from { opacity: 0; transform: scale(0.92); }
+  to { opacity: 1; transform: scale(1); }
+}
+@media (max-width: 420px) {
+  .meld-zoom-cards {
+    flex-wrap: wrap; justify-content: center;
+    overflow-x: auto; -webkit-overflow-scrolling: touch;
+    padding-bottom: 4px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .meld-zoom:not(.hidden) .meld-zoom-backdrop,
+  .meld-zoom:not(.hidden) .meld-zoom-panel { animation: none; }
 }
 @media (pointer: coarse) {
   #btn-lobby-chat-toggle { position: relative; }
