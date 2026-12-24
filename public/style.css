@@ -2283,10 +2283,15 @@ body.table-rainbow-felt #game > #table::before {
 .account-username-note.hidden { display: none; }
 .auth-dob-label { display: block; margin: 8px 0 4px; font-weight: 700; }
 #auth-dob-input { width: 100%; box-sizing: border-box; }
-.account-items { margin: 8px 0 0; }
 .account-items.hidden { display: none; }
-.account-items h4 { margin: 0 0 8px; color: var(--accent); }
-.account-item-row { display: grid; grid-template-columns: 7.5rem 1fr; gap: 8px; margin: 0 0 8px; align-items: start; }
+.account-assets { margin: 0; }
+.account-assets-summary {
+  cursor: pointer; list-style: none; color: var(--accent); font-weight: 700;
+}
+.account-assets-summary::-webkit-details-marker { display: none; }
+.account-assets-summary::after { content: ' ▾'; }
+.account-assets[open] .account-assets-summary::after { content: ' ▴'; }
+.account-item-row { display: grid; grid-template-columns: 6.4rem 1fr; gap: 6px; margin: 6px 0 0; align-items: start; }
 .account-item-kind { color: var(--accent); }
 .account-item-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .account-item-chip {

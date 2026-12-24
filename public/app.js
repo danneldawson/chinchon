@@ -231,12 +231,14 @@ const I18N = {
     accountTitle: 'Account',
     accountName: 'Username',
     accountEmail: 'Email',
-    accountMembership: 'Plan',
+    accountMembership: 'Tier',
     accountNotProvided: 'Not provided',
     accountFree: 'Free account',
     accountMember: 'Premier Pass',
-    accountItems: 'My items',
-    accountNoItems: 'No purchased items yet',
+    accountItems: 'Assets',
+    accountNoItems: 'None yet',
+    accountItemCount: '{n} items',
+    accountItemCountOne: '1 item',
     accountEmailExists: 'An account with this email already exists.',
     accountRenews: 'Renews on {date}',
     accountEnds: 'Ends on {date}',
@@ -260,7 +262,7 @@ const I18N = {
     usernamePassRequired: 'Premier Pass is required to change your username.',
     usernameNextChange: 'Next username change available on {date}',
     usernameChangeWait: 'Next username change available on {date}',
-    birthYearLabel: 'Birth year',
+    birthYearLabel: 'YOB',
     mentionPlayer: 'Mention a player',
     countryLabel: 'Location',
     countryNone: 'None',
@@ -615,8 +617,10 @@ const I18N = {
     accountNotProvided: 'No indicado',
     accountFree: 'Cuenta gratuita',
     accountMember: 'Pase Premier',
-    accountItems: 'Mis artículos',
-    accountNoItems: 'Aún no tienes artículos comprados',
+    accountItems: 'Artículos',
+    accountNoItems: 'Ninguno aún',
+    accountItemCount: '{n} artículos',
+    accountItemCountOne: '1 artículo',
     accountEmailExists: 'Ya existe una cuenta con este correo.',
     accountRenews: 'Se renueva el {date}',
     accountEnds: 'Termina el {date}',
@@ -640,7 +644,7 @@ const I18N = {
     usernamePassRequired: 'Necesitas el Pase Premier para cambiar tu nombre de usuario.',
     usernameNextChange: 'El próximo cambio de nombre de usuario estará disponible el {date}',
     usernameChangeWait: 'El próximo cambio de nombre de usuario estará disponible el {date}',
-    birthYearLabel: 'Año de nacimiento',
+    birthYearLabel: 'Año nac.',
     mentionPlayer: 'Mencionar a un jugador',
     countryLabel: 'Ubicación',
     countryNone: 'Ninguno',
@@ -5938,7 +5942,6 @@ function accountOwnedGroups() {
     { kind: 'deck', key: 'shopTabDecks' },
     { kind: 'back', key: 'shopTabBacks' },
     { kind: 'table', key: 'shopTabTables' },
-    { kind: 'unlock', key: 'shopTabLiveHost' },
   ];
   const out = [];
   for (const g of groups) {
@@ -5947,7 +5950,13 @@ function accountOwnedGroups() {
   }
   const pass = (state.membership && state.membership.active) || (c.pass && c.pass.active);
   if (pass) out.push({ label: t('shopTabPass'), names: [t('accountMember')] });
+  const extras = catalog.filter((it) => it.kind === 'unlock' && it.price > 0 && owned.has(it.id)).map((it) => shopName(it));
+  if (extras.length) out.push({ label: t('shopTabLiveHost'), names: extras });
   return out;
+}
+function accountItemCountLabel(n) {
+  if (n === 1) return t('accountItemCountOne');
+  return t('accountItemCount').replace('{n}', String(n));
 }
 function renderAccountItems(signed) {
   const box = $('account-items-body');
@@ -5957,18 +5966,22 @@ function renderAccountItems(signed) {
   box.textContent = '';
   if (!signed) return;
   const groups = accountOwnedGroups();
-  if (!groups.length) {
-    box.appendChild(shopEl('p', 'dim', t('accountNoItems')));
+  const count = groups.reduce((n, g) => n + g.names.length, 0);
+  if (!count) {
+    box.appendChild(shopEl('span', 'dim', t('accountNoItems')));
     return;
   }
+  const details = shopEl('details', 'account-assets');
+  details.appendChild(shopEl('summary', 'account-assets-summary', accountItemCountLabel(count)));
   for (const g of groups) {
     const row = shopEl('div', 'account-item-row');
     row.appendChild(shopEl('b', 'account-item-kind', g.label));
     const chips = shopEl('div', 'account-item-chips');
     for (const name of g.names) chips.appendChild(shopEl('span', 'account-item-chip', name));
     row.appendChild(chips);
-    box.appendChild(row);
+    details.appendChild(row);
   }
+  box.appendChild(details);
 }
 function renderAccountModal() {
   const signed = !!state.account;

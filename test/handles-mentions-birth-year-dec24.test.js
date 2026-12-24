@@ -281,8 +281,8 @@ test('UI: Account shows one username and birth year; seats stay flag-free; score
   assert.match(APP, /passCompareUsername/);
   assert.match(HTML, /id="lobby-mention-pop"/);
   assert.match(HTML, /id="table-mention-pop"/);
-  assert.match(APP, /birthYearLabel: 'Birth year'/);
-  assert.match(APP, /birthYearLabel: 'Año de nacimiento'/);
+  assert.match(APP, /birthYearLabel: 'YOB'/);
+  assert.match(APP, /birthYearLabel: 'Año nac\.'/);
   assert.match(APP, /countryLabel: 'Location'/);
   assert.match(APP, /countryLabel: 'Ubicación'/);
   assert.match(HTML, /data-i18n="countryLabel">Location</);
