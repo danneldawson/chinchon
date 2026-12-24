@@ -92,10 +92,33 @@
       <div id="auth-box" class="auth-box hidden">
         <div id="auth-email" class="auth-step">
           <h2 data-i18n="signInTitle">Sign in</h2>
-          <p data-i18n="signInHelp">We email you a 6-digit code. No password.</p>
+          <p data-i18n="signInHelp">We email you a 6-digit code. A 4-digit PIN is optional.</p>
           <input id="auth-email-input" type="email" inputmode="email" autocomplete="email" data-i18n-placeholder="emailPlaceholder" placeholder="you@example.com" maxlength="254" />
-          <button id="btn-auth-send" class="primary" type="button" data-i18n="sendCode">Send code</button>
+          <button id="btn-auth-send" class="primary" type="button" data-i18n="sendEmailCode">Send email code</button>
+          <button id="btn-auth-pin" class="small" type="button" data-i18n="signInWithPin">Sign in with PIN</button>
+          <button id="btn-auth-lost-email" class="link-btn" type="button" data-i18n="lostEmailAccess">Lost access to your email?</button>
           <p class="auth-legal">By continuing, you agree to our <a href="/terms">Terms</a> and acknowledge our <a href="/privacy">Privacy Policy</a>. Player names are permanent; contact <a href="mailto:support@playchinchon.com">support@playchinchon.com</a> if you hit a typo.</p>
+        </div>
+        <div id="auth-pin" class="auth-step hidden">
+          <h2 data-i18n="signInWithPin">Sign in with PIN</h2>
+          <p data-i18n="pinSignInHelp">Enter the 4-digit PIN for this account.</p>
+          <input id="auth-pin-input" class="pin-masked" type="text" inputmode="numeric" autocomplete="off" pattern="[0-9]*" maxlength="4" data-i18n-placeholder="pinPlaceholder" placeholder="••••" />
+          <button id="btn-auth-pin-verify" class="primary" type="button" data-i18n="signInBtn">Sign in</button>
+          <button id="btn-auth-pin-email" class="link-btn" type="button" data-i18n="sendEmailCode">Send email code</button>
+        </div>
+        <div id="auth-recover" class="auth-step hidden">
+          <h2 data-i18n="recoverTitle">Recover your account</h2>
+          <p data-i18n="recoverHelp">Enter your old email, 4-digit PIN, and a new email. We will send a 6-digit code to the new email.</p>
+          <input id="auth-recover-old-email" type="email" inputmode="email" autocomplete="email" data-i18n-placeholder="oldEmailPlaceholder" placeholder="Old email" maxlength="254" />
+          <input id="auth-recover-pin" class="pin-masked" type="text" inputmode="numeric" autocomplete="off" pattern="[0-9]*" maxlength="4" data-i18n-placeholder="pinPlaceholder" placeholder="••••" />
+          <input id="auth-recover-new-email" type="email" inputmode="email" autocomplete="email" data-i18n-placeholder="newEmailPlaceholder" placeholder="New email" maxlength="254" />
+          <button id="btn-auth-recover-send" class="primary" type="button" data-i18n="recoverSendCode">Send code to new email</button>
+        </div>
+        <div id="auth-recover-code" class="auth-step hidden">
+          <h2 data-i18n="enterCodeTitle">Enter your code</h2>
+          <p><span data-i18n="codeSentTo">We sent a code to</span> <b id="auth-recover-code-email"></b>. <span data-i18n="codeExpires">It expires in 10 minutes.</span></p>
+          <input id="auth-recover-code-input" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="6" placeholder="123456" />
+          <button id="btn-auth-recover-verify" class="primary" type="button" data-i18n="recoverConfirm">Confirm new email</button>
         </div>
         <div id="auth-code" class="auth-step hidden">
           <h2 data-i18n="enterCodeTitle">Enter your code</h2>
@@ -686,6 +709,24 @@
         <p id="account-username-msg" class="msg" aria-live="polite"></p>
       </dd></div>
       <div id="account-email-row"><dt data-i18n="accountEmail">Email</dt><dd id="account-detail-email"></dd></div>
+      <div id="account-pin-row" class="hidden"><dt data-i18n="recoveryPin">Recovery PIN</dt><dd>
+        <div class="account-pin-edit">
+          <span id="account-detail-pin"></span>
+          <button id="btn-account-pin-set" class="small hidden" type="button" data-i18n="setPin">Set PIN</button>
+          <button id="btn-account-pin-change" class="small hidden" type="button" data-i18n="changePin">Change</button>
+          <button id="btn-account-pin-remove" class="small hidden" type="button" data-i18n="removePin">Remove</button>
+        </div>
+        <div id="account-pin-form" class="account-pin-form hidden">
+          <input id="account-pin-current" class="pin-masked hidden" type="text" inputmode="numeric" autocomplete="off" pattern="[0-9]*" maxlength="4" data-i18n-placeholder="currentPinPlaceholder" placeholder="Current PIN" />
+          <input id="account-pin-input" class="pin-masked" type="text" inputmode="numeric" autocomplete="off" pattern="[0-9]*" maxlength="4" data-i18n-placeholder="pinPlaceholder" placeholder="••••" />
+          <input id="account-pin-confirm" class="pin-masked" type="text" inputmode="numeric" autocomplete="off" pattern="[0-9]*" maxlength="4" data-i18n-placeholder="confirmPinPlaceholder" placeholder="Confirm PIN" />
+          <div class="account-pin-actions">
+            <button id="btn-account-pin-save" class="small" type="button" data-i18n="handleSave">Save</button>
+            <button id="btn-account-pin-cancel" class="small" type="button" data-i18n="back">Back</button>
+          </div>
+        </div>
+        <p id="account-pin-msg" class="msg" aria-live="polite"></p>
+      </dd></div>
       <div id="account-birth-year-row" class="hidden"><dt data-i18n="birthYearLabel">YOB</dt><dd id="account-detail-birth-year"></dd></div>
       <div id="account-country-row"><dt data-i18n="countryLabel">Location</dt><dd>
         <div class="account-country-edit">

@@ -2465,6 +2465,7 @@ function handleAuth(req, res, p, method) {
         usernameChangedAt: change.usernameChangedAt,
         canChangeUsername: change.canChangeUsername,
         nextUsernameChangeAt: change.nextUsernameChangeAt,
+        pinSet: accounts.pinIsSet(a.id),
       };
       return sendJson(res, 200, {
         signedIn: true, account, unlockedDecks: unlockedDecksFor({ accountId: a.id }),
@@ -2581,7 +2582,68 @@ function handleAuth(req, res, p, method) {
       return sendJson(res, 200, { ok: true }, { 'Set-Cookie': sessionCookie(req, '', 0) });
     });
   }
+  if (method === 'POST' && p === '/api/auth/pin') {
+    return readBody(req).then((body) => {
+      const me = requestAccount(req);
+      if (!me) return sendJson(res, 401, { error: 'not-signed-in' });
+      const r = accounts.setPin(me.id, body.pin, body.confirm, body.currentPin);
+      if (r.error) return sendJson(res, pinErrorStatus(r.error), pinErrorBody(r));
+      return sendJson(res, 200, { ok: true, pinSet: true });
+    });
+  }
+  if (method === 'POST' && p === '/api/auth/pin/remove') {
+    return readBody(req).then((body) => {
+      const me = requestAccount(req);
+      if (!me) return sendJson(res, 401, { error: 'not-signed-in' });
+      const r = accounts.removePin(me.id, body.pin != null ? body.pin : body.currentPin);
+      if (r.error) return sendJson(res, pinErrorStatus(r.error), pinErrorBody(r));
+      return sendJson(res, 200, { ok: true, pinSet: false });
+    });
+  }
+  if (method === 'POST' && p === '/api/auth/pin-signin') {
+    return readBody(req).then((body) => {
+      const r = accounts.signInWithPin(body.email, body.pin, ip);
+      if (r.error === 'suspended') return sendSuspended(res, r.suspension);
+      if (r.error) return sendJson(res, pinErrorStatus(r.error), pinErrorBody(r));
+      const maxAge = Math.floor(accountsMod.SESSION_TTL_MS / 1000);
+      return sendJson(res, 200, { ok: true, needsName: false, account: r.account }, { 'Set-Cookie': sessionCookie(req, r.token, maxAge) });
+    });
+  }
+  if (method === 'POST' && p === '/api/auth/recover') {
+    return readBody(req).then(async (body) => {
+      const r = accounts.startEmailRecovery(body.oldEmail || body.email, body.pin, body.newEmail, ip);
+      if (r.error === 'suspended') return sendSuspended(res, r.suspension);
+      if (r.error) return sendJson(res, pinErrorStatus(r.error), pinErrorBody(r));
+      const sent = await mailer.send({ to: r.email, code: r.code, locale: body.locale === 'es' ? 'es' : 'en', kind: 'recovery' }).catch((e) => ({ ok: false, error: e && e.message }));
+      if (!sent || !sent.ok) return sendJson(res, 502, { error: 'mail-failed' });
+      return sendJson(res, 200, { ok: true, expiresInMs: r.expiresInMs });
+    });
+  }
+  if (method === 'POST' && p === '/api/auth/recover/verify') {
+    return readBody(req).then(async (body) => {
+      const r = accounts.verifyEmailRecovery(body.newEmail || body.email, body.code, ip);
+      if (r.error === 'suspended') return sendSuspended(res, r.suspension);
+      if (r.error) return sendJson(res, r.error === 'rate-limited' ? 429 : 400, { error: r.error, triesLeft: r.triesLeft });
+      // Heads-up to the old inbox is best-effort: a missing mail provider in
+      // dev/test, or a send failure, never blocks the recovered sign-in.
+      await mailer.send({ to: r.oldEmail, locale: body.locale === 'es' ? 'es' : 'en', kind: 'email-changed' }).catch((e) => {
+        console.error('[mail] recovery notice not sent:', e && e.message);
+      });
+      const maxAge = Math.floor(accountsMod.SESSION_TTL_MS / 1000);
+      return sendJson(res, 200, { ok: true, needsName: false, account: r.account }, { 'Set-Cookie': sessionCookie(req, r.token, maxAge) });
+    });
+  }
   return null;
+}
+
+function pinErrorStatus(error) {
+  if (error === 'not-signed-in') return 401;
+  if (error === 'rate-limited' || error === 'pin-cooldown') return 429;
+  if (error === 'pin-locked') return 423;
+  return 400;
+}
+function pinErrorBody(r) {
+  return { error: r.error, retryAfterMs: r.retryAfterMs || 0 };
 }
 
 const coinRoutes = require('./src/coin-routes').createCoinRoutes({
@@ -2748,6 +2810,15 @@ function handleApi(req, res, url) {
   if (p.startsWith('/api/auth/')) {
     const handled = handleAuth(req, res, p, method);
     if (handled !== null) return handled;
+  }
+  if (method === 'POST' && p === '/api/admin/pin-reset') {
+    if (!adminAuth.configured()) return sendJson(res, 404, { error: 'not found' });
+    if (!adminAuth.isAdmin(req)) return sendJson(res, 401, { error: 'unauthorised' });
+    return readBody(req).then((body) => {
+      const r = accounts.adminResetPinLockout(body.email);
+      if (r.error) return sendJson(res, 404, { error: r.error });
+      return sendJson(res, 200, r);
+    });
   }
   if (p === '/api/promo/redeem' || p === '/api/admin/promo-codes' || p.startsWith('/api/admin/promo-codes/')) {
     return handlePromoApi(req, res, p, method);

@@ -1916,7 +1916,15 @@ ul#lobby-players.seat-cards { padding: 0; }
 .auth-step h2 { margin: 0; font-size: 1.3em; }
 .auth-step p { margin: 0; }
 .auth-step input { font-size: 18px; padding: 10px 12px; }
-#auth-code-input { letter-spacing: 0.35em; font-variant-numeric: tabular-nums; }
+#auth-code-input, #auth-recover-code-input, .pin-masked { letter-spacing: 0.35em; font-variant-numeric: tabular-nums; }
+.pin-masked { -webkit-text-security: disc; text-security: disc; }
+.pin-masked::placeholder { letter-spacing: normal; -webkit-text-security: none; text-security: none; }
+#account-pin-row { align-items: center; }
+.account-pin-edit, .account-pin-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.account-pin-form { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+.account-pin-form.hidden, #account-pin-row.hidden, #btn-account-pin-set.hidden, #btn-account-pin-change.hidden, #btn-account-pin-remove.hidden, #account-pin-current.hidden { display: none; }
+.account-pin-form input { width: 100%; box-sizing: border-box; }
+#account-detail-pin { font-weight: 700; }
 .auth-big-name { font-size: 1.8em; font-weight: 800; text-align: center; padding: 10px; border: 2px dashed var(--accent); border-radius: 10px; }
 .auth-warning { color: #ffcf4d; font-weight: 600; }
 .go-xp { font-weight: 700; color: var(--accent); margin: 6px 0; }
@@ -3407,9 +3415,9 @@ html.shop-open, body.shop-open { overflow: hidden; overscroll-behavior: none; }
 .lobby-player-handle.hidden { display: none; }
 .auth-handle-hint { margin: 4px 0 0; font-size: 0.82em; }
 #auth-country-input, #account-username-input, #account-country-input { width: 100%; box-sizing: border-box; }
-.account-handle-edit, .account-country-edit { display: flex; flex-wrap: nowrap; gap: 6px; align-items: center; }
+.account-handle-edit, .account-country-edit, .account-pin-edit { display: flex; flex-wrap: nowrap; gap: 6px; align-items: center; }
 .account-handle-edit input, .account-country-edit select { flex: 1 1 6rem; min-width: 0; }
-.account-handle-edit .small, .account-country-edit .small { flex: 0 0 auto; margin: 0; }
+.account-handle-edit .small, .account-country-edit .small, .account-pin-edit .small { flex: 0 0 auto; margin: 0; }
 .account-username-row.hidden, #account-username-input.hidden, #account-country-input.hidden, #account-detail-country.hidden { display: none; }
 .account-handle-at, .account-country-flag { font-weight: 800; color: var(--accent); }
 .chat-mention {

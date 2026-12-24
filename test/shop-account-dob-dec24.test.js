@@ -168,9 +168,9 @@ test('the Account modal shows username, email, plan and owned items, and never d
   for (const id of ['account-detail-name', 'account-detail-email', 'account-detail-membership', 'account-items', 'account-items-body', 'btn-account-back', 'account-username-input', 'account-detail-birth-year', 'account-country-input']) {
     assert.match(account, new RegExp('id="' + id + '"'), id);
   }
-  const order = ['account-username-row', 'account-email-row', 'account-birth-year-row', 'account-country-row', 'account-tier-row', 'account-items']
+  const order = ['account-username-row', 'account-email-row', 'account-pin-row', 'account-birth-year-row', 'account-country-row', 'account-tier-row', 'account-items']
     .map((id) => account.indexOf('id="' + id + '"'));
-  assert.ok(order.every((n) => n >= 0) && order.every((n, i) => i === 0 || n > order[i - 1]), 'Account rows stay in Username, Email, YOB, Location, Tier, Assets order');
+  assert.ok(order.every((n) => n >= 0) && order.every((n, i) => i === 0 || n > order[i - 1]), 'Account rows stay in Username, Email, Recovery PIN, YOB, Location, Tier, Assets order');
   assert.doesNotMatch(account, /account-detail-dob|Date of birth/);
   assert.match(HTML, /id="auth-country-input"/);
   assert.doesNotMatch(HTML, /id="auth-handle-input"/);

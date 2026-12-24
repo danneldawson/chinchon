@@ -369,9 +369,37 @@ const I18N = {
     xpToNext: '{n} XP to level {l}',
     signOut: 'Sign out',
     signInTitle: 'Sign in',
-    signInHelp: 'We email you a 6-digit code. No password.',
+    signInHelp: 'We email you a 6-digit code. A 4-digit PIN is optional.',
     emailPlaceholder: 'you@example.com',
-    sendCode: 'Send code',
+    sendCode: 'Send email code',
+    sendEmailCode: 'Send email code',
+    signInWithPin: 'Sign in with PIN',
+    lostEmailAccess: 'Lost access to your email?',
+    pinSignInHelp: 'Enter the 4-digit PIN for this account.',
+    pinPlaceholder: '4-digit PIN',
+    recoverTitle: 'Recover your account',
+    recoverHelp: 'Enter your old email, 4-digit PIN, and a new email. We will send a 6-digit code to the new email.',
+    oldEmailPlaceholder: 'Old email',
+    newEmailPlaceholder: 'New email',
+    recoverSendCode: 'Send code to new email',
+    recoverConfirm: 'Confirm new email',
+    recoveryPin: 'Recovery PIN',
+    pinNotSet: 'Not set',
+    pinIsSet: 'Set',
+    setPin: 'Set PIN',
+    changePin: 'Change',
+    removePin: 'Remove',
+    currentPinPlaceholder: 'Current PIN',
+    confirmPinPlaceholder: 'Confirm PIN',
+    pinInvalid: 'Enter a 4-digit PIN.',
+    pinMismatch: 'The PINs do not match.',
+    pinBad: 'Those details are not right.',
+    pinCooldown: 'Too many PIN tries. Wait an hour, or sign in with an email code.',
+    pinLocked: 'PIN sign-in is locked. Sign in with an email code to unlock it.',
+    pinSaved: 'PIN saved.',
+    pinRemoved: 'PIN removed.',
+    pinNeedCurrent: 'Enter your current PIN.',
+    recoverSameEmail: 'The new email must be different from the old email.',
     enterCodeTitle: 'Enter your code',
     codeSentTo: 'We sent a code to',
     codeExpires: 'It expires in 10 minutes.',
@@ -750,9 +778,37 @@ const I18N = {
     xpToNext: 'Faltan {n} XP para el nivel {l}',
     signOut: 'Cerrar sesion',
     signInTitle: 'Entrar',
-    signInHelp: 'Te enviamos un codigo de 6 cifras por correo. Sin contrasena.',
+    signInHelp: 'Te enviamos un codigo de 6 cifras por correo. El PIN de 4 cifras es opcional.',
     emailPlaceholder: 'tu@correo.com',
-    sendCode: 'Enviar codigo',
+    sendCode: 'Enviar código por correo',
+    sendEmailCode: 'Enviar código por correo',
+    signInWithPin: 'Entrar con PIN',
+    lostEmailAccess: '¿Perdiste acceso a tu correo?',
+    pinSignInHelp: 'Escribe el PIN de 4 cifras de esta cuenta.',
+    pinPlaceholder: 'PIN de 4 cifras',
+    recoverTitle: 'Recupera tu cuenta',
+    recoverHelp: 'Escribe tu correo anterior, el PIN de 4 cifras y un correo nuevo. Enviaremos un código de 6 cifras al correo nuevo.',
+    oldEmailPlaceholder: 'Correo anterior',
+    newEmailPlaceholder: 'Correo nuevo',
+    recoverSendCode: 'Enviar código al correo nuevo',
+    recoverConfirm: 'Confirmar correo nuevo',
+    recoveryPin: 'PIN de recuperación',
+    pinNotSet: 'No configurado',
+    pinIsSet: 'Configurado',
+    setPin: 'Crear PIN',
+    changePin: 'Cambiar',
+    removePin: 'Quitar',
+    currentPinPlaceholder: 'PIN actual',
+    confirmPinPlaceholder: 'Confirmar PIN',
+    pinInvalid: 'Escribe un PIN de 4 cifras.',
+    pinMismatch: 'Los PIN no coinciden.',
+    pinBad: 'Esos datos no son correctos.',
+    pinCooldown: 'Demasiados intentos de PIN. Espera una hora o entra con un código por correo.',
+    pinLocked: 'El PIN está bloqueado. Entra con un código por correo para desbloquearlo.',
+    pinSaved: 'PIN guardado.',
+    pinRemoved: 'PIN quitado.',
+    pinNeedCurrent: 'Escribe tu PIN actual.',
+    recoverSameEmail: 'El correo nuevo debe ser distinto del anterior.',
     enterCodeTitle: 'Escribe tu codigo',
     codeSentTo: 'Enviamos un codigo a',
     codeExpires: 'Caduca en 10 minutos.',
@@ -5560,6 +5616,8 @@ const AUTH_ERRORS = {
   'country-invalid': 'countryInvalid',
   'username-pass-required': 'usernamePassRequired',
   'username-change-wait': 'usernameChangeWait',
+  'pin-invalid': 'pinInvalid', 'pin-mismatch': 'pinMismatch', 'invalid-credentials': 'pinBad',
+  'pin-cooldown': 'pinCooldown', 'pin-locked': 'pinLocked', 'same-email': 'recoverSameEmail',
 };
 function parseDobClient(raw) {
   const s = String(raw || '').trim();
@@ -5602,12 +5660,20 @@ function authErrorText(res) {
   }
   return t((res && AUTH_ERRORS[res.error]) || 'authError');
 }
-const authState = { email: '', name: '', dateOfBirth: '', handle: '', country: '' };
+const authState = { email: '', name: '', dateOfBirth: '', handle: '', country: '', recoverNewEmail: '' };
+let accountPinEditing = false;
+let accountPinMode = '';
+function digitsOnly(el, max) {
+  if (!el) return '';
+  const next = String(el.value || '').replace(/\D/g, '').slice(0, max);
+  if (el.value !== next) el.value = next;
+  return next;
+}
 function authStep(id) {
-  ['auth-email', 'auth-code', 'auth-name', 'auth-confirm', 'auth-appear-step'].forEach((x) => $(x).classList.toggle('hidden', x !== id));
+  ['auth-email', 'auth-pin', 'auth-recover', 'auth-recover-code', 'auth-code', 'auth-name', 'auth-confirm', 'auth-appear-step'].forEach((x) => { if ($(x)) $(x).classList.toggle('hidden', x !== id); });
   $('auth-msg').textContent = '';
   const promoBox = $('auth-promo');
-  if (promoBox) promoBox.classList.toggle('hidden', id === 'auth-appear-step');
+  if (promoBox) promoBox.classList.toggle('hidden', id === 'auth-appear-step' || id === 'auth-pin' || id === 'auth-recover' || id === 'auth-recover-code');
   fillPromoInputs();
   const input = $(id).querySelector('input');
   if (input) setTimeout(() => input.focus(), 0);
@@ -5996,6 +6062,31 @@ function renderAccountItems(signed) {
   box.appendChild(details);
 }
 let accountCountryEditing = false;
+function renderAccountPin(signed, a) {
+  const row = $('account-pin-row');
+  if (row) row.classList.toggle('hidden', !signed);
+  if (!signed) return;
+  const set = !!(a && a.pinSet);
+  if ($('account-detail-pin')) $('account-detail-pin').textContent = set ? `•••• (${t('pinIsSet')})` : t('pinNotSet');
+  if ($('btn-account-pin-set')) $('btn-account-pin-set').classList.toggle('hidden', set || accountPinEditing);
+  if ($('btn-account-pin-change')) $('btn-account-pin-change').classList.toggle('hidden', !set || accountPinEditing);
+  if ($('btn-account-pin-remove')) $('btn-account-pin-remove').classList.toggle('hidden', !set || accountPinEditing);
+  const form = $('account-pin-form');
+  if (form) form.classList.toggle('hidden', !accountPinEditing);
+  const removing = accountPinMode === 'remove';
+  if ($('account-pin-current')) $('account-pin-current').classList.toggle('hidden', !(accountPinEditing && (set || removing)));
+  if ($('account-pin-input')) $('account-pin-input').classList.toggle('hidden', removing);
+  if ($('account-pin-confirm')) $('account-pin-confirm').classList.toggle('hidden', removing);
+}
+function openAccountPinForm(mode) {
+  accountPinEditing = true;
+  accountPinMode = mode;
+  ['account-pin-current', 'account-pin-input', 'account-pin-confirm'].forEach((id) => { if ($(id)) $(id).value = ''; });
+  if ($('account-pin-msg')) $('account-pin-msg').textContent = '';
+  renderAccountModal();
+  const focusId = mode === 'set' ? 'account-pin-input' : 'account-pin-current';
+  if ($(focusId)) $(focusId).focus();
+}
 function renderAccountModal() {
   const signed = !!state.account;
   const a = state.account || {};
@@ -6040,6 +6131,7 @@ function renderAccountModal() {
     $('btn-account-country-save').dataset.mode = countryEditing ? 'save' : 'edit';
   }
   if ($('account-detail-email')) $('account-detail-email').textContent = signed ? String(a.emailFull || a.email || t('accountNotProvided')) : t('accountNotProvided');
+  renderAccountPin(signed, a);
   if ($('account-detail-membership')) $('account-detail-membership').textContent = signed ? membershipLine() : t('guestWord');
   renderAccountItems(signed);
   if ($('account-guest-note')) $('account-guest-note').classList.toggle('hidden', signed);
@@ -6049,7 +6141,7 @@ function renderAccountModal() {
 function setAccountOpen(open) {
   const panel = $('account-panel');
   if (!panel) return;
-  if (open) { accountCountryEditing = false; renderAccountModal(); }
+  if (open) { accountCountryEditing = false; accountPinEditing = false; accountPinMode = ''; renderAccountModal(); }
   panel.classList.toggle('hidden', !open);
   if (open) { const back = $('btn-account-back'); if (back) back.focus(); }
 }
@@ -6590,6 +6682,59 @@ async function authSend() {
   $('auth-code-input').value = '';
   authStep('auth-code');
 }
+function authOpenPin() {
+  const email = $('auth-email-input').value.trim();
+  if (!email) { $('auth-email-input').focus(); return; }
+  authState.email = email;
+  if ($('auth-pin-input')) $('auth-pin-input').value = '';
+  authStep('auth-pin');
+}
+async function authPinSignIn() {
+  const pin = digitsOnly($('auth-pin-input'), 4);
+  if (pin.length !== 4) { $('auth-msg').textContent = t('pinInvalid'); $('auth-pin-input').focus(); return; }
+  $('btn-auth-pin-verify').disabled = true;
+  const res = await postJson('/api/auth/pin-signin', { email: authState.email, pin }).then((r) => r.json()).catch(() => null);
+  $('btn-auth-pin-verify').disabled = false;
+  if (!res || !res.ok) { $('auth-msg').textContent = authErrorText(res); return; }
+  await refreshAccount();
+  const pending = currentPromoValue();
+  if (pending) {
+    const promoRes = await applyPromoCode(pending, $('auth-msg'));
+    if (promoRes && promoRes.ok) $('auth-msg').textContent = promoSuccessText(promoRes);
+  }
+  showExistingAppear();
+}
+function authOpenRecover() {
+  if ($('auth-recover-old-email')) $('auth-recover-old-email').value = ($('auth-email-input') && $('auth-email-input').value.trim()) || '';
+  if ($('auth-recover-pin')) $('auth-recover-pin').value = '';
+  if ($('auth-recover-new-email')) $('auth-recover-new-email').value = '';
+  authStep('auth-recover');
+}
+async function authRecoverSend() {
+  const oldEmail = $('auth-recover-old-email').value.trim();
+  const pin = digitsOnly($('auth-recover-pin'), 4);
+  const newEmail = $('auth-recover-new-email').value.trim();
+  if (!oldEmail || !newEmail) { $('auth-msg').textContent = t('authBadEmail'); return; }
+  if (pin.length !== 4) { $('auth-msg').textContent = t('pinInvalid'); return; }
+  $('btn-auth-recover-send').disabled = true;
+  const res = await postJson('/api/auth/recover', { oldEmail, pin, newEmail, locale: lang }).then((r) => r.json()).catch(() => null);
+  $('btn-auth-recover-send').disabled = false;
+  if (!res || !res.ok) { $('auth-msg').textContent = authErrorText(res); return; }
+  authState.recoverNewEmail = newEmail;
+  if ($('auth-recover-code-email')) $('auth-recover-code-email').textContent = newEmail;
+  if ($('auth-recover-code-input')) $('auth-recover-code-input').value = '';
+  authStep('auth-recover-code');
+}
+async function authRecoverVerify() {
+  const code = digitsOnly($('auth-recover-code-input'), 6);
+  if (code.length !== 6) { $('auth-recover-code-input').focus(); return; }
+  $('btn-auth-recover-verify').disabled = true;
+  const res = await postJson('/api/auth/recover/verify', { newEmail: authState.recoverNewEmail, code, locale: lang }).then((r) => r.json()).catch(() => null);
+  $('btn-auth-recover-verify').disabled = false;
+  if (!res || !res.ok) { $('auth-msg').textContent = authErrorText(res); return; }
+  await refreshAccount();
+  showExistingAppear();
+}
 async function authResend() {
   const res = await postJson('/api/auth/request', { email: authState.email, locale: lang }).then((r) => r.json()).catch(() => null);
   $('auth-msg').textContent = res && res.ok ? t('codeExpires') : authErrorText(res);
@@ -6677,13 +6822,23 @@ async function authConfirmName() {
 }
 $('btn-signin').onclick = () => openAuth('auth-email');
 $('btn-auth-send').onclick = authSend;
+if ($('btn-auth-pin')) $('btn-auth-pin').onclick = authOpenPin;
+if ($('btn-auth-pin-verify')) $('btn-auth-pin-verify').onclick = authPinSignIn;
+if ($('btn-auth-pin-email')) $('btn-auth-pin-email').onclick = authSend;
+if ($('btn-auth-lost-email')) $('btn-auth-lost-email').onclick = authOpenRecover;
+if ($('btn-auth-recover-send')) $('btn-auth-recover-send').onclick = authRecoverSend;
+if ($('btn-auth-recover-verify')) $('btn-auth-recover-verify').onclick = authRecoverVerify;
 $('btn-auth-resend').onclick = authResend;
 $('btn-auth-verify').onclick = authVerify;
 $('btn-auth-name').onclick = authCheckName;
 $('btn-auth-confirm').onclick = authConfirmName;
 $('btn-auth-rename').onclick = () => authStep('auth-name');
 $('btn-auth-appear-continue').onclick = authAppearContinue;
-$('btn-auth-back').onclick = closeAuth;
+$('btn-auth-back').onclick = () => {
+  const pinOrRecover = ['auth-pin', 'auth-recover', 'auth-recover-code', 'auth-code'].some((id) => $(id) && !$(id).classList.contains('hidden'));
+  if (pinOrRecover) { authStep('auth-email'); return; }
+  closeAuth();
+};
 if ($('auth-promo-input')) {
   $('auth-promo-input').addEventListener('input', () => rememberPromo($('auth-promo-input').value));
 }
@@ -6702,6 +6857,49 @@ if ($('shop-promo-input')) {
 $('auth-email-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') authSend(); });
 $('auth-code-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') authVerify(); });
 $('auth-name-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') authCheckName(); });
+if ($('auth-pin-input')) {
+  $('auth-pin-input').addEventListener('input', () => digitsOnly($('auth-pin-input'), 4));
+  $('auth-pin-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') authPinSignIn(); });
+}
+if ($('auth-recover-pin')) $('auth-recover-pin').addEventListener('input', () => digitsOnly($('auth-recover-pin'), 4));
+if ($('auth-recover-code-input')) {
+  $('auth-recover-code-input').addEventListener('input', () => digitsOnly($('auth-recover-code-input'), 6));
+  $('auth-recover-code-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') authRecoverVerify(); });
+}
+['account-pin-current', 'account-pin-input', 'account-pin-confirm'].forEach((id) => {
+  if ($(id)) $(id).addEventListener('input', () => digitsOnly($(id), 4));
+});
+if ($('btn-account-pin-set')) $('btn-account-pin-set').onclick = () => openAccountPinForm('set');
+if ($('btn-account-pin-change')) $('btn-account-pin-change').onclick = () => openAccountPinForm('change');
+if ($('btn-account-pin-remove')) $('btn-account-pin-remove').onclick = () => openAccountPinForm('remove');
+if ($('btn-account-pin-cancel')) $('btn-account-pin-cancel').onclick = () => { accountPinEditing = false; accountPinMode = ''; renderAccountModal(); };
+if ($('btn-account-pin-save')) {
+  $('btn-account-pin-save').onclick = async () => {
+    const msg = $('account-pin-msg');
+    const currentPin = digitsOnly($('account-pin-current'), 4);
+    if (accountPinMode === 'remove') {
+      if (currentPin.length !== 4) { if (msg) msg.textContent = t('pinNeedCurrent'); return; }
+      const res = await postJson('/api/auth/pin/remove', { pin: currentPin }).then((r) => r.json()).catch(() => null);
+      if (!res || !res.ok) { if (msg) msg.textContent = authErrorText(res); return; }
+      accountPinEditing = false; accountPinMode = '';
+      if (msg) msg.textContent = t('pinRemoved');
+      await refreshAccount();
+      renderAccountModal();
+      return;
+    }
+    const pin = digitsOnly($('account-pin-input'), 4);
+    const confirm = digitsOnly($('account-pin-confirm'), 4);
+    if (pin.length !== 4) { if (msg) msg.textContent = t('pinInvalid'); return; }
+    if (pin !== confirm) { if (msg) msg.textContent = t('pinMismatch'); return; }
+    if (accountPinMode === 'change' && currentPin.length !== 4) { if (msg) msg.textContent = t('pinNeedCurrent'); return; }
+    const res = await postJson('/api/auth/pin', { pin, confirm, currentPin: currentPin || undefined }).then((r) => r.json()).catch(() => null);
+    if (!res || !res.ok) { if (msg) msg.textContent = authErrorText(res); return; }
+    accountPinEditing = false; accountPinMode = '';
+    if (msg) msg.textContent = t('pinSaved');
+    await refreshAccount();
+    renderAccountModal();
+  };
+}
 fillCountrySelects();
 if ($('btn-account-username-save')) {
   $('btn-account-username-save').onclick = async () => {
