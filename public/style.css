@@ -2162,16 +2162,19 @@ body.table-rainbow-felt #game > #table::before {
 .shop-code-toggle { font-size: .8rem; padding: 0; }
 .shop-code-form { display: flex; gap: 6px; align-items: center; margin-top: 6px; max-width: 280px; }
 .shop-code-input { flex: 1; min-width: 0; text-transform: uppercase; letter-spacing: .06em; padding: 5px 8px; font-size: .85rem; }
-.shop-promo { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0 2px; max-width: none; }
+.shop-promo { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin: 6px 0 2px; max-width: none; }
 .shop-promo.hidden { display: none; }
 .shop-promo label { font-size: .85rem; font-weight: 800; color: var(--accent); margin: 0; }
-.shop-promo-row { display: flex; gap: 6px; align-items: center; flex: 1 1 180px; min-width: 0; }
+.shop-promo-row { display: flex; flex-direction: column; align-items: stretch; gap: 6px; width: min(50%, 200px); min-width: 180px; }
 .shop-promo-row input {
-  flex: 1 1 auto; min-width: 0; max-width: 180px; text-transform: uppercase; letter-spacing: .04em;
+  width: 100%; box-sizing: border-box; text-transform: uppercase; letter-spacing: .04em;
   padding: 5px 8px; font-size: .85rem; border: 1px solid var(--accent); background: #14161c; color: var(--ink);
 }
 .shop-promo-row input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
-#btn-shop-promo { border-color: var(--accent); color: #14161c; background: var(--accent); font-weight: 800; }
+#btn-shop-promo {
+  width: 100%; box-sizing: border-box; margin: 0; padding: 6px 8px;
+  border-color: var(--accent); color: #14161c; background: var(--accent); font-weight: 800;
+}
 #shop-promo-msg:empty { display: none; }
 .shop-test { font-size: .8rem; }
 /* Shop tabs (Dec 13, 2026): one section at a time; the active tab is filled yellow. */

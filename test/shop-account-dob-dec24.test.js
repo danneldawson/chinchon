@@ -140,6 +140,9 @@ test('the redesigned shop header has a back arrow, level badge, giant coin and u
   assert.match(shop, /id="shop-coin-amount"/);
   assert.match(shop, /id="shop-account-link"/);
   assert.match(shop, /data-i18n="haveACode">Have a code\?</);
+  assert.match(CSS, /\.shop-promo-row \{[^}]*flex-direction:\s*column/);
+  assert.match(CSS, /\.shop-promo-row \{[^}]*width:\s*min\(50%,\s*200px\)/);
+  assert.match(CSS, /#btn-shop-promo \{[^}]*width:\s*100%/);
   assert.match(CSS, /\.shop-back \{[^}]*color:\s*var\(--accent\)/);
   assert.match(CSS, /\.shop-level-badge \{[^}]*background:\s*var\(--accent\)/);
   assert.match(CSS, /\.shop-level-badge \{[^}]*color:\s*#14161c/);
