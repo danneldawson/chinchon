@@ -2401,7 +2401,14 @@ function handleAuth(req, res, p, method) {
     const s = accounts.sessionOf(sessionTokenOf(req));
     if (s && s.accountId) {
       const a = accounts.get(s.accountId);
-      return sendJson(res, 200, { signedIn: true, account: accounts.publicAccount(a), unlockedDecks: unlockedDecksFor({ accountId: a.id }), coins: coinsEnabled() ? coins.balance(a.id) : null });
+      const account = { ...accounts.publicAccount(a), emailFull: a.email };
+      const row = coinsEnabled() && coins ? coins.passFor(a.id) : null;
+      const st = passRules.passState(row);
+      return sendJson(res, 200, {
+        signedIn: true, account, unlockedDecks: unlockedDecksFor({ accountId: a.id }),
+        coins: coinsEnabled() ? coins.balance(a.id) : null,
+        membership: { active: st.active, status: st.status, renewsAt: st.renewsAt, endsAt: st.endsAt },
+      });
     }
     return sendJson(res, 200, { signedIn: false, needsName: !!(s && s.email) });
   }
@@ -2433,7 +2440,9 @@ function handleAuth(req, res, p, method) {
   }
   if (method === 'POST' && p === '/api/auth/name') {
     return readBody(req).then((body) => {
-      const r = accounts.claimName(sessionTokenOf(req), body.name, body.confirm === true);
+      const r = accounts.claimName(sessionTokenOf(req), body.name, body.confirm === true, {
+        dateOfBirth: body.dateOfBirth != null ? body.dateOfBirth : body.dob,
+      });
       if (r.error) return sendJson(res, r.error === 'not-signed-in' ? 401 : 400, { error: r.error });
       // R60 (Dec 13, 2026): a newly created account gets 200 welcome coins,
       // once. Only here, at account creation, and only while coins are on;

@@ -23,13 +23,13 @@ test('R60 server: a new account starts with 200 welcome coins; sign-in again and
   const cookie = v.setCookie[0].split(';')[0];
   assert.strictEqual(v.json.needsName, true);
   // Before the name is chosen there is no account, so no coins.
-  const named = await H.api(base, 'POST', '/api/auth/name', { name: 'WelcomeOne', confirm: true }, cookie);
+  const named = await H.api(base, 'POST', '/api/auth/name', { name: 'WelcomeOne', confirm: true, dateOfBirth: '1990-01-15' }, cookie);
   assert.strictEqual(named.status, 200, JSON.stringify(named.json));
   assert.strictEqual(named.json.welcomeCoins, 200);
   assert.strictEqual(named.json.coins, 200);
   const id = named.json.account.id;
   // Retry of the name step fails and grants nothing.
-  assert.strictEqual((await H.api(base, 'POST', '/api/auth/name', { name: 'WelcomeTwo', confirm: true }, cookie)).json.error, 'name-already-set');
+  assert.strictEqual((await H.api(base, 'POST', '/api/auth/name', { name: 'WelcomeTwo', confirm: true, dateOfBirth: '1990-01-15' }, cookie)).json.error, 'name-already-set');
   const c = (await H.api(base, 'GET', '/api/coins', null, cookie)).json;
   assert.deepStrictEqual([c.balance, c.bonusCoins], [200, 200]);
   assert.strictEqual(c.history[0].type, 'bonus');

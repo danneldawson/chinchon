@@ -1,0 +1,174 @@
+'use strict';
+// Dec 24, 2026 (Dannel): the lobby coin button is a player summary. Name,
+// level and coins sit together; tapping it opens the shop. The shop header
+// shows the same level and coin balance, in English and Spanish.
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs');
+const path = require('path');
+const ROOT = path.join(__dirname, '..');
+const HTML = fs.readFileSync(path.join(ROOT, 'public/index.html'), 'utf8');
+const APP = fs.readFileSync(path.join(ROOT, 'public/app.js'), 'utf8');
+const CSS = fs.readFileSync(path.join(ROOT, 'public/style.css'), 'utf8');
+
+const globby = HTML.slice(HTML.indexOf('<section id="globby"'), HTML.indexOf('<!-- GAMEPLAY RULES'));
+const lobbyMain = globby.slice(globby.indexOf('<div id="lobby-main"'));
+const header = lobbyMain.slice(lobbyMain.indexOf('class="lobby-header"'), lobbyMain.indexOf('id="lobby-players-panel"'));
+const shop = HTML.slice(HTML.indexOf('id="shop-panel"'), HTML.indexOf('id="guided"'));
+
+function fnSource(name) {
+  const start = APP.indexOf('function ' + name + '(');
+  assert.ok(start >= 0, 'function ' + name + ' missing');
+  let i = APP.indexOf('{', start);
+  let depth = 0;
+  for (; i < APP.length; i++) {
+    if (APP[i] === '{') depth++;
+    else if (APP[i] === '}' && --depth === 0) break;
+  }
+  return APP.slice(start, i + 1);
+}
+function strings(lang) {
+  const start = APP.indexOf('  ' + lang + ': {');
+  const body = APP.slice(start, APP.indexOf('\n  },', start));
+  return new Map([...body.matchAll(/^    (\w+): '((?:[^'\\]|\\.)*)',/gm)].map((m) => [m[1], m[2]]));
+}
+
+function fakeDom(ids) {
+  const els = {};
+  const el = (id) => (els[id] ||= {
+    id, textContent: '', hidden: false, classes: new Set(), attrs: {},
+    classList: {
+      toggle(cls, force) { const on = force === undefined ? !els[id].classes.has(cls) : !!force; if (on) els[id].classes.add(cls); else els[id].classes.delete(cls); if (cls === 'hidden') els[id].hidden = on; },
+      contains: (c) => els[id].classes.has(c),
+      add(c) { els[id].classes.add(c); },
+    },
+    setAttribute(k, v) { els[id].attrs[k] = v; },
+    getAttribute(k) { return els[id].attrs[k]; },
+  });
+  for (const id of ids) el(id);
+  return { els, $: (id) => els[id] || null };
+}
+
+function runRender({ coins, account, lobbyName = 'Ana', lang = 'en' }) {
+  const ids = ['coin-line', 'coin-balance', 'btn-shop-guest', 'btn-lobby-coins', 'lobby-coin-balance', 'lobby-player-name', 'lobby-player-level'];
+  const dom = fakeDom(ids);
+  const dict = { en: strings('en'), es: strings('es') };
+  const ctx = {
+    state: { coins, account, lobbyName }, $: dom.$, lang,
+    t: (k) => (dict[lang].has(k) ? dict[lang].get(k) : k),
+    document: { querySelectorAll: () => [] },
+    setShopOpen: () => {}, applyCardBack: () => {}, savedBack: () => null,
+    applyTable: () => {}, savedTable: () => null, applyDeckChoice: () => {},
+    currentDeckPref: () => null, shopIsOpen: () => false, renderShop: () => {},
+    dn: (o) => (o && o.guest ? (lang === 'es' ? 'Invitado ' : 'Guest ') + o.name : String((o && o.name) || '')),
+  };
+  new Function('ctx', 'with (ctx) { ' + fnSource('renderCoins') + '; return renderCoins; }')(ctx)();
+  return dom.els;
+}
+
+function shopBalance({ coins, account, lang = 'en' }) {
+  const dict = { en: strings('en'), es: strings('es') };
+  const bal = { textContent: '', hidden: false, classList: { toggle(cls, force) { if (cls === 'hidden') bal.hidden = !!force; } } };
+  const box = { textContent: '', appendChild() {} };
+  const node = () => ({ setAttribute() {}, appendChild() {}, addEventListener() {} });
+  const ctx = {
+    state: { coins, account, shopTab: 'deck' },
+    $: (id) => (id === 'shop-balance' ? bal : id === 'shop-body' ? box : null),
+    lang,
+    t: (k) => (dict[lang].has(k) ? dict[lang].get(k) : k),
+    document: { activeElement: null, getElementById: () => null },
+    renderShopCoins: () => {},
+    renderShopPromo: () => {},
+    shopTabsAvailable: () => [],
+    shopDefaultTab: () => null,
+    shopEl: node,
+    SHOP_TABS: [],
+    renderPassTab: () => {},
+    shopItemCard: () => ({}),
+    fillClassicThumbs: () => {},
+  };
+  new Function('ctx', 'with (ctx) { ' + fnSource('renderShop') + '; return renderShop; }')(ctx)();
+  return bal;
+}
+
+test('the lobby coin button is one card with name, level and coins, above the lobby buttons', () => {
+  assert.match(header, /id="btn-lobby-coins"/);
+  assert.match(header, /id="lobby-player-name"/);
+  assert.match(header, /id="lobby-player-level"/);
+  assert.match(header, /id="lobby-coin-balance"/);
+  assert.ok(header.indexOf('id="lobby-player-name"') < header.indexOf('id="lobby-player-level"'));
+  assert.ok(header.indexOf('id="lobby-player-level"') < header.indexOf('id="lobby-coin-balance"'));
+  assert.ok(header.indexOf('id="btn-lobby-coins"') < lobbyMain.indexOf('class="lobby-actions"'), 'summary sits above the lobby action buttons');
+  assert.match(header, /data-open-shop/);
+  assert.strictEqual((lobbyMain.match(/data-open-shop/g) || []).length, 1, 'the summary is the only lobby shop opener');
+  assert.doesNotMatch(lobbyMain, /id="account-name"|id="account-level"/, 'name and level are not repeated in a second lobby bar');
+  assert.match(APP, /querySelectorAll\('\[data-open-shop\]'\)\.forEach\(\(b\) => \{\s*b\.addEventListener\('click', \(\) => setShopOpen\(true, null\)\)/);
+});
+
+test('signed in: the lobby card shows name, level and coin balance together', () => {
+  const els = runRender({
+    coins: { enabled: true, signedIn: true, balance: 1250 },
+    account: { id: 'a1', name: 'Dannel', level: 20 },
+  });
+  assert.strictEqual(els['btn-lobby-coins'].hidden, false);
+  assert.strictEqual(els['lobby-player-name'].textContent, 'Dannel');
+  assert.strictEqual(els['lobby-player-level'].textContent, 'Level 20');
+  assert.strictEqual(els['lobby-coin-balance'].textContent, '1,250 coins');
+  assert.strictEqual(els['btn-lobby-coins'].attrs['aria-label'], 'Dannel, Level 20, 1,250 coins, open shop');
+});
+
+test('zero coins still show a count; guests get a name, Guest label and Shop', () => {
+  const zero = runRender({
+    coins: { enabled: true, signedIn: true, balance: 0 },
+    account: { id: 'a1', name: 'Dannel', level: 3 },
+  });
+  assert.strictEqual(zero['lobby-coin-balance'].textContent, '0 coins');
+  assert.strictEqual(zero['lobby-player-level'].textContent, 'Level 3');
+
+  const guest = runRender({ coins: { enabled: true, balance: 0 }, account: null, lobbyName: 'Ana' });
+  assert.strictEqual(guest['btn-lobby-coins'].classList.contains('guest'), true);
+  assert.strictEqual(guest['lobby-player-name'].textContent, 'Guest Ana');
+  assert.strictEqual(guest['lobby-player-level'].textContent, 'Guest');
+  assert.strictEqual(guest['lobby-coin-balance'].textContent, 'Shop');
+  assert.doesNotMatch(guest['lobby-coin-balance'].textContent, /^\s*$/);
+
+  const guestEs = runRender({ coins: { enabled: true, balance: 0 }, account: null, lobbyName: 'Ana', lang: 'es' });
+  assert.strictEqual(guestEs['lobby-player-name'].textContent, 'Invitado Ana');
+  assert.strictEqual(guestEs['lobby-player-level'].textContent, 'Invitado');
+  assert.strictEqual(guestEs['lobby-coin-balance'].textContent, 'Tienda');
+});
+
+test('the shop header keeps a live balance hook the lobby summary can refresh', () => {
+  assert.match(shop, /id="shop-balance"/);
+  assert.match(shop, /id="shop-coin-amount"/);
+  assert.match(shop, /id="shop-account-link"/);
+  assert.match(APP, /function renderShopHeader\(/);
+  assert.match(fnSource('renderShop'), /renderShopHeader\(c\)/);
+});
+
+test('long names ellipsize and the summary stays usable on a phone', () => {
+  assert.match(CSS, /#lobby-main \.lobby-header \.lobby-player-name \{[^}]*text-overflow:\s*ellipsis/);
+  assert.match(CSS, /#lobby-main \.lobby-header \.lobby-player-name \{[^}]*overflow:\s*hidden/);
+  assert.match(CSS, /@media \(max-width: 640px\) \{[\s\S]*#lobby-main \.lobby-header \.lobby-coin-btn \{ width: 100%; \}/);
+  assert.match(CSS, /\.shop-account-link \{[^}]*text-decoration:\s*underline/);
+});
+
+test('summary labels exist in English and Spanish, and Spanish has no accents', () => {
+  const EN = strings('en');
+  const ES = strings('es');
+  assert.strictEqual(EN.get('guestWord'), 'Guest');
+  assert.strictEqual(ES.get('guestWord'), 'Invitado');
+  assert.strictEqual(EN.get('lobbyPlayerOpenShop'), '{name}, {level}, {coins}, open shop');
+  assert.strictEqual(ES.get('lobbyPlayerOpenShop'), '{name}, {level}, {coins}, abrir tienda');
+  for (const k of ['guestWord', 'lobbyPlayerOpenShop']) {
+    assert.doesNotMatch(ES.get(k), /[áéíóúÁÉÍÓÚ]/, k);
+  }
+});
+
+test('buying, promo redeem and account refresh all re-render the live summary', () => {
+  assert.match(fnSource('buyItem'), /state\.coins = res;[\s\S]*renderCoins\(\);/);
+  assert.match(fnSource('applyPromoCode'), /await refreshCoins\(\);[\s\S]*renderCoins\(\);/);
+  assert.match(fnSource('refreshCoins'), /renderCoins\(\);/);
+  assert.match(fnSource('renderAccount'), /renderCoins\(\);/);
+  assert.match(fnSource('renderCoins'), /if \(shopIsOpen\(\)\) renderShop\(\);/);
+});

@@ -8,7 +8,7 @@ const acc = require('../src/accounts');
 function signUp(s, email, name) {
   const r = s.requestCode(email, '1.1.1.1');
   const v = s.verifyCode(email, r.code, '1.1.1.1');
-  return s.claimName(v.token, name, true).account;
+  return s.claimName(v.token, name, true, { dateOfBirth: '1990-01-15' }).account;
 }
 
 test('env parsing folds names and drops junk', () => {

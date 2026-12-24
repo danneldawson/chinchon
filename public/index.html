@@ -104,10 +104,12 @@
           <button id="btn-auth-resend" class="link-btn" type="button" data-i18n="sendNewCode">Send a new code</button>
         </div>
         <div id="auth-name" class="auth-step hidden">
-          <h2 data-i18n="pickNameTitle">Pick your player name</h2>
+          <h2 data-i18n="pickNameTitle">Pick your username</h2>
           <p data-i18n="pickNameHelp">This is the name everyone sees at the table. 3 to 14 letters, numbers and single spaces.</p>
-          <input id="auth-name-input" type="text" autocomplete="nickname" maxlength="14" data-i18n-placeholder="yourName" placeholder="Your name" />
+          <input id="auth-name-input" type="text" autocomplete="nickname" maxlength="14" data-i18n-placeholder="accountName" placeholder="Username" />
           <p id="auth-name-preview" class="name-preview hidden" aria-live="polite"></p>
+          <label class="auth-dob-label" for="auth-dob-input" data-i18n="dobLabel">Date of birth</label>
+          <input id="auth-dob-input" type="date" autocomplete="bday" />
           <button id="btn-auth-name" class="primary" type="button" data-i18n="continueBtn">Continue</button>
           <p class="auth-legal">By continuing, you agree to our <a href="/terms">Terms</a> and acknowledge our <a href="/privacy">Privacy Policy</a>. Player names are permanent; contact <a href="mailto:support@playchinchon.com">support@playchinchon.com</a> if you hit a typo.</p>
         </div>
@@ -146,9 +148,17 @@
         <div class="lobby-header">
           <h1 id="lobby-title" data-i18n="lobbyTitle">LOBBY</h1>
           <div class="header-actions">
-            <!-- Dec 13, 2026 (Dannel): the coin button stands where Rules used to be.
-                 Signed in: coin icon + live balance. Guests: "Shop". It opens the shop. -->
-            <button id="btn-lobby-coins" class="top-pill lobby-coin-btn hidden" type="button" data-open-shop aria-label="Shop"><span class="coin-dot" aria-hidden="true"></span><span id="lobby-coin-balance">Shop</span></button>
+            <!-- Dec 24, 2026 (Dannel): the lobby coin button is a player summary.
+                 Name, level and coins sit together; tapping it opens the shop. -->
+            <button id="btn-lobby-coins" class="lobby-coin-btn hidden" type="button" data-open-shop aria-label="Shop">
+              <span id="lobby-player-name" class="lobby-player-name"></span>
+              <span class="lobby-player-meta">
+                <span id="lobby-player-level" class="lobby-player-level"></span>
+                <span class="lobby-player-sep" aria-hidden="true">·</span>
+                <span class="coin-dot" aria-hidden="true"></span>
+                <span id="lobby-coin-balance">Shop</span>
+              </span>
+            </button>
           </div>
           <!-- R60: welcome coins note, shown only while the account holds some. -->
           <span id="lobby-coin-bonus" class="coin-bonus-note hidden"></span>
@@ -604,13 +614,21 @@
   </div>
 </div>
 
-<div id="shop-panel" class="shop-modal hidden" role="dialog" aria-modal="true" aria-labelledby="shop-title">
+<div id="shop-panel" class="shop-modal hidden" role="dialog" aria-modal="true" aria-label="Shop">
   <div class="shop-sheet">
     <div class="shop-head">
-      <h3 id="shop-title" data-i18n="shopTitle">Coin shop</h3>
-      <button id="btn-shop-close" class="small" type="button" data-i18n="shopClose">Close shop</button>
+      <button id="btn-shop-back" class="shop-back" type="button" aria-label="Back to lobby">←</button>
+      <div id="shop-level-badge" class="shop-level-badge" aria-live="polite">
+        <b id="shop-level-num">0</b>
+        <span id="shop-level-word">Level</span>
+      </div>
     </div>
-    <p id="shop-balance" class="shop-balance"></p>
+    <div id="shop-balance" class="shop-balance">
+      <button id="shop-coin-flip" class="shop-giant-coin" type="button" aria-label="Coins">
+        <span class="shop-coin-face"><span id="shop-coin-amount">0</span></span>
+      </button>
+      <a href="#" id="shop-account-link" class="shop-account-link"></a>
+    </div>
     <!-- Dec 22, 2026 (#11): plain Coins label beside the pack buttons so it never reads as a tab. -->
     <div id="shop-coin-row" class="shop-coin-row hidden">
       <span class="shop-coins-label" data-i18n="shopTabCoins">Coins</span>
@@ -618,7 +636,7 @@
     </div>
     <!-- Promo codes: signed-in Coin Shop only, never at a game table. -->
     <div id="shop-promo" class="shop-promo hidden">
-      <label for="shop-promo-input" data-i18n="promoCode">Promo code</label>
+      <label for="shop-promo-input" data-i18n="haveACode">Have a code?</label>
       <div class="shop-promo-row">
         <input id="shop-promo-input" type="text" autocomplete="off" spellcheck="false" maxlength="32" data-i18n-placeholder="promoPlaceholder" placeholder="Enter Code" />
         <button id="btn-shop-promo" class="small" type="button" data-i18n="promoApply">Apply</button>
@@ -628,6 +646,26 @@
     <p id="shop-msg" class="msg"></p>
     <div id="shop-body"></div>
     <p id="shop-billing" class="shop-billing">Payments, receipts, and applicable taxes are processed securely by Stripe on behalf of Play Chinchón. Coins never expire, cannot be cashed out or transferred, and unused coin packs are refundable within 14 days. The Premium Pass ($6.99/year) renews automatically unless canceled before renewal.</p>
+  </div>
+</div>
+
+<div id="account-panel" class="shop-modal account-modal hidden" role="dialog" aria-modal="true" aria-labelledby="account-title">
+  <div class="shop-sheet account-sheet">
+    <div class="shop-head">
+      <button id="btn-account-back" class="shop-back" type="button" aria-label="Back to shop">←</button>
+      <h3 id="account-title" data-i18n="accountTitle">Account</h3>
+    </div>
+    <dl id="account-details" class="account-details">
+      <div><dt data-i18n="accountName">Username</dt><dd id="account-detail-name"></dd></div>
+      <div><dt data-i18n="accountEmail">Email</dt><dd id="account-detail-email"></dd></div>
+      <div><dt data-i18n="accountMembership">Plan</dt><dd id="account-detail-membership"></dd></div>
+    </dl>
+    <section id="account-items" class="account-items">
+      <h4 data-i18n="accountItems">My items</h4>
+      <div id="account-items-body"></div>
+    </section>
+    <p id="account-guest-note" class="dim hidden" data-i18n="accountGuestNote">You are playing as a guest. Sign in to keep XP, coins and a membership.</p>
+    <button id="btn-account-signin" class="primary hidden" type="button" data-i18n="signInBtn">Sign in</button>
   </div>
 </div>
   <!-- GUIDED TUTORIAL (Dec 13, 2026): three scripted lessons, solo and private.

@@ -203,7 +203,7 @@ test('a signed-in player keeps their account on the seat when a table auto-start
   const code = [...mailer.outbox].reverse().find((m) => m.to === 'mesa4@example.com').code;
   const v = await api(base, 'POST', '/api/auth/verify', { email: 'mesa4@example.com', code });
   const cookie = v.setCookie[0].split(';')[0];
-  await api(base, 'POST', '/api/auth/name', { name: 'Mesacuatro', confirm: true }, cookie);
+  await api(base, 'POST', '/api/auth/name', { name: 'Mesacuatro', confirm: true, dateOfBirth: '1990-01-15' }, cookie);
   const acc = await enter(base, 'ignored', cookie);
   const others = await people(base, 1);
   await sit(base, acc.token, 2, null, cookie);

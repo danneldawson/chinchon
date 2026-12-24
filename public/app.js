@@ -213,6 +213,9 @@ const I18N = {
     openShop: 'Open shop',
     getMoreCoins: 'Get more coins',
     shopBalanceLine: 'You have {n} coins',
+    shopSummaryLine: 'Level {level} · You have {n} coins',
+    guestWord: 'Guest',
+    lobbyPlayerOpenShop: '{name}, {level}, {coins}, open shop',
     shopTabCoins: 'Coins',
     shopNeedMore: 'You need {n} more coins',
     shopHostDeck: 'Using it picks the deck for this table.',
@@ -222,6 +225,27 @@ const I18N = {
     coinsOpenShop: 'Coins: {n}, open shop',
     shopClose: 'Close shop',
     shopTitle: 'Coin shop',
+    shopBack: 'Back to lobby',
+    shopCoinFlip: 'Coin balance',
+    haveACode: 'Have a code?',
+    accountTitle: 'Account',
+    accountName: 'Username',
+    accountEmail: 'Email',
+    accountMembership: 'Plan',
+    accountNotProvided: 'Not provided',
+    accountFree: 'Free account',
+    accountMember: 'Yearly membership',
+    accountItems: 'My items',
+    accountNoItems: 'No purchased items yet',
+    accountEmailExists: 'An account with this email already exists.',
+    accountRenews: 'Renews on {date}',
+    accountEnds: 'Ends on {date}',
+    accountGuestNote: 'You are playing as a guest. Sign in to keep XP, coins and a membership.',
+    accountOpen: 'Open account',
+    dobLabel: 'Date of birth',
+    dobRequired: 'Enter your date of birth.',
+    dobInvalid: 'Enter a valid date of birth.',
+    dobUnderage: 'You must be at least 18 years old to create an account.',
     shopPacks: 'Buy coins',
     shopPackLine: '{coins} coins · {price}',
     shopItems: 'Decks, card backs and tables',
@@ -330,7 +354,7 @@ const I18N = {
     codeExpires: 'It expires in 10 minutes.',
     signInBtn: 'Sign in',
     sendNewCode: 'Send a new code',
-    pickNameTitle: 'Pick your player name',
+    pickNameTitle: 'Pick your username',
     pickNameHelp: 'This is the name everyone sees at the table. 3 to 14 letters, numbers and single spaces.',
     continueBtn: 'Continue',
     editBtn: 'Edit',
@@ -548,6 +572,9 @@ const I18N = {
     openShop: 'Abrir tienda',
     getMoreCoins: 'Conseguir mas monedas',
     shopBalanceLine: 'Tienes {n} monedas',
+    shopSummaryLine: 'Nivel {level} · Tienes {n} monedas',
+    guestWord: 'Invitado',
+    lobbyPlayerOpenShop: '{name}, {level}, {coins}, abrir tienda',
     shopTabCoins: 'Monedas',
     shopNeedMore: 'Te faltan {n} monedas',
     shopHostDeck: 'Al usarla eliges la baraja de esta mesa.',
@@ -557,6 +584,27 @@ const I18N = {
     coinsOpenShop: 'Monedas: {n}, abrir tienda',
     shopClose: 'Cerrar tienda',
     shopTitle: 'Tienda de monedas',
+    shopBack: 'Volver al lobby',
+    shopCoinFlip: 'Saldo de monedas',
+    haveACode: '¿Tienes un código?',
+    accountTitle: 'Cuenta',
+    accountName: 'Nombre de usuario',
+    accountEmail: 'Correo',
+    accountMembership: 'Plan',
+    accountNotProvided: 'No indicado',
+    accountFree: 'Cuenta gratuita',
+    accountMember: 'Membresía anual',
+    accountItems: 'Mis artículos',
+    accountNoItems: 'Aún no tienes artículos comprados',
+    accountEmailExists: 'Ya existe una cuenta con este correo.',
+    accountRenews: 'Se renueva el {date}',
+    accountEnds: 'Termina el {date}',
+    accountGuestNote: 'Estas jugando como invitado. Entra para guardar XP, monedas y una membresia.',
+    accountOpen: 'Abrir cuenta',
+    dobLabel: 'Fecha de nacimiento',
+    dobRequired: 'Escribe tu fecha de nacimiento.',
+    dobInvalid: 'Escribe una fecha de nacimiento valida.',
+    dobUnderage: 'Debes tener al menos 18 años para crear una cuenta.',
     shopPacks: 'Comprar monedas',
     shopPackLine: '{coins} monedas · {price}',
     shopItems: 'Barajas, reversos y mesas',
@@ -665,7 +713,7 @@ const I18N = {
     codeExpires: 'Caduca en 10 minutos.',
     signInBtn: 'Entrar',
     sendNewCode: 'Enviar otro codigo',
-    pickNameTitle: 'Elige tu nombre de jugador',
+    pickNameTitle: 'Elige tu nombre de usuario',
     pickNameHelp: 'Es el nombre que todos ven en la mesa. 3 a 14 letras, numeros y espacios sencillos.',
     continueBtn: 'Continuar',
     editBtn: 'Editar',
@@ -1186,6 +1234,7 @@ function applyLang() {
     if (key) el.textContent = t(key);
   });
   if (state.coins) renderCoins();
+  if (accountIsOpen()) renderAccountModal();
   if (typeof paintLandingPreview === 'function') paintLandingPreview();
   const landingRules = document.getElementById('btn-landing-rules');
   if (landingRules) landingRules.setAttribute('href', lang === 'es' ? '/rules?lang=es' : '/rules');
@@ -5299,14 +5348,46 @@ const AUTH_ERRORS = {
   'expired': 'authExpired', 'no-code': 'authNoCode', 'too-many-tries': 'authNoCode',
   'name-taken': 'authNameTaken', 'name-short': 'authNameShort', 'name-long': 'authNameLong',
   'name-chars': 'authNameChars', 'name-reserved': 'authNameReserved', 'name-bot': 'nameIsBot',
+  'dob-required': 'dobRequired', 'dob-invalid': 'dobInvalid', 'dob-underage': 'dobUnderage',
+  'email-exists': 'accountEmailExists',
 };
+function parseDobClient(raw) {
+  const s = String(raw || '').trim();
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  if (!m) return null;
+  const y = Number(m[1]);
+  const mo = Number(m[2]);
+  const d = Number(m[3]);
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
+  return s;
+}
+function ageOnDateClient(dob, at = new Date()) {
+  const parsed = parseDobClient(dob);
+  if (!parsed) return null;
+  const [y, mo, d] = parsed.split('-').map(Number);
+  let age = at.getFullYear() - y;
+  const month = at.getMonth() + 1;
+  const day = at.getDate();
+  if (month < mo || (month === mo && day < d)) age -= 1;
+  return age;
+}
+function checkDobClient(raw) {
+  if (raw == null || String(raw).trim() === '') return { error: 'dob-required' };
+  const dob = parseDobClient(raw);
+  if (!dob) return { error: 'dob-invalid' };
+  const age = ageOnDateClient(dob);
+  if (age == null || age < 0) return { error: 'dob-invalid' };
+  if (age < 18) return { error: 'dob-underage' };
+  return { ok: true, dateOfBirth: dob };
+}
 function authErrorText(res) {
   // Dec 13, 2026: a suspended email is told so in the player's language (the server sends { en, es }).
   if (res && res.error === 'suspended') return serverMsg(res);
   if (res && res.error === 'wrong-code') return t('authWrongCode').replace('{n}', String(res.triesLeft ?? 0));
   return t((res && AUTH_ERRORS[res.error]) || 'authError');
 }
-const authState = { email: '', name: '' };
+const authState = { email: '', name: '', dateOfBirth: '' };
 function authStep(id) {
   ['auth-email', 'auth-code', 'auth-name', 'auth-confirm', 'auth-appear-step'].forEach((x) => $(x).classList.toggle('hidden', x !== id));
   $('auth-msg').textContent = '';
@@ -5327,6 +5408,7 @@ function closeAuth() {
 }
 function renderAccount(me) {
   state.account = me && me.signedIn ? me.account : null;
+  state.membership = me && me.signedIn ? (me.membership || null) : null;
   const a = state.account;
   if (!a) state.coins = state.coins && { ...state.coins, balance: 0, owned: [], equipped: null, history: [] };
   applyCardBack(savedBack());
@@ -5348,6 +5430,7 @@ function renderAccount(me) {
     if (nameInput.readOnly) nameInput.value = '';
     nameInput.readOnly = false;
   }
+  if (state.coins) renderCoins();
 }
 async function refreshAccount() {
   const me = await fetch('/api/auth/me').then((r) => r.json()).catch(() => null);
@@ -5466,15 +5549,30 @@ function renderCoins() {
   if (line) line.classList.toggle('hidden', !on || !state.account);
   const n = Number((c && c.balance) || 0).toLocaleString();
   if ($('coin-balance')) $('coin-balance').textContent = t('coinsBalance').replace('{n}', n);
-  // Lobby coin button (Dec 13, 2026, Dannel): where Rules used to be. Signed in:
-  // coin icon + live balance; guests: "Shop" / "Tienda". Hidden with coins off.
+  // Lobby player summary (Dec 24, 2026, Dannel): name, level and coins sit
+  // together on the button that used to show coins alone. Tapping it opens
+  // the shop. Guests see their display name, a Guest label, and Shop.
   const cb = $('btn-lobby-coins');
   if (cb) {
     const signed = !!state.account;
+    const shownName = signed
+      ? String(state.account.name || state.lobbyName || t('player'))
+      : (typeof dn === 'function' && state.lobbyName
+        ? dn({ name: state.lobbyName, guest: true })
+        : (state.lobbyName || t('player')));
+    const levelText = signed
+      ? `${t('levelWord')} ${Number(state.account.level) || 0}`
+      : t('guestWord');
+    const coinText = signed ? t('coinsBalance').replace('{n}', n) : t('shopOpen');
     cb.classList.toggle('hidden', !on);
     cb.classList.toggle('guest', !signed);
-    if ($('lobby-coin-balance')) $('lobby-coin-balance').textContent = signed ? n : t('shopOpen');
-    cb.setAttribute('aria-label', signed ? t('coinsOpenShop').replace('{n}', n) : t('shopOpen'));
+    if ($('lobby-player-name')) $('lobby-player-name').textContent = shownName;
+    if ($('lobby-player-level')) $('lobby-player-level').textContent = levelText;
+    if ($('lobby-coin-balance')) $('lobby-coin-balance').textContent = coinText;
+    cb.setAttribute('aria-label', t('lobbyPlayerOpenShop')
+      .replace('{name}', shownName)
+      .replace('{level}', levelText)
+      .replace('{coins}', coinText));
   }
   // R60: small note while the account still holds welcome coins.
   const bonus = on && state.account && c.signedIn ? Math.max(0, Number(c.bonusCoins) || 0) : 0;
@@ -5565,6 +5663,118 @@ function selectShopTab(id, focus) {
   renderShop();
   if (focus) { const b = document.getElementById(`shop-tab-${id}`); if (b) b.focus(); }
 }
+function accountIsOpen() {
+  const panel = $('account-panel');
+  return !!(panel && !panel.classList.contains('hidden'));
+}
+function renderShopHeader(c) {
+  const signed = !!(state.account && c && c.signedIn);
+  const back = $('btn-shop-back');
+  if (back) back.setAttribute('aria-label', t('shopBack'));
+  const panel = $('shop-panel');
+  if (panel) panel.setAttribute('aria-label', t('shopOpen'));
+  const badgeNum = $('shop-level-num');
+  const badgeWord = $('shop-level-word');
+  if (badgeNum && badgeWord) {
+    if (signed) {
+      badgeNum.textContent = String(Number(state.account.level) || 0);
+      badgeWord.textContent = t('levelWord');
+    } else {
+      badgeNum.textContent = t('guestWord');
+      badgeWord.textContent = '';
+    }
+    $('shop-level-badge').classList.toggle('guest', !signed);
+  }
+  const amount = Number((c && c.balance) || 0);
+  const amountText = signed ? amount.toLocaleString() : '0';
+  if ($('shop-coin-amount')) {
+    $('shop-coin-amount').textContent = amountText;
+    const coin = $('shop-coin-flip');
+    if (coin) {
+      coin.classList.toggle('digits-4', amountText.replace(/\D/g, '').length >= 4);
+      coin.setAttribute('aria-label', `${t('shopCoinFlip')}: ${amountText}`);
+    }
+  }
+  const link = $('shop-account-link');
+  if (link) {
+    const name = signed
+      ? String(state.account.name || '')
+      : (typeof dn === 'function' && state.lobbyName ? dn({ name: state.lobbyName, guest: true }) : (state.lobbyName || t('guestWord')));
+    link.textContent = name;
+    link.setAttribute('aria-label', `${t('accountOpen')}: ${name}`);
+  }
+  const bal = $('shop-balance');
+  if (bal) bal.classList.remove('hidden');
+}
+function membershipLine() {
+  const m = state.membership || (state.coins && state.coins.pass) || {};
+  if (m.active) {
+    const dateMs = m.status === 'ending' ? m.endsAt : m.renewsAt;
+    const date = dateMs ? passDate(dateMs) : '';
+    const status = t('accountMember');
+    if (!date) return status;
+    return `${status} · ${t(m.status === 'ending' ? 'accountEnds' : 'accountRenews').replace('{date}', date)}`;
+  }
+  return t('accountFree');
+}
+function accountOwnedGroups() {
+  const c = state.coins || {};
+  const catalog = Array.isArray(c.catalog) ? c.catalog : [];
+  const owned = new Set(Array.isArray(c.owned) ? c.owned : []);
+  const groups = [
+    { kind: 'deck', key: 'shopTabDecks' },
+    { kind: 'back', key: 'shopTabBacks' },
+    { kind: 'table', key: 'shopTabTables' },
+    { kind: 'unlock', key: 'shopTabLiveHost' },
+  ];
+  const out = [];
+  for (const g of groups) {
+    const names = catalog.filter((it) => it.kind === g.kind && it.price > 0 && owned.has(it.id)).map((it) => shopName(it));
+    if (names.length) out.push({ label: t(g.key), names });
+  }
+  const pass = (state.membership && state.membership.active) || (c.pass && c.pass.active);
+  if (pass) out.push({ label: t('shopTabPass'), names: [t('accountMember')] });
+  return out;
+}
+function renderAccountItems(signed) {
+  const box = $('account-items-body');
+  const wrap = $('account-items');
+  if (!box || !wrap) return;
+  wrap.classList.toggle('hidden', !signed);
+  box.textContent = '';
+  if (!signed) return;
+  const groups = accountOwnedGroups();
+  if (!groups.length) {
+    box.appendChild(shopEl('p', 'dim', t('accountNoItems')));
+    return;
+  }
+  for (const g of groups) {
+    const row = shopEl('div', 'account-item-row');
+    row.appendChild(shopEl('b', 'account-item-kind', g.label));
+    const chips = shopEl('div', 'account-item-chips');
+    for (const name of g.names) chips.appendChild(shopEl('span', 'account-item-chip', name));
+    row.appendChild(chips);
+    box.appendChild(row);
+  }
+}
+function renderAccountModal() {
+  const signed = !!state.account;
+  const a = state.account || {};
+  if ($('account-detail-name')) $('account-detail-name').textContent = signed ? String(a.name || '') : (state.lobbyName ? dn({ name: state.lobbyName, guest: true }) : t('guestWord'));
+  if ($('account-detail-email')) $('account-detail-email').textContent = signed ? String(a.emailFull || a.email || t('accountNotProvided')) : t('accountNotProvided');
+  if ($('account-detail-membership')) $('account-detail-membership').textContent = signed ? membershipLine() : t('guestWord');
+  renderAccountItems(signed);
+  if ($('account-guest-note')) $('account-guest-note').classList.toggle('hidden', signed);
+  if ($('btn-account-signin')) $('btn-account-signin').classList.toggle('hidden', signed);
+  if ($('btn-account-back')) $('btn-account-back').setAttribute('aria-label', t('shopOpen'));
+}
+function setAccountOpen(open) {
+  const panel = $('account-panel');
+  if (!panel) return;
+  if (open) renderAccountModal();
+  panel.classList.toggle('hidden', !open);
+  if (open) { const back = $('btn-account-back'); if (back) back.focus(); }
+}
 function renderShop() {
   const c = state.coins;
   const box = $('shop-body');
@@ -5573,11 +5783,7 @@ function renderShop() {
   const focused = document.activeElement && document.activeElement.getAttribute && document.activeElement.getAttribute('role') === 'tab'
     ? document.activeElement.id : null;
   box.textContent = '';
-  const bal = $('shop-balance');
-  if (bal) {
-    bal.textContent = c.signedIn ? t('shopBalanceLine').replace('{n}', Number(c.balance || 0).toLocaleString()) : '';
-    bal.classList.toggle('hidden', !c.signedIn);
-  }
+  if ($('shop-balance')) renderShopHeader(c);
   renderShopCoins(c, box);
   renderShopPromo();
 
@@ -6063,7 +6269,7 @@ function setShopOpen(open, want) {
     renderShop();
     renderShopPromo();
     refreshCoins();
-    const close = $('btn-shop-close');
+    const close = $('btn-shop-back');
     if (close) close.focus();
   }
 }
@@ -6071,9 +6277,22 @@ function setShopOpen(open, want) {
 document.querySelectorAll('[data-open-shop]').forEach((b) => {
   b.addEventListener('click', () => setShopOpen(true, null));
 });
-if ($('btn-shop-close')) $('btn-shop-close').addEventListener('click', () => setShopOpen(false));
+if ($('btn-shop-back')) $('btn-shop-back').addEventListener('click', () => setShopOpen(false));
 if ($('shop-panel')) $('shop-panel').addEventListener('click', (e) => { if (e.target === $('shop-panel')) setShopOpen(false); });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && shopIsOpen()) setShopOpen(false); });
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && accountIsOpen()) { setAccountOpen(false); return; }
+  if (e.key === 'Escape' && shopIsOpen()) setShopOpen(false);
+});
+if ($('shop-account-link')) $('shop-account-link').addEventListener('click', (e) => { e.preventDefault(); setAccountOpen(true); });
+if ($('btn-account-back')) $('btn-account-back').addEventListener('click', () => setAccountOpen(false));
+if ($('account-panel')) $('account-panel').addEventListener('click', (e) => { if (e.target === $('account-panel')) setAccountOpen(false); });
+if ($('btn-account-signin')) $('btn-account-signin').addEventListener('click', () => { setAccountOpen(false); setShopOpen(false); openAuth('auth-email'); });
+if ($('shop-coin-flip')) {
+  const coin = $('shop-coin-flip');
+  const flip = () => { coin.classList.remove('flipped'); void coin.offsetWidth; coin.classList.add('flipped'); };
+  coin.addEventListener('click', flip);
+  coin.addEventListener('focus', flip);
+}
 refreshCoins();
 async function authSend() {
   const email = $('auth-email-input').value.trim();
@@ -6132,9 +6351,12 @@ async function authAppearContinue() {
 }
 async function authCheckName() {
   const name = $('auth-name-input').value.trim();
+  const dob = checkDobClient($('auth-dob-input') && $('auth-dob-input').value);
+  if (dob.error) { $('auth-msg').textContent = authErrorText(dob); return; }
   const res = await postJson('/api/auth/name-check', { name }).then((r) => r.json()).catch(() => null);
   if (!res || !res.ok) { $('auth-msg').textContent = authErrorText(res); return; }
   authState.name = res.name;
+  authState.dateOfBirth = dob.dateOfBirth;
   $('auth-confirm-name').textContent = res.name;
   $('auth-appear').textContent = appearText(res.name);
   authStep('auth-confirm');
@@ -6143,7 +6365,7 @@ async function authConfirmName() {
   $('btn-auth-confirm').disabled = true;
   const promo = currentPromoValue();
   if (promo) rememberPromo(promo);
-  const res = await postJson('/api/auth/name', { name: authState.name, confirm: true, promo: promo || undefined }).then((r) => r.json()).catch(() => null);
+  const res = await postJson('/api/auth/name', { name: authState.name, confirm: true, promo: promo || undefined, dateOfBirth: authState.dateOfBirth }).then((r) => r.json()).catch(() => null);
   $('btn-auth-confirm').disabled = false;
   if (!res || !res.ok) {
     authStep('auth-name');

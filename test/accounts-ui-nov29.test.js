@@ -44,6 +44,6 @@ test('the four steps are on the page: email, code, name, confirm with a can-neve
   assert.match(HTML, /data-i18n="nameForever"/);
   assert.doesNotMatch(HTML, /type="password"/);
   // The name is only claimed from the confirm step, with confirm: true.
-  assert.match(APP, /postJson\('\/api\/auth\/name', \{ name: authState\.name, confirm: true, promo: promo \|\| undefined \}\)/);
+  assert.match(APP, /postJson\('\/api\/auth\/name', \{ name: authState\.name, confirm: true, promo: promo \|\| undefined, dateOfBirth: authState\.dateOfBirth \}\)/);
   assert.strictEqual((APP.match(/'\/api\/auth\/name'/g) || []).length, 1);
 });

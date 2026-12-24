@@ -29,7 +29,7 @@ function makeAccount(name) {
   const email = `mxp${n}@x.co`;
   const r = accounts.requestCode(email, `ip-${email}`);
   const v = accounts.verifyCode(email, r.code, `ip-${email}`);
-  return accounts.claimName(v.token, name, true).account.id;
+  return accounts.claimName(v.token, name, true, { dateOfBirth: '1990-01-15' }).account.id;
 }
 
 function finished(gameMode, extra = {}) {

@@ -21,7 +21,7 @@ function setup(extra = {}) {
 function signUp(accounts, email, name) {
   const r = accounts.requestCode(email);
   const v = accounts.verifyCode(email, r.code);
-  const c = accounts.claimName(v.token, name, true);
+  const c = accounts.claimName(v.token, name, true, { dateOfBirth: '1990-01-15' });
   assert.ok(c.ok, JSON.stringify(c));
   return { token: v.token, id: c.account.id };
 }
