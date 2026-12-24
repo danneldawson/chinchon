@@ -2233,10 +2233,10 @@ function stainedGlassSrc(card) {
   if (!suit || !SG_RANK_OK[rank]) return '';
   const nn = rank < 10 ? '0' + rank : String(rank);
   // Hispania: 01-oros.webp (the Spanish flag) is both the 1 de Oros and the wild/joker.
-  // Dec 24, 2026: Hispania faces carry crimson/gold corner numbers; bump the query
+  // Dec 24, 2026: Hispania faces carry suit-coloured corner numbers; bump the query
   // so returning players fetch the numbered art.
   const dir = artDeckDir();
-  const bust = dir === 'hispania' ? '?v=20261223b' : '';
+  const bust = dir === 'hispania' ? '?v=20261223c' : '';
   return '/decks/' + dir + '/' + nn + '-' + suit + '.webp' + bust;
 }
 function warmStainedGlass() {
@@ -5394,7 +5394,7 @@ function deckFaceHtml(deck, card) {
   if (ART_DECKS[deck]) {
     const suit = SG_SUIT_FILE[card.suit];
     const nn = card.rank < 10 ? '0' + card.rank : String(card.rank);
-    const bust = deck === 'hispania' ? '?v=20261223b' : '';
+    const bust = deck === 'hispania' ? '?v=20261223c' : '';
     return `<img class="sg-face" alt="${escapeHtml(card.rank + ' de ' + card.suit)}" src="/decks/${deck}/${nn}-${suit}.webp${bust}" draggable="false" decoding="async">` +
       (wild ? '<span class="wild" title="wild (1 de Oros)">\u2605</span>' : '');
   }
@@ -5470,7 +5470,7 @@ function shopItemCard(it, c, eq) {
       const img = document.createElement('img');
       img.alt = ''; img.width = 40; img.height = 66;
       img.decoding = 'async';
-      const bust = it.id === 'hispania' ? '?v=20261223b' : '';
+      const bust = it.id === 'hispania' ? '?v=20261223c' : '';
       img.src = `/decks/${it.id}/01-oros.webp${bust}`;
       img.addEventListener('error', () => {
         if (img.dataset.fallback) return;
