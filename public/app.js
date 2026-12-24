@@ -213,6 +213,9 @@ const I18N = {
     openShop: 'Open shop',
     getMoreCoins: 'Get more coins',
     shopBalanceLine: 'You have {n} coins',
+    shopSummaryLine: 'Level {level} · You have {n} coins',
+    guestWord: 'Guest',
+    lobbyPlayerOpenShop: '{name}, {level}, {coins}, open shop',
     shopTabCoins: 'Coins',
     shopNeedMore: 'You need {n} more coins',
     shopHostDeck: 'Using it picks the deck for this table.',
@@ -540,6 +543,9 @@ const I18N = {
     openShop: 'Abrir tienda',
     getMoreCoins: 'Conseguir mas monedas',
     shopBalanceLine: 'Tienes {n} monedas',
+    shopSummaryLine: 'Nivel {level} · Tienes {n} monedas',
+    guestWord: 'Invitado',
+    lobbyPlayerOpenShop: '{name}, {level}, {coins}, abrir tienda',
     shopTabCoins: 'Monedas',
     shopNeedMore: 'Te faltan {n} monedas',
     shopHostDeck: 'Al usarla eliges la baraja de esta mesa.',
@@ -5305,6 +5311,7 @@ function renderAccount(me) {
     if (nameInput.readOnly) nameInput.value = '';
     nameInput.readOnly = false;
   }
+  if (state.coins) renderCoins();
 }
 async function refreshAccount() {
   const me = await fetch('/api/auth/me').then((r) => r.json()).catch(() => null);
@@ -5347,15 +5354,30 @@ function renderCoins() {
   if (line) line.classList.toggle('hidden', !on || !state.account);
   const n = Number((c && c.balance) || 0).toLocaleString();
   if ($('coin-balance')) $('coin-balance').textContent = t('coinsBalance').replace('{n}', n);
-  // Lobby coin button (Dec 13, 2026, Dannel): where Rules used to be. Signed in:
-  // coin icon + live balance; guests: "Shop" / "Tienda". Hidden with coins off.
+  // Lobby player summary (Dec 24, 2026, Dannel): name, level and coins sit
+  // together on the button that used to show coins alone. Tapping it opens
+  // the shop. Guests see their display name, a Guest label, and Shop.
   const cb = $('btn-lobby-coins');
   if (cb) {
     const signed = !!state.account;
+    const shownName = signed
+      ? String(state.account.name || state.lobbyName || t('player'))
+      : (typeof dn === 'function' && state.lobbyName
+        ? dn({ name: state.lobbyName, guest: true })
+        : (state.lobbyName || t('player')));
+    const levelText = signed
+      ? `${t('levelWord')} ${Number(state.account.level) || 0}`
+      : t('guestWord');
+    const coinText = signed ? t('coinsBalance').replace('{n}', n) : t('shopOpen');
     cb.classList.toggle('hidden', !on);
     cb.classList.toggle('guest', !signed);
-    if ($('lobby-coin-balance')) $('lobby-coin-balance').textContent = signed ? n : t('shopOpen');
-    cb.setAttribute('aria-label', signed ? t('coinsOpenShop').replace('{n}', n) : t('shopOpen'));
+    if ($('lobby-player-name')) $('lobby-player-name').textContent = shownName;
+    if ($('lobby-player-level')) $('lobby-player-level').textContent = levelText;
+    if ($('lobby-coin-balance')) $('lobby-coin-balance').textContent = coinText;
+    cb.setAttribute('aria-label', t('lobbyPlayerOpenShop')
+      .replace('{name}', shownName)
+      .replace('{level}', levelText)
+      .replace('{coins}', coinText));
   }
   // R60: small note while the account still holds welcome coins.
   const bonus = on && state.account && c.signedIn ? Math.max(0, Number(c.bonusCoins) || 0) : 0;
@@ -5456,7 +5478,10 @@ function renderShop() {
   box.textContent = '';
   const bal = $('shop-balance');
   if (bal) {
-    bal.textContent = c.signedIn ? t('shopBalanceLine').replace('{n}', Number(c.balance || 0).toLocaleString()) : '';
+    const level = state.account && state.account.level != null ? Number(state.account.level) || 0 : 0;
+    bal.textContent = c.signedIn
+      ? t('shopSummaryLine').replace('{level}', String(level)).replace('{n}', Number(c.balance || 0).toLocaleString())
+      : '';
     bal.classList.toggle('hidden', !c.signedIn);
   }
   renderShopCoins(c, box);

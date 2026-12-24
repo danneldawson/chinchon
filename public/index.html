@@ -146,9 +146,17 @@
         <div class="lobby-header">
           <h1 id="lobby-title" data-i18n="lobbyTitle">LOBBY</h1>
           <div class="header-actions">
-            <!-- Dec 13, 2026 (Dannel): the coin button stands where Rules used to be.
-                 Signed in: coin icon + live balance. Guests: "Shop". It opens the shop. -->
-            <button id="btn-lobby-coins" class="top-pill lobby-coin-btn hidden" type="button" data-open-shop aria-label="Shop"><span class="coin-dot" aria-hidden="true"></span><span id="lobby-coin-balance">Shop</span></button>
+            <!-- Dec 24, 2026 (Dannel): the lobby coin button is a player summary.
+                 Name, level and coins sit together; tapping it opens the shop. -->
+            <button id="btn-lobby-coins" class="lobby-coin-btn hidden" type="button" data-open-shop aria-label="Shop">
+              <span id="lobby-player-name" class="lobby-player-name"></span>
+              <span class="lobby-player-meta">
+                <span id="lobby-player-level" class="lobby-player-level"></span>
+                <span class="lobby-player-sep" aria-hidden="true">·</span>
+                <span class="coin-dot" aria-hidden="true"></span>
+                <span id="lobby-coin-balance">Shop</span>
+              </span>
+            </button>
           </div>
           <!-- R60: welcome coins note, shown only while the account holds some. -->
           <span id="lobby-coin-bonus" class="coin-bonus-note hidden"></span>
