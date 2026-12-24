@@ -68,14 +68,16 @@ test('polling: the page sends the fingerprint, keeps its screen on a "same" repl
   assert.match(APP, /res\.youIn === undefined \? /);
 });
 
-test('layout: Quick Play and Multiplayer share one row; the lobby panel can still scroll', () => {
-  assert.match(CSS, /#lobby-table \.quick-play-actions \{[^}]*flex-direction: row;/);
+test('layout: the four modes share one 2x2 card; the lobby panel can still scroll', () => {
+  assert.match(CSS, /#lobby-main #lobby-players-panel \.lobby-mode-grid \{[^}]*grid-template-columns:\s*1fr 1fr;/);
   assert.match(CSS, /#globby > #lobby-main \{\s*overflow-x: hidden; overflow-y: auto;/);
   assert.match(CSS, /#lobby-main #lobby-players-panel \{ min-height: auto; \}/);
 });
 
 test('markup: Quick Play ids are present and the old table card ids are gone', () => {
+  const modes = HTML.slice(HTML.indexOf('id="lobby-players-panel"'), HTML.indexOf('id="lobby-table"'));
+  for (const id of ['btn-quick-play', 'btn-go-create', 'quick-play-msg']) assert.ok(modes.includes('id="' + id + '"'), id);
   const table = HTML.slice(HTML.indexOf('id="lobby-table"'), HTML.indexOf('id="lobby-chat"'));
-  for (const id of ['btn-quick-play', 'btn-go-create', 'quick-play-msg']) assert.ok(table.includes('id="' + id + '"'), id);
+  assert.ok(table.includes('id="btn-shuffled-play"'));
   for (const gone of ['lt-grid', 'btn-table-start', 'table-intro', 'table-hint']) assert.ok(!table.includes('id="' + gone + '"'), gone);
 });

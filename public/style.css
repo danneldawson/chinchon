@@ -2400,29 +2400,34 @@ body.shop-open { overflow: hidden; }
   #turn-marker { margin: 4px auto 4px; }
 }
 
-/* Lobby buttons: one row, side by side, filling the panel (Dec 13, 2026, Dannel:
-   "the buttons how they were before next to each other just occupying the whole
-   space"). Only the lobby's three play buttons: Multiplayer, Waiting Room Code,
-   Play solo. Equal widths (flex: 1 1 0), equal height, text centred; a long label
-   may wrap to two lines on a narrow phone. The header pills, chat Send, the
-   table's "Up for a game" and the landing page are unchanged. */
-#lobby-main #lobby-players-panel .lobby-actions {
-  display: flex; flex-direction: row; flex-wrap: nowrap; align-items: stretch; gap: 8px; width: 100%;
+/* Dec 24, 2026 (Dannel): Quick Play, Multiplayer, Play solo and Join with Code
+   share one 2x2 card. Every button is the same rectangle, with equal gaps. */
+#lobby-main {
+  --lobby-section-gap: 10px;
+  --lobby-card-pad: 12px 14px;
+  --lobby-mode-gap: 8px;
 }
-#lobby-main #lobby-players-panel .lobby-actions button {
-  flex: 1 1 0; width: auto; min-width: 0; margin: 0;
+#lobby-main #lobby-players-panel,
+#lobby-main #lobby-table.quick-play-panel,
+#lobby-main #lobby-chat,
+#lobby-main #lobby-soon {
+  margin: var(--lobby-section-gap) 0;
+  padding: var(--lobby-card-pad);
+}
+#lobby-main #lobby-players-panel .lobby-mode-grid {
+  display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr;
+  gap: var(--lobby-mode-gap); width: 100%;
+}
+#lobby-main #lobby-players-panel .lobby-mode-grid button {
+  width: 100%; height: 44px; min-width: 0; margin: 0;
   display: flex; align-items: center; justify-content: center; text-align: center;
-  padding: 8px 6px; line-height: 1.15; overflow-wrap: normal; hyphens: none;
+  padding: 6px 8px; line-height: 1.15; overflow-wrap: anywhere; hyphens: none;
 }
-/* Narrow phones: a slightly smaller label so "Multijugador" stays on one line. */
+#lobby-main #lobby-players-panel #quick-play-open { margin: 8px 0 0; }
+#lobby-main #lobby-players-panel #quick-play-msg:empty { display: none; min-height: 0; margin: 0; }
+#lobby-main #lobby-players-panel #quick-play-msg:not(:empty) { margin: 8px 0 0; }
 @media (max-width: 420px) {
-  #lobby-main #lobby-players-panel .lobby-actions button { font-size: 0.84em; padding: 8px 3px; }
-}
-/* Beats the older "Multiplayer keeps its width" rule: all three share the row equally. */
-#lobby-main #lobby-players-panel .lobby-actions #btn-go-create { flex: 1 1 0; }
-@media (orientation: landscape) and (max-height: 500px) {
-  #lobby-main #lobby-players-panel .lobby-actions { flex-wrap: nowrap; gap: 6px; }
-  #lobby-main #lobby-players-panel .lobby-actions button { padding: 7px 6px; }
+  #lobby-main #lobby-players-panel .lobby-mode-grid button { font-size: 0.84em; padding: 6px 4px; }
 }
 
 
@@ -2433,14 +2438,11 @@ body.shop-open { overflow: hidden; }
   border: 1px solid var(--border);
   border-radius: 12px;
   padding: 12px 14px;
-  margin: 8px 0;
-}
-#lobby-table .quick-play-actions {
-  display: flex; flex-direction: row; flex-wrap: wrap; align-items: stretch; gap: 8px; width: 100%;
+  margin: 10px 0;
 }
 #lobby-table .shuffled-play-wrap {
   position: relative; display: flex; align-items: stretch; gap: 6px; min-width: 0; width: 100%;
-  margin-top: 8px;
+  margin-top: 0;
 }
 #lobby-table #btn-shuffled-play {
   flex: 1 1 auto; gap: 6px; color: #ff8a78;
@@ -2488,13 +2490,12 @@ body.shop-open { overflow: hidden; }
 #lobby-table .shuffled-play-wrap:focus-within #shuffled-play-explain,
 #lobby-table .shuffled-play-wrap.open #shuffled-play-explain { display: block; }
 #lobby-table #shuffled-play-roll { margin: 6px 0 0; text-align: center; font-size: 0.85em; color: var(--accent); }
-#lobby-table .quick-play-actions button,
 #lobby-table .shuffled-play-wrap button {
   flex: 1 1 0; width: auto; min-width: 0; margin: 0;
   display: flex; align-items: center; justify-content: center; text-align: center;
   padding: 10px 8px; line-height: 1.15;
 }
-#lobby-table #btn-quick-play { font-weight: 800; }
+#lobby-main #btn-quick-play { font-weight: 800; }
 /* Regular lobby actions fill yellow while pressed; works for mouse and touch. */
 #lobby-main #btn-go-join:active,
 #lobby-main #btn-gameplay:active,
@@ -2504,12 +2505,10 @@ body.shop-open { overflow: hidden; }
   color: #1a1d24;
   border-color: var(--accent);
 }
-#lobby-table #quick-play-open { margin: 2px 0 0; text-align: left; font-size: 0.8em; color: var(--accent); max-width: calc(50% - 4px); }
-#lobby-table #quick-play-msg { margin: 6px 0 0; text-align: center; }
+#lobby-main #quick-play-open { text-align: left; font-size: 0.8em; color: var(--accent); }
+#lobby-main #quick-play-msg { text-align: center; }
 @media (max-width: 420px) {
-  #lobby-table .quick-play-actions button,
   #lobby-table .shuffled-play-wrap button { font-size: 0.84em; padding: 10px 4px; }
-  #lobby-table #quick-play-open { max-width: none; }
 }
 
 /* ---- Four lobby tables (R50, Dec 13, 2026, Dannel: tables for 7, 6, 5 and 4
@@ -2940,7 +2939,9 @@ html[lang="es"] #btn-leave-lobby.lobby-exit-btn:focus-visible { width: 5.5rem; }
    Quick Play / Shuffled Play replaced the tall table cards. */
 @media (max-width: 640px) and (orientation: portrait) {
   #globby:has(> #lobby-main:not(.hidden)) > #site-footer { display: none; }
-  #lobby-table.quick-play-panel { padding: 8px 10px; margin: 6px 0; }
+  #lobby-main #lobby-players-panel,
+  #lobby-main #lobby-table.quick-play-panel,
+  #lobby-main #lobby-chat { padding: 12px 14px; margin: 10px 0; }
   #lobby-table #shuffled-play-explain { font-size: 0.72em; line-height: 1.25; }
   #lobby-main #lobby-chat-log { min-height: 2.4em; max-height: 7.5em; }
 }

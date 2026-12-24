@@ -2909,6 +2909,29 @@ function handleApi(req, res, url) {
       return sendJson(res, 200, { ok: true, code: room.code, seatId: room.players[0].id, players: room.players.length });
     });
   }
+  // No live human table is waiting: start a solo game against one bot so
+  // Quick Play always drops the player into a match.
+  function startQuickPlayBotGame(req, member, me, rawName) {
+    let name = me ? me.name : (rawName || member.name);
+    if (!me && name) {
+      const bad = guestNameError(name);
+      if (bad) return bad;
+      name = cleanGuestName(name);
+    }
+    const family = canMoreBotsFor(me ? me.id : null);
+    const nBots = hostLimits.soloBotsFor(1, family);
+    const deck = requestedDeckForNewHost(null, me ? { accountId: me.id } : null);
+    const room = createRoom({ mode: 'solo', name, bots: nBots, lobbyToken: member.token, deck, family: !!family, gameMode: 'classic' });
+    if (me) room.players[0].accountId = me.id;
+    runBotTurns(room);
+    lobby.rev++;
+    return { ok: true, code: room.code, seatId: room.players[0].id, token: room.players[0].sessionToken, started: true, botFallback: true };
+  }
+  function sendQuickPlayBotGame(res, req, member, me, rawName) {
+    const started = startQuickPlayBotGame(req, member, me, rawName);
+    if (started && started.error && !started.ok) return sendJson(res, 400, started);
+    return sendJson(res, 200, started);
+  }
   // Quick Play (Dec 20, 2026): one tap fills an open seat at a hosted waiting
   // table. Guests and yearly All-access members use the same path. The repo
   // has no WebSocket lobby, so this is an HTTP action like the other lobby routes.
@@ -2932,20 +2955,20 @@ function handleApi(req, res, url) {
       const allowShuffled = allowShuffledQuickPlay(accountId);
       const room = quickPlay.pickQuickPlayRoom(rooms.values(), { lobbyToken: member.token, allowShuffled, hasAccount });
       if (!room) {
-        return sendJson(res, 200, { ok: false, empty: true, code: 'no-open-table', message: quickPlay.EMPTY_MSG });
+        return sendQuickPlayBotGame(res, req, member, me, body.name);
       }
       if (room.banned.includes(member.token)) {
-        return sendJson(res, 200, { ok: false, empty: true, code: 'no-open-table', message: quickPlay.EMPTY_MSG });
+        return sendQuickPlayBotGame(res, req, member, me, body.name);
       }
       // Guests, and free accounts that already used today's Red Table seat,
       // never land on a Red Table even if a stale picker result slipped through.
       if (room.shuffledPlay && !allowShuffled) {
-        return sendJson(res, 200, { ok: false, empty: true, code: 'no-open-table', message: quickPlay.EMPTY_MSG });
+        return sendQuickPlayBotGame(res, req, member, me, body.name);
       }
       // Rematch windows use the same seat rules as /api/room/join-rematch.
       if (room.started && room.pending) {
         if (!hostLimits.roomHasSpace(room)) {
-          return sendJson(res, 200, { ok: false, empty: true, code: 'no-open-table', message: quickPlay.EMPTY_MSG });
+          return sendQuickPlayBotGame(res, req, member, me, body.name);
         }
         const id = newSeatId();
         const reclaim = newSessionToken();
@@ -2956,7 +2979,7 @@ function handleApi(req, res, url) {
         return sendJson(res, 200, { ok: true, code: room.code, seatId: id, token: reclaim, rematch: true });
       }
       if (room.started) {
-        return sendJson(res, 200, { ok: false, empty: true, code: 'no-open-table', message: quickPlay.EMPTY_MSG });
+        return sendQuickPlayBotGame(res, req, member, me, body.name);
       }
       if (!me && body.name) {
         const bad = guestNameError(body.name);
@@ -2964,7 +2987,7 @@ function handleApi(req, res, url) {
         body.name = cleanGuestName(body.name);
       }
       if (!hostLimits.roomHasSpace(room) || quickPlay.openSeats(room) < 1) {
-        return sendJson(res, 200, { ok: false, empty: true, code: 'no-open-table', message: quickPlay.EMPTY_MSG });
+        return sendQuickPlayBotGame(res, req, member, me, body.name);
       }
       const id = newSeatId();
       const token = newSessionToken();

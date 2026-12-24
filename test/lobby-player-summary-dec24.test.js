@@ -100,7 +100,7 @@ test('the lobby header shows the flipping coin and a name and level card, above 
   assert.doesNotMatch(header, /id="lobby-title"|id="lobby-coin-balance"/);
   assert.ok(header.indexOf('id="btn-lobby-coin-flip"') < header.indexOf('id="btn-lobby-coins"'));
   assert.ok(header.indexOf('id="lobby-player-name"') < header.indexOf('id="lobby-player-level"'));
-  assert.ok(header.indexOf('id="btn-lobby-coins"') < lobbyMain.indexOf('class="lobby-actions"'), 'summary sits above the lobby action buttons');
+  assert.ok(header.indexOf('id="btn-lobby-coins"') < lobbyMain.indexOf('class="lobby-mode-grid"'), 'summary sits above the lobby action buttons');
   assert.match(header, /data-open-shop/);
   assert.strictEqual((lobbyMain.match(/data-open-shop/g) || []).length, 2, 'the coin and the summary both open the shop');
   assert.doesNotMatch(lobbyMain, /id="account-name"|id="account-level"/, 'name and level are not repeated in a second lobby bar');

@@ -110,24 +110,26 @@ test('full tables, solo games, paused solo games, and started tables are skipped
   const seeker = await enter('Seeker');
   const r = await api('POST', '/api/lobby/quick-play', { token: seeker.token, name: 'Seeker' });
   assert.strictEqual(r.status, 200);
-  assert.strictEqual(r.json.ok, false);
-  assert.strictEqual(r.json.empty, true);
-  assert.strictEqual(r.json.code, 'no-open-table');
+  assert.strictEqual(r.json.ok, true);
+  assert.strictEqual(r.json.botFallback, true);
+  const botRoom = rooms.get(r.json.code);
+  assert.strictEqual(botRoom.mode, 'solo');
+  assert.strictEqual(botRoom.started, true);
+  assert.ok(botRoom.players.some((p) => p.isBot));
 });
 
-test('friendly empty-state response when no open hosted table exists', async () => {
+test('no open hosted table starts a bot game straight away', async () => {
   const seeker = await enter('Lonely');
   const r = await api('POST', '/api/lobby/quick-play', { token: seeker.token, name: 'Lonely' });
-  assert.strictEqual(r.status, 200);
-  assert.deepStrictEqual(r.json, {
-    ok: false,
-    empty: true,
-    code: 'no-open-table',
-    message: {
-      en: 'No open hosted tables right now — start a solo game, host your own table, or try again in a moment.',
-      es: 'No hay mesas abiertas con anfitrión ahora mismo — juega solo, crea tu propia mesa o inténtalo de nuevo en un momento.',
-    },
-  });
+  assert.strictEqual(r.status, 200, JSON.stringify(r.json));
+  assert.strictEqual(r.json.ok, true);
+  assert.strictEqual(r.json.botFallback, true);
+  assert.strictEqual(r.json.started, true);
+  const room = rooms.get(r.json.code);
+  assert.strictEqual(room.mode, 'solo');
+  assert.strictEqual(room.started, true);
+  assert.strictEqual(room.players.filter((p) => !p.isBot).length, 1);
+  assert.ok(room.players.some((p) => p.isBot));
 });
 
 test('Quick Play prefers the hosted table closest to full', async () => {

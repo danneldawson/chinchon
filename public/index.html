@@ -179,27 +179,25 @@
           </div>
         </div>
 
-        <section id="lobby-players-panel" class="lobby-panel">
+        <!-- Dec 24, 2026 (Dannel): the four lobby modes share one 2x2 card.
+             Quick Play still fills an open hosted seat, or starts a bot game
+             when no live player is waiting. -->
+        <section id="lobby-players-panel" class="lobby-panel lobby-mode-card">
           <div id="paused-solo-banner" class="paused-solo-banner hidden" role="status">
             <span id="paused-solo-text" data-i18n="pausedSoloBanner">Your solo game is paused.</span>
             <button id="btn-resume-solo" class="primary" type="button" data-i18n="resumeSolo">Resume</button>
           </div>
-          <div class="lobby-actions">
-            <button id="btn-go-join" class="outline" data-i18n="waitingRoomCode">Join with Code</button>
-            <button id="btn-gameplay" class="outline" data-i18n="soloVsBots">Play solo</button>
-          </div>
-        </section>
-
-        <!-- Dec 20, 2026 (Dannel): the bunch of lobby tables is replaced by
-             Quick Play. Anyone in the lobby, guest or yearly All-access member,
-             taps once to fill an open seat at a hosted table. Multiplayer stays
-             beside it so a host can still open a table. -->
-        <section id="lobby-table" class="table-board-panel quick-play-panel">
-          <div class="quick-play-actions">
+          <div class="lobby-mode-grid">
             <button id="btn-quick-play" class="outline" type="button" data-i18n="quickPlay">Quick Play</button>
             <button id="btn-go-create" class="outline" data-i18n="createRoomBtn">Multiplayer</button>
+            <button id="btn-gameplay" class="outline" data-i18n="soloVsBots">Play solo</button>
+            <button id="btn-go-join" class="outline" data-i18n="waitingRoomCode">Join with Code</button>
           </div>
           <p id="quick-play-open" class="quick-play-open hidden" aria-live="polite"></p>
+          <p id="quick-play-msg" class="msg"></p>
+        </section>
+
+        <section id="lobby-table" class="table-board-panel quick-play-panel lobby-red-card">
           <div id="shuffled-play-wrap" class="shuffled-play-wrap">
             <button id="btn-shuffled-play" class="shuffled-red-table" type="button" aria-describedby="shuffled-play-explain">
               <span data-i18n="redTableBtn">The Red Table</span>
@@ -211,7 +209,6 @@
             <div id="shuffled-play-explain" class="shuffled-play-explain" role="tooltip" data-i18n="shuffledPlayExplain">Red Hot table (Premier Pass): random mode, deck, card back, seats (live players + bots), outing point (45–126), and 500–1,500 XP to win. Host gets 1 free re-shuffle in the waiting room. If the host leaves, the table closes and other players return to the lobby with no XP lost. Catch: -250 XP if you abandon mid-match. Premier Pass only.</div>
           </div>
           <p id="shuffled-play-roll" class="shuffled-play-roll hidden" aria-live="polite"></p>
-          <p id="quick-play-msg" class="msg"></p>
         </section>
 
         <!-- Dec 21, 2026: compact Coming Soon / Próximamente board. Hidden for

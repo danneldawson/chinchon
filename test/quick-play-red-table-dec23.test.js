@@ -186,9 +186,8 @@ test('guest Quick Play does not match a hosted Red Table', () => H.withServer(cr
 
   const join = await H.api(base, 'POST', '/api/lobby/quick-play', { token: guest.json.token, name: 'Guestred' });
   assert.strictEqual(join.status, 200, JSON.stringify(join.json));
-  assert.strictEqual(join.json.ok, false);
-  assert.strictEqual(join.json.empty, true);
-  assert.strictEqual(join.json.code, 'no-open-table');
+  assert.strictEqual(join.json.ok, true);
+  assert.strictEqual(join.json.botFallback, true);
   assert.notStrictEqual(join.json.code, created.json.code);
   assert.ok(!rooms.get(created.json.code).players.some((p) => p.name === 'Guestred' && !p.isBot));
 }));
@@ -274,14 +273,15 @@ test('a second same-day Quick Play by a non-Pass player skips Red Tables', () =>
 
   const second = await H.api(base, 'POST', '/api/lobby/quick-play', { token, name: 'Twiceseat' }, free.cookie);
   assert.strictEqual(second.status, 200, JSON.stringify(second.json));
-  assert.strictEqual(second.json.ok, false);
-  assert.strictEqual(second.json.empty, true);
-  assert.strictEqual(second.json.code, 'no-open-table');
+  assert.strictEqual(second.json.ok, true);
+  assert.strictEqual(second.json.botFallback, true);
+  assert.notStrictEqual(second.json.code, red.json.code);
+  const afterBot = await leaveAndReenter(base, { code: second.json.code, seatId: second.json.seatId, name: 'Twiceseat', cookie: free.cookie });
 
   const regularHost = await H.api(base, 'POST', '/api/lobby/enter', { name: 'Plainday' });
   const regular = await H.api(base, 'POST', '/api/room/new', { mode: 'multi', name: 'Plainday', lobbyToken: regularHost.json.token });
   rooms.get(regular.json.code).players[0].lastSeen = Date.now();
-  const third = await H.api(base, 'POST', '/api/lobby/quick-play', { token, name: 'Twiceseat' }, free.cookie);
+  const third = await H.api(base, 'POST', '/api/lobby/quick-play', { token: afterBot, name: 'Twiceseat' }, free.cookie);
   assert.strictEqual(third.json.ok, true);
   assert.strictEqual(third.json.code, regular.json.code);
   assert.notStrictEqual(third.json.code, red.json.code);
@@ -301,14 +301,17 @@ test('the next Pacific calendar day restores a free account Red Table Quick Play
   rooms.get(red.json.code).players[0].lastSeen = Date.now();
 
   const blocked = await H.api(base, 'POST', '/api/lobby/quick-play', { token, name: 'Nextday' }, free.cookie);
-  assert.strictEqual(blocked.json.empty, true);
+  assert.strictEqual(blocked.json.ok, true);
+  assert.strictEqual(blocked.json.botFallback, true);
+  assert.notStrictEqual(blocked.json.code, red.json.code);
+  const afterBot = await leaveAndReenter(base, { code: blocked.json.code, seatId: blocked.json.seatId, name: 'Nextday', cookie: free.cookie });
 
   const tomorrow = nextPacificDayMs();
   _internals.setQuickPlayNow(() => tomorrow);
-  const lobby = await H.api(base, 'GET', '/api/lobby/state?token=' + token, null, free.cookie);
+  const lobby = await H.api(base, 'GET', '/api/lobby/state?token=' + afterBot, null, free.cookie);
   assert.ok(lobby.json.openHostedSeats >= 1, 'next day counts the Red Table seat again');
 
-  const again = await H.api(base, 'POST', '/api/lobby/quick-play', { token, name: 'Nextday' }, free.cookie);
+  const again = await H.api(base, 'POST', '/api/lobby/quick-play', { token: afterBot, name: 'Nextday' }, free.cookie);
   assert.strictEqual(again.status, 200, JSON.stringify(again.json));
   assert.strictEqual(again.json.ok, true);
   assert.strictEqual(again.json.code, red.json.code);
@@ -363,8 +366,8 @@ test('Quick Play skips a full hosted Red Table and does not 403', () => H.withSe
   const entered = await H.api(base, 'POST', '/api/lobby/enter', { name: 'Latefill' }, free.cookie);
   const join = await H.api(base, 'POST', '/api/lobby/quick-play', { token: entered.json.token, name: 'Latefill' }, free.cookie);
   assert.strictEqual(join.status, 200, JSON.stringify(join.json));
-  assert.strictEqual(join.json.ok, false);
-  assert.strictEqual(join.json.empty, true);
-  assert.strictEqual(join.json.code, 'no-open-table');
+  assert.strictEqual(join.json.ok, true);
+  assert.strictEqual(join.json.botFallback, true);
+  assert.notStrictEqual(join.json.code, created.json.code);
   assert.notStrictEqual(join.json.code, 'needs-pass');
 }));
