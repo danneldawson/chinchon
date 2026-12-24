@@ -63,13 +63,13 @@ test('sign-in: request a code, verify it, pick a name with confirm, then return 
   const v = s.verifyCode('dannel@example.com', r.code, '1.1.1.1');
   assert.ok(v.ok && v.needsName && v.token);
   assert.strictEqual(s.claimName(v.token, 'Dannel').error, 'confirm-required', 'the confirm step is required');
-  const c = s.claimName(v.token, 'Dannel', true);
+  const c = s.claimName(v.token, 'Dannel', true, { dateOfBirth: '1950-01-15' });
   assert.ok(c.ok);
   assert.strictEqual(c.account.name, 'Dannel');
   assert.strictEqual(c.account.level, 0);
   assert.strictEqual(s.accountForToken(v.token).name, 'Dannel');
   // The name can never be changed.
-  assert.strictEqual(s.claimName(v.token, 'Other', true).error, 'name-already-set');
+  assert.strictEqual(s.claimName(v.token, 'Other', true, { dateOfBirth: '1950-01-15' }).error, 'name-already-set');
   // Coming back (another device): a code signs straight into the same account.
   const r2 = (() => { const st = s; return st; })().requestCode('dannel@example.com', '2.2.2.2');
   assert.strictEqual(r2.error, 'rate-limited', 'one code per email every 30 seconds');
@@ -106,7 +106,7 @@ test('names: unique ignoring case; plain letters/digits only; never a bot name; 
   const { s, tick } = store();
   const v = s.verifyCode('one@x.co', s.requestCode('one@x.co', 'i').code, 'i');
   assert.strictEqual(s.claimName(v.token, 'Jo!sé', true).error, 'name-chars', 'no symbols (R59: accents fold instead)');
-  assert.ok(s.claimName(v.token, 'Jose', true).ok);
+  assert.ok(s.claimName(v.token, 'Jose', true, { dateOfBirth: '1950-01-15' }).ok);
   tick(31_000);
   const v2 = s.verifyCode('two@x.co', s.requestCode('two@x.co', 'i').code, 'i');
   assert.strictEqual(s.claimName(v2.token, 'JOSE', true).error, 'name-taken');
@@ -125,7 +125,7 @@ test('names: unique ignoring case; plain letters/digits only; never a bot name; 
 test('one email = one name = one XP total; awards count once per key', () => {
   const { s, tick } = store();
   const v = s.verifyCode('me@x.co', s.requestCode('me@x.co', 'i').code, 'i');
-  const id = s.claimName(v.token, 'Marta', true).account.id;
+  const id = s.claimName(v.token, 'Marta', true, { dateOfBirth: '1950-01-15' }).account.id;
   assert.strictEqual(s.addXp(id, 250, 'ROOM:1').xp, 250);
   assert.ok(s.addXp(id, 250, 'ROOM:1').duplicate, 'same game end counted once');
   const up = s.addXp(id, 750, 'ROOM:2');
@@ -147,7 +147,7 @@ test('accounts and sessions survive a restart (file on the volume); codes and to
   const { s } = store({ file });
   const r = s.requestCode('keep@x.co', 'i');
   const v = s.verifyCode('keep@x.co', r.code, 'i');
-  s.claimName(v.token, 'Keeper', true);
+  s.claimName(v.token, 'Keeper', true, { dateOfBirth: '1950-01-15' });
   const raw = fs.readFileSync(file, 'utf8');
   assert.ok(!raw.includes(v.token), 'no raw session token on disk');
   assert.ok(!raw.includes(r.code), 'no code on disk');
@@ -160,7 +160,7 @@ test('accounts and sessions survive a restart (file on the volume); codes and to
 test('sign-out ends the session', () => {
   const { s } = store();
   const v = s.verifyCode('o@x.co', s.requestCode('o@x.co', 'i').code, 'i');
-  s.claimName(v.token, 'Outy', true);
+  s.claimName(v.token, 'Outy', true, { dateOfBirth: '1950-01-15' });
   assert.ok(s.signOut(v.token));
   assert.strictEqual(s.accountForToken(v.token), null);
 });

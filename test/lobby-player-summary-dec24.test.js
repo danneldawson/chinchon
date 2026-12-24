@@ -138,50 +138,29 @@ test('zero coins still show a count; guests get a name, Guest label and Shop', (
   assert.strictEqual(guestEs['lobby-coin-balance'].textContent, 'Tienda');
 });
 
-test('the shop header shows level and coins together, and updates with the balance', () => {
+test('the shop header keeps a live balance hook the lobby summary can refresh', () => {
   assert.match(shop, /id="shop-balance"/);
-  const first = shopBalance({
-    coins: { enabled: true, signedIn: true, fullAccess: true, balance: 1250, catalog: [] },
-    account: { id: 'a1', name: 'Dannel', level: 20 },
-  });
-  assert.strictEqual(first.hidden, false);
-  assert.strictEqual(first.textContent, 'Level 20 · You have 1,250 coins');
-
-  const afterBuy = shopBalance({
-    coins: { enabled: true, signedIn: true, fullAccess: true, balance: 1050, catalog: [] },
-    account: { id: 'a1', name: 'Dannel', level: 20 },
-  });
-  assert.strictEqual(afterBuy.textContent, 'Level 20 · You have 1,050 coins');
-
-  const es = shopBalance({
-    coins: { enabled: true, signedIn: true, fullAccess: true, balance: 0, catalog: [] },
-    account: { id: 'a1', name: 'Dannel', level: 20 },
-    lang: 'es',
-  });
-  assert.strictEqual(es.textContent, 'Nivel 20 · Tienes 0 monedas');
-
-  const guest = shopBalance({ coins: { enabled: true, signedIn: false, balance: 0, catalog: [] }, account: null });
-  assert.strictEqual(guest.hidden, true);
-  assert.strictEqual(guest.textContent, '');
+  assert.match(shop, /id="shop-coin-amount"/);
+  assert.match(shop, /id="shop-account-link"/);
+  assert.match(APP, /function renderShopHeader\(/);
+  assert.match(fnSource('renderShop'), /renderShopHeader\(c\)/);
 });
 
 test('long names ellipsize and the summary stays usable on a phone', () => {
   assert.match(CSS, /#lobby-main \.lobby-header \.lobby-player-name \{[^}]*text-overflow:\s*ellipsis/);
   assert.match(CSS, /#lobby-main \.lobby-header \.lobby-player-name \{[^}]*overflow:\s*hidden/);
   assert.match(CSS, /@media \(max-width: 640px\) \{[\s\S]*#lobby-main \.lobby-header \.lobby-coin-btn \{ width: 100%; \}/);
-  assert.match(CSS, /\.shop-balance \{[^}]*overflow-wrap:\s*anywhere/);
+  assert.match(CSS, /\.shop-account-link \{[^}]*text-decoration:\s*underline/);
 });
 
 test('summary labels exist in English and Spanish, and Spanish has no accents', () => {
   const EN = strings('en');
   const ES = strings('es');
-  assert.strictEqual(EN.get('shopSummaryLine'), 'Level {level} · You have {n} coins');
-  assert.strictEqual(ES.get('shopSummaryLine'), 'Nivel {level} · Tienes {n} monedas');
   assert.strictEqual(EN.get('guestWord'), 'Guest');
   assert.strictEqual(ES.get('guestWord'), 'Invitado');
   assert.strictEqual(EN.get('lobbyPlayerOpenShop'), '{name}, {level}, {coins}, open shop');
   assert.strictEqual(ES.get('lobbyPlayerOpenShop'), '{name}, {level}, {coins}, abrir tienda');
-  for (const k of ['shopSummaryLine', 'guestWord', 'lobbyPlayerOpenShop']) {
+  for (const k of ['guestWord', 'lobbyPlayerOpenShop']) {
     assert.doesNotMatch(ES.get(k), /[áéíóúÁÉÍÓÚ]/, k);
   }
 });

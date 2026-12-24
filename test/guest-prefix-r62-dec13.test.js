@@ -46,7 +46,7 @@ async function signUp(base, email, name) {
   const v = await api(base, 'POST', '/api/auth/verify', { email, code: lastCode(email) });
   assert.strictEqual(v.status, 200, JSON.stringify(v.json));
   const cookie = v.setCookie[0].split(';')[0];
-  if (name) assert.strictEqual((await api(base, 'POST', '/api/auth/name', { name, confirm: true }, cookie)).status, 200);
+  if (name) assert.strictEqual((await api(base, 'POST', '/api/auth/name', { name, confirm: true, dateOfBirth: '1990-01-15' }, cookie)).status, 200);
   return cookie;
 }
 const enter = (base, name, cookie) => api(base, 'POST', '/api/lobby/enter', { name, build: 'x' }, cookie);
@@ -184,7 +184,7 @@ test('R62 accounts: one email, one name; a registered name can never be changed 
   assert.strictEqual(me2.json.account.name, 'LockedOne');
   // Another email cannot claim it.
   const other = await signUp(base, 'r61-other@example.com');
-  const taken = await api(base, 'POST', '/api/auth/name', { name: 'lockedone', confirm: true }, other);
+  const taken = await api(base, 'POST', '/api/auth/name', { name: 'lockedone', confirm: true, dateOfBirth: '1990-01-15' }, other);
   assert.strictEqual(taken.json.error, 'name-taken');
 }));
 

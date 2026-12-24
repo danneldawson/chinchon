@@ -68,7 +68,7 @@ async function signUpWithPromo(base, email, name, promo) {
   const v = await H.api(base, 'POST', '/api/auth/verify', { email, code });
   assert.strictEqual(v.status, 200, JSON.stringify(v.json));
   const cookie = v.setCookie[0].split(';')[0];
-  const named = await H.api(base, 'POST', '/api/auth/name', { name, confirm: true, promo }, cookie);
+  const named = await H.api(base, 'POST', '/api/auth/name', { name, confirm: true, promo, dateOfBirth: '1990-01-15' }, cookie);
   return { named, cookie, id: named.json && named.json.account && named.json.account.id };
 }
 
@@ -178,7 +178,7 @@ test('redeeming UP200 credits +200 with ledger reason promo_code:UP200; a second
   const accounts = createAccounts({});
   const tokenReq = accounts.requestCode('promo1@example.com');
   const verified = accounts.verifyCode('promo1@example.com', tokenReq.code);
-  const named = accounts.claimName(verified.token, 'PromoOne', true);
+  const named = accounts.claimName(verified.token, 'PromoOne', true, { dateOfBirth: '1990-01-15' });
   const id = named.account.id;
   coins.grantSignupBonus(id, 'promo1@example.com');
   assert.strictEqual(coins.balance(id), 200, 'welcome coins stay 200');

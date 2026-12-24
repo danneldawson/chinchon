@@ -225,6 +225,29 @@ const I18N = {
     coinsOpenShop: 'Coins: {n}, open shop',
     shopClose: 'Close shop',
     shopTitle: 'Coin shop',
+    shopBack: 'Back to lobby',
+    shopCoinFlip: 'Coin balance',
+    haveACode: 'Have a code?',
+    accountTitle: 'Account',
+    accountName: 'Name',
+    accountEmail: 'Email',
+    accountDob: 'Date of birth',
+    accountCountry: 'Country',
+    accountMembership: 'Membership',
+    accountNotProvided: 'Not provided',
+    accountFree: 'Free account',
+    accountMember: 'Premium Pass member',
+    accountRenews: 'Renews on {date}',
+    accountEnds: 'Ends on {date}',
+    accountGuestNote: 'You are playing as a guest. Sign in to keep XP, coins and a membership.',
+    accountOpen: 'Open account',
+    dobLabel: 'Date of birth',
+    countryLabel: 'Country (optional)',
+    countryPlaceholder: 'Country',
+    dobRequired: 'Enter your date of birth.',
+    dobInvalid: 'Enter a valid date of birth.',
+    dobUnderage: 'You must be at least 18 years old to create an account.',
+    countryInvalid: 'Enter a valid country name.',
     shopPacks: 'Buy coins',
     shopPackLine: '{coins} coins · {price}',
     shopItems: 'Decks, card backs and tables',
@@ -555,6 +578,29 @@ const I18N = {
     coinsOpenShop: 'Monedas: {n}, abrir tienda',
     shopClose: 'Cerrar tienda',
     shopTitle: 'Tienda de monedas',
+    shopBack: 'Volver al lobby',
+    shopCoinFlip: 'Saldo de monedas',
+    haveACode: '¿Tienes un código?',
+    accountTitle: 'Cuenta',
+    accountName: 'Nombre',
+    accountEmail: 'Correo',
+    accountDob: 'Fecha de nacimiento',
+    accountCountry: 'Pais',
+    accountMembership: 'Membresia',
+    accountNotProvided: 'No indicado',
+    accountFree: 'Cuenta gratuita',
+    accountMember: 'Miembro Premium',
+    accountRenews: 'Se renueva el {date}',
+    accountEnds: 'Termina el {date}',
+    accountGuestNote: 'Estas jugando como invitado. Entra para guardar XP, monedas y una membresia.',
+    accountOpen: 'Abrir cuenta',
+    dobLabel: 'Fecha de nacimiento',
+    countryLabel: 'Pais (opcional)',
+    countryPlaceholder: 'Pais',
+    dobRequired: 'Escribe tu fecha de nacimiento.',
+    dobInvalid: 'Escribe una fecha de nacimiento valida.',
+    dobUnderage: 'Debes tener al menos 18 años para crear una cuenta.',
+    countryInvalid: 'Escribe un pais valido.',
     shopPacks: 'Comprar monedas',
     shopPackLine: '{coins} monedas · {price}',
     shopItems: 'Barajas, reversos y mesas',
@@ -1173,6 +1219,7 @@ function applyLang() {
     if (key) el.textContent = t(key);
   });
   if (state.coins) renderCoins();
+  if (accountIsOpen()) renderAccountModal();
   if (typeof paintLandingPreview === 'function') paintLandingPreview();
   const landingRules = document.getElementById('btn-landing-rules');
   if (landingRules) landingRules.setAttribute('href', lang === 'es' ? '/rules?lang=es' : '/rules');
@@ -5262,14 +5309,46 @@ const AUTH_ERRORS = {
   'expired': 'authExpired', 'no-code': 'authNoCode', 'too-many-tries': 'authNoCode',
   'name-taken': 'authNameTaken', 'name-short': 'authNameShort', 'name-long': 'authNameLong',
   'name-chars': 'authNameChars', 'name-reserved': 'authNameReserved', 'name-bot': 'nameIsBot',
+  'dob-required': 'dobRequired', 'dob-invalid': 'dobInvalid', 'dob-underage': 'dobUnderage',
+  'country-invalid': 'countryInvalid',
 };
+function parseDobClient(raw) {
+  const s = String(raw || '').trim();
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  if (!m) return null;
+  const y = Number(m[1]);
+  const mo = Number(m[2]);
+  const d = Number(m[3]);
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
+  return s;
+}
+function ageOnDateClient(dob, at = new Date()) {
+  const parsed = parseDobClient(dob);
+  if (!parsed) return null;
+  const [y, mo, d] = parsed.split('-').map(Number);
+  let age = at.getFullYear() - y;
+  const month = at.getMonth() + 1;
+  const day = at.getDate();
+  if (month < mo || (month === mo && day < d)) age -= 1;
+  return age;
+}
+function checkDobClient(raw) {
+  if (raw == null || String(raw).trim() === '') return { error: 'dob-required' };
+  const dob = parseDobClient(raw);
+  if (!dob) return { error: 'dob-invalid' };
+  const age = ageOnDateClient(dob);
+  if (age == null || age < 0) return { error: 'dob-invalid' };
+  if (age < 18) return { error: 'dob-underage' };
+  return { ok: true, dateOfBirth: dob };
+}
 function authErrorText(res) {
   // Dec 13, 2026: a suspended email is told so in the player's language (the server sends { en, es }).
   if (res && res.error === 'suspended') return serverMsg(res);
   if (res && res.error === 'wrong-code') return t('authWrongCode').replace('{n}', String(res.triesLeft ?? 0));
   return t((res && AUTH_ERRORS[res.error]) || 'authError');
 }
-const authState = { email: '', name: '' };
+const authState = { email: '', name: '', dateOfBirth: '', country: '' };
 function authStep(id) {
   ['auth-email', 'auth-code', 'auth-name', 'auth-confirm', 'auth-appear-step'].forEach((x) => $(x).classList.toggle('hidden', x !== id));
   $('auth-msg').textContent = '';
@@ -5290,6 +5369,7 @@ function closeAuth() {
 }
 function renderAccount(me) {
   state.account = me && me.signedIn ? me.account : null;
+  state.membership = me && me.signedIn ? (me.membership || null) : null;
   const a = state.account;
   if (!a) state.coins = state.coins && { ...state.coins, balance: 0, owned: [], equipped: null, history: [] };
   applyCardBack(savedBack());
@@ -5468,6 +5548,79 @@ function selectShopTab(id, focus) {
   renderShop();
   if (focus) { const b = document.getElementById(`shop-tab-${id}`); if (b) b.focus(); }
 }
+function accountIsOpen() {
+  const panel = $('account-panel');
+  return !!(panel && !panel.classList.contains('hidden'));
+}
+function renderShopHeader(c) {
+  const signed = !!(state.account && c && c.signedIn);
+  const back = $('btn-shop-back');
+  if (back) back.setAttribute('aria-label', t('shopBack'));
+  const panel = $('shop-panel');
+  if (panel) panel.setAttribute('aria-label', t('shopOpen'));
+  const badgeNum = $('shop-level-num');
+  const badgeWord = $('shop-level-word');
+  if (badgeNum && badgeWord) {
+    if (signed) {
+      badgeNum.textContent = String(Number(state.account.level) || 0);
+      badgeWord.textContent = t('levelWord');
+    } else {
+      badgeNum.textContent = t('guestWord');
+      badgeWord.textContent = '';
+    }
+    $('shop-level-badge').classList.toggle('guest', !signed);
+  }
+  const amount = Number((c && c.balance) || 0);
+  const amountText = signed ? amount.toLocaleString() : '0';
+  if ($('shop-coin-amount')) {
+    $('shop-coin-amount').textContent = amountText;
+    const coin = $('shop-coin-flip');
+    if (coin) {
+      coin.classList.toggle('digits-4', amountText.replace(/\D/g, '').length >= 4);
+      coin.setAttribute('aria-label', `${t('shopCoinFlip')}: ${amountText}`);
+    }
+  }
+  const link = $('shop-account-link');
+  if (link) {
+    const name = signed
+      ? String(state.account.name || '')
+      : (typeof dn === 'function' && state.lobbyName ? dn({ name: state.lobbyName, guest: true }) : (state.lobbyName || t('guestWord')));
+    link.textContent = name;
+    link.setAttribute('aria-label', `${t('accountOpen')}: ${name}`);
+  }
+  const bal = $('shop-balance');
+  if (bal) bal.classList.remove('hidden');
+}
+function membershipLine() {
+  const m = state.membership || (state.coins && state.coins.pass) || {};
+  if (m.active) {
+    const dateMs = m.status === 'ending' ? m.endsAt : m.renewsAt;
+    const date = dateMs ? passDate(dateMs) : '';
+    const status = t('accountMember');
+    if (!date) return status;
+    return `${status} · ${t(m.status === 'ending' ? 'accountEnds' : 'accountRenews').replace('{date}', date)}`;
+  }
+  return t('accountFree');
+}
+function renderAccountModal() {
+  const signed = !!state.account;
+  const a = state.account || {};
+  if ($('account-detail-name')) $('account-detail-name').textContent = signed ? String(a.name || '') : (state.lobbyName ? dn({ name: state.lobbyName, guest: true }) : t('guestWord'));
+  if ($('account-detail-email')) $('account-detail-email').textContent = signed ? String(a.emailFull || a.email || t('accountNotProvided')) : t('accountNotProvided');
+  if ($('account-detail-dob')) $('account-detail-dob').textContent = signed && a.dateOfBirth ? a.dateOfBirth : t('accountNotProvided');
+  if ($('account-detail-country')) $('account-detail-country').textContent = signed && a.country ? a.country : t('accountNotProvided');
+  if ($('account-detail-membership')) $('account-detail-membership').textContent = signed ? membershipLine() : t('guestWord');
+  if ($('account-guest-note')) $('account-guest-note').classList.toggle('hidden', signed);
+  if ($('btn-account-signin')) $('btn-account-signin').classList.toggle('hidden', signed);
+  if ($('btn-account-back')) $('btn-account-back').setAttribute('aria-label', t('shopOpen'));
+}
+function setAccountOpen(open) {
+  const panel = $('account-panel');
+  if (!panel) return;
+  if (open) renderAccountModal();
+  panel.classList.toggle('hidden', !open);
+  if (open) { const back = $('btn-account-back'); if (back) back.focus(); }
+}
 function renderShop() {
   const c = state.coins;
   const box = $('shop-body');
@@ -5476,14 +5629,7 @@ function renderShop() {
   const focused = document.activeElement && document.activeElement.getAttribute && document.activeElement.getAttribute('role') === 'tab'
     ? document.activeElement.id : null;
   box.textContent = '';
-  const bal = $('shop-balance');
-  if (bal) {
-    const level = state.account && state.account.level != null ? Number(state.account.level) || 0 : 0;
-    bal.textContent = c.signedIn
-      ? t('shopSummaryLine').replace('{level}', String(level)).replace('{n}', Number(c.balance || 0).toLocaleString())
-      : '';
-    bal.classList.toggle('hidden', !c.signedIn);
-  }
+  if ($('shop-balance')) renderShopHeader(c);
   renderShopCoins(c, box);
   renderShopPromo();
 
@@ -5967,7 +6113,7 @@ function setShopOpen(open, want) {
     renderShop();
     renderShopPromo();
     refreshCoins();
-    const close = $('btn-shop-close');
+    const close = $('btn-shop-back');
     if (close) close.focus();
   }
 }
@@ -5975,9 +6121,22 @@ function setShopOpen(open, want) {
 document.querySelectorAll('[data-open-shop]').forEach((b) => {
   b.addEventListener('click', () => setShopOpen(true, null));
 });
-if ($('btn-shop-close')) $('btn-shop-close').addEventListener('click', () => setShopOpen(false));
+if ($('btn-shop-back')) $('btn-shop-back').addEventListener('click', () => setShopOpen(false));
 if ($('shop-panel')) $('shop-panel').addEventListener('click', (e) => { if (e.target === $('shop-panel')) setShopOpen(false); });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && shopIsOpen()) setShopOpen(false); });
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && accountIsOpen()) { setAccountOpen(false); return; }
+  if (e.key === 'Escape' && shopIsOpen()) setShopOpen(false);
+});
+if ($('shop-account-link')) $('shop-account-link').addEventListener('click', (e) => { e.preventDefault(); setAccountOpen(true); });
+if ($('btn-account-back')) $('btn-account-back').addEventListener('click', () => setAccountOpen(false));
+if ($('account-panel')) $('account-panel').addEventListener('click', (e) => { if (e.target === $('account-panel')) setAccountOpen(false); });
+if ($('btn-account-signin')) $('btn-account-signin').addEventListener('click', () => { setAccountOpen(false); setShopOpen(false); openAuth('auth-email'); });
+if ($('shop-coin-flip')) {
+  const coin = $('shop-coin-flip');
+  const flip = () => { coin.classList.remove('flipped'); void coin.offsetWidth; coin.classList.add('flipped'); };
+  coin.addEventListener('click', flip);
+  coin.addEventListener('focus', flip);
+}
 refreshCoins();
 async function authSend() {
   const email = $('auth-email-input').value.trim();
@@ -6036,9 +6195,14 @@ async function authAppearContinue() {
 }
 async function authCheckName() {
   const name = $('auth-name-input').value.trim();
+  const dob = checkDobClient($('auth-dob-input') && $('auth-dob-input').value);
+  if (dob.error) { $('auth-msg').textContent = authErrorText(dob); return; }
+  const countryRaw = $('auth-country-input') ? $('auth-country-input').value.trim() : '';
   const res = await postJson('/api/auth/name-check', { name }).then((r) => r.json()).catch(() => null);
   if (!res || !res.ok) { $('auth-msg').textContent = authErrorText(res); return; }
   authState.name = res.name;
+  authState.dateOfBirth = dob.dateOfBirth;
+  authState.country = countryRaw;
   $('auth-confirm-name').textContent = res.name;
   $('auth-appear').textContent = appearText(res.name);
   authStep('auth-confirm');
@@ -6047,7 +6211,7 @@ async function authConfirmName() {
   $('btn-auth-confirm').disabled = true;
   const promo = currentPromoValue();
   if (promo) rememberPromo(promo);
-  const res = await postJson('/api/auth/name', { name: authState.name, confirm: true, promo: promo || undefined }).then((r) => r.json()).catch(() => null);
+  const res = await postJson('/api/auth/name', { name: authState.name, confirm: true, promo: promo || undefined, dateOfBirth: authState.dateOfBirth, country: authState.country || undefined }).then((r) => r.json()).catch(() => null);
   $('btn-auth-confirm').disabled = false;
   if (!res || !res.ok) {
     authStep('auth-name');

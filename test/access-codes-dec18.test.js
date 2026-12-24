@@ -15,7 +15,7 @@ function makeAccount(store, email, name) {
   assert.equal(req.ok, true);
   const ver = store.verifyCode(email, req.code, '1.1.1.1');
   assert.equal(ver.ok, true);
-  const cl = store.claimName(ver.token, name, true);
+  const cl = store.claimName(ver.token, name, true, { dateOfBirth: '1990-01-15' });
   assert.ok(cl && cl.account);
   return { token: cl.token || ver.token, account: cl.account };
 }

@@ -54,7 +54,7 @@ test('yearly Pass opens all deck dropdowns and 1-6 solo bots, and lapsing locks 
     : (() => {
         const { code } = accounts.requestCode(email, '127.0.0.1');
         const v = accounts.verifyCode(email, code);
-        const reg = accounts.claimName(v.token, name, true);
+        const reg = accounts.claimName(v.token, name, true, { dateOfBirth: '1990-01-15' });
         return { account: reg.account, sessionToken: v.token };
       })();
   const cookie = _internals.SESSION_COOKIE + '=' + created.sessionToken;

@@ -93,6 +93,54 @@ function maskEmail(email) {
   return `${user.slice(0, 1)}${'*'.repeat(Math.max(1, Math.min(6, user.length - 1)))}@${domain}`;
 }
 
+const MIN_ACCOUNT_AGE = 18;
+const DOB_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+// YYYY-MM-DD only. Rejects impossible calendar days such as 2010-02-31.
+function parseDateOfBirth(raw) {
+  const s = String(raw || '').trim();
+  const m = DOB_RE.exec(s);
+  if (!m) return null;
+  const y = Number(m[1]);
+  const mo = Number(m[2]);
+  const d = Number(m[3]);
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
+  if (y < 1900) return null;
+  return s;
+}
+
+// Exact calendar age: turning 18 today is allowed; turning 18 tomorrow is not.
+function ageOnDate(dob, atMs = Date.now()) {
+  const parsed = parseDateOfBirth(dob);
+  if (!parsed) return null;
+  const [y, mo, d] = parsed.split('-').map(Number);
+  const at = new Date(atMs);
+  let age = at.getFullYear() - y;
+  const month = at.getMonth() + 1;
+  const day = at.getDate();
+  if (month < mo || (month === mo && day < d)) age -= 1;
+  return age;
+}
+
+function checkDateOfBirth(raw, atMs = Date.now()) {
+  if (raw == null || String(raw).trim() === '') return { error: 'dob-required' };
+  const dob = parseDateOfBirth(raw);
+  if (!dob) return { error: 'dob-invalid' };
+  const age = ageOnDate(dob, atMs);
+  if (age == null || age < 0) return { error: 'dob-invalid' };
+  if (age < MIN_ACCOUNT_AGE) return { error: 'dob-underage' };
+  return { ok: true, dateOfBirth: dob };
+}
+
+function cleanCountry(raw) {
+  const s = String(raw || '').trim().replace(/\s+/g, ' ');
+  if (!s) return null;
+  if (s.length > 56) return null;
+  if (!/^[\p{L}][\p{L} .'-]*$/u.test(s)) return null;
+  return s;
+}
+
 function createStore(opts = {}) {
   const file = opts.file || null;
   const now = opts.now || (() => Date.now());
@@ -285,7 +333,7 @@ function createStore(opts = {}) {
 
   // Step 3 (first time only): pick the permanent name. confirm must be true
   // (the client's "this can never be changed" step).
-  function claimName(token, raw, confirm) {
+  function claimName(token, raw, confirm, extra) {
     const s = sessionOf(token);
     if (!s) return { error: 'not-signed-in' };
     if (s.accountId) return { error: 'name-already-set' };
@@ -293,8 +341,13 @@ function createStore(opts = {}) {
     const avail = nameAvailable(raw);
     if (!avail.ok) return { error: avail.error };
     if (idx.byEmail.has(s.email)) return { error: 'name-already-set' }; // a second tab raced us
+    const opts = extra && typeof extra === 'object' ? extra : { dateOfBirth: extra };
+    const dob = checkDateOfBirth(opts.dateOfBirth, now());
+    if (dob.error) return { error: dob.error };
+    const country = opts.country == null || String(opts.country).trim() === '' ? null : cleanCountry(opts.country);
+    if (opts.country != null && String(opts.country).trim() !== '' && !country) return { error: 'country-invalid' };
     const id = `acc_${crypto.randomBytes(9).toString('base64url')}`;
-    const account = { id, email: s.email, name: avail.name, xp: 0, createdAt: now(), awarded: [] };
+    const account = { id, email: s.email, name: avail.name, xp: 0, createdAt: now(), awarded: [], dateOfBirth: dob.dateOfBirth, country };
     data.accounts[id] = account;
     idx = index();
     // The pending session becomes a full one.
@@ -378,7 +431,13 @@ function createStore(opts = {}) {
   }
   function publicAccount(a) {
     if (!a) return null;
-    return { id: a.id, name: a.name, email: maskEmail(a.email), ...xpMod.levelProgress(effXp(a)), fullAccess: !!(a.fullAccess || FULL_ACCESS_NAMES.has(nameKey(a.name))) };
+    return {
+      id: a.id, name: a.name, email: maskEmail(a.email),
+      dateOfBirth: parseDateOfBirth(a.dateOfBirth) || null,
+      country: typeof a.country === 'string' && a.country.trim() ? a.country.trim() : null,
+      ...xpMod.levelProgress(effXp(a)),
+      fullAccess: !!(a.fullAccess || FULL_ACCESS_NAMES.has(nameKey(a.name))),
+    };
   }
   // Last Pacific calendar day this free account took a Red Table via Quick Play.
   function lastRedTableQuickPlayDay(accountId) {
@@ -492,5 +551,6 @@ function testLevelsFromEnv(env = process.env) {
 
 module.exports = {
   createStore, accountsFileFromEnv, testLevelsFromEnv, normEmail, nameKey, checkName, maskEmail,
+  parseDateOfBirth, ageOnDate, checkDateOfBirth, cleanCountry, MIN_ACCOUNT_AGE,
   CODE_TTL_MS, CODE_MAX_TRIES, SESSION_TTL_MS, LIMITS, NAME_MIN, NAME_MAX,
 };

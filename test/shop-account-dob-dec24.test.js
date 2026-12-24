@@ -1,0 +1,182 @@
+'use strict';
+// Dec 24, 2026 (Dannel): redesigned shop header, Account modal, and 18+ date of
+// birth on new account enrollment. Existing accounts without a DOB still sign in.
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs');
+const path = require('path');
+const { createStore, checkDateOfBirth, ageOnDate, parseDateOfBirth } = require('../src/accounts');
+const { createServer } = require('../server');
+const H = require('./coins-helpers');
+
+const ROOT = path.join(__dirname, '..');
+const HTML = fs.readFileSync(path.join(ROOT, 'public/index.html'), 'utf8');
+const APP = fs.readFileSync(path.join(ROOT, 'public/app.js'), 'utf8');
+const CSS = fs.readFileSync(path.join(ROOT, 'public/style.css'), 'utf8');
+const shop = HTML.slice(HTML.indexOf('id="shop-panel"'), HTML.indexOf('id="account-panel"'));
+const account = HTML.slice(HTML.indexOf('id="account-panel"'), HTML.indexOf('id="guided"'));
+
+function strings(lang) {
+  const start = APP.indexOf('  ' + lang + ': {');
+  const body = APP.slice(start, APP.indexOf('\n  },', start));
+  return new Map([...body.matchAll(/^    (\w+): '((?:[^'\\]|\\.)*)',/gm)].map((m) => [m[1], m[2]]));
+}
+function fnSource(name) {
+  const start = APP.indexOf('function ' + name + '(');
+  assert.ok(start >= 0, 'function ' + name + ' missing');
+  let i = APP.indexOf('{', start);
+  let depth = 0;
+  for (; i < APP.length; i++) {
+    if (APP[i] === '{') depth++;
+    else if (APP[i] === '}' && --depth === 0) break;
+  }
+  return APP.slice(start, i + 1);
+}
+
+function ymdOffset(days) {
+  const d = new Date();
+  d.setHours(12, 0, 0, 0);
+  d.setDate(d.getDate() + days);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+function eighteenthBirthdayYearsAgo(years) {
+  const d = new Date();
+  d.setHours(12, 0, 0, 0);
+  d.setFullYear(d.getFullYear() - years);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+test('18+ date of birth: turning 18 today is allowed, tomorrow is not, invalid dates fail', () => {
+  const today18 = eighteenthBirthdayYearsAgo(18);
+  const tomorrow18 = ymdOffset(1);
+  const under = (() => {
+    const d = new Date();
+    d.setFullYear(d.getFullYear() - 18);
+    d.setDate(d.getDate() + 1);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  })();
+  assert.strictEqual(ageOnDate(today18), 18);
+  assert.deepStrictEqual(checkDateOfBirth(today18), { ok: true, dateOfBirth: today18 });
+  assert.strictEqual(checkDateOfBirth(under).error, 'dob-underage');
+  assert.strictEqual(checkDateOfBirth('').error, 'dob-required');
+  assert.strictEqual(checkDateOfBirth('2010-02-31').error, 'dob-invalid');
+  assert.strictEqual(checkDateOfBirth('18-01-1990').error, 'dob-invalid');
+  assert.strictEqual(parseDateOfBirth('1990-01-15'), '1990-01-15');
+  assert.ok(tomorrow18);
+});
+
+test('new sign-up persists DOB and optional country; missing or under-18 DOB is refused', () => {
+  const s = createStore();
+  const r = s.requestCode('adult@example.com', '1.1.1.1');
+  const v = s.verifyCode('adult@example.com', r.code, '1.1.1.1');
+  assert.strictEqual(s.claimName(v.token, 'Adulta', true).error, 'dob-required');
+  assert.strictEqual(s.claimName(v.token, 'Adulta', true, { dateOfBirth: '2015-01-01' }).error, 'dob-underage');
+  assert.strictEqual(s.claimName(v.token, 'Adulta', true, { dateOfBirth: 'nope' }).error, 'dob-invalid');
+  const ok = s.claimName(v.token, 'Adulta', true, { dateOfBirth: '1990-01-15', country: 'Mexico' });
+  assert.ok(ok.ok);
+  assert.strictEqual(ok.account.dateOfBirth, '1990-01-15');
+  assert.strictEqual(ok.account.country, 'Mexico');
+  assert.strictEqual(s.get(ok.account.id).dateOfBirth, '1990-01-15');
+});
+
+test('existing accounts without a date of birth still sign in, and /api/auth/me returns DOB, country and membership', () => H.withServer(createServer, async (base) => {
+  const s = require('../server')._internals.accounts;
+  // Seed an older account with no DOB, as if it existed before this field.
+  const pending = s.requestCode('old@example.com', '1.1.1.1');
+  const verified = s.verifyCode('old@example.com', pending.code, '1.1.1.1');
+  const created = s.claimName(verified.token, 'Oldtimer', true, { dateOfBirth: '1988-04-12' });
+  const raw = s.get(created.account.id);
+  delete raw.dateOfBirth;
+  delete raw.country;
+  const meOld = await H.api(base, 'GET', '/api/auth/me', null, `${require('../server')._internals.SESSION_COOKIE}=${verified.token}`);
+  assert.strictEqual(meOld.status, 200);
+  assert.strictEqual(meOld.json.signedIn, true);
+  assert.strictEqual(meOld.json.account.name, 'Oldtimer');
+  assert.strictEqual(meOld.json.account.dateOfBirth, null);
+  assert.strictEqual(meOld.json.account.country, null);
+  assert.strictEqual(meOld.json.account.emailFull, 'old@example.com');
+  assert.strictEqual(meOld.json.membership.active, false);
+
+  const fresh = await (async () => {
+    assert.strictEqual((await H.api(base, 'POST', '/api/auth/request', { email: 'new@example.com' })).status, 200);
+    const code = [...require('../server')._internals.mailer.outbox].reverse().find((m) => m.to === 'new@example.com').code;
+    const v = await H.api(base, 'POST', '/api/auth/verify', { email: 'new@example.com', code });
+    const cookie = v.setCookie[0].split(';')[0];
+    const named = await H.api(base, 'POST', '/api/auth/name', { name: 'Newbie', confirm: true, dateOfBirth: '1992-02-02', country: 'Spain' }, cookie);
+    assert.strictEqual(named.status, 200, JSON.stringify(named.json));
+    return { cookie, named };
+  })();
+  const me = await H.api(base, 'GET', '/api/auth/me', null, fresh.cookie);
+  assert.strictEqual(me.json.account.dateOfBirth, '1992-02-02');
+  assert.strictEqual(me.json.account.country, 'Spain');
+  assert.strictEqual(me.json.membership.active, false);
+
+  const under = await H.api(base, 'POST', '/api/auth/request', { email: 'kid@example.com' });
+  assert.strictEqual(under.status, 200);
+  const kidCode = [...require('../server')._internals.mailer.outbox].reverse().find((m) => m.to === 'kid@example.com').code;
+  const kidV = await H.api(base, 'POST', '/api/auth/verify', { email: 'kid@example.com', code: kidCode });
+  const kidCookie = kidV.setCookie[0].split(';')[0];
+  const refused = await H.api(base, 'POST', '/api/auth/name', { name: 'Kiddo', confirm: true, dateOfBirth: ymdOffset(-365 * 10) }, kidCookie);
+  assert.strictEqual(refused.status, 400);
+  assert.strictEqual(refused.json.error, 'dob-underage');
+}));
+
+test('the redesigned shop header has a back arrow, level badge, giant coin and username link', () => {
+  assert.doesNotMatch(shop, /Coin shop/);
+  assert.doesNotMatch(shop, /Close shop/);
+  assert.doesNotMatch(shop, /id="shop-title"/);
+  assert.doesNotMatch(shop, /id="btn-shop-close"/);
+  assert.match(shop, /id="btn-shop-back"[^>]*>←</);
+  assert.match(shop, /id="shop-level-badge"/);
+  assert.match(shop, /id="shop-level-num"/);
+  assert.match(shop, /id="shop-level-word"/);
+  assert.match(shop, /id="shop-coin-flip"/);
+  assert.match(shop, /id="shop-coin-amount"/);
+  assert.match(shop, /id="shop-account-link"/);
+  assert.match(shop, /data-i18n="haveACode">Have a code\?</);
+  assert.match(CSS, /\.shop-back \{[^}]*color:\s*var\(--accent\)/);
+  assert.match(CSS, /\.shop-level-badge \{[^}]*background:\s*var\(--accent\)/);
+  assert.match(CSS, /\.shop-level-badge \{[^}]*color:\s*#14161c/);
+  assert.match(CSS, /\.shop-giant-coin:hover \.shop-coin-face/);
+  assert.match(CSS, /rotateY/);
+  assert.match(APP, /id=\"shop-account-link\"|\$\('shop-account-link'\)/);
+  assert.match(fnSource('renderShopHeader'), /shop-level-num/);
+  assert.match(fnSource('renderShopHeader'), /shop-coin-amount/);
+  assert.match(fnSource('setAccountOpen'), /account-panel/);
+});
+
+test('the Account modal shows name, email, date of birth, country and membership', () => {
+  for (const id of ['account-detail-name', 'account-detail-email', 'account-detail-dob', 'account-detail-country', 'account-detail-membership', 'btn-account-back']) {
+    assert.match(account, new RegExp('id="' + id + '"'), id);
+  }
+  const EN = strings('en');
+  const ES = strings('es');
+  assert.strictEqual(EN.get('accountFree'), 'Free account');
+  assert.strictEqual(ES.get('accountFree'), 'Cuenta gratuita');
+  assert.strictEqual(EN.get('accountMember'), 'Premium Pass member');
+  assert.strictEqual(ES.get('accountMember'), 'Miembro Premium');
+  assert.strictEqual(EN.get('accountNotProvided'), 'Not provided');
+  assert.strictEqual(EN.get('haveACode'), 'Have a code?');
+  assert.strictEqual(ES.get('haveACode'), '¿Tienes un código?');
+  assert.strictEqual(EN.get('dobUnderage'), 'You must be at least 18 years old to create an account.');
+  assert.strictEqual(ES.get('dobUnderage'), 'Debes tener al menos 18 años para crear una cuenta.');
+  assert.strictEqual(EN.get('shopBack'), 'Back to lobby');
+  assert.strictEqual(ES.get('shopBack'), 'Volver al lobby');
+  assert.match(fnSource('membershipLine'), /accountMember/);
+  assert.match(fnSource('membershipLine'), /accountFree/);
+  assert.match(fnSource('renderAccountModal'), /accountNotProvided/);
+  assert.match(HTML, /id="auth-dob-input"[^>]*type="date"/);
+  assert.match(HTML, /data-i18n="dobLabel">Date of birth</);
+});
+
+test('client sign-up checks 18+ before claiming the name', () => {
+  assert.match(fnSource('authCheckName'), /checkDobClient/);
+  assert.match(fnSource('checkDobClient'), /age < 18/);
+  assert.match(fnSource('authConfirmName'), /dateOfBirth: authState\.dateOfBirth/);
+});

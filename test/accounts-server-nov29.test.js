@@ -40,7 +40,7 @@ async function signUp(base, email, name) {
   const v = await api(base, 'POST', '/api/auth/verify', { email, code: lastCode(email) });
   assert.strictEqual(v.status, 200, JSON.stringify(v.json));
   const cookie = v.setCookie[0].split(';')[0];
-  if (name) assert.strictEqual((await api(base, 'POST', '/api/auth/name', { name, confirm: true }, cookie)).status, 200);
+  if (name) assert.strictEqual((await api(base, 'POST', '/api/auth/name', { name, confirm: true, dateOfBirth: '1990-01-15' }, cookie)).status, 200);
   return cookie;
 }
 
@@ -66,7 +66,7 @@ test('HTTP sign-in: code by email (never in the response), HttpOnly cookie, name
   assert.deepStrictEqual((await api(base, 'GET', '/api/auth/me', null, cookie)).json, { signedIn: false, needsName: true });
   assert.strictEqual((await api(base, 'POST', '/api/auth/name-check', { name: 'Ana' })).json.ok, true);
   assert.strictEqual((await api(base, 'POST', '/api/auth/name', { name: 'Ana' }, cookie)).json.error, 'confirm-required');
-  const named = await api(base, 'POST', '/api/auth/name', { name: 'Ana', confirm: true }, cookie);
+  const named = await api(base, 'POST', '/api/auth/name', { name: 'Ana', confirm: true, dateOfBirth: '1990-01-15' }, cookie);
   assert.strictEqual(named.status, 200);
   assert.deepStrictEqual(named.json.unlockedDecks, ['classic']);
   const me = (await api(base, 'GET', '/api/auth/me', null, cookie)).json;
@@ -74,7 +74,7 @@ test('HTTP sign-in: code by email (never in the response), HttpOnly cookie, name
   assert.strictEqual(me.account.name, 'Ana');
   assert.strictEqual(me.account.level, 0);
   assert.strictEqual(me.account.email, 'a**@example.com', 'email is masked');
-  assert.strictEqual((await api(base, 'POST', '/api/auth/name', { name: 'Other', confirm: true }, cookie)).json.error, 'name-already-set');
+  assert.strictEqual((await api(base, 'POST', '/api/auth/name', { name: 'Other', confirm: true, dateOfBirth: '1990-01-15' }, cookie)).json.error, 'name-already-set');
   assert.strictEqual((await api(base, 'POST', '/api/auth/name-check', { name: 'ANA' })).json.error, 'name-taken');
 
   const out = await api(base, 'POST', '/api/auth/signout', {}, cookie);
@@ -152,7 +152,7 @@ const bot2 = [c(10, 'Copas'), c(2, 'Espadas'), c(7, 'Oros'), c(10, 'Oros'), c(4,
 function makeAccount(email, name) {
   const r = accounts.requestCode(email, `ip-${email}`);
   const v = accounts.verifyCode(email, r.code, `ip-${email}`);
-  return accounts.claimName(v.token, name, true).account.id;
+  return accounts.claimName(v.token, name, true, { dateOfBirth: '1990-01-15' }).account.id;
 }
 
 test('XP regression: the winner of a normal game gets 500, a signed-in loser 250, guests and bots nothing; counted once', () => {

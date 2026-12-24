@@ -52,7 +52,7 @@ async function signUp(base, email, name) {
   await api(base, 'POST', '/api/auth/request', { email });
   const v = await api(base, 'POST', '/api/auth/verify', { email, code: lastCode(email) });
   const cookie = v.setCookie[0].split(';')[0];
-  await api(base, 'POST', '/api/auth/name', { name, confirm: true }, cookie);
+  await api(base, 'POST', '/api/auth/name', { name, confirm: true, dateOfBirth: '1990-01-15' }, cookie);
   return cookie;
 }
 const tableOf = async (base, token) => (await api(base, 'GET', `/api/lobby/state?token=${token}`)).json.tables.find((t) => t.id === 7);

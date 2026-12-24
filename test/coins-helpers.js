@@ -40,7 +40,7 @@ async function signUp(base, mailer, email, name) {
   const v = await api(base, 'POST', '/api/auth/verify', { email, code });
   assert.strictEqual(v.status, 200, JSON.stringify(v.json));
   const cookie = v.setCookie[0].split(';')[0];
-  if (name) assert.strictEqual((await api(base, 'POST', '/api/auth/name', { name, confirm: true }, cookie)).status, 200);
+  if (name) assert.strictEqual((await api(base, 'POST', '/api/auth/name', { name, confirm: true, dateOfBirth: '1990-01-15' }, cookie)).status, 200);
   const me = await api(base, 'GET', '/api/auth/me', null, cookie);
   return { cookie, id: me.json.account.id };
 }
