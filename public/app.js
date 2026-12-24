@@ -2090,7 +2090,8 @@ const HISPANIA_BACK_OK = {
   'la-rioja': 1, llivia: 1, madrid: 1, melilla: 1, murcia: 1, navarra: 1, 'pais-vasco': 1,
 };
 function hispaniaBackSrc(slug) {
-  return HISPANIA_BACK_OK[slug] ? '/decks/hispania/backs/' + slug + '.webp' : '';
+  // Dec 23, 2026: regional flags are rotated and cropped to fill the card.
+  return HISPANIA_BACK_OK[slug] ? '/decks/hispania/backs/' + slug + '.webp?v=20261223' : '';
 }
 function activeHispaniaBack() {
   const view = typeof state !== 'undefined' ? state.view : null;
@@ -2238,7 +2239,11 @@ function stainedGlassSrc(card) {
   if (!suit || !SG_RANK_OK[rank]) return '';
   const nn = rank < 10 ? '0' + rank : String(rank);
   // Hispania: 01-oros.webp (the Spanish flag) is both the 1 de Oros and the wild/joker.
-  return '/decks/' + artDeckDir() + '/' + nn + '-' + suit + '.webp';
+  // Dec 24, 2026: Hispania faces carry suit-coloured corner numbers; bump the query
+  // so returning players fetch the numbered art.
+  const dir = artDeckDir();
+  const bust = dir === 'hispania' ? '?v=20261223c' : '';
+  return '/decks/' + dir + '/' + nn + '-' + suit + '.webp' + bust;
 }
 function warmStainedGlass() {
   const dir = artDeckDir();
@@ -5587,7 +5592,8 @@ function deckFaceHtml(deck, card) {
   if (ART_DECKS[deck]) {
     const suit = SG_SUIT_FILE[card.suit];
     const nn = card.rank < 10 ? '0' + card.rank : String(card.rank);
-    return `<img class="sg-face" alt="${escapeHtml(card.rank + ' de ' + card.suit)}" src="/decks/${deck}/${nn}-${suit}.webp" draggable="false" decoding="async">` +
+    const bust = deck === 'hispania' ? '?v=20261223c' : '';
+    return `<img class="sg-face" alt="${escapeHtml(card.rank + ' de ' + card.suit)}" src="/decks/${deck}/${nn}-${suit}.webp${bust}" draggable="false" decoding="async">` +
       (wild ? '<span class="wild" title="wild (1 de Oros)">\u2605</span>' : '');
   }
   if (wild) return marcaFaceHtml();
@@ -5662,11 +5668,12 @@ function shopItemCard(it, c, eq) {
       const img = document.createElement('img');
       img.alt = ''; img.width = 40; img.height = 66;
       img.decoding = 'async';
-      img.src = `/decks/${it.id}/01-oros.webp`;
+      const bust = it.id === 'hispania' ? '?v=20261223c' : '';
+      img.src = `/decks/${it.id}/01-oros.webp${bust}`;
       img.addEventListener('error', () => {
         if (img.dataset.fallback) return;
         img.dataset.fallback = '1';
-        img.src = `/decks/${it.id}/preview.webp`;
+        img.src = `/decks/${it.id}/preview.webp${bust}`;
       });
       th.appendChild(img);
     }
