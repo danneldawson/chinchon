@@ -5793,7 +5793,9 @@ function renderCoins() {
     const amount = Number((c && c.balance) || 0);
     const amountText = state.account ? amount.toLocaleString() : '0';
     flip.classList.toggle('hidden', !on);
-    flip.classList.toggle('digits-4', amountText.replace(/\D/g, '').length >= 4);
+    const lobbyDigits = amountText.replace(/\D/g, '').length;
+    flip.classList.toggle('digits-4', lobbyDigits >= 4);
+    flip.classList.toggle('digits-5', lobbyDigits >= 5);
     if ($('lobby-coin-amount')) $('lobby-coin-amount').textContent = amountText;
     flip.setAttribute('aria-label', `${t('shopCoinFlip')}: ${amountText}`);
   }
@@ -5912,7 +5914,9 @@ function renderShopHeader(c) {
     $('shop-coin-amount').textContent = amountText;
     const coin = $('shop-coin-flip');
     if (coin) {
-      coin.classList.toggle('digits-4', amountText.replace(/\D/g, '').length >= 4);
+      const shopDigits = amountText.replace(/\D/g, '').length;
+      coin.classList.toggle('digits-4', shopDigits >= 4);
+      coin.classList.toggle('digits-5', shopDigits >= 5);
       coin.setAttribute('aria-label', `${t('shopCoinFlip')}: ${amountText}`);
     }
   }

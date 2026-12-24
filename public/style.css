@@ -2279,15 +2279,16 @@ body.table-rainbow-felt #game > #table::before {
 .shop-coin-front #shop-coin-amount,
 .shop-coin-front #lobby-coin-amount {
   position: relative; z-index: 1;
-  color: #1a1204; font-weight: 800;
+  color: #1a1204; font-weight: 900;
   text-shadow: 0 1px 0 rgba(255, 244, 196, .9), 0 0 6px rgba(255, 236, 176, .85);
 }
 .shop-giant-coin:hover .shop-coin-face,
 .shop-giant-coin:focus-visible .shop-coin-face,
 .shop-giant-coin.flipped .shop-coin-face { transform: rotateY(180deg); }
 .shop-giant-coin.flipped .shop-coin-face { transform: rotateY(360deg); }
-#shop-coin-amount { font-size: 1.55rem; line-height: 1; }
-.shop-giant-coin.digits-4 #shop-coin-amount { font-size: 1.05rem; }
+#shop-coin-amount { font-size: 1.9rem; line-height: 1; font-weight: 900; letter-spacing: -0.02em; }
+.shop-giant-coin.digits-4 #shop-coin-amount { font-size: 1.28rem; }
+.shop-giant-coin.digits-5 #shop-coin-amount { font-size: 1.05rem; }
 .shop-account-link { color: var(--accent); font-weight: 800; font-size: 1.15rem; text-decoration: underline; }
 .shop-account-link:hover, .shop-account-link:focus-visible { color: #ffe38a; }
 .account-modal { z-index: 1100; }
@@ -2651,8 +2652,9 @@ body.shop-open { overflow: hidden; }
 #lobby-main .lobby-header .lobby-player-sep { display: none; }
 #lobby-main .lobby-header .lobby-coin-flip { --coin-size: 60px; }
 #lobby-main .lobby-header .lobby-coin-flip.hidden { display: none; }
-#lobby-coin-amount { font-size: 1.12rem; line-height: 1; font-variant-numeric: tabular-nums; }
-#lobby-main .lobby-header .lobby-coin-flip.digits-4 #lobby-coin-amount { font-size: 0.82rem; }
+#lobby-coin-amount { font-size: 1.48rem; line-height: 1; font-weight: 900; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+#lobby-main .lobby-header .lobby-coin-flip.digits-4 #lobby-coin-amount { font-size: 0.98rem; }
+#lobby-main .lobby-header .lobby-coin-flip.digits-5 #lobby-coin-amount { font-size: 0.78rem; }
 @media (max-width: 640px) {
   #lobby-main .lobby-header { align-items: center; flex-wrap: nowrap; }
   #lobby-main .lobby-header .header-actions { max-width: none; flex: 0 0 auto; margin-left: auto; }
