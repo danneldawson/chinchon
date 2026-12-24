@@ -77,7 +77,7 @@ test('hispania files cover every rank and suit, plus preview and 20 regional fla
   for (const suit of SUITS) {
     for (const rank of RANKS) {
       const file = `${String(rank).padStart(2, '0')}-${suit.toLowerCase()}.webp`;
-      assert.strictEqual(src({ suit, rank }), '/decks/hispania/' + file);
+      assert.strictEqual(src({ suit, rank }), '/decks/hispania/' + file + '?v=20261223b');
       const full = path.join(DECK, file);
       assert.ok(fs.existsSync(full), file);
       assert.deepStrictEqual(webpSize(full), [200, 330], file);
@@ -141,6 +141,66 @@ test('Hispania flag backs fill the portrait card edge to edge', (t) => {
   assert.ok(!isCream(aTop), 'aragon top is still cream letterbox, got ' + aTop);
 });
 
+function decodeFaceRgb(file) {
+  const r = spawnSync('ffmpeg', ['-v', 'error', '-i', file, '-f', 'rawvideo', '-pix_fmt', 'rgb24', 'pipe:1'], {
+    maxBuffer: 10_000_000,
+  });
+  if (r.error || r.status !== 0) return null;
+  assert.strictEqual(r.stdout.length, 200 * 330 * 3, file);
+  return r.stdout;
+}
+
+function faceRgbAt(buf, x, y) {
+  const i = (y * 200 + x) * 3;
+  return [buf[i], buf[i + 1], buf[i + 2]];
+}
+
+function isCrimsonBadge(p) {
+  return p[0] > 100 && p[0] < 190 && p[1] < 70 && p[2] < 70 && p[0] > p[1] + 50 && p[0] > p[2] + 50;
+}
+
+function isGoldBadge(p) {
+  return p[0] > 170 && p[1] > 130 && p[2] < 140 && p[0] > p[2] + 40 && p[1] > p[2] + 20;
+}
+
+function badgeCounts(buf, x0, y0, x1, y1) {
+  let crimson = 0;
+  let gold = 0;
+  for (let y = y0; y < y1; y++) {
+    for (let x = x0; x < x1; x++) {
+      const p = faceRgbAt(buf, x, y);
+      if (isCrimsonBadge(p)) crimson += 1;
+      else if (isGoldBadge(p)) gold += 1;
+    }
+  }
+  return { crimson, gold };
+}
+
+test('Hispania face cards keep 200×330 WebP art and crimson/gold corner badges', (t) => {
+  // Dec 24, 2026: Avenue B badges sit at (36, 39) and (164, 291). Unbadged
+  // originals never reached 500 crimson pixels in those corner boxes.
+  const sample = decodeFaceRgb(path.join(DECK, '01-bastos.webp'));
+  if (!sample) {
+    t.skip('ffmpeg is needed to read the Hispania face cards');
+    return;
+  }
+  for (const suit of SUITS) {
+    for (const rank of RANKS) {
+      const file = `${String(rank).padStart(2, '0')}-${suit.toLowerCase()}.webp`;
+      const full = path.join(DECK, file);
+      assert.deepStrictEqual(webpSize(full), [200, 330], file);
+      const buf = file === '01-bastos.webp' ? sample : decodeFaceRgb(full);
+      assert.ok(buf, file + ' decoded');
+      const tl = badgeCounts(buf, 16, 18, 56, 60);
+      const br = badgeCounts(buf, 144, 270, 184, 312);
+      assert.ok(tl.crimson >= 500, file + ' top-left crimson ' + tl.crimson);
+      assert.ok(tl.gold >= 150, file + ' top-left gold ' + tl.gold);
+      assert.ok(br.crimson >= 500, file + ' bottom-right crimson ' + br.crimson);
+      assert.ok(br.gold >= 150, file + ' bottom-right gold ' + br.gold);
+    }
+  }
+});
+
 test('the Coin Shop sells Hispania for 200 coins and the Yearly Pass unlocks it', () => {
   assert.strictEqual(_internals.cardDeckOf('hispania'), 'hispania');
   assert.strictEqual(_internals.isCardDeck('hispania'), true);
@@ -162,12 +222,14 @@ test('the Coin Shop sells Hispania for 200 coins and the Yearly Pass unlocks it'
 
 test('the Hispania joker / wild card resolves to the Spanish-flag 1 de Oros', () => {
   const src = srcFor('hispania');
-  assert.strictEqual(src({ suit: 'Oros', rank: 1 }), '/decks/hispania/01-oros.webp');
+  assert.strictEqual(src({ suit: 'Oros', rank: 1 }), '/decks/hispania/01-oros.webp?v=20261223b');
   assert.match(APP, /Hispania: 01-oros\.webp \(the Spanish flag\) is both the 1 de Oros and the wild\/joker/);
   const face = APP.slice(APP.indexOf('function cardFaceHtml'), APP.indexOf('const SUIT_SVG'));
   assert.match(face, /usingStainedGlass\(\) \? stainedGlassSrc\(card\)/);
   const shopFace = APP.slice(APP.indexOf('function deckFaceHtml'), APP.indexOf('function setDeckPreview'));
   assert.match(shopFace, /\/decks\/\$\{deck\}\/\$\{nn\}-\$\{suit\}\.webp/);
+  assert.match(shopFace, /\?v=20261223b/);
+  assert.match(APP, /dir === 'hispania' \? '\?v=20261223b'/);
 });
 
 test('hispaniaBack rotation picks from all 20 slugs and never repeats the previous slug', () => {
