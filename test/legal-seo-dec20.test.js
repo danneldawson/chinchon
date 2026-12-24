@@ -21,8 +21,8 @@ const EN_FOOTER = 'Play Chinchón · Rules · FAQ · Terms · Privacy · Refunds
 const ES_FOOTER = 'Play Chinchón · Reglas · Preguntas frecuentes · Términos · Privacidad · Reembolsos · Cookies · soporte@playchinchon.com';
 const EN_SIGNIN = 'By continuing, you agree to our Terms and acknowledge our Privacy Policy. Player names are permanent; contact support@playchinchon.com if you hit a typo.';
 const ES_SIGNIN = 'Al continuar, aceptas nuestros Términos y reconoces nuestra Política de Privacidad. Los nombres de jugador son permanentes; escríbenos a soporte@playchinchon.com si cometiste un error tipográfico.';
-const EN_BILLING = 'Payments, receipts, and applicable taxes are processed securely by Stripe on behalf of Play Chinchón. Coins never expire, cannot be cashed out or transferred, and unused coin packs are refundable within 14 days. The Premium Pass ($6.99/year) renews automatically unless canceled before renewal.';
-const ES_BILLING = 'Los pagos, recibos e impuestos aplicables son procesados de forma segura por Stripe en nombre de Play Chinchón. Las monedas no vencen, no son transferibles ni canjeables por efectivo, y los paquetes sin usar tienen reembolso dentro de 14 días. El Pase Premium ($6.99/año) se renueva automáticamente salvo que se cancele antes de la renovación.';
+const EN_BILLING = 'Payments, receipts, and applicable taxes are processed securely by Stripe on behalf of Play Chinchón. Coins never expire, cannot be cashed out or transferred, and unused coin packs are refundable within 14 days. The Premier Pass ($6.99/year) renews automatically unless canceled before renewal.';
+const ES_BILLING = 'Los pagos, recibos e impuestos aplicables son procesados de forma segura por Stripe en nombre de Play Chinchón. Las monedas no vencen, no son transferibles ni canjeables por efectivo, y los paquetes sin usar tienen reembolso dentro de 14 días. El Pase Premier ($6.99/año) se renueva automáticamente salvo que se cancele antes de la renovación.';
 
 function textOf(html) {
   return html.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();

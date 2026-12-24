@@ -2605,9 +2605,9 @@ body.shop-open { overflow: hidden; }
 }
 #lobby-main .lobby-header .lobby-coin-btn {
   box-sizing: border-box; display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: 3px; width: 132px; height: 132px; min-width: 132px; max-width: 132px; min-height: 132px;
-  margin: 0; padding: 8px;
-  border-radius: 16px; border: 1px solid var(--accent); background: rgba(255,207,77,0.08);
+  gap: 1px; width: 108px; height: 108px; min-width: 108px; max-width: 108px; min-height: 108px;
+  margin: 0; padding: 5px 6px;
+  border-radius: 14px; border: 1px solid var(--accent); background: rgba(255,207,77,0.08);
   color: var(--accent); font: inherit; font-weight: 700; text-align: center; cursor: pointer;
   font-variant-numeric: tabular-nums;
 }
@@ -2616,15 +2616,15 @@ body.shop-open { overflow: hidden; }
 #lobby-main .lobby-header .lobby-coin-btn.hidden { display: none; }
 #lobby-main .lobby-header .lobby-player-name {
   display: block; width: 100%; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis;
-  white-space: nowrap; font-weight: 800; line-height: 1.15; text-align: center;
+  white-space: nowrap; font-weight: 800; font-size: 0.78em; line-height: 1.05; text-align: center;
 }
 #lobby-main .lobby-header .lobby-player-meta {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 4px;
-  min-width: 0; width: 100%; font-size: 0.74em; line-height: 1.15;
+  min-width: 0; width: 100%; font-size: 0.68em; line-height: 1.05;
 }
 #lobby-main .lobby-header .lobby-player-level { flex: 1 0 100%; white-space: nowrap; text-align: center; }
 #lobby-main .lobby-header .lobby-player-sep { display: none; }
-#lobby-main .lobby-header .lobby-coin-btn .coin-dot { width: 12px; height: 12px; flex: 0 0 auto; }
+#lobby-main .lobby-header .lobby-coin-btn .coin-dot { width: 10px; height: 10px; flex: 0 0 auto; }
 #lobby-main .lobby-header .lobby-coin-btn.guest .coin-dot { display: none; }
 #lobby-main .lobby-header #lobby-coin-balance {
   display: inline-flex; align-items: center; justify-content: center; gap: 4px;
@@ -2633,7 +2633,7 @@ body.shop-open { overflow: hidden; }
 @media (max-width: 640px) {
   #lobby-main .lobby-header { align-items: center; flex-wrap: nowrap; }
   #lobby-main .lobby-header .header-actions { max-width: none; flex: 0 0 auto; margin-left: auto; }
-  #lobby-main .lobby-header .lobby-coin-btn { width: 140px; height: 140px; min-width: 140px; max-width: 140px; min-height: 140px; }
+  #lobby-main .lobby-header .lobby-coin-btn { width: 108px; height: 108px; min-width: 108px; max-width: 108px; min-height: 108px; }
 }
 @media (max-width: 420px) {
   #globby > .lobby-corner { top: 6px; right: 6px; gap: 5px; }

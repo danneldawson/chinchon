@@ -55,8 +55,8 @@ const I18N = {
     quickPlayFail: 'Could not join a table. Try again.',
     shuffledPlay: 'Shuffled Play',
     redTableBtn: 'The Red Table',
-    shuffledPlayLocked: 'Premium Pass members only',
-    shuffledPlayExplain: 'Red Hot table (Yearly Pass): random mode, deck, card back, seats (live players + bots), outing point (45–126), and 500–1,500 XP to win. Host gets 1 free re-shuffle in the waiting room. If the host leaves, the table closes and other players return to the lobby with no XP lost. Catch: -250 XP if you abandon mid-match. Yearly Pass only.',
+    shuffledPlayLocked: 'Premier Pass members only',
+    shuffledPlayExplain: 'Red Hot table (Premier Pass): random mode, deck, card back, seats (live players + bots), outing point (45–126), and 500–1,500 XP to win. Host gets 1 free re-shuffle in the waiting room. If the host leaves, the table closes and other players return to the lobby with no XP lost. Catch: -250 XP if you abandon mid-match. Premier Pass only.',
     shuffledReshuffle: 'Shuffle again (1 free)',
     shuffledHostLeft: 'The host left the Red Table. You were returned to the lobby with no XP lost.',
     shuffledPlayInfo: 'About The Red Table',
@@ -234,7 +234,7 @@ const I18N = {
     accountMembership: 'Plan',
     accountNotProvided: 'Not provided',
     accountFree: 'Free account',
-    accountMember: 'Yearly membership',
+    accountMember: 'Premier Pass',
     accountItems: 'My items',
     accountNoItems: 'No purchased items yet',
     accountEmailExists: 'An account with this email already exists.',
@@ -257,7 +257,7 @@ const I18N = {
     handleReserved: 'That handle is reserved. Pick another.',
     handleTaken: 'That handle is already taken.',
     handleInvalid: 'That handle is not valid.',
-    usernamePassRequired: 'Yearly Pass is required to change your username.',
+    usernamePassRequired: 'Premier Pass is required to change your username.',
     usernameNextChange: 'Next username change available on {date}',
     usernameChangeWait: 'Next username change available on {date}',
     birthYearLabel: 'Birth year',
@@ -281,7 +281,7 @@ const I18N = {
     shopGameModesNote: 'One-time unlock: Minus 10 and Chinchon. Classic stays free.',
     modesLockedShop: 'Unlock Extra Game Modes in the lobby shop',
     shopTabPass: 'Pass',
-    passTitle: 'Premium Pass',
+    passTitle: 'Premier Pass',
     passPriceLine: '{price} a year. Renews every year until you cancel.',
     passGet: 'Get the pass',
     passActiveRenews: 'Your pass is active. It renews on {date}.',
@@ -614,7 +614,7 @@ const I18N = {
     accountMembership: 'Plan',
     accountNotProvided: 'No indicado',
     accountFree: 'Cuenta gratuita',
-    accountMember: 'Membresía anual',
+    accountMember: 'Pase Premier',
     accountItems: 'Mis artículos',
     accountNoItems: 'Aún no tienes artículos comprados',
     accountEmailExists: 'Ya existe una cuenta con este correo.',
@@ -637,7 +637,7 @@ const I18N = {
     handleReserved: 'Ese identificador esta reservado. Elige otro.',
     handleTaken: 'Ese identificador ya esta en uso.',
     handleInvalid: 'Ese identificador no es valido.',
-    usernamePassRequired: 'Necesitas el Pase anual para cambiar tu nombre de usuario.',
+    usernamePassRequired: 'Necesitas el Pase Premier para cambiar tu nombre de usuario.',
     usernameNextChange: 'El próximo cambio de nombre de usuario estará disponible el {date}',
     usernameChangeWait: 'El próximo cambio de nombre de usuario estará disponible el {date}',
     birthYearLabel: 'Año de nacimiento',
@@ -661,7 +661,7 @@ const I18N = {
     shopGameModesNote: 'Se desbloquea una vez: Menos 10 y Chinchon. Clasico sigue gratis.',
     modesLockedShop: 'Desbloquea Modos de Juego en la tienda del lobby',
     shopTabPass: 'Pase',
-    passTitle: 'Pase Premium',
+    passTitle: 'Pase Premier',
     passPriceLine: '{price} al ano. Se renueva cada ano hasta que lo canceles.',
     passGet: 'Obtener el pase',
     passActiveRenews: 'Tu pase esta activo. Se renueva el {date}.',
@@ -814,8 +814,8 @@ const I18N = {
     quickPlayFail: 'No se pudo entrar a una mesa. Inténtalo de nuevo.',
     shuffledPlay: 'Partida aleatoria',
     redTableBtn: 'La Mesa Roja',
-    shuffledPlayLocked: 'Solo para miembros del Pase Premium',
-    shuffledPlayExplain: 'Mesa al rojo vivo (Pase anual): modo, baraja, dorso, asientos (jugadores reales + bots), eliminación (45–126) y 500–1,500 XP al azar. El anfitrión puede barajar de nuevo 1 vez gratis en la sala de espera. Si el anfitrión se va, la mesa se cierra y los demás vuelven al lobby sin perder XP. Ojo: -250 XP si abandonas a mitad de partida. Solo con Pase anual.',
+    shuffledPlayLocked: 'Solo para miembros del Pase Premier',
+    shuffledPlayExplain: 'Mesa al rojo vivo (Pase Premier): modo, baraja, dorso, asientos (jugadores reales + bots), eliminación (45–126) y 500–1,500 XP al azar. El anfitrión puede barajar de nuevo 1 vez gratis en la sala de espera. Si el anfitrión se va, la mesa se cierra y los demás vuelven al lobby sin perder XP. Ojo: -250 XP si abandonas a mitad de partida. Solo con Pase Premier.',
     shuffledReshuffle: 'Barajar de nuevo (1 gratis)',
     shuffledHostLeft: 'El anfitrión dejó la mesa al rojo vivo. Volviste al lobby sin perder XP.',
     shuffledPlayInfo: 'Sobre La Mesa Roja',
@@ -2180,7 +2180,7 @@ const BACK_KEY = 'chinchon-card-back';
 const TABLE_KEY = 'chinchon-table';
 const BACK_CLASS = { horizonte: 'back-alt', negro: 'back-negro', rosa: 'back-rosa' };
 function fullAccess() { return !!(state.account && state.account.fullAccess); }
-// R59: an active Premium Pass opens every deck, back and table.
+// R59: an active Premier Pass opens every deck, back and table.
 function passActive() { return !!(state.account && state.coins && state.coins.pass && state.coins.pass.active); }
 function allLooksOpen() { return fullAccess() || passActive(); }
 function ownedItems() { return state.account && state.coins && Array.isArray(state.coins.owned) ? state.coins.owned : []; }
@@ -6195,7 +6195,7 @@ function shopItemDesc(it) {
   const text = t(key);
   return text && text !== key ? text : '';
 }
-// Paid catalog items the Premium Pass covers, summed from the live catalog
+// Paid catalog items the Premier Pass covers, summed from the live catalog
 // (never a hardcoded total). 1 coin is about $0.01.
 const PASS_COVERED_KINDS = ['deck', 'back', 'table', 'unlock'];
 function passBuySeparately(catalog) {

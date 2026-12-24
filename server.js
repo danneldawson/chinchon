@@ -2519,7 +2519,7 @@ function handleAuth(req, res, p, method) {
           error: r.error,
           nextUsernameChangeAt: r.nextUsernameChangeAt || null,
           message: r.error === 'username-pass-required'
-            ? { en: 'Yearly Pass is required to change your username.', es: 'Necesitas el Pase anual para cambiar tu nombre de usuario.' }
+            ? { en: 'Premier Pass is required to change your username.', es: 'Necesitas el Pase Premier para cambiar tu nombre de usuario.' }
             : undefined,
         });
       }

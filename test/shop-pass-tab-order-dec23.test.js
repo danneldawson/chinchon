@@ -1,6 +1,6 @@
 'use strict';
 
-// Dec 23, 2026 (Dannel): on the Shop Pass tab, the Premium Pass heading,
+// Dec 23, 2026 (Dannel): on the Shop Pass tab, the Premier Pass heading,
 // yearly price, and Get the pass button sit directly under the Pass / Decks /
 // Card backs / Tables / Extras tabs, then Shuffled Play and What the pass includes.
 
@@ -25,7 +25,7 @@ function fnSrc(decl) {
   return APP.slice(start, i + 1);
 }
 
-test('Pass tab renders Premium Pass, price, and Get the pass before Shuffled Play and the includes card', () => {
+test('Pass tab renders Premier Pass, price, and Get the pass before Shuffled Play and the includes card', () => {
   const render = fnSrc('function renderPassTab(');
   const title = render.indexOf("t('passTitle')");
   const price = render.indexOf("t('passPriceLine')");
@@ -33,13 +33,13 @@ test('Pass tab renders Premium Pass, price, and Get the pass before Shuffled Pla
   const perk = render.indexOf("t('passShuffledPerk')");
   const compare = render.indexOf('renderPassCompare(c)');
   assert.ok(title >= 0 && price >= 0 && get >= 0 && perk >= 0 && compare >= 0);
-  assert.ok(title < price && price < get, 'Premium Pass heading, then price, then Get the pass');
+  assert.ok(title < price && price < get, 'Premier Pass heading, then price, then Get the pass');
   assert.ok(get < perk && perk < compare, 'CTA, then Shuffled Play, then What the pass includes');
   assert.doesNotMatch(render, /passBlurb/);
   assert.doesNotMatch(APP, /passBlurb/);
   assert.doesNotMatch(APP, /Use every deck, card back and table/);
-  assert.match(APP, /passTitle: 'Premium Pass'/);
-  assert.match(APP, /passTitle: 'Pase Premium'/);
+  assert.match(APP, /passTitle: 'Premier Pass'/);
+  assert.match(APP, /passTitle: 'Pase Premier'/);
   assert.match(render, /passSignIn/);
   assert.match(render, /passManage/);
   assert.match(render, /passActiveRenews/);

@@ -182,8 +182,8 @@ test('the Account modal shows username, email, plan and owned items, and never d
   assert.match(HTML, /data-i18n="accountName">Username</);
   assert.strictEqual(EN.get('accountFree'), 'Free account');
   assert.strictEqual(ES.get('accountFree'), 'Cuenta gratuita');
-  assert.strictEqual(EN.get('accountMember'), 'Yearly membership');
-  assert.strictEqual(ES.get('accountMember'), 'Membresía anual');
+  assert.strictEqual(EN.get('accountMember'), 'Premier Pass');
+  assert.strictEqual(ES.get('accountMember'), 'Pase Premier');
   assert.strictEqual(EN.get('accountItems'), 'My items');
   assert.strictEqual(ES.get('accountItems'), 'Mis artículos');
   assert.strictEqual(EN.get('accountNoItems'), 'No purchased items yet');

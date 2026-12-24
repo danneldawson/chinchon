@@ -20,19 +20,19 @@ const HTML = fs.readFileSync(path.join(ROOT, 'public/index.html'), 'utf8');
 const LEGAL = fs.readFileSync(path.join(ROOT, 'public/legal.js'), 'utf8');
 const PAGES = fs.readFileSync(path.join(ROOT, 'src/public-pages.js'), 'utf8');
 
-test('Yearly Pass product price is USD 6.99 (699 cents)', () => {
+test('Premier Pass product price is USD 6.99 (699 cents)', () => {
   assert.strictEqual(pass.PASS.cents, 699);
   assert.strictEqual(pass.PASS.currency, 'usd');
   assert.strictEqual(pass.PASS.interval, 'year');
   assert.strictEqual('$' + (pass.PASS.cents / 100).toFixed(2), '$6.99');
 });
 
-test('GET /api/coins reports the Yearly Pass at $6.99', () => H.withServer(createServer, async (base) => {
+test('GET /api/coins reports the Premier Pass at $6.99', () => H.withServer(createServer, async (base) => {
   const c = (await H.api(base, 'GET', '/api/coins')).json;
   assert.strictEqual(c.pass.price, '$6.99');
   assert.strictEqual(c.pass.interval, 'year');
-  assert.strictEqual(c.pass.en, 'Premium Pass');
-  assert.strictEqual(c.pass.es, 'Pase Premium');
+  assert.strictEqual(c.pass.en, 'Premier Pass');
+  assert.strictEqual(c.pass.es, 'Pase Premier');
 }));
 
 test('Stripe Checkout sends inline unit_amount 699 when no pass Price id is set', () => H.withServer(createServer, async (base) => {
@@ -65,11 +65,11 @@ test('Pass tab EN/ES copy and shop fallbacks show $6.99, never the old $8.99', (
 });
 
 test('EN and ES billing, terms, and refunds copy show $6.99', () => {
-  assert.match(HTML, /The Premium Pass \(\$6\.99\/year\) renews automatically unless canceled before renewal\./);
-  assert.match(LEGAL, /The Premium Pass \(\$6\.99\/year\) renews automatically unless canceled before renewal\./);
-  assert.match(LEGAL, /El Pase Premium \(\$6\.99\/año\) se renueva automáticamente salvo que se cancele antes de la renovación\./);
-  assert.match(PAGES, /The Premium Pass \(\$6\.99\/year\)/);
-  assert.match(PAGES, /El Pase Premium \(\$6\.99\/año\)/);
+  assert.match(HTML, /The Premier Pass \(\$6\.99\/year\) renews automatically unless canceled before renewal\./);
+  assert.match(LEGAL, /The Premier Pass \(\$6\.99\/year\) renews automatically unless canceled before renewal\./);
+  assert.match(LEGAL, /El Pase Premier \(\$6\.99\/año\) se renueva automáticamente salvo que se cancele antes de la renovación\./);
+  assert.match(PAGES, /The Premier Pass \(\$6\.99\/year\)/);
+  assert.match(PAGES, /El Pase Premier \(\$6\.99\/año\)/);
   assert.doesNotMatch(HTML, /\$8\.99/);
   assert.doesNotMatch(LEGAL, /\$8\.99/);
   assert.doesNotMatch(PAGES, /\$8\.99/);

@@ -114,14 +114,14 @@ test('Free accounts cannot change username', () => H.withServer(createServer, as
   const denied = await H.api(base, 'POST', '/api/auth/handle', { handle: 'Newfree' }, a.cookie);
   assert.strictEqual(denied.status, 403);
   assert.strictEqual(denied.json.error, 'username-pass-required');
-  assert.strictEqual(denied.json.message.en, 'Yearly Pass is required to change your username.');
-  assert.strictEqual(denied.json.message.es, 'Necesitas el Pase anual para cambiar tu nombre de usuario.');
+  assert.strictEqual(denied.json.message.en, 'Premier Pass is required to change your username.');
+  assert.strictEqual(denied.json.message.es, 'Necesitas el Pase Premier para cambiar tu nombre de usuario.');
   const again = await H.api(base, 'GET', '/api/auth/me', null, a.cookie);
   assert.strictEqual(again.json.account.name, 'Freeuser');
   assert.strictEqual(again.json.account.handle, 'freeuser');
 }));
 
-test('Yearly Pass members can change username once, keeping account id and XP, then wait 365 days', () => H.withServer(createServer, async (base) => {
+test('Premier Pass members can change username once, keeping account id and XP, then wait 365 days', () => H.withServer(createServer, async (base) => {
   const a = await H.signUp(base, require('../server')._internals.mailer, 'passuser@example.com', 'Passuser');
   const b = await H.signUp(base, require('../server')._internals.mailer, 'otherpass@example.com', 'Otherpass');
   const store = require('../server')._internals.accounts;
@@ -274,7 +274,7 @@ test('UI: Account shows one username and birth year; seats stay flag-free; score
   assert.match(HTML, /data-i18n="accountName">Username</);
   assert.match(HTML, /id="account-username-note"/);
   assert.doesNotMatch(APP, /usernamePassNote/);
-  assert.doesNotMatch(APP, /Yearly Pass members can change their username once a year/);
+  assert.doesNotMatch(APP, /Premier Pass members can change their username once a year/);
   assert.match(APP, /usernameNextChange: 'Next username change available on \{date\}'/);
   assert.match(APP, /passCompareUsername: 'Change your @username once a year \(keep your XP\)'/);
   assert.match(APP, /passCompareUsername: 'Cambia tu @usuario una vez al año \(conserva tu XP\)'/);

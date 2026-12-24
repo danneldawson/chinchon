@@ -149,9 +149,9 @@ test('the shop header keeps a live balance hook the lobby summary can refresh', 
 test('long names ellipsize and the summary stays usable on a phone', () => {
   assert.match(CSS, /#lobby-main \.lobby-header \.lobby-player-name \{[^}]*text-overflow:\s*ellipsis/);
   assert.match(CSS, /#lobby-main \.lobby-header \.lobby-player-name \{[^}]*overflow:\s*hidden/);
-  assert.match(CSS, /#lobby-main \.lobby-header \.lobby-coin-btn \{[^}]*width:\s*132px;[^}]*height:\s*132px/);
+  assert.match(CSS, /#lobby-main \.lobby-header \.lobby-coin-btn \{[^}]*width:\s*108px;[^}]*height:\s*108px/);
   assert.match(CSS, /#lobby-main \.lobby-header \.header-actions \{[^}]*margin-left:\s*auto/);
-  assert.match(CSS, /@media \(max-width: 640px\) \{[\s\S]*#lobby-main \.lobby-header \.lobby-coin-btn \{ width: 140px; height: 140px;/);
+  assert.match(CSS, /@media \(max-width: 640px\) \{[\s\S]*#lobby-main \.lobby-header \.lobby-coin-btn \{ width: 108px; height: 108px;/);
   assert.doesNotMatch(CSS, /#lobby-main \.lobby-header \.lobby-coin-btn \{ width: 100%; \}/);
   assert.match(CSS, /\.shop-account-link \{[^}]*text-decoration:\s*underline/);
 });

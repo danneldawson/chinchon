@@ -2,7 +2,7 @@
 
 // Dec 23, 2026 (Dannel): Quick Play fills any host waiting for players,
 // including a hosted Red Table (Shuffled Play), for signed-in players.
-// Free accounts do not need a Yearly Pass to take that waiting seat,
+// Free accounts do not need a Premier Pass to take that waiting seat,
 // but only once per Pacific calendar day. Pass holders are unlimited.
 // Guests cannot sit at a Red Table: they do not collect or lose XP.
 // Hosting a Red Table still requires a Pass.
@@ -315,7 +315,7 @@ test('the next Pacific calendar day restores a free account Red Table Quick Play
   assert.strictEqual(_internals.accounts.lastRedTableQuickPlayDay(free.id), QP.dayKey(tomorrow));
 }));
 
-test('a Premium Pass holder is not capped at one Red Table Quick Play a day', () => H.withServer(createServer, async (base) => {
+test('a Premier Pass holder is not capped at one Red Table Quick Play a day', () => H.withServer(createServer, async (base) => {
   rooms.clear();
   const host = await member(base, 'qp-rt-pass-host@x.co', 'Passhost');
   const red = await H.api(base, 'POST', '/api/lobby/shuffled-play', { token: host.token }, host.cookie);

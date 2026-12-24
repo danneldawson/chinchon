@@ -137,11 +137,11 @@ test('lobby join label and Red Hot info copy match the Dec 23 wording', () => {
   assert.match(HTML, /id="btn-go-join"[^>]*>Join with Code</);
   assert.match(APP, /waitingRoomCode: 'Join with Code'/);
   assert.match(APP, /waitingRoomCode: 'Unirse con código'/);
-  assert.match(APP, /shuffledPlayExplain: '[^']*Yearly Pass only\.'/);
-  assert.match(APP, /shuffledPlayExplain: '[^']*Solo con Pase anual\.'/);
+  assert.match(APP, /shuffledPlayExplain: '[^']*Premier Pass only\.'/);
+  assert.match(APP, /shuffledPlayExplain: '[^']*Solo con Pase Premier\.'/);
   assert.doesNotMatch(APP, /shuffledPlayExplain: '[^']*not available for free accounts/);
   assert.doesNotMatch(APP, /shuffledPlayExplain: '[^']*no disponible para cuentas gratuitas/);
-  assert.match(HTML, /Yearly Pass only\./);
+  assert.match(HTML, /Premier Pass only\./);
   assert.doesNotMatch(HTML, /not available for free accounts/);
 });
 
