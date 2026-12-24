@@ -52,12 +52,23 @@
     const es = langOf(l) === 'es';
     const home = es ? '/es/' : '/';
     const q = es ? '?lang=es' : '';
-    nav.innerHTML = `<a href="${home}" data-footer="brand">${c.brand}</a> · <a href="/rules${q}" data-footer="rules">${c.rules}</a> · <a href="/faq${q}" data-footer="faq">${c.faq}</a> · <a href="/terms${q}" data-footer="terms">${c.terms}</a> · <a href="/privacy${q}" data-footer="privacy">${c.privacy}</a> · <a href="/refunds${q}" data-footer="refunds">${c.refunds}</a> · <a href="/cookies${q}" data-footer="cookies">${c.cookies}</a> · <a href="mailto:${c.support}" data-footer="support">${c.support}</a>`;
+    // Support email stays on its own line under the nav (Dec 22 two-row footer).
+    // Putting it in the nav as well duplicated the address on the home screen.
+    nav.innerHTML = `<a href="${home}" data-footer="brand">${c.brand}</a> · <a href="/rules${q}" data-footer="rules">${c.rules}</a> · <a href="/faq${q}" data-footer="faq">${c.faq}</a> · <a href="/terms${q}" data-footer="terms">${c.terms}</a> · <a href="/privacy${q}" data-footer="privacy">${c.privacy}</a> · <a href="/refunds${q}" data-footer="refunds">${c.refunds}</a> · <a href="/cookies${q}" data-footer="cookies">${c.cookies}</a>`;
+  }
+
+  function fillFooterSupport(l) {
+    const email = copy(l).support;
+    document.querySelectorAll('.site-footer-support a').forEach((a) => {
+      a.setAttribute('href', 'mailto:' + email);
+      a.textContent = email;
+    });
   }
 
   function renderChrome(l) {
     fillFooter(document.getElementById('site-footer-nav'), l);
     fillFooter(document.getElementById('shop-footer-nav'), l);
+    fillFooterSupport(l);
     document.querySelectorAll('.auth-legal').forEach((box) => { box.innerHTML = copy(l).signInHtml; });
     const bill = document.getElementById('shop-billing');
     if (bill) bill.textContent = copy(l).billing;
