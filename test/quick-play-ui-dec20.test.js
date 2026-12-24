@@ -38,9 +38,21 @@ test('lobby markup replaces the table cards with Quick Play and Multiplayer', ()
   assert.doesNotMatch(MAIN, /Up for a game/);
   assert.match(HTML, /id="btn-quick-play"[^>]*data-i18n="quickPlay">Quick Play</);
   assert.match(HTML, /id="btn-go-create"[^>]*data-i18n="createRoomBtn">Multiplayer</);
-  assert.match(HTML, /data-i18n="quickPlayHelp">Fill an open seat at a hosted table</);
-  assert.ok(HTML.indexOf('id="btn-quick-play"') < HTML.indexOf('id="quick-play-help"'));
-  assert.ok(HTML.indexOf('id="quick-play-help"') < HTML.indexOf('id="btn-shuffled-play"'), 'caption sits under Quick Play, above The Red Table');
+  assert.ok(HTML.indexOf('id="btn-quick-play"') < HTML.indexOf('id="btn-shuffled-play"'));
+});
+
+test('Quick Play has no caption under the button in markup, copy, or CSS', () => {
+  assert.doesNotMatch(HTML, /id="quick-play-help"/);
+  assert.doesNotMatch(HTML, /quickPlayHelp/);
+  assert.doesNotMatch(HTML, /Fill an open seat at a hosted table/);
+  assert.doesNotMatch(APP, /quickPlayHelp/);
+  assert.doesNotMatch(APP, /Fill an open seat at a hosted table/);
+  assert.doesNotMatch(APP, /Ocupa un asiento libre en una mesa con anfitrión/);
+  assert.doesNotMatch(CSS, /#quick-play-help/);
+  const en = strings('en');
+  const es = strings('es');
+  assert.strictEqual(en.get('quickPlayHelp'), undefined);
+  assert.strictEqual(es.get('quickPlayHelp'), undefined);
 });
 
 test('Quick Play copy is the same for every lobby player, in English and Spanish', () => {
@@ -48,8 +60,6 @@ test('Quick Play copy is the same for every lobby player, in English and Spanish
   const es = strings('es');
   assert.strictEqual(en.get('quickPlay'), 'Quick Play');
   assert.strictEqual(es.get('quickPlay'), 'Partida rápida');
-  assert.strictEqual(en.get('quickPlayHelp'), 'Fill an open seat at a hosted table');
-  assert.strictEqual(es.get('quickPlayHelp'), 'Ocupa un asiento libre en una mesa con anfitrión');
   assert.strictEqual(en.get('createRoomBtn'), 'Multiplayer');
   assert.strictEqual(es.get('createRoomBtn'), 'Multijugador');
   assert.strictEqual(en.get('quickPlayEmpty'), 'No open hosted tables right now — start a solo game, host your own table, or try again in a moment.');
@@ -70,5 +80,6 @@ test('client Quick Play is one shared path: no guest vs pass table-list branch',
 test('Quick Play panel keeps Multiplayer beside it and does not restyle the phone card table', () => {
   assert.match(CSS, /#lobby-table \.quick-play-actions \{[^}]*flex-direction: row;/);
   assert.match(CSS, /#lobby-table #btn-quick-play/);
+  assert.match(CSS, /#lobby-table \.shuffled-play-wrap \{[^}]*margin-top: 8px;/);
   assert.doesNotMatch(CSS, /#game > #table[^{]*quick-play/);
 });

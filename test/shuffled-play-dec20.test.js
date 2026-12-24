@@ -264,8 +264,7 @@ test('lobby UI shows The Red Table in English and Spanish beside Quick Play and 
   assert.match(main, /id="btn-shuffled-play"/);
   assert.ok(main.indexOf('id="btn-quick-play"') < main.indexOf('id="btn-shuffled-play"'));
   assert.ok(main.indexOf('id="btn-go-create"') < main.indexOf('id="btn-shuffled-play"'));
-  assert.ok(main.indexOf('id="quick-play-help"') < main.indexOf('id="btn-shuffled-play"'), 'Quick Play caption sits above The Red Table');
-  assert.ok(main.indexOf('id="btn-go-create"') < main.indexOf('id="quick-play-help"'));
+  assert.doesNotMatch(main, /id="quick-play-help"/);
   assert.match(HTML, /data-i18n="redTableBtn">The Red Table</);
   assert.doesNotMatch(HTML, /id="shuffled-play-hot"/);
   assert.doesNotMatch(HTML, /id="btn-shuffled-play"[\s\S]*data-i18n="redHot"/);
