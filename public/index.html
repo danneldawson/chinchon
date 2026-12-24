@@ -110,8 +110,6 @@
           <p id="auth-name-preview" class="name-preview hidden" aria-live="polite"></p>
           <label class="auth-dob-label" for="auth-dob-input" data-i18n="dobLabel">Date of birth</label>
           <input id="auth-dob-input" type="date" autocomplete="bday" />
-          <label class="auth-country-label" for="auth-country-input" data-i18n="countryLabel">Country (optional)</label>
-          <input id="auth-country-input" type="text" autocomplete="country-name" maxlength="56" data-i18n-placeholder="countryPlaceholder" placeholder="Country" />
           <button id="btn-auth-name" class="primary" type="button" data-i18n="continueBtn">Continue</button>
           <p class="auth-legal">By continuing, you agree to our <a href="/terms">Terms</a> and acknowledge our <a href="/privacy">Privacy Policy</a>. Player names are permanent; contact <a href="mailto:support@playchinchon.com">support@playchinchon.com</a> if you hit a typo.</p>
         </div>
@@ -654,12 +652,14 @@
       <h3 id="account-title" data-i18n="accountTitle">Account</h3>
     </div>
     <dl id="account-details" class="account-details">
-      <div><dt data-i18n="accountName">Name</dt><dd id="account-detail-name"></dd></div>
+      <div><dt data-i18n="accountName">Username</dt><dd id="account-detail-name"></dd></div>
       <div><dt data-i18n="accountEmail">Email</dt><dd id="account-detail-email"></dd></div>
-      <div><dt data-i18n="accountDob">Date of birth</dt><dd id="account-detail-dob"></dd></div>
-      <div><dt data-i18n="accountCountry">Country</dt><dd id="account-detail-country"></dd></div>
-      <div><dt data-i18n="accountMembership">Membership</dt><dd id="account-detail-membership"></dd></div>
+      <div><dt data-i18n="accountMembership">Plan</dt><dd id="account-detail-membership"></dd></div>
     </dl>
+    <section id="account-items" class="account-items">
+      <h4 data-i18n="accountItems">My items</h4>
+      <div id="account-items-body"></div>
+    </section>
     <p id="account-guest-note" class="dim hidden" data-i18n="accountGuestNote">You are playing as a guest. Sign in to keep XP, coins and a membership.</p>
     <button id="btn-account-signin" class="primary hidden" type="button" data-i18n="signInBtn">Sign in</button>
   </div>

@@ -229,25 +229,23 @@ const I18N = {
     shopCoinFlip: 'Coin balance',
     haveACode: 'Have a code?',
     accountTitle: 'Account',
-    accountName: 'Name',
+    accountName: 'Username',
     accountEmail: 'Email',
-    accountDob: 'Date of birth',
-    accountCountry: 'Country',
-    accountMembership: 'Membership',
+    accountMembership: 'Plan',
     accountNotProvided: 'Not provided',
     accountFree: 'Free account',
-    accountMember: 'Premium Pass member',
+    accountMember: 'Yearly membership',
+    accountItems: 'My items',
+    accountNoItems: 'No purchased items yet',
+    accountEmailExists: 'An account with this email already exists.',
     accountRenews: 'Renews on {date}',
     accountEnds: 'Ends on {date}',
     accountGuestNote: 'You are playing as a guest. Sign in to keep XP, coins and a membership.',
     accountOpen: 'Open account',
     dobLabel: 'Date of birth',
-    countryLabel: 'Country (optional)',
-    countryPlaceholder: 'Country',
     dobRequired: 'Enter your date of birth.',
     dobInvalid: 'Enter a valid date of birth.',
     dobUnderage: 'You must be at least 18 years old to create an account.',
-    countryInvalid: 'Enter a valid country name.',
     shopPacks: 'Buy coins',
     shopPackLine: '{coins} coins · {price}',
     shopItems: 'Decks, card backs and tables',
@@ -582,25 +580,23 @@ const I18N = {
     shopCoinFlip: 'Saldo de monedas',
     haveACode: '¿Tienes un código?',
     accountTitle: 'Cuenta',
-    accountName: 'Nombre',
+    accountName: 'Usuario',
     accountEmail: 'Correo',
-    accountDob: 'Fecha de nacimiento',
-    accountCountry: 'Pais',
-    accountMembership: 'Membresia',
+    accountMembership: 'Plan',
     accountNotProvided: 'No indicado',
     accountFree: 'Cuenta gratuita',
-    accountMember: 'Miembro Premium',
+    accountMember: 'Membresía anual',
+    accountItems: 'Mis artículos',
+    accountNoItems: 'Aún no tienes artículos comprados',
+    accountEmailExists: 'Ya existe una cuenta con este correo.',
     accountRenews: 'Se renueva el {date}',
     accountEnds: 'Termina el {date}',
     accountGuestNote: 'Estas jugando como invitado. Entra para guardar XP, monedas y una membresia.',
     accountOpen: 'Abrir cuenta',
     dobLabel: 'Fecha de nacimiento',
-    countryLabel: 'Pais (opcional)',
-    countryPlaceholder: 'Pais',
     dobRequired: 'Escribe tu fecha de nacimiento.',
     dobInvalid: 'Escribe una fecha de nacimiento valida.',
     dobUnderage: 'Debes tener al menos 18 años para crear una cuenta.',
-    countryInvalid: 'Escribe un pais valido.',
     shopPacks: 'Comprar monedas',
     shopPackLine: '{coins} monedas · {price}',
     shopItems: 'Barajas, reversos y mesas',
@@ -5310,7 +5306,7 @@ const AUTH_ERRORS = {
   'name-taken': 'authNameTaken', 'name-short': 'authNameShort', 'name-long': 'authNameLong',
   'name-chars': 'authNameChars', 'name-reserved': 'authNameReserved', 'name-bot': 'nameIsBot',
   'dob-required': 'dobRequired', 'dob-invalid': 'dobInvalid', 'dob-underage': 'dobUnderage',
-  'country-invalid': 'countryInvalid',
+  'email-exists': 'accountEmailExists',
 };
 function parseDobClient(raw) {
   const s = String(raw || '').trim();
@@ -5348,7 +5344,7 @@ function authErrorText(res) {
   if (res && res.error === 'wrong-code') return t('authWrongCode').replace('{n}', String(res.triesLeft ?? 0));
   return t((res && AUTH_ERRORS[res.error]) || 'authError');
 }
-const authState = { email: '', name: '', dateOfBirth: '', country: '' };
+const authState = { email: '', name: '', dateOfBirth: '' };
 function authStep(id) {
   ['auth-email', 'auth-code', 'auth-name', 'auth-confirm', 'auth-appear-step'].forEach((x) => $(x).classList.toggle('hidden', x !== id));
   $('auth-msg').textContent = '';
@@ -5602,14 +5598,53 @@ function membershipLine() {
   }
   return t('accountFree');
 }
+function accountOwnedGroups() {
+  const c = state.coins || {};
+  const catalog = Array.isArray(c.catalog) ? c.catalog : [];
+  const owned = new Set(Array.isArray(c.owned) ? c.owned : []);
+  const groups = [
+    { kind: 'deck', key: 'shopTabDecks' },
+    { kind: 'back', key: 'shopTabBacks' },
+    { kind: 'table', key: 'shopTabTables' },
+    { kind: 'unlock', key: 'shopTabLiveHost' },
+  ];
+  const out = [];
+  for (const g of groups) {
+    const names = catalog.filter((it) => it.kind === g.kind && it.price > 0 && owned.has(it.id)).map((it) => shopName(it));
+    if (names.length) out.push({ label: t(g.key), names });
+  }
+  const pass = (state.membership && state.membership.active) || (c.pass && c.pass.active);
+  if (pass) out.push({ label: t('shopTabPass'), names: [t('accountMember')] });
+  return out;
+}
+function renderAccountItems(signed) {
+  const box = $('account-items-body');
+  const wrap = $('account-items');
+  if (!box || !wrap) return;
+  wrap.classList.toggle('hidden', !signed);
+  box.textContent = '';
+  if (!signed) return;
+  const groups = accountOwnedGroups();
+  if (!groups.length) {
+    box.appendChild(shopEl('p', 'dim', t('accountNoItems')));
+    return;
+  }
+  for (const g of groups) {
+    const row = shopEl('div', 'account-item-row');
+    row.appendChild(shopEl('b', 'account-item-kind', g.label));
+    const chips = shopEl('div', 'account-item-chips');
+    for (const name of g.names) chips.appendChild(shopEl('span', 'account-item-chip', name));
+    row.appendChild(chips);
+    box.appendChild(row);
+  }
+}
 function renderAccountModal() {
   const signed = !!state.account;
   const a = state.account || {};
   if ($('account-detail-name')) $('account-detail-name').textContent = signed ? String(a.name || '') : (state.lobbyName ? dn({ name: state.lobbyName, guest: true }) : t('guestWord'));
   if ($('account-detail-email')) $('account-detail-email').textContent = signed ? String(a.emailFull || a.email || t('accountNotProvided')) : t('accountNotProvided');
-  if ($('account-detail-dob')) $('account-detail-dob').textContent = signed && a.dateOfBirth ? a.dateOfBirth : t('accountNotProvided');
-  if ($('account-detail-country')) $('account-detail-country').textContent = signed && a.country ? a.country : t('accountNotProvided');
   if ($('account-detail-membership')) $('account-detail-membership').textContent = signed ? membershipLine() : t('guestWord');
+  renderAccountItems(signed);
   if ($('account-guest-note')) $('account-guest-note').classList.toggle('hidden', signed);
   if ($('btn-account-signin')) $('btn-account-signin').classList.toggle('hidden', signed);
   if ($('btn-account-back')) $('btn-account-back').setAttribute('aria-label', t('shopOpen'));
@@ -6197,12 +6232,10 @@ async function authCheckName() {
   const name = $('auth-name-input').value.trim();
   const dob = checkDobClient($('auth-dob-input') && $('auth-dob-input').value);
   if (dob.error) { $('auth-msg').textContent = authErrorText(dob); return; }
-  const countryRaw = $('auth-country-input') ? $('auth-country-input').value.trim() : '';
   const res = await postJson('/api/auth/name-check', { name }).then((r) => r.json()).catch(() => null);
   if (!res || !res.ok) { $('auth-msg').textContent = authErrorText(res); return; }
   authState.name = res.name;
   authState.dateOfBirth = dob.dateOfBirth;
-  authState.country = countryRaw;
   $('auth-confirm-name').textContent = res.name;
   $('auth-appear').textContent = appearText(res.name);
   authStep('auth-confirm');
@@ -6211,7 +6244,7 @@ async function authConfirmName() {
   $('btn-auth-confirm').disabled = true;
   const promo = currentPromoValue();
   if (promo) rememberPromo(promo);
-  const res = await postJson('/api/auth/name', { name: authState.name, confirm: true, promo: promo || undefined, dateOfBirth: authState.dateOfBirth, country: authState.country || undefined }).then((r) => r.json()).catch(() => null);
+  const res = await postJson('/api/auth/name', { name: authState.name, confirm: true, promo: promo || undefined, dateOfBirth: authState.dateOfBirth }).then((r) => r.json()).catch(() => null);
   $('btn-auth-confirm').disabled = false;
   if (!res || !res.ok) {
     authStep('auth-name');

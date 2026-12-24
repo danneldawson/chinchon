@@ -2442,7 +2442,6 @@ function handleAuth(req, res, p, method) {
     return readBody(req).then((body) => {
       const r = accounts.claimName(sessionTokenOf(req), body.name, body.confirm === true, {
         dateOfBirth: body.dateOfBirth != null ? body.dateOfBirth : body.dob,
-        country: body.country,
       });
       if (r.error) return sendJson(res, r.error === 'not-signed-in' ? 401 : 400, { error: r.error });
       // R60 (Dec 13, 2026): a newly created account gets 200 welcome coins,

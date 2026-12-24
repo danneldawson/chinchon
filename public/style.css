@@ -2249,8 +2249,18 @@ body.table-rainbow-felt #game > #table::before {
 .account-details > div { display: grid; grid-template-columns: 9.5rem 1fr; gap: 8px; }
 .account-details dt { margin: 0; color: var(--accent); font-weight: 800; }
 .account-details dd { margin: 0; overflow-wrap: anywhere; }
-.auth-dob-label, .auth-country-label { display: block; margin: 8px 0 4px; font-weight: 700; }
-#auth-dob-input, #auth-country-input { width: 100%; box-sizing: border-box; }
+.auth-dob-label { display: block; margin: 8px 0 4px; font-weight: 700; }
+#auth-dob-input { width: 100%; box-sizing: border-box; }
+.account-items { margin: 12px 0 0; }
+.account-items.hidden { display: none; }
+.account-items h4 { margin: 0 0 8px; color: var(--accent); }
+.account-item-row { display: grid; grid-template-columns: 7.5rem 1fr; gap: 8px; margin: 0 0 8px; align-items: start; }
+.account-item-kind { color: var(--accent); }
+.account-item-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.account-item-chip {
+  padding: 2px 8px; border-radius: 999px; border: 1px solid var(--accent);
+  color: var(--accent); font-size: .82rem; font-weight: 700;
+}
 @media (prefers-reduced-motion: reduce) {
   .shop-coin-face { transition: none; }
   .shop-giant-coin:hover .shop-coin-face,

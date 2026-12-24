@@ -340,14 +340,14 @@ function createStore(opts = {}) {
     if (confirm !== true) return { error: 'confirm-required' };
     const avail = nameAvailable(raw);
     if (!avail.ok) return { error: avail.error };
-    if (idx.byEmail.has(s.email)) return { error: 'name-already-set' }; // a second tab raced us
+    // One account per email, trimmed and case-insensitive (normEmail).
+    if (idx.byEmail.has(s.email)) return { error: 'email-exists' };
     const opts = extra && typeof extra === 'object' ? extra : { dateOfBirth: extra };
+    // 18+ is checked here and the raw date is discarded. It is never stored.
     const dob = checkDateOfBirth(opts.dateOfBirth, now());
     if (dob.error) return { error: dob.error };
-    const country = opts.country == null || String(opts.country).trim() === '' ? null : cleanCountry(opts.country);
-    if (opts.country != null && String(opts.country).trim() !== '' && !country) return { error: 'country-invalid' };
     const id = `acc_${crypto.randomBytes(9).toString('base64url')}`;
-    const account = { id, email: s.email, name: avail.name, xp: 0, createdAt: now(), awarded: [], dateOfBirth: dob.dateOfBirth, country };
+    const account = { id, email: s.email, name: avail.name, xp: 0, createdAt: now(), awarded: [], ageVerified: true };
     data.accounts[id] = account;
     idx = index();
     // The pending session becomes a full one.
@@ -433,8 +433,6 @@ function createStore(opts = {}) {
     if (!a) return null;
     return {
       id: a.id, name: a.name, email: maskEmail(a.email),
-      dateOfBirth: parseDateOfBirth(a.dateOfBirth) || null,
-      country: typeof a.country === 'string' && a.country.trim() ? a.country.trim() : null,
       ...xpMod.levelProgress(effXp(a)),
       fullAccess: !!(a.fullAccess || FULL_ACCESS_NAMES.has(nameKey(a.name))),
     };
