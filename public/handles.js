@@ -35,6 +35,13 @@ function stripAt(raw) {
   return String(raw == null ? '' : raw).trim().replace(/^@+/, '');
 }
 
+// Display form keeps the typed casing. Uniqueness and mentions use lowercase.
+function displayUsername(raw) {
+  const stripped = stripAt(raw);
+  if (!/^[A-Za-z0-9_]{3,20}$/.test(stripped)) return '';
+  return stripped;
+}
+
 function normalizeHandle(raw) {
   return stripAt(raw).toLowerCase();
 }
@@ -165,7 +172,7 @@ function filterMentionChoices(choices, query) {
 
 return {
   HANDLE_MIN, HANDLE_MAX, HANDLE_RE, HANDLE_MSGS, RESERVED,
-  stripAt, normalizeHandle, sanitizeHandle, isReservedHandle, checkHandle,
+  stripAt, displayUsername, normalizeHandle, sanitizeHandle, isReservedHandle, checkHandle,
   suggestHandle, uniqueHandle, guestHandle, displayHandle,
   mentionHandles, mentionsHandle, mentionHtml, mentionQueryAt, filterMentionChoices,
   escapeHtml,

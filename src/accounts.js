@@ -5,10 +5,11 @@
 //   - No passwords. You type your email, we send a 6-digit code, you type it.
 //   - Codes expire after 10 minutes and allow 5 wrong tries. Only a hash of the
 //     code is kept.
-//   - First sign-in: pick a display name. It is unique (any case, accents
-//     ignored) and can never be changed; the client shows a warning and a
-//     confirm step, and the server needs confirm: true.
-//   - One email = one name = one XP total. No transfers, no merges, no rename.
+//   - First sign-in: pick a username. It is the same identity as the @handle
+//     used for mentions: 3-20 letters, numbers or underscores, unique ignoring
+//     case. Display keeps the typed casing. The client shows a confirm step,
+//     and the server needs confirm: true. Account can change it later.
+//   - One email = one username = one XP total. No transfers, no merges.
 // Everything lives in one JSON file (next to rooms.json on the Railway
 // volume) so it survives redeploys. Session tokens are stored hashed.
 
@@ -89,12 +90,30 @@ function checkName(raw, reserved = () => false) {
   return c;
 }
 
+// Signed-in username === @handle (Dec 24, 2026). Guest names stay on the
+// older letters/numbers/spaces rules.
+function checkAccountUsername(raw, reserved = () => false) {
+  const stripped = handlesMod.stripAt(raw);
+  const bot = checkPlayerName(stripped);
+  if (bot.error === 'name-bot') return { error: 'name-bot' };
+  const checked = handlesMod.checkHandle(raw);
+  if (checked.error === 'handle-short' || checked.error === 'handle-invalid') return { error: checked.error === 'handle-invalid' ? 'name-chars' : 'name-short' };
+  if (checked.error === 'handle-long') return { error: 'name-long' };
+  if (checked.error === 'handle-chars') return { error: 'name-chars' };
+  if (checked.error === 'handle-reserved') return { error: 'name-reserved' };
+  if (checked.error) return { error: 'name-chars' };
+  if (reserved(checked.handle)) return { error: 'name-reserved' };
+  const name = handlesMod.displayUsername(raw) || checked.handle;
+  return { ok: true, name, handle: checked.handle };
+}
+
 function maskEmail(email) {
   const [user, domain] = String(email).split('@');
   if (!domain) return '';
   return `${user.slice(0, 1)}${'*'.repeat(Math.max(1, Math.min(6, user.length - 1)))}@${domain}`;
 }
 
+const USERNAME_CHANGE_MS = 365 * 24 * 60 * 60 * 1000;
 const MIN_ACCOUNT_AGE = 18;
 const DOB_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
@@ -216,6 +235,22 @@ function createStore(opts = {}) {
       a.handle = handlesMod.uniqueHandle(a.name, taken);
       taken.add(a.handle);
       changed = true;
+    }
+    // One identity: the displayed username and the mention handle stay aligned.
+    // A name that already fits the username rules keeps its casing; otherwise
+    // the backfilled handle becomes the username.
+    const claimed = new Set();
+    for (const a of Object.values(data.accounts)) {
+      if (!a) continue;
+      const display = handlesMod.displayUsername(a.name);
+      let handle = display ? display.toLowerCase() : String(a.handle || '').toLowerCase();
+      if (!handlesMod.HANDLE_RE.test(handle) || claimed.has(handle) || handlesMod.isReservedHandle(handle)) {
+        handle = handlesMod.uniqueHandle(display || a.handle || a.name, claimed);
+      }
+      const nextName = display && display.toLowerCase() === handle ? display : handle;
+      if (a.handle !== handle) { a.handle = handle; changed = true; }
+      if (a.name !== nextName) { a.name = nextName; changed = true; }
+      claimed.add(handle);
     }
     idx = index();
     return changed;
@@ -366,11 +401,15 @@ function createStore(opts = {}) {
     return s && s.accountId ? data.accounts[s.accountId] : null;
   }
 
-  function nameAvailable(raw) {
-    const c = checkName(raw, reserved);
+  function nameAvailable(raw, exceptAccountId) {
+    const c = checkAccountUsername(raw, reserved);
     if (c.error) return { ok: false, error: c.error };
-    if (idx.byName.has(nameKey(c.name))) return { ok: false, error: 'name-taken' };
-    return { ok: true, name: c.name };
+    const byHandle = idx.byHandle.get(c.handle);
+    const byName = idx.byName.get(nameKey(c.name));
+    if ((byHandle && byHandle.id !== exceptAccountId) || (byName && byName.id !== exceptAccountId)) {
+      return { ok: false, error: 'name-taken' };
+    }
+    return { ok: true, name: c.name, handle: c.handle };
   }
   function isRegisteredName(raw) {
     return idx.byName.has(nameKey(raw));
@@ -392,15 +431,44 @@ function createStore(opts = {}) {
     }
     return handleAvailable(raw, account.id);
   }
-  function setHandle(accountId, raw) {
+  function usernameChangeState(accountId, passActive, at = now()) {
+    const a = data.accounts[accountId];
+    const changedAt = a && Number.isFinite(Number(a.usernameChangedAt)) ? Number(a.usernameChangedAt) : null;
+    const next = changedAt ? changedAt + USERNAME_CHANGE_MS : null;
+    const cooling = !!(next && at < next);
+    return {
+      usernameChangedAt: changedAt,
+      canChangeUsername: !!a && !!passActive && !cooling,
+      nextUsernameChangeAt: cooling ? next : null,
+    };
+  }
+  function setHandle(accountId, raw, opts = {}) {
     const a = data.accounts[accountId];
     if (!a) return { error: 'not-signed-in' };
-    const avail = handleAvailable(raw, accountId);
-    if (!avail.ok) return { error: avail.error };
-    a.handle = avail.handle;
-    idx = index();
-    save();
-    return { ok: true, handle: a.handle, account: publicAccount(a) };
+    if (!opts.passActive) return { error: 'username-pass-required', status: 403 };
+    const gate = usernameChangeState(accountId, true);
+    const avail = nameAvailable(raw, accountId);
+    if (!avail.ok) {
+      const mapped = avail.error === 'name-taken' ? 'handle-taken'
+        : avail.error === 'name-short' ? 'handle-short'
+        : avail.error === 'name-long' ? 'handle-long'
+        : avail.error === 'name-reserved' || avail.error === 'name-bot' ? 'handle-reserved'
+        : avail.error === 'name-chars' ? 'handle-chars'
+        : avail.error;
+      return { error: mapped };
+    }
+    const same = a.name === avail.name && a.handle === avail.handle;
+    if (!same && !gate.canChangeUsername) {
+      return { error: 'username-change-wait', status: 429, nextUsernameChangeAt: gate.nextUsernameChangeAt };
+    }
+    if (!same) {
+      a.name = avail.name;
+      a.handle = avail.handle;
+      a.usernameChangedAt = now();
+      idx = index();
+      save();
+    }
+    return { ok: true, name: a.name, handle: a.handle, account: publicAccount(a), ...usernameChangeState(accountId, true) };
   }
   function ensureHandle(accountId) {
     const a = data.accounts[accountId];
@@ -439,10 +507,7 @@ function createStore(opts = {}) {
     if (dob.error) return { error: dob.error };
     const birthYear = Number(String(dob.dateOfBirth).slice(0, 4));
     const id = `acc_${crypto.randomBytes(9).toString('base64url')}`;
-    const account = { id, email: s.email, name: avail.name, xp: 0, createdAt: now(), awarded: [], ageVerified: true, birthYear };
-    const picked = assignHandle(account, opts.handle);
-    if (!picked.ok) return { error: picked.error };
-    account.handle = picked.handle;
+    const account = { id, email: s.email, name: avail.name, handle: avail.handle, xp: 0, createdAt: now(), awarded: [], ageVerified: true, birthYear };
     const country = countriesMod.checkCountry(opts.country);
     if (country.error) return { error: country.error };
     account.country = country.country;
@@ -505,7 +570,7 @@ function createStore(opts = {}) {
   }
   function hasFullAccess(accountId) {
     const a = data.accounts[accountId];
-    return !!a && (!!a.fullAccess || FULL_ACCESS_NAMES.has(nameKey(a.name)));
+    return !!a && (!!a.fullAccess || FULL_ACCESS_NAMES.has(nameKey(a.name)) || FULL_ACCESS_NAMES.has(String(a.handle || '').toLowerCase()));
   }
   function promoCodesOf(accountId) {
     const a = data.accounts[accountId];
@@ -539,7 +604,7 @@ function createStore(opts = {}) {
       handle: a.handle || null,
       country: countriesMod.isCountry(a.country) ? countriesMod.normalizeCountry(a.country) : null,
       ...xpMod.levelProgress(effXp(a)),
-      fullAccess: !!(a.fullAccess || FULL_ACCESS_NAMES.has(nameKey(a.name))),
+      fullAccess: !!(a.fullAccess || FULL_ACCESS_NAMES.has(nameKey(a.name)) || FULL_ACCESS_NAMES.has(String(a.handle || '').toLowerCase())),
     };
   }
   // Last Pacific calendar day this free account took a Red Table via Quick Play.
@@ -625,7 +690,7 @@ function createStore(opts = {}) {
 
   return {
     file, load, save, saveRefused, corruptCopyPath, requestCode, verifyCode, sessionOf, accountForToken, claimName, signOut,
-    nameAvailable, isRegisteredName, handleAvailable, setHandle, setCountry, ensureHandle, migrateAccounts, addXp, levelOf, get, hasFullAccess, publicAccount, birthYearOf, sweep,
+    nameAvailable, isRegisteredName, handleAvailable, setHandle, usernameChangeState, setCountry, ensureHandle, migrateAccounts, addXp, levelOf, get, hasFullAccess, publicAccount, birthYearOf, sweep,
     lastRedTableQuickPlayDay, markRedTableQuickPlayDay,
     promoCodesOf, hasRedeemedPromo, recordPromoRedemption,
     suspensionForAccount, endSessionsFor, accountByEmail,
@@ -656,5 +721,5 @@ module.exports = {
   createStore, accountsFileFromEnv, testLevelsFromEnv, normEmail, nameKey, checkName, maskEmail,
   parseDateOfBirth, ageOnDate, checkDateOfBirth, cleanCountry, checkCountry: countriesMod.checkCountry, MIN_ACCOUNT_AGE,
   checkHandle: handlesMod.checkHandle, suggestHandle: handlesMod.suggestHandle,
-  CODE_TTL_MS, CODE_MAX_TRIES, SESSION_TTL_MS, LIMITS, NAME_MIN, NAME_MAX,
+  CODE_TTL_MS, CODE_MAX_TRIES, SESSION_TTL_MS, LIMITS, NAME_MIN, NAME_MAX, USERNAME_CHANGE_MS,
 };

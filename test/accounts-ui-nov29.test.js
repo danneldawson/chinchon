@@ -31,9 +31,9 @@ test('every sign-in string exists in English and Spanish, and the Spanish has no
 });
 
 test('the name hint says no spaces, in English and Spanish', () => {
-  assert.ok(APP.includes("3 to 14 letters, numbers and single spaces."));
-  assert.ok(APP.includes("3 a 14 letras, numeros y espacios sencillos."));
-  assert.ok(HTML.includes('3 to 14 letters, numbers and single spaces.'));
+  assert.ok(APP.includes("3 to 20 letters, numbers and underscores."));
+  assert.ok(APP.includes("3 a 20 letras, numeros y guiones bajos."));
+  assert.ok(HTML.includes('3 to 20 letters, numbers and underscores.'));
 });
 
 test('the four steps are on the page: email, code, name, confirm with a can-never-change warning', () => {
@@ -44,6 +44,6 @@ test('the four steps are on the page: email, code, name, confirm with a can-neve
   assert.match(HTML, /data-i18n="nameForever"/);
   assert.doesNotMatch(HTML, /type="password"/);
   // The name is only claimed from the confirm step, with confirm: true.
-  assert.match(APP, /postJson\('\/api\/auth\/name', \{ name: authState\.name, confirm: true, promo: promo \|\| undefined, dateOfBirth: authState\.dateOfBirth, handle: authState\.handle \|\| undefined, country: authState\.country \|\| undefined \}\)/);
+  assert.match(APP, /postJson\('\/api\/auth\/name', \{ name: authState\.name, confirm: true, promo: promo \|\| undefined, dateOfBirth: authState\.dateOfBirth, country: authState\.country \|\| undefined \}\)/);
   assert.strictEqual((APP.match(/'\/api\/auth\/name'/g) || []).length, 1);
 });

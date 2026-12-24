@@ -250,13 +250,17 @@ const I18N = {
     handlePlaceholder: '@yourhandle',
     handleHint: 'Letters, numbers and underscores. Leave blank to use your username.',
     handleSave: 'Save',
-    handleSaved: 'Handle saved.',
+    handleSaved: 'Username saved.',
     handleChars: 'Use 3 to 20 letters, numbers or underscores.',
     handleShort: 'Use at least 3 letters, numbers or underscores.',
     handleLong: 'Use at most 20 letters, numbers or underscores.',
     handleReserved: 'That handle is reserved. Pick another.',
     handleTaken: 'That handle is already taken.',
     handleInvalid: 'That handle is not valid.',
+    usernamePassRequired: 'Yearly Pass is required to change your username.',
+    usernamePassNote: 'Yearly Pass members can change their username once a year (keeping XP & items).',
+    usernameNextChange: 'Next username change available on {date}',
+    usernameChangeWait: 'Next username change available on {date}',
     birthYearLabel: 'Birth year',
     mentionPlayer: 'Mention a player',
     countryLabel: 'Location',
@@ -354,6 +358,7 @@ const I18N = {
     passCompareExtras: 'Host Live Tables 5+ players',
     passCompareBots: 'Unlock The Unpredictable Family Advanced Bots',
     passCompareRedHot: 'Host the Red Hot Table',
+    passCompareUsername: 'Change your @username once a year (keep your XP)',
     landingPreviewLabel: 'A Spanish deck on the table',
     signInForXp: 'Sign in and get 200 free coins, then earn XP as you play',
     signInXpOnly: 'Sign in and earn XP as you play',
@@ -372,12 +377,12 @@ const I18N = {
     signInBtn: 'Sign in',
     sendNewCode: 'Send a new code',
     pickNameTitle: 'Pick your username',
-    pickNameHelp: 'This is the name everyone sees at the table. 3 to 14 letters, numbers and single spaces.',
+    pickNameHelp: 'This is the name everyone sees, and your @username for chat mentions. 3 to 20 letters, numbers and underscores.',
     continueBtn: 'Continue',
     editBtn: 'Edit',
     appearAs: 'You will appear as:',
     confirmNameTitle: 'Is this your name?',
-    nameForever: 'You can never change this name. It stays with this email and your XP for good.',
+    nameForever: 'This username stays with this email and your XP. You can change it later in Account.',
     confirmName: 'Yes, that\'s my name',
     changeIt: 'Change it',
     back: 'Back',
@@ -389,8 +394,8 @@ const I18N = {
     authNoCode: 'Ask for a new code.',
     authNameTaken: 'That name is taken. Pick another.',
     authNameShort: 'At least 3 characters.',
-    authNameLong: 'At most 14 characters.',
-    authNameChars: 'Use only letters and numbers (no spaces, accents or symbols).',
+    authNameLong: 'At most 20 characters.',
+    authNameChars: 'Use only letters, numbers and underscores.',
     nameIsBot: 'That name belongs to a bot. Pick another.',
     authNameReserved: 'That name is reserved. Pick another.',
     authError: 'Something went wrong. Try again.',
@@ -626,13 +631,17 @@ const I18N = {
     handlePlaceholder: '@tuidentificador',
     handleHint: 'Letras, numeros y guiones bajos. Dejalo en blanco para usar tu nombre.',
     handleSave: 'Guardar',
-    handleSaved: 'Identificador guardado.',
+    handleSaved: 'Nombre de usuario guardado.',
     handleChars: 'Usa 3 a 20 letras, numeros o guiones bajos.',
     handleShort: 'Usa al menos 3 letras, numeros o guiones bajos.',
     handleLong: 'Usa como maximo 20 letras, numeros o guiones bajos.',
     handleReserved: 'Ese identificador esta reservado. Elige otro.',
     handleTaken: 'Ese identificador ya esta en uso.',
     handleInvalid: 'Ese identificador no es valido.',
+    usernamePassRequired: 'Necesitas el Pase anual para cambiar tu nombre de usuario.',
+    usernamePassNote: 'Los miembros del Pase anual pueden cambiar su nombre de usuario una vez al año (conservando XP y artículos).',
+    usernameNextChange: 'El próximo cambio de nombre de usuario estará disponible el {date}',
+    usernameChangeWait: 'El próximo cambio de nombre de usuario estará disponible el {date}',
     birthYearLabel: 'Año de nacimiento',
     mentionPlayer: 'Mencionar a un jugador',
     countryLabel: 'Ubicación',
@@ -730,6 +739,7 @@ const I18N = {
     passCompareExtras: 'Crear mesas en vivo de 5+ jugadores',
     passCompareBots: 'Desbloquea los bots avanzados de La Familia Impredecible',
     passCompareRedHot: 'Crear la mesa Al rojo vivo',
+    passCompareUsername: 'Cambia tu @usuario una vez al año (conserva tu XP)',
     landingPreviewLabel: 'Una baraja española en la mesa',
     signInForXp: 'Entra y recibe 200 monedas gratis, y gana XP al jugar',
     signInXpOnly: 'Entra y gana XP al jugar',
@@ -748,12 +758,12 @@ const I18N = {
     signInBtn: 'Entrar',
     sendNewCode: 'Enviar otro codigo',
     pickNameTitle: 'Elige tu nombre de usuario',
-    pickNameHelp: 'Es el nombre que todos ven en la mesa. 3 a 14 letras, numeros y espacios sencillos.',
+    pickNameHelp: 'Es el nombre que todos ven, y tu @usuario para menciones. 3 a 20 letras, numeros y guiones bajos.',
     continueBtn: 'Continuar',
     editBtn: 'Editar',
     appearAs: 'Apareceras como:',
     confirmNameTitle: 'Es este tu nombre?',
-    nameForever: 'Nunca podras cambiar este nombre. Queda unido a este correo y a tu XP para siempre.',
+    nameForever: 'Este nombre de usuario queda unido a este correo y a tu XP. Puedes cambiarlo luego en Cuenta.',
     confirmName: 'Si, ese es mi nombre',
     changeIt: 'Cambiarlo',
     back: 'Volver',
@@ -765,8 +775,8 @@ const I18N = {
     authNoCode: 'Pide un codigo nuevo.',
     authNameTaken: 'Ese nombre ya esta cogido. Elige otro.',
     authNameShort: 'Minimo 3 caracteres.',
-    authNameLong: 'Maximo 14 caracteres.',
-    authNameChars: 'Usa solo letras y numeros (sin espacios, acentos ni simbolos).',
+    authNameLong: 'Maximo 20 caracteres.',
+    authNameChars: 'Usa solo letras, numeros y guiones bajos.',
     nameIsBot: 'Ese nombre es de un bot. Elige otro.',
     authNameReserved: 'Ese nombre esta reservado. Elige otro.',
     authError: 'Algo salio mal. Intentalo otra vez.',
@@ -5544,6 +5554,8 @@ const AUTH_ERRORS = {
   'handle-chars': 'handleChars', 'handle-short': 'handleShort', 'handle-long': 'handleLong',
   'handle-reserved': 'handleReserved', 'handle-taken': 'handleTaken', 'handle-invalid': 'handleInvalid',
   'country-invalid': 'countryInvalid',
+  'username-pass-required': 'usernamePassRequired',
+  'username-change-wait': 'usernameChangeWait',
 };
 function parseDobClient(raw) {
   const s = String(raw || '').trim();
@@ -5579,6 +5591,11 @@ function authErrorText(res) {
   // Dec 13, 2026: a suspended email is told so in the player's language (the server sends { en, es }).
   if (res && res.error === 'suspended') return serverMsg(res);
   if (res && res.error === 'wrong-code') return t('authWrongCode').replace('{n}', String(res.triesLeft ?? 0));
+  if (res && res.error === 'username-pass-required') return (res.message && res.message[lang === 'es' ? 'es' : 'en']) || t('usernamePassRequired');
+  if (res && res.error === 'username-change-wait') {
+    const date = res.nextUsernameChangeAt ? passDate(res.nextUsernameChangeAt) : '';
+    return t('usernameChangeWait').replace('{date}', date);
+  }
   return t((res && AUTH_ERRORS[res.error]) || 'authError');
 }
 const authState = { email: '', name: '', dateOfBirth: '', handle: '', country: '' };
@@ -5762,9 +5779,8 @@ function renderCoins() {
     cb.classList.toggle('guest', !signed);
     if ($('lobby-player-name')) $('lobby-player-name').textContent = shownName;
     if ($('lobby-player-handle')) {
-      const h = signed && state.account.handle ? ('@' + String(state.account.handle).replace(/^@/, '')) : '';
-      $('lobby-player-handle').textContent = h;
-      $('lobby-player-handle').classList.toggle('hidden', !h);
+      $('lobby-player-handle').textContent = '';
+      $('lobby-player-handle').classList.add('hidden');
     }
     if ($('lobby-player-level')) $('lobby-player-level').textContent = levelText;
     if ($('lobby-coin-balance')) $('lobby-coin-balance').textContent = coinText;
@@ -5959,15 +5975,29 @@ function renderAccountItems(signed) {
 function renderAccountModal() {
   const signed = !!state.account;
   const a = state.account || {};
-  if ($('account-detail-name')) $('account-detail-name').textContent = signed ? String(a.name || '') : (state.lobbyName ? dn({ name: state.lobbyName, guest: true }) : t('guestWord'));
-  const handleRow = $('account-handle-row');
-  if (handleRow) handleRow.classList.toggle('hidden', !signed);
-  const handleShown = signed && a.handle ? ('@' + String(a.handle).replace(/^@/, '')) : '';
-  if ($('account-detail-handle')) $('account-detail-handle').textContent = handleShown;
-  if ($('account-handle-input') && document.activeElement !== $('account-handle-input')) {
-    $('account-handle-input').value = signed && a.handle ? String(a.handle) : '';
+  const usernameShown = signed && a.name ? ('@' + String(a.name).replace(/^@/, '')) : (state.lobbyName ? dn({ name: state.lobbyName, guest: true }) : t('guestWord'));
+  if ($('account-detail-name')) $('account-detail-name').textContent = usernameShown;
+  const usernameRow = $('account-username-row');
+  if (usernameRow) usernameRow.classList.toggle('hidden', false);
+  const canEditUsername = signed && !!a.canChangeUsername;
+  if ($('account-username-input')) {
+    $('account-username-input').classList.toggle('hidden', !canEditUsername);
+    if (document.activeElement !== $('account-username-input')) {
+      $('account-username-input').value = signed && a.name ? String(a.name).replace(/^@/, '') : '';
+    }
   }
-  if ($('btn-account-handle-save')) $('btn-account-handle-save').classList.toggle('hidden', !signed);
+  if ($('btn-account-username-save')) $('btn-account-username-save').classList.toggle('hidden', !canEditUsername);
+  const usernameNote = $('account-username-note');
+  if (usernameNote) {
+    let note = '';
+    if (signed && !canEditUsername && a.nextUsernameChangeAt) {
+      note = t('usernameNextChange').replace('{date}', passDate(a.nextUsernameChangeAt));
+    } else if (signed && !canEditUsername) {
+      note = t('usernamePassNote');
+    }
+    usernameNote.textContent = note;
+    usernameNote.classList.toggle('hidden', !note);
+  }
   const year = signed && Number.isInteger(Number(a.birthYear)) && String(a.birthYear).length === 4 ? String(a.birthYear) : '';
   if ($('account-birth-year-row')) $('account-birth-year-row').classList.toggle('hidden', !year);
   if ($('account-detail-birth-year')) $('account-detail-birth-year').textContent = year;
@@ -6287,7 +6317,7 @@ function renderPassCompare(c) {
   box.appendChild(shopEl('h4', 'pass-compare-title', t('passCompareTitle')));
   box.appendChild(shopEl('p', 'dim', t('passCompareIncludes')));
   const ul = shopEl('ul', 'pass-compare-list');
-  for (const key of ['passCompareDecks', 'passCompareBacks', 'passCompareFelts', 'passCompareModes', 'passCompareExtras', 'passCompareBots', 'passCompareRedHot']) {
+  for (const key of ['passCompareDecks', 'passCompareBacks', 'passCompareFelts', 'passCompareModes', 'passCompareExtras', 'passCompareBots', 'passCompareRedHot', 'passCompareUsername']) {
     ul.appendChild(shopEl('li', '', t(key)));
   }
   box.appendChild(ul);
@@ -6572,21 +6602,16 @@ async function authCheckName() {
   const dob = checkDobClient($('auth-dob-input') && $('auth-dob-input').value);
   if (dob.error) { $('auth-msg').textContent = authErrorText(dob); return; }
   const H = handlesApi();
-  let handleRaw = $('auth-handle-input') ? $('auth-handle-input').value.trim() : '';
-  if (!handleRaw && H) handleRaw = H.suggestHandle(name);
-  if (handleRaw && H) {
-    const checked = H.checkHandle(handleRaw);
+  if (H) {
+    const checked = H.checkHandle(name);
     if (checked.error) { $('auth-msg').textContent = authErrorText(checked); return; }
-    const taken = await postJson('/api/auth/handle-check', { handle: checked.handle }).then((r) => r.json()).catch(() => null);
-    if (!taken || !taken.ok) { $('auth-msg').textContent = authErrorText(taken); return; }
-    handleRaw = taken.handle;
   }
   const country = $('auth-country-input') ? $('auth-country-input').value : '';
   const res = await postJson('/api/auth/name-check', { name }).then((r) => r.json()).catch(() => null);
   if (!res || !res.ok) { $('auth-msg').textContent = authErrorText(res); return; }
   authState.name = res.name;
   authState.dateOfBirth = dob.dateOfBirth;
-  authState.handle = handleRaw;
+  authState.handle = res.handle || (H ? H.normalizeHandle(res.name) : '');
   authState.country = country;
   $('auth-confirm-name').textContent = res.name;
   $('auth-appear').textContent = appearText(res.name);
@@ -6596,7 +6621,7 @@ async function authConfirmName() {
   $('btn-auth-confirm').disabled = true;
   const promo = currentPromoValue();
   if (promo) rememberPromo(promo);
-  const res = await postJson('/api/auth/name', { name: authState.name, confirm: true, promo: promo || undefined, dateOfBirth: authState.dateOfBirth, handle: authState.handle || undefined, country: authState.country || undefined }).then((r) => r.json()).catch(() => null);
+  const res = await postJson('/api/auth/name', { name: authState.name, confirm: true, promo: promo || undefined, dateOfBirth: authState.dateOfBirth, country: authState.country || undefined }).then((r) => r.json()).catch(() => null);
   $('btn-auth-confirm').disabled = false;
   if (!res || !res.ok) {
     authStep('auth-name');
@@ -6641,23 +6666,11 @@ if ($('shop-promo-input')) {
 $('auth-email-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') authSend(); });
 $('auth-code-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') authVerify(); });
 $('auth-name-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') authCheckName(); });
-if ($('auth-name-input')) {
-  $('auth-name-input').addEventListener('input', () => {
-    const H = handlesApi();
-    const input = $('auth-handle-input');
-    if (!H || !input || input.dataset.touched === '1') return;
-    const sug = H.suggestHandle($('auth-name-input').value);
-    input.value = sug ? '@' + sug : '';
-  });
-}
-if ($('auth-handle-input')) {
-  $('auth-handle-input').addEventListener('input', () => { $('auth-handle-input').dataset.touched = '1'; });
-}
 fillCountrySelects();
-if ($('btn-account-handle-save')) {
-  $('btn-account-handle-save').onclick = async () => {
-    const msg = $('account-handle-msg');
-    const raw = $('account-handle-input') ? $('account-handle-input').value : '';
+if ($('btn-account-username-save')) {
+  $('btn-account-username-save').onclick = async () => {
+    const msg = $('account-username-msg');
+    const raw = $('account-username-input') ? $('account-username-input').value : '';
     const res = await postJson('/api/auth/handle', { handle: raw }).then((r) => r.json()).catch(() => null);
     if (!res || !res.ok) { if (msg) msg.textContent = authErrorText(res); return; }
     if (msg) msg.textContent = t('handleSaved');
