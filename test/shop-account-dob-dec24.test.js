@@ -170,6 +170,11 @@ test('the Account modal shows username, email, plan and owned items, and never d
   const EN = strings('en');
   const ES = strings('es');
   assert.strictEqual(EN.get('accountName'), 'Username');
+  assert.strictEqual(ES.get('accountName'), 'Nombre de usuario');
+  assert.strictEqual(EN.get('pickNameTitle'), 'Pick your username');
+  assert.strictEqual(ES.get('pickNameTitle'), 'Elige tu nombre de usuario');
+  assert.match(HTML, /id="auth-name-input"[^>]*placeholder="Username"/);
+  assert.match(HTML, /data-i18n="accountName">Username</);
   assert.strictEqual(EN.get('accountFree'), 'Free account');
   assert.strictEqual(ES.get('accountFree'), 'Cuenta gratuita');
   assert.strictEqual(EN.get('accountMember'), 'Yearly membership');
