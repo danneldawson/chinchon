@@ -108,6 +108,11 @@
           <p data-i18n="pickNameHelp">This is the name everyone sees at the table. 3 to 14 letters, numbers and single spaces.</p>
           <input id="auth-name-input" type="text" autocomplete="nickname" maxlength="14" data-i18n-placeholder="accountName" placeholder="Username" />
           <p id="auth-name-preview" class="name-preview hidden" aria-live="polite"></p>
+          <label class="auth-dob-label" for="auth-handle-input" data-i18n="handleLabel">Handle</label>
+          <input id="auth-handle-input" type="text" autocomplete="username" maxlength="21" spellcheck="false" data-i18n-placeholder="handlePlaceholder" placeholder="@yourhandle" />
+          <p id="auth-handle-hint" class="dim auth-handle-hint" data-i18n="handleHint">Letters, numbers and underscores. Leave blank to use your username.</p>
+          <label class="auth-dob-label" for="auth-country-input" data-i18n="countryLabel">Location</label>
+          <select id="auth-country-input"></select>
           <label class="auth-dob-label" for="auth-dob-input" data-i18n="dobLabel">Date of birth</label>
           <input id="auth-dob-input" type="date" autocomplete="bday" />
           <button id="btn-auth-name" class="primary" type="button" data-i18n="continueBtn">Continue</button>
@@ -152,6 +157,7 @@
                  Name, level and coins sit together; tapping it opens the shop. -->
             <button id="btn-lobby-coins" class="lobby-coin-btn hidden" type="button" data-open-shop aria-label="Shop">
               <span id="lobby-player-name" class="lobby-player-name"></span>
+              <span id="lobby-player-handle" class="lobby-player-handle"></span>
               <span class="lobby-player-meta">
                 <span id="lobby-player-level" class="lobby-player-level"></span>
                 <span class="lobby-player-sep" aria-hidden="true">·</span>
@@ -219,7 +225,8 @@
           </button>
           <div id="lobby-chat-log" class="chat-log"></div>
           <div class="chat-send-row">
-            <input id="lobby-chat-input" type="text" data-i18n-placeholder="saySomething" placeholder="Say something…" maxlength="160" />
+            <input id="lobby-chat-input" type="text" data-i18n-placeholder="saySomething" placeholder="Say something…" maxlength="160" autocomplete="off" />
+            <div id="lobby-mention-pop" class="mention-pop hidden" role="listbox" aria-label="Mention a player"></div>
             <button id="btn-lobby-chat-send" class="small" data-i18n="send">Send</button>
           </div>
         </section>
@@ -552,7 +559,10 @@
           <button id="btn-chat-close" class="chat-close" type="button" aria-label="Close">&times;</button>
         </div>
         <div id="chat-log"></div>
-        <input id="chat-input" type="text" maxlength="160" data-i18n-placeholder="quickNote" placeholder="Quick note to the table…" />
+        <div class="chat-send-row table-chat-send">
+          <input id="chat-input" type="text" maxlength="160" data-i18n-placeholder="quickNote" placeholder="Quick note to the table…" autocomplete="off" />
+          <div id="table-mention-pop" class="mention-pop hidden" role="listbox" aria-label="Mention a player"></div>
+        </div>
       </div>
 
       <!-- Game over (Slice 3): winner + eliminations + play again.
@@ -657,6 +667,23 @@
     </div>
     <dl id="account-details" class="account-details">
       <div><dt data-i18n="accountName">Username</dt><dd id="account-detail-name"></dd></div>
+      <div id="account-handle-row"><dt data-i18n="handleLabel">Handle</dt><dd>
+        <div class="account-handle-edit">
+          <span id="account-detail-handle" class="account-handle-at"></span>
+          <input id="account-handle-input" type="text" maxlength="21" spellcheck="false" autocomplete="username" />
+          <button id="btn-account-handle-save" class="small" type="button" data-i18n="handleSave">Save</button>
+        </div>
+        <p id="account-handle-msg" class="msg" aria-live="polite"></p>
+      </dd></div>
+      <div id="account-birth-year-row" class="hidden"><dt data-i18n="birthYearLabel">Birth year</dt><dd id="account-detail-birth-year"></dd></div>
+      <div id="account-country-row"><dt data-i18n="countryLabel">Location</dt><dd>
+        <div class="account-country-edit">
+          <span id="account-detail-country" class="account-country-flag"></span>
+          <select id="account-country-input"></select>
+          <button id="btn-account-country-save" class="small" type="button" data-i18n="handleSave">Save</button>
+        </div>
+        <p id="account-country-msg" class="msg" aria-live="polite"></p>
+      </dd></div>
       <div><dt data-i18n="accountEmail">Email</dt><dd id="account-detail-email"></dd></div>
       <div><dt data-i18n="accountMembership">Plan</dt><dd id="account-detail-membership"></dd></div>
     </dl>
@@ -740,6 +767,8 @@
     </section>
 
   <script src="/player-names.js"></script>
+  <script src="/handles.js"></script>
+  <script src="/countries.js"></script>
   <script src="/deck-levels.js"></script>
   <script src="/sound.js"></script>
   <script src="/legal.js"></script>

@@ -17,6 +17,8 @@ const fs = require('fs');
 const path = require('path');
 const xpMod = require('./xp');
 const { checkPlayerName, NAME_MIN, NAME_MAX } = require('./player-names');
+const handlesMod = require('./handles');
+const countriesMod = require('./countries');
 
 const CODE_TTL_MS = 10 * 60 * 1000;
 const CODE_MAX_TRIES = 5;
@@ -134,11 +136,8 @@ function checkDateOfBirth(raw, atMs = Date.now()) {
 }
 
 function cleanCountry(raw) {
-  const s = String(raw || '').trim().replace(/\s+/g, ' ');
-  if (!s) return null;
-  if (s.length > 56) return null;
-  if (!/^[\p{L}][\p{L} .'-]*$/u.test(s)) return null;
-  return s;
+  const c = countriesMod.checkCountry(raw);
+  return c.ok ? c.country : null;
 }
 
 function createStore(opts = {}) {
@@ -169,13 +168,58 @@ function createStore(opts = {}) {
   function index() {
     const byEmail = new Map();
     const byName = new Map();
+    const byHandle = new Map();
     for (const a of Object.values(data.accounts)) {
       byEmail.set(a.email, a);
       byName.set(nameKey(a.name), a);
+      if (a.handle) byHandle.set(String(a.handle).toLowerCase(), a);
     }
-    return { byEmail, byName };
+    return { byEmail, byName, byHandle };
   }
   let idx = index();
+
+  // Safe additive migration (Dec 24, 2026): every existing account gets a
+  // unique handle derived from its locked username. Birth year is stored only
+  // when a 4-digit year is already present; month and day are never kept.
+  // Older accounts without a year stay null. Existing fields are untouched.
+  function migrateAccounts() {
+    let changed = false;
+    const taken = new Set();
+    for (const a of Object.values(data.accounts)) {
+      if (a && a.dateOfBirth) {
+        const y = Number(String(a.dateOfBirth).slice(0, 4));
+        if (Number.isInteger(y) && y >= 1900 && y <= 2100 && a.birthYear == null) a.birthYear = y;
+        delete a.dateOfBirth;
+        delete a.dob;
+        changed = true;
+      }
+      if (a) {
+        const checked = countriesMod.checkCountry(a.country);
+        const next = checked.ok ? checked.country : null;
+        if ((a.country || null) !== next) { a.country = next; changed = true; }
+      }
+      if (a && a.birthYear != null) {
+        const y = Math.floor(Number(a.birthYear));
+        if (!Number.isInteger(y) || y < 1900 || y > 2100) { a.birthYear = null; changed = true; }
+        else if (a.birthYear !== y) { a.birthYear = y; changed = true; }
+      }
+      const current = a && a.handle ? String(a.handle).toLowerCase() : '';
+      if (current && handlesMod.HANDLE_RE.test(current) && !taken.has(current)) {
+        if (a.handle !== current) { a.handle = current; changed = true; }
+        taken.add(current);
+      } else if (a) {
+        a.handle = null;
+      }
+    }
+    for (const a of Object.values(data.accounts)) {
+      if (!a || a.handle) continue;
+      a.handle = handlesMod.uniqueHandle(a.name, taken);
+      taken.add(a.handle);
+      changed = true;
+    }
+    idx = index();
+    return changed;
+  }
 
   // Dec 11, 2026: a corrupt accounts file is never overwritten. It is copied
   // aside (accounts.json.corrupt-<time>), left in place, and save() refuses
@@ -200,6 +244,7 @@ function createStore(opts = {}) {
         data = { version: FILE_VERSION, accounts: raw.accounts, sessions: raw.sessions, accessCodes: (raw.accessCodes && typeof raw.accessCodes === 'object') ? raw.accessCodes : {} };
         idx = index();
         refuseSave = false;
+        if (migrateAccounts()) save();
         return true;
       }
     } catch { /* corrupt: handled below */ }
@@ -330,6 +375,51 @@ function createStore(opts = {}) {
   function isRegisteredName(raw) {
     return idx.byName.has(nameKey(raw));
   }
+  function handleAvailable(raw, exceptAccountId) {
+    const c = handlesMod.checkHandle(raw);
+    if (c.error) return { ok: false, error: c.error };
+    const owner = idx.byHandle.get(c.handle);
+    if (owner && owner.id !== exceptAccountId) return { ok: false, error: 'handle-taken' };
+    return { ok: true, handle: c.handle };
+  }
+  function takenHandles() {
+    return new Set(idx.byHandle.keys());
+  }
+  function assignHandle(account, requested) {
+    const raw = requested == null ? '' : String(requested).trim();
+    if (!raw) {
+      return { ok: true, handle: handlesMod.uniqueHandle(account.name, takenHandles()) };
+    }
+    return handleAvailable(raw, account.id);
+  }
+  function setHandle(accountId, raw) {
+    const a = data.accounts[accountId];
+    if (!a) return { error: 'not-signed-in' };
+    const avail = handleAvailable(raw, accountId);
+    if (!avail.ok) return { error: avail.error };
+    a.handle = avail.handle;
+    idx = index();
+    save();
+    return { ok: true, handle: a.handle, account: publicAccount(a) };
+  }
+  function ensureHandle(accountId) {
+    const a = data.accounts[accountId];
+    if (!a) return null;
+    if (a.handle && handlesMod.HANDLE_RE.test(a.handle)) return a.handle;
+    a.handle = handlesMod.uniqueHandle(a.name, takenHandles());
+    idx = index();
+    save();
+    return a.handle;
+  }
+  function setCountry(accountId, raw) {
+    const a = data.accounts[accountId];
+    if (!a) return { error: 'not-signed-in' };
+    const c = countriesMod.checkCountry(raw);
+    if (c.error) return { error: c.error };
+    a.country = c.country;
+    save();
+    return { ok: true, country: a.country, account: publicAccount(a) };
+  }
 
   // Step 3 (first time only): pick the permanent name. confirm must be true
   // (the client's "this can never be changed" step).
@@ -343,11 +433,19 @@ function createStore(opts = {}) {
     // One account per email, trimmed and case-insensitive (normEmail).
     if (idx.byEmail.has(s.email)) return { error: 'email-exists' };
     const opts = extra && typeof extra === 'object' ? extra : { dateOfBirth: extra };
-    // 18+ is checked here and the raw date is discarded. It is never stored.
+    // 18+ is checked here. Only the 4-digit birth year is stored; month and
+    // day are discarded and never written to the account.
     const dob = checkDateOfBirth(opts.dateOfBirth, now());
     if (dob.error) return { error: dob.error };
+    const birthYear = Number(String(dob.dateOfBirth).slice(0, 4));
     const id = `acc_${crypto.randomBytes(9).toString('base64url')}`;
-    const account = { id, email: s.email, name: avail.name, xp: 0, createdAt: now(), awarded: [], ageVerified: true };
+    const account = { id, email: s.email, name: avail.name, xp: 0, createdAt: now(), awarded: [], ageVerified: true, birthYear };
+    const picked = assignHandle(account, opts.handle);
+    if (!picked.ok) return { error: picked.error };
+    account.handle = picked.handle;
+    const country = countriesMod.checkCountry(opts.country);
+    if (country.error) return { error: country.error };
+    account.country = country.country;
     data.accounts[id] = account;
     idx = index();
     // The pending session becomes a full one.
@@ -429,10 +527,17 @@ function createStore(opts = {}) {
     save();
     return { ok: true, duplicate: false, promoCodes: a.promoCodes.slice() };
   }
+  function birthYearOf(a) {
+    if (!a) return null;
+    const year = Math.floor(Number(a.birthYear));
+    return Number.isInteger(year) && year >= 1900 && year <= 2100 ? year : null;
+  }
   function publicAccount(a) {
     if (!a) return null;
     return {
       id: a.id, name: a.name, email: maskEmail(a.email),
+      handle: a.handle || null,
+      country: countriesMod.isCountry(a.country) ? countriesMod.normalizeCountry(a.country) : null,
       ...xpMod.levelProgress(effXp(a)),
       fullAccess: !!(a.fullAccess || FULL_ACCESS_NAMES.has(nameKey(a.name))),
     };
@@ -520,7 +625,7 @@ function createStore(opts = {}) {
 
   return {
     file, load, save, saveRefused, corruptCopyPath, requestCode, verifyCode, sessionOf, accountForToken, claimName, signOut,
-    nameAvailable, isRegisteredName, addXp, levelOf, get, hasFullAccess, publicAccount, sweep,
+    nameAvailable, isRegisteredName, handleAvailable, setHandle, setCountry, ensureHandle, migrateAccounts, addXp, levelOf, get, hasFullAccess, publicAccount, birthYearOf, sweep,
     lastRedTableQuickPlayDay, markRedTableQuickPlayDay,
     promoCodesOf, hasRedeemedPromo, recordPromoRedemption,
     suspensionForAccount, endSessionsFor, accountByEmail,
@@ -549,6 +654,7 @@ function testLevelsFromEnv(env = process.env) {
 
 module.exports = {
   createStore, accountsFileFromEnv, testLevelsFromEnv, normEmail, nameKey, checkName, maskEmail,
-  parseDateOfBirth, ageOnDate, checkDateOfBirth, cleanCountry, MIN_ACCOUNT_AGE,
+  parseDateOfBirth, ageOnDate, checkDateOfBirth, cleanCountry, checkCountry: countriesMod.checkCountry, MIN_ACCOUNT_AGE,
+  checkHandle: handlesMod.checkHandle, suggestHandle: handlesMod.suggestHandle,
   CODE_TTL_MS, CODE_MAX_TRIES, SESSION_TTL_MS, LIMITS, NAME_MIN, NAME_MAX,
 };

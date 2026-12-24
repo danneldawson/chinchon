@@ -83,6 +83,8 @@ test('new sign-up checks 18+ and does not store or return the raw date of birth'
   assert.strictEqual(ok.account.dateOfBirth, undefined);
   assert.strictEqual(s.get(ok.account.id).dateOfBirth, undefined);
   assert.strictEqual(s.get(ok.account.id).ageVerified, true);
+  assert.strictEqual(s.get(ok.account.id).birthYear, 1990);
+  assert.strictEqual(ok.account.birthYear, undefined, 'claim response is not the private Account payload');
 });
 
 test('the same email cannot enroll twice, including a different case or spaces', () => {
@@ -110,7 +112,8 @@ test('existing accounts still sign in, and /api/auth/me never returns a date of 
   assert.strictEqual(meOld.json.signedIn, true);
   assert.strictEqual(meOld.json.account.name, 'Oldtimer');
   assert.strictEqual(meOld.json.account.dateOfBirth, undefined);
-  assert.strictEqual(meOld.json.account.country, undefined);
+  assert.strictEqual(meOld.json.account.birthYear, 1988);
+  assert.strictEqual(meOld.json.account.country, null);
   assert.strictEqual(meOld.json.account.emailFull, 'old@example.com');
   assert.strictEqual(meOld.json.membership.active, false);
 
@@ -162,11 +165,12 @@ test('the redesigned shop header has a back arrow, level badge, giant coin and u
 });
 
 test('the Account modal shows username, email, plan and owned items, and never date of birth', () => {
-  for (const id of ['account-detail-name', 'account-detail-email', 'account-detail-membership', 'account-items', 'account-items-body', 'btn-account-back']) {
+  for (const id of ['account-detail-name', 'account-detail-email', 'account-detail-membership', 'account-items', 'account-items-body', 'btn-account-back', 'account-detail-handle', 'account-handle-input', 'account-detail-birth-year', 'account-country-input']) {
     assert.match(account, new RegExp('id="' + id + '"'), id);
   }
-  assert.doesNotMatch(account, /account-detail-dob|Date of birth|account-detail-country/);
-  assert.doesNotMatch(HTML, /id="auth-country-input"/);
+  assert.doesNotMatch(account, /account-detail-dob|Date of birth/);
+  assert.match(HTML, /id="auth-country-input"/);
+  assert.match(HTML, /id="auth-handle-input"/);
   const EN = strings('en');
   const ES = strings('es');
   assert.strictEqual(EN.get('accountName'), 'Username');

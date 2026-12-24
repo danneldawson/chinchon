@@ -246,6 +246,23 @@ const I18N = {
     dobRequired: 'Enter your date of birth.',
     dobInvalid: 'Enter a valid date of birth.',
     dobUnderage: 'You must be at least 18 years old to create an account.',
+    handleLabel: 'Handle',
+    handlePlaceholder: '@yourhandle',
+    handleHint: 'Letters, numbers and underscores. Leave blank to use your username.',
+    handleSave: 'Save',
+    handleSaved: 'Handle saved.',
+    handleChars: 'Use 3 to 20 letters, numbers or underscores.',
+    handleShort: 'Use at least 3 letters, numbers or underscores.',
+    handleLong: 'Use at most 20 letters, numbers or underscores.',
+    handleReserved: 'That handle is reserved. Pick another.',
+    handleTaken: 'That handle is already taken.',
+    handleInvalid: 'That handle is not valid.',
+    birthYearLabel: 'Birth year',
+    mentionPlayer: 'Mention a player',
+    countryLabel: 'Location',
+    countryNone: 'None',
+    countrySaved: 'Country saved.',
+    countryInvalid: 'Pick a country from the list.',
     shopPacks: 'Buy coins',
     shopPackLine: '{coins} coins · {price}',
     shopItems: 'Decks, card backs and tables',
@@ -605,6 +622,23 @@ const I18N = {
     dobRequired: 'Escribe tu fecha de nacimiento.',
     dobInvalid: 'Escribe una fecha de nacimiento valida.',
     dobUnderage: 'Debes tener al menos 18 años para crear una cuenta.',
+    handleLabel: 'Identificador',
+    handlePlaceholder: '@tuidentificador',
+    handleHint: 'Letras, numeros y guiones bajos. Dejalo en blanco para usar tu nombre.',
+    handleSave: 'Guardar',
+    handleSaved: 'Identificador guardado.',
+    handleChars: 'Usa 3 a 20 letras, numeros o guiones bajos.',
+    handleShort: 'Usa al menos 3 letras, numeros o guiones bajos.',
+    handleLong: 'Usa como maximo 20 letras, numeros o guiones bajos.',
+    handleReserved: 'Ese identificador esta reservado. Elige otro.',
+    handleTaken: 'Ese identificador ya esta en uso.',
+    handleInvalid: 'Ese identificador no es valido.',
+    birthYearLabel: 'Año de nacimiento',
+    mentionPlayer: 'Mencionar a un jugador',
+    countryLabel: 'Ubicación',
+    countryNone: 'Ninguno',
+    countrySaved: 'Pais guardado.',
+    countryInvalid: 'Elige un pais de la lista.',
     shopPacks: 'Comprar monedas',
     shopPackLine: '{coins} monedas · {price}',
     shopItems: 'Barajas, reversos y mesas',
@@ -1234,6 +1268,7 @@ function applyLang() {
     if (key) el.textContent = t(key);
   });
   if (state.coins) renderCoins();
+  fillCountrySelects();
   if (accountIsOpen()) renderAccountModal();
   if (typeof paintLandingPreview === 'function') paintLandingPreview();
   const landingRules = document.getElementById('btn-landing-rules');
@@ -2575,7 +2610,7 @@ function render() {
       const kick = (v.isHost && !anyBots && p.kickSeatId && p.kickSeatId !== state.seatId)
         ? ` <button class="kick" data-kick="${p.kickSeatId}" title="Send back to the lobby">✕</button>`
         : '';
-      return `<div class="row ${p.out ? 'out' : ''}">${dotEl}${escapeHtml(dn(p))} ${scoreBadge(score)}${p.out ? ' · ' + t('out') : ''}${awayTagHtml(p)}${kick}</div>`;
+      return `<div class="row ${p.out ? 'out' : ''}">${dotEl}${nameWithFlagHtml(p)} ${scoreBadge(score)}${p.out ? ' · ' + t('out') : ''}${awayTagHtml(p)}${kick}</div>`;
     })
     .join('');
 
@@ -2644,7 +2679,7 @@ function render() {
       row.className = 'go-row' + (p.name === v.winner ? ' winner' : '') + (p.out ? ' out' : '');
       const name = document.createElement('span');
       name.className = 'go-name';
-      name.textContent = (p.name === v.winner ? '🏆 ' : '') + dn(p);
+      name.innerHTML = (p.name === v.winner ? '🏆 ' : '') + nameWithFlagHtml(p);
       const score = document.createElement('span');
       // Chinchon winner: no points shown (already in the header). Others: their
       // total, as a black number on a white badge (Nov 3, 2026).
@@ -2969,7 +3004,7 @@ function renderReveal(box, reveal) {
     row.className = 're-row';
     const name = document.createElement('span');
     name.className = 're-name';
-    name.textContent = dn(r);
+    name.innerHTML = nameWithFlagHtml(r);
     const cards = document.createElement('span');
     cards.className = 're-cards';
     for (const c of r.cards || []) cards.appendChild(renderCardEl(c));
@@ -3612,9 +3647,13 @@ function renderChat(v) {
     row.className = 'chat-msg';
     row.innerHTML = `<span class="chat-name"></span><span class="chat-text"></span>`;
     row.querySelector('.chat-name').textContent = dn(m) + ': ';
-    row.querySelector('.chat-text').textContent = m.text;
+    fillChatText(row.querySelector('.chat-text'), m.text);
+    const mineMsg = m.name === myName;
+    const mentioned = !mineMsg && handlesApi() && myHandle() && handlesApi().mentionsHandle(m.text, myHandle());
+    if (mentioned) row.classList.add('chat-mentioned');
     log.appendChild(row);
     if (fresh && !chatIsOpen() && m.name !== myName) _chatUnread++;
+    if (fresh && mentioned) playMentionChime();
   }
   _animState.chatSeen = msgs.length;
   // Keep at most 10 rows visible (server caps at 10 too).
@@ -4108,7 +4147,11 @@ async function sendChat() {
   await poll();
 }
 $('btn-chat-send').onclick = sendChat;
-$('chat-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); sendChat(); } });
+$('chat-input').addEventListener('keydown', (e) => {
+  if (onMentionKey('table', e)) return;
+  if (e.key === 'Enter') { e.preventDefault(); sendChat(); }
+});
+wireMentionInput('table');
 
 // Discard; to close, also send the melds the player laid out (card ids, one
 // array per meld). The server judges them: valid closes the round, invalid is a
@@ -4185,7 +4228,7 @@ function roundsTableHtml(v) {
   const players = v.scoreboard || [];
   const hist = Array.isArray(v.roundHistory) ? v.roundHistory : [];
   if (!hist.length) return `<div class="rounds-empty">${escapeHtml(t('roundsEmpty'))}</div>`;
-  const head = `<tr><th>${escapeHtml(t('roundsCol'))}</th>${players.map((p) => `<th>${escapeHtml(dn(p))}</th>`).join('')}</tr>`;
+  const head = `<tr><th>${escapeHtml(t('roundsCol'))}</th>${players.map((p) => `<th>${nameWithFlagHtml(p)}</th>`).join('')}</tr>`;
   const rows = hist.map((h) => `<tr><td>${h.round}</td>${players.map((p, i) => {
     const pts = h.scores ? h.scores[i] : null;
     const closer = h.closer === i;
@@ -4734,6 +4777,7 @@ async function lobbyPoll() {
   if (staleBuild(res.build)) return;
   // Nothing changed since the last full reply: keep what is on screen (R50).
   if (res.same) return;
+  if (Array.isArray(res.members)) state.lobbyMembers = res.members;
   // Removed for being idle 30 min (Nov 3, 2026): back to the start screen,
   // with a note, instead of the self-heal below quietly re-entering.
   if (res.removed === 'idle') { backToLanding(t('idleRemoved')); return; }
@@ -4781,10 +4825,19 @@ async function lobbyPoll() {
       const m = msgs[i];
       const div = document.createElement('div');
       div.className = 'chat-msg' + (m.system ? ' system' : '');
-      div.innerHTML = `<b>${escapeHtml(m.system ? m.name : dn(m))}:</b> ${escapeHtml(m.text)}`;
-      log.appendChild(div);
+      div.innerHTML = `<b>${escapeHtml(m.system ? m.name : dn(m))}:</b> `;
+      const textEl = document.createElement('span');
+      fillChatText(textEl, m.text);
+      div.appendChild(textEl);
       const mine = !m.system && (m.name === state.lobbyName || dn(m) === state.lobbyName);
+      const mentioned = !m.system && !mine && handlesApi() && myHandle() && handlesApi().mentionsHandle(m.text, myHandle());
+      if (mentioned) div.classList.add('chat-mentioned');
+      log.appendChild(div);
       if (primed && !lobbyChatIsOpen() && !mine) lobbyChatUnread++;
+      if (primed && mentioned) {
+        lobbyChatMentioned = true;
+        playMentionChime();
+      }
     }
   }
   lobbyChatSeen = msgs.length;
@@ -4817,6 +4870,135 @@ function dn(o) {
 }
 function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function handlesApi() { return window.ChinchonHandles || null; }
+function countriesApi() { return window.ChinchonCountries || null; }
+function myHandle() {
+  if (state.account && state.account.handle) return String(state.account.handle).toLowerCase();
+  const H = handlesApi();
+  if (H && state.lobbyName) return H.guestHandle(state.lobbyName);
+  return null;
+}
+function flagHtml(code) {
+  const C = countriesApi();
+  if (!C || !code || !C.isCountry(code)) return '';
+  const name = C.countryName(code, lang);
+  return `<span class="country-flag" title="${escapeHtml(name)}" aria-label="${escapeHtml(name)}">${C.flagEmoji(code)}</span>`;
+}
+function nameWithFlagHtml(o) {
+  return `${flagHtml(o && o.country)}${escapeHtml(dn(o))}`;
+}
+function fillCountrySelect(sel, selected) {
+  if (!sel) return;
+  const C = countriesApi();
+  const keep = selected != null ? selected : sel.value;
+  sel.textContent = '';
+  const none = document.createElement('option');
+  none.value = '';
+  none.textContent = t('countryNone');
+  sel.appendChild(none);
+  if (C) {
+    for (const row of C.countryList(lang)) {
+      const opt = document.createElement('option');
+      opt.value = row.code;
+      opt.textContent = `${C.flagEmoji(row.code)} ${row.name}`;
+      sel.appendChild(opt);
+    }
+  }
+  sel.value = keep && C && C.isCountry(keep) ? String(keep).toUpperCase() : '';
+}
+function fillCountrySelects() {
+  fillCountrySelect($('auth-country-input'), authState.country || ($('auth-country-input') && $('auth-country-input').value));
+  fillCountrySelect($('account-country-input'), (state.account && state.account.country) || '');
+}
+function mentionChoices(kind) {
+  if (kind === 'lobby') return (state.lobbyMembers || []).map((m) => ({ handle: m.handle, name: m.name, guest: !!m.guest }));
+  const v = state.view || {};
+  return (v.opponents || []).filter((o) => !o.isBot).map((o) => ({ handle: o.handle, name: o.name, guest: !!o.guest }));
+}
+function fillChatText(el, text) {
+  const H = handlesApi();
+  if (!el) return;
+  if (H) el.innerHTML = H.mentionHtml(text);
+  else el.textContent = text == null ? '' : String(text);
+}
+function playMentionChime() {
+  try {
+    const S = window.ChinchonSound;
+    if (S && typeof S.play === 'function' && !(typeof S.isMuted === 'function' && S.isMuted())) S.play('mention');
+  } catch (_) { /* sound is optional */ }
+}
+const mentionUi = { lobby: { open: false, index: 0, items: [] }, table: { open: false, index: 0, items: [] } };
+function mentionPop(kind) { return $(kind === 'lobby' ? 'lobby-mention-pop' : 'table-mention-pop'); }
+function mentionInput(kind) { return $(kind === 'lobby' ? 'lobby-chat-input' : 'chat-input'); }
+function hideMentionPop(kind) {
+  const pop = mentionPop(kind);
+  if (pop) { pop.classList.add('hidden'); pop.textContent = ''; }
+  mentionUi[kind].open = false;
+  mentionUi[kind].items = [];
+  mentionUi[kind].index = 0;
+}
+function renderMentionPop(kind) {
+  const pop = mentionPop(kind);
+  const ui = mentionUi[kind];
+  if (!pop) return;
+  pop.textContent = '';
+  if (!ui.items.length) { hideMentionPop(kind); return; }
+  ui.items.forEach((item, i) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'mention-opt' + (i === ui.index ? ' active' : '');
+    btn.setAttribute('role', 'option');
+    btn.textContent = '@' + item.handle + (item.name ? ' · ' + item.name : '');
+    btn.addEventListener('mousedown', (e) => { e.preventDefault(); insertMention(kind, item.handle); });
+    pop.appendChild(btn);
+  });
+  pop.classList.remove('hidden');
+  ui.open = true;
+}
+function updateMentionPop(kind) {
+  const H = handlesApi();
+  const input = mentionInput(kind);
+  if (!H || !input) { hideMentionPop(kind); return; }
+  const q = H.mentionQueryAt(input.value, input.selectionStart);
+  if (!q) { hideMentionPop(kind); return; }
+  mentionUi[kind].items = H.filterMentionChoices(mentionChoices(kind), q.query);
+  mentionUi[kind].index = 0;
+  renderMentionPop(kind);
+}
+function insertMention(kind, handle) {
+  const H = handlesApi();
+  const input = mentionInput(kind);
+  if (!H || !input) return;
+  const q = H.mentionQueryAt(input.value, input.selectionStart);
+  const start = q ? q.start : input.selectionStart;
+  const before = input.value.slice(0, start);
+  const after = input.value.slice(input.selectionStart);
+  input.value = `${before}@${handle} ${after}`.slice(0, 160);
+  hideMentionPop(kind);
+  input.focus({ preventScroll: true });
+}
+function onMentionKey(kind, e) {
+  const ui = mentionUi[kind];
+  if (!ui.open) return false;
+  if (e.key === 'ArrowDown') { e.preventDefault(); ui.index = (ui.index + 1) % ui.items.length; renderMentionPop(kind); return true; }
+  if (e.key === 'ArrowUp') { e.preventDefault(); ui.index = (ui.index - 1 + ui.items.length) % ui.items.length; renderMentionPop(kind); return true; }
+  if (e.key === 'Enter' || e.key === 'Tab') {
+    e.preventDefault();
+    const item = ui.items[ui.index];
+    if (item) insertMention(kind, item.handle);
+    return true;
+  }
+  if (e.key === 'Escape') { e.preventDefault(); hideMentionPop(kind); return true; }
+  return false;
+}
+function wireMentionInput(kind) {
+  const input = mentionInput(kind);
+  if (!input || !input.addEventListener) return;
+  input.addEventListener('input', () => updateMentionPop(kind));
+  input.addEventListener('click', () => updateMentionPop(kind));
+  input.addEventListener('keydown', (e) => { onMentionKey(kind, e); });
+  input.addEventListener('blur', () => setTimeout(() => hideMentionPop(kind), 120));
 }
 
 function soonJson(method, body) {
@@ -4978,12 +5160,17 @@ $('btn-lobby-chat-send').onclick = async () => {
   await postJson('/api/lobby/chat', { token: state.lobbyToken, text }).catch(() => null);
   await lobbyPoll();
 };
-$('lobby-chat-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('btn-lobby-chat-send').click(); });
+$('lobby-chat-input').addEventListener('keydown', (e) => {
+  if (onMentionKey('lobby', e)) return;
+  if (e.key === 'Enter') $('btn-lobby-chat-send').click();
+});
+wireMentionInput('lobby');
 
 // Lobby General chat starts contracted. Opening is a player action; new
 // messages while contracted only bump the unread badge.
 let lobbyChatUnread = 0;
 let lobbyChatPrimed = false;
+let lobbyChatMentioned = false;
 function lobbyChatIsOpen() {
   const box = $('lobby-chat');
   return !!(box && box.classList && !box.classList.contains('collapsed'));
@@ -4991,8 +5178,9 @@ function lobbyChatIsOpen() {
 function renderLobbyChatBadge() {
   const badge = $('lobby-chat-badge');
   if (!badge || !badge.classList) return;
-  badge.textContent = lobbyChatUnread > 9 ? '9+' : String(lobbyChatUnread);
-  badge.classList.toggle('hidden', lobbyChatUnread === 0 || lobbyChatIsOpen());
+  badge.textContent = lobbyChatMentioned ? '@' : (lobbyChatUnread > 9 ? '9+' : String(lobbyChatUnread));
+  badge.classList.toggle('mention', !!lobbyChatMentioned);
+  badge.classList.toggle('hidden', (lobbyChatUnread === 0 && !lobbyChatMentioned) || lobbyChatIsOpen());
 }
 function setLobbyChatOpen(open, opts) {
   const box = $('lobby-chat');
@@ -5003,6 +5191,7 @@ function setLobbyChatOpen(open, opts) {
   if (toggle && toggle.setAttribute) toggle.setAttribute('aria-expanded', wantOpen ? 'true' : 'false');
   if (wantOpen) {
     lobbyChatUnread = 0;
+    lobbyChatMentioned = false;
     renderLobbyChatBadge();
     const log = $('lobby-chat-log');
     if (log) log.scrollTop = log.scrollHeight;
@@ -5350,6 +5539,9 @@ const AUTH_ERRORS = {
   'name-chars': 'authNameChars', 'name-reserved': 'authNameReserved', 'name-bot': 'nameIsBot',
   'dob-required': 'dobRequired', 'dob-invalid': 'dobInvalid', 'dob-underage': 'dobUnderage',
   'email-exists': 'accountEmailExists',
+  'handle-chars': 'handleChars', 'handle-short': 'handleShort', 'handle-long': 'handleLong',
+  'handle-reserved': 'handleReserved', 'handle-taken': 'handleTaken', 'handle-invalid': 'handleInvalid',
+  'country-invalid': 'countryInvalid',
 };
 function parseDobClient(raw) {
   const s = String(raw || '').trim();
@@ -5387,7 +5579,7 @@ function authErrorText(res) {
   if (res && res.error === 'wrong-code') return t('authWrongCode').replace('{n}', String(res.triesLeft ?? 0));
   return t((res && AUTH_ERRORS[res.error]) || 'authError');
 }
-const authState = { email: '', name: '', dateOfBirth: '' };
+const authState = { email: '', name: '', dateOfBirth: '', handle: '', country: '' };
 function authStep(id) {
   ['auth-email', 'auth-code', 'auth-name', 'auth-confirm', 'auth-appear-step'].forEach((x) => $(x).classList.toggle('hidden', x !== id));
   $('auth-msg').textContent = '';
@@ -5567,6 +5759,11 @@ function renderCoins() {
     cb.classList.toggle('hidden', !on);
     cb.classList.toggle('guest', !signed);
     if ($('lobby-player-name')) $('lobby-player-name').textContent = shownName;
+    if ($('lobby-player-handle')) {
+      const h = signed && state.account.handle ? ('@' + String(state.account.handle).replace(/^@/, '')) : '';
+      $('lobby-player-handle').textContent = h;
+      $('lobby-player-handle').classList.toggle('hidden', !h);
+    }
     if ($('lobby-player-level')) $('lobby-player-level').textContent = levelText;
     if ($('lobby-coin-balance')) $('lobby-coin-balance').textContent = coinText;
     cb.setAttribute('aria-label', t('lobbyPlayerOpenShop')
@@ -5698,7 +5895,7 @@ function renderShopHeader(c) {
   const link = $('shop-account-link');
   if (link) {
     const name = signed
-      ? String(state.account.name || '')
+      ? (state.account.handle ? ('@' + String(state.account.handle).replace(/^@/, '')) : String(state.account.name || ''))
       : (typeof dn === 'function' && state.lobbyName ? dn({ name: state.lobbyName, guest: true }) : (state.lobbyName || t('guestWord')));
     link.textContent = name;
     link.setAttribute('aria-label', `${t('accountOpen')}: ${name}`);
@@ -5761,6 +5958,25 @@ function renderAccountModal() {
   const signed = !!state.account;
   const a = state.account || {};
   if ($('account-detail-name')) $('account-detail-name').textContent = signed ? String(a.name || '') : (state.lobbyName ? dn({ name: state.lobbyName, guest: true }) : t('guestWord'));
+  const handleRow = $('account-handle-row');
+  if (handleRow) handleRow.classList.toggle('hidden', !signed);
+  const handleShown = signed && a.handle ? ('@' + String(a.handle).replace(/^@/, '')) : '';
+  if ($('account-detail-handle')) $('account-detail-handle').textContent = handleShown;
+  if ($('account-handle-input') && document.activeElement !== $('account-handle-input')) {
+    $('account-handle-input').value = signed && a.handle ? String(a.handle) : '';
+  }
+  if ($('btn-account-handle-save')) $('btn-account-handle-save').classList.toggle('hidden', !signed);
+  const year = signed && Number.isInteger(Number(a.birthYear)) && String(a.birthYear).length === 4 ? String(a.birthYear) : '';
+  if ($('account-birth-year-row')) $('account-birth-year-row').classList.toggle('hidden', !year);
+  if ($('account-detail-birth-year')) $('account-detail-birth-year').textContent = year;
+  const countryRow = $('account-country-row');
+  if (countryRow) countryRow.classList.toggle('hidden', !signed);
+  fillCountrySelect($('account-country-input'), signed ? (a.country || '') : '');
+  const C = countriesApi();
+  if ($('account-detail-country')) {
+    $('account-detail-country').textContent = signed && a.country && C ? `${C.flagEmoji(a.country)} ${C.countryName(a.country, lang)}` : t('countryNone');
+  }
+  if ($('btn-account-country-save')) $('btn-account-country-save').classList.toggle('hidden', !signed);
   if ($('account-detail-email')) $('account-detail-email').textContent = signed ? String(a.emailFull || a.email || t('accountNotProvided')) : t('accountNotProvided');
   if ($('account-detail-membership')) $('account-detail-membership').textContent = signed ? membershipLine() : t('guestWord');
   renderAccountItems(signed);
@@ -6353,10 +6569,23 @@ async function authCheckName() {
   const name = $('auth-name-input').value.trim();
   const dob = checkDobClient($('auth-dob-input') && $('auth-dob-input').value);
   if (dob.error) { $('auth-msg').textContent = authErrorText(dob); return; }
+  const H = handlesApi();
+  let handleRaw = $('auth-handle-input') ? $('auth-handle-input').value.trim() : '';
+  if (!handleRaw && H) handleRaw = H.suggestHandle(name);
+  if (handleRaw && H) {
+    const checked = H.checkHandle(handleRaw);
+    if (checked.error) { $('auth-msg').textContent = authErrorText(checked); return; }
+    const taken = await postJson('/api/auth/handle-check', { handle: checked.handle }).then((r) => r.json()).catch(() => null);
+    if (!taken || !taken.ok) { $('auth-msg').textContent = authErrorText(taken); return; }
+    handleRaw = taken.handle;
+  }
+  const country = $('auth-country-input') ? $('auth-country-input').value : '';
   const res = await postJson('/api/auth/name-check', { name }).then((r) => r.json()).catch(() => null);
   if (!res || !res.ok) { $('auth-msg').textContent = authErrorText(res); return; }
   authState.name = res.name;
   authState.dateOfBirth = dob.dateOfBirth;
+  authState.handle = handleRaw;
+  authState.country = country;
   $('auth-confirm-name').textContent = res.name;
   $('auth-appear').textContent = appearText(res.name);
   authStep('auth-confirm');
@@ -6365,7 +6594,7 @@ async function authConfirmName() {
   $('btn-auth-confirm').disabled = true;
   const promo = currentPromoValue();
   if (promo) rememberPromo(promo);
-  const res = await postJson('/api/auth/name', { name: authState.name, confirm: true, promo: promo || undefined, dateOfBirth: authState.dateOfBirth }).then((r) => r.json()).catch(() => null);
+  const res = await postJson('/api/auth/name', { name: authState.name, confirm: true, promo: promo || undefined, dateOfBirth: authState.dateOfBirth, handle: authState.handle || undefined, country: authState.country || undefined }).then((r) => r.json()).catch(() => null);
   $('btn-auth-confirm').disabled = false;
   if (!res || !res.ok) {
     authStep('auth-name');
@@ -6410,6 +6639,41 @@ if ($('shop-promo-input')) {
 $('auth-email-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') authSend(); });
 $('auth-code-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') authVerify(); });
 $('auth-name-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') authCheckName(); });
+if ($('auth-name-input')) {
+  $('auth-name-input').addEventListener('input', () => {
+    const H = handlesApi();
+    const input = $('auth-handle-input');
+    if (!H || !input || input.dataset.touched === '1') return;
+    const sug = H.suggestHandle($('auth-name-input').value);
+    input.value = sug ? '@' + sug : '';
+  });
+}
+if ($('auth-handle-input')) {
+  $('auth-handle-input').addEventListener('input', () => { $('auth-handle-input').dataset.touched = '1'; });
+}
+fillCountrySelects();
+if ($('btn-account-handle-save')) {
+  $('btn-account-handle-save').onclick = async () => {
+    const msg = $('account-handle-msg');
+    const raw = $('account-handle-input') ? $('account-handle-input').value : '';
+    const res = await postJson('/api/auth/handle', { handle: raw }).then((r) => r.json()).catch(() => null);
+    if (!res || !res.ok) { if (msg) msg.textContent = authErrorText(res); return; }
+    if (msg) msg.textContent = t('handleSaved');
+    await refreshAccount();
+    renderAccountModal();
+  };
+}
+if ($('btn-account-country-save')) {
+  $('btn-account-country-save').onclick = async () => {
+    const msg = $('account-country-msg');
+    const raw = $('account-country-input') ? $('account-country-input').value : '';
+    const res = await postJson('/api/auth/country', { country: raw }).then((r) => r.json()).catch(() => null);
+    if (!res || !res.ok) { if (msg) msg.textContent = authErrorText(res); return; }
+    if (msg) msg.textContent = t('countrySaved');
+    await refreshAccount();
+    renderAccountModal();
+  };
+}
 $('btn-signout').onclick = async () => {
   await postJson('/api/auth/signout', {}).catch(() => null);
   signedInNameConfirmed = false;

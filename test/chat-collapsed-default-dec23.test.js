@@ -54,7 +54,7 @@ test('entering the lobby or returning to it contracts General chat without focus
 test('lobby toggle expands and collapses; unread badge while contracted; no auto-open', () => {
   assert.match(js, /btn-lobby-chat-toggle'\)\.addEventListener\('click', \(\) => setLobbyChatOpen\(!lobbyChatIsOpen\(\)\)\)/);
   assert.match(js, /if \(primed && !lobbyChatIsOpen\(\) && !mine\) lobbyChatUnread\+\+/);
-  assert.match(js, /badge\.classList\.toggle\('hidden', lobbyChatUnread === 0 \|\| lobbyChatIsOpen\(\)\)/);
+  assert.match(js, /badge\.classList\.toggle\('hidden', \(lobbyChatUnread === 0 && !lobbyChatMentioned\) \|\| lobbyChatIsOpen\(\)\)/);
   const poll = js.slice(js.indexOf('// General chat (append only unseen)'), js.indexOf('lobbyChatSeen = msgs.length') + 200);
   assert.doesNotMatch(poll, /setLobbyChatOpen\(true/);
   assert.match(js, /if \(!opts \|\| opts\.focus !== false\)/);
