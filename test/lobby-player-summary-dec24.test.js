@@ -111,10 +111,10 @@ test('signed in: the lobby card shows name, level and coin balance together', ()
     account: { id: 'a1', name: 'Dannel', level: 20 },
   });
   assert.strictEqual(els['btn-lobby-coins'].hidden, false);
-  assert.strictEqual(els['lobby-player-name'].textContent, 'Dannel');
+  assert.strictEqual(els['lobby-player-name'].textContent, '@Dannel');
   assert.strictEqual(els['lobby-player-level'].textContent, 'Level 20');
   assert.strictEqual(els['lobby-coin-balance'].textContent, '1,250 coins');
-  assert.strictEqual(els['btn-lobby-coins'].attrs['aria-label'], 'Dannel, Level 20, 1,250 coins, open shop');
+  assert.strictEqual(els['btn-lobby-coins'].attrs['aria-label'], '@Dannel, Level 20, 1,250 coins, open shop');
 });
 
 test('zero coins still show a count; guests get a name, Guest label and Shop', () => {
@@ -149,7 +149,10 @@ test('the shop header keeps a live balance hook the lobby summary can refresh', 
 test('long names ellipsize and the summary stays usable on a phone', () => {
   assert.match(CSS, /#lobby-main \.lobby-header \.lobby-player-name \{[^}]*text-overflow:\s*ellipsis/);
   assert.match(CSS, /#lobby-main \.lobby-header \.lobby-player-name \{[^}]*overflow:\s*hidden/);
-  assert.match(CSS, /@media \(max-width: 640px\) \{[\s\S]*#lobby-main \.lobby-header \.lobby-coin-btn \{ width: 100%; \}/);
+  assert.match(CSS, /#lobby-main \.lobby-header \.lobby-coin-btn \{[^}]*width:\s*132px;[^}]*height:\s*132px/);
+  assert.match(CSS, /#lobby-main \.lobby-header \.header-actions \{[^}]*margin-left:\s*auto/);
+  assert.match(CSS, /@media \(max-width: 640px\) \{[\s\S]*#lobby-main \.lobby-header \.lobby-coin-btn \{ width: 140px; height: 140px;/);
+  assert.doesNotMatch(CSS, /#lobby-main \.lobby-header \.lobby-coin-btn \{ width: 100%; \}/);
   assert.match(CSS, /\.shop-account-link \{[^}]*text-decoration:\s*underline/);
 });
 

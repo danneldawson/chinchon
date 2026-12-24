@@ -109,9 +109,9 @@ test('signed in: coin icon and the live balance; guests: Shop / Tienda; both ope
   assert.strictEqual(signed['btn-lobby-coins'].hidden, false);
   assert.strictEqual(signed['btn-lobby-coins'].classList.contains('guest'), false);
   assert.strictEqual(signed['lobby-coin-balance'].textContent, '500 coins');
-  assert.strictEqual(signed['lobby-player-name'].textContent, 'Dannel');
+  assert.strictEqual(signed['lobby-player-name'].textContent, '@Dannel');
   assert.strictEqual(signed['lobby-player-level'].textContent, 'Level 20');
-  assert.strictEqual(signed['btn-lobby-coins'].attrs['aria-label'], 'Dannel, Level 20, 500 coins, open shop');
+  assert.strictEqual(signed['btn-lobby-coins'].attrs['aria-label'], '@Dannel, Level 20, 500 coins, open shop');
 
   const guest = runRender({ coins: { enabled: true, balance: 0 }, account: null });
   assert.strictEqual(guest['btn-lobby-coins'].hidden, false);
@@ -147,7 +147,7 @@ test('the balance updates live: every balance change goes through renderCoins, w
   els = runRender({ coins: { enabled: true, balance: 1500 }, account: { id: 'a1', name: 'Dannel', level: 20 }, lang: 'es' });
   assert.strictEqual(els['lobby-coin-balance'].textContent, '1,500 monedas');
   assert.strictEqual(els['lobby-player-level'].textContent, 'Nivel 20');
-  assert.strictEqual(els['btn-lobby-coins'].attrs['aria-label'], 'Dannel, Nivel 20, 1,500 monedas, abrir tienda');
+  assert.strictEqual(els['btn-lobby-coins'].attrs['aria-label'], '@Dannel, Nivel 20, 1,500 monedas, abrir tienda');
   // Buying and spending refresh the coins state, which renders again.
   assert.match(fnSource('buyItem'), /state\.coins = res;[\s\S]*renderCoins\(\);/);
   assert.match(fnSource('refreshCoins'), /renderCoins\(\);/);

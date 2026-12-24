@@ -5767,7 +5767,7 @@ function renderCoins() {
   if (cb) {
     const signed = !!state.account;
     const shownName = signed
-      ? String(state.account.name || state.lobbyName || t('player'))
+      ? ('@' + String(state.account.name || state.lobbyName || t('player')).replace(/^@/, ''))
       : (typeof dn === 'function' && state.lobbyName
         ? dn({ name: state.lobbyName, guest: true })
         : (state.lobbyName || t('player')));
