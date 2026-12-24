@@ -287,8 +287,8 @@ test('lobby UI shows The Red Table in English and Spanish beside Quick Play and 
   assert.match(APP, /shuffledAbandonWarn: 'Abandonar una Partida aleatoria en curso cuesta 250 XP.'/);
   assert.match(HTML, /id="shuffled-play-explain"/);
   assert.match(HTML, /id="btn-shuffled-info"/);
-  assert.match(HTML, /class="shuffled-info-label"/);
   assert.match(HTML, /class="shuffled-info-icon"/);
+  assert.doesNotMatch(HTML, /shuffled-info-label/);
   assert.doesNotMatch(HTML, /btn-shuffled-info[^>]*>\?</);
   assert.match(HTML, /shuffled-red-table/);
   assert.match(HTML, /aria-describedby="shuffled-play-explain"/);
@@ -312,7 +312,8 @@ test('lobby UI shows The Red Table in English and Spanish beside Quick Play and 
   assert.match(CSS, /\.shuffled-play-wrap\.open #shuffled-play-explain/);
   assert.match(CSS, /#lobby-table #btn-shuffled-play \{[^}]*#d4483c/);
   assert.match(CSS, /#lobby-table #btn-shuffled-play:active \{[^}]*#e4453a/);
-  assert.match(CSS, /#lobby-table #btn-shuffled-info \.pandora-box/);
+  assert.match(CSS, /#lobby-table #btn-shuffled-info \{[^}]*border-radius:\s*50%/);
+  assert.match(CSS, /#lobby-table #btn-shuffled-info:active \{[^}]*#e4453a/);
   assert.doesNotMatch(CSS, /body\.table-red-hot #game > #table \{[^}]*width:\s*368/);
   assert.doesNotMatch(HTML, /id="lt-grid"/);
 });

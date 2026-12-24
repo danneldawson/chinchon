@@ -56,8 +56,16 @@ test('Dec 22 UI polish: Lobby (#3, #13, #14, #19, #26)', () => {
   assert.match(HTML, /id="btn-go-join" class="outline"/);
   assert.match(HTML, /id="btn-quick-play" class="outline"/);
   assert.match(HTML, /id="btn-go-create" class="outline"/);
-  // #13: clear Info button on Shuffled Play
-  assert.match(HTML, /class="shuffled-info-label" data-i18n="infoBtn">Info</);
+  // #13: circular i button on Shuffled Play, with the accessible name kept
+  assert.match(HTML, /id="btn-shuffled-info"[^>]*aria-label="About The Red Table"/);
+  assert.match(HTML, /class="shuffled-info-icon" aria-hidden="true">i</);
+  assert.doesNotMatch(HTML, /shuffled-info-label/);
+  assert.match(APP, /shuffledPlayInfo: 'About The Red Table'/);
+  assert.match(APP, /shuffledPlayInfo: 'Sobre La Mesa Roja'/);
+  assert.match(CSS, /#lobby-table #btn-shuffled-info \{[^}]*border-radius:\s*50%/);
+  assert.match(CSS, /#lobby-table #btn-shuffled-info \{[^}]*#d4483c/);
+  assert.match(CSS, /#lobby-table #btn-shuffled-info \{[^}]*#ff8a78/);
+  assert.doesNotMatch(CSS, /#lobby-table #btn-shuffled-info \{[^}]*#e0b14a/);
   // #14: bigger spaced Rules & Leave pills
   assert.match(CSS, /#globby > \.lobby-corner \.corner-pill \{\s*height: 32px; padding: 0 13px;/);
   // #19: No messages yet placeholder in EN and accent-free ES
