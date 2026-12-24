@@ -6798,6 +6798,15 @@ async function authCheckName() {
   $('auth-appear').textContent = appearText(res.name);
   authStep('auth-confirm');
 }
+function reportAdsConversion(sendTo, params) {
+  try {
+    if (typeof window.gtag !== 'function') return false;
+    window.gtag('event', 'conversion', Object.assign({ send_to: sendTo }, params || {}));
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
 async function authConfirmName() {
   $('btn-auth-confirm').disabled = true;
   const promo = currentPromoValue();
@@ -6809,6 +6818,7 @@ async function authConfirmName() {
     $('auth-msg').textContent = authErrorText(res);
     return;
   }
+  reportAdsConversion('AW-18651385490/ABpvCJKK-dMdEJKd1r1F');
   closeAuth();
   signedInNameConfirmed = true; // the new name was just confirmed on the appear step
   await refreshAccount();

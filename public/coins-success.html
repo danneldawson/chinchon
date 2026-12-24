@@ -10,6 +10,14 @@
     main { max-width: 420px; padding: 24px; text-align: center; }
     a { color: #ffd76a; }
   </style>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=AW-18651385490"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'AW-18651385490');
+  </script>
 </head>
 <body>
   <main>
@@ -31,13 +39,38 @@
       document.getElementById('h').textContent = T.h;
       document.getElementById('msg').textContent = T.wait;
       document.getElementById('back').textContent = T.back;
+      var params = new URLSearchParams(location.search);
+      var isPass = params.get('pass') === '1';
+      var sid = String(params.get('session_id') || '').trim();
+      var rawVal = Number(params.get('v'));
+      var convValue = Number.isFinite(rawVal) && rawVal > 0 ? rawVal : (isPass ? 6.99 : 1.99);
+      function firePurchaseConversion() {
+        try {
+          if (typeof window.gtag !== 'function') return;
+          var dedupeKey = sid ? ('chinchonAdsConv:' + sid) : '';
+          if (dedupeKey && localStorage.getItem(dedupeKey)) return;
+          window.gtag('event', 'conversion', {
+            send_to: 'AW-18651385490/se_SCJWK-dMdEJKd1r1F',
+            value: convValue,
+            currency: 'USD',
+            transaction_id: sid
+          });
+          if (dedupeKey) localStorage.setItem(dedupeKey, '1');
+        } catch (e) { /* ignore */ }
+      }
       var first = null, tries = 0;
       function poll() {
         fetch('/api/coins').then(function (r) { return r.json(); }).then(function (c) {
           var b = Number(c && c.balance) || 0;
           var last = c && c.history && c.history[0];
+          if (isPass && c && c.pass && c.pass.active) {
+            document.getElementById('msg').textContent = es ? 'Listo. Tu Pase Premier esta activo.' : 'Done. Your Premier Pass is active.';
+            firePurchaseConversion();
+            return;
+          }
           if (last && last.type === 'bought' && Date.now() - last.at < 15 * 60 * 1000) {
             document.getElementById('msg').textContent = T.done.replace('{n}', b.toLocaleString());
+            firePurchaseConversion();
             return;
           }
           if (first === null) first = b;
