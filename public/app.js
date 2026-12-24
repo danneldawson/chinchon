@@ -258,7 +258,6 @@ const I18N = {
     handleTaken: 'That handle is already taken.',
     handleInvalid: 'That handle is not valid.',
     usernamePassRequired: 'Yearly Pass is required to change your username.',
-    usernamePassNote: 'Yearly Pass members can change their username once a year (keeping XP & items).',
     usernameNextChange: 'Next username change available on {date}',
     usernameChangeWait: 'Next username change available on {date}',
     birthYearLabel: 'Birth year',
@@ -639,7 +638,6 @@ const I18N = {
     handleTaken: 'Ese identificador ya esta en uso.',
     handleInvalid: 'Ese identificador no es valido.',
     usernamePassRequired: 'Necesitas el Pase anual para cambiar tu nombre de usuario.',
-    usernamePassNote: 'Los miembros del Pase anual pueden cambiar su nombre de usuario una vez al año (conservando XP y artículos).',
     usernameNextChange: 'El próximo cambio de nombre de usuario estará disponible el {date}',
     usernameChangeWait: 'El próximo cambio de nombre de usuario estará disponible el {date}',
     birthYearLabel: 'Año de nacimiento',
@@ -5992,8 +5990,6 @@ function renderAccountModal() {
     let note = '';
     if (signed && !canEditUsername && a.nextUsernameChangeAt) {
       note = t('usernameNextChange').replace('{date}', passDate(a.nextUsernameChangeAt));
-    } else if (signed && !canEditUsername) {
-      note = t('usernamePassNote');
     }
     usernameNote.textContent = note;
     usernameNote.classList.toggle('hidden', !note);

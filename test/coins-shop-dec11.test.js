@@ -147,7 +147,7 @@ test('the page: locked labels are coin prices, a balance line and shop panel, Sp
   assert.match(app, /postJson\('\/api\/coins\/checkout'/);
   assert.match(css, /body\.table-green-felt #game > #table::before \{/);
   const es = app.slice(app.indexOf("buyForCoins: 'Comprar"), app.indexOf("shopPackIncludes: 'Incluye"))
-    .replace(/^\s*(promo\w+|shopType_promo|haveACode|dobUnderage|accountMember|accountItems|accountNoItems|accountEmailExists|countryLabel|usernamePassNote|usernameNextChange|usernameChangeWait):.*$/gm, '');
+    .replace(/^\s*(promo\w+|shopType_promo|haveACode|dobUnderage|accountMember|accountItems|accountNoItems|accountEmailExists|countryLabel|usernameNextChange|usernameChangeWait):.*$/gm, '');
   assert.doesNotMatch(es, /[áéíóúÁÉÍÓÚüÜ¿¡]/);
   assert.doesNotMatch(app, /Unlocks at level|deckUnlocksAt/);
   for (const f of ['coins-success.html', 'coins-cancel.html']) {

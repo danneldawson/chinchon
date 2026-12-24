@@ -76,7 +76,7 @@ test('the table has no card-back button (Dec 14, 2026): backs are chosen in the 
 
 test('Spanish shop text has no accents (n with tilde is kept)', () => {
   const es = APP.slice(APP.indexOf("openShop: 'Abrir tienda'"), APP.indexOf("shopPackIncludes: 'Incluye"))
-    .replace(/^\s*(promo\w+|shopType_promo|haveACode|dobUnderage|accountMember|accountItems|accountNoItems|accountEmailExists|countryLabel|usernamePassNote|usernameNextChange|usernameChangeWait):.*$/gm, '');
+    .replace(/^\s*(promo\w+|shopType_promo|haveACode|dobUnderage|accountMember|accountItems|accountNoItems|accountEmailExists|countryLabel|usernameNextChange|usernameChangeWait):.*$/gm, '');
   assert.doesNotMatch(es, /[áéíóúÁÉÍÓÚüÜ¿¡]/);
   assert.match(es, /Conseguir mas monedas/);
 });
