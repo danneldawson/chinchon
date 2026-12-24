@@ -419,6 +419,18 @@
       <!-- Melds face up on the felt: the closer's own groups while closing, then
            every table meld (with the seat that laid it) during the lay-off. -->
       <div id="felt-melds" class="felt-melds hidden"></div>
+      <!-- Tap / press-and-hold a table meld to inspect it large (phones, crowded felt). -->
+      <div id="meld-zoom" class="meld-zoom hidden" role="dialog" aria-modal="true" aria-labelledby="meld-zoom-owner">
+        <div class="meld-zoom-backdrop" id="meld-zoom-backdrop"></div>
+        <div class="meld-zoom-panel" id="meld-zoom-panel">
+          <button type="button" class="meld-zoom-close" id="meld-zoom-close" aria-label="Close">×</button>
+          <div class="meld-zoom-head">
+            <span id="meld-zoom-owner" class="meld-zoom-owner"></span>
+            <span id="meld-zoom-locked" class="meld-zoom-locked hidden" data-i18n="meldZoomLocked"></span>
+          </div>
+          <div id="meld-zoom-cards" class="meld-zoom-cards"></div>
+        </div>
+      </div>
       <!-- In-game call link (Nov 28, 2026): compact, on the felt. Any seated
            human can paste or change a link; once set, Join call is tappable. -->
       <div id="table-voice" class="hidden">

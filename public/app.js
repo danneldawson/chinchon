@@ -131,6 +131,9 @@ const I18N = {
     handShown: 'hand shown to everyone',
     attachHelp: 'Select one card, then tap a meld on the table to attach it',
     meldLocked: 'Closed for −10: no cards can be added here',
+    meldZoomClose: 'Close',
+    meldZoomLocked: 'Locked',
+    meldZoomLabel: 'Meld cards',
     out: 'OUT',
     layoffTitle: 'Lay-off — show your melds',
     table: 'Table',
@@ -459,6 +462,9 @@ const I18N = {
     handShown: 'mano a la vista de todos',
     attachHelp: 'Para añadir: selecciona una carta y toca una jugada de la mesa',
     meldLocked: 'Cierre de −10: aquí no se pueden añadir cartas',
+    meldZoomClose: 'Cerrar',
+    meldZoomLocked: 'Cerrada',
+    meldZoomLabel: 'Cartas de la jugada',
     out: 'FUERA',
     layoffTitle: 'Descarte — muestra tus combinaciones',
     table: 'Mesa',
@@ -1179,6 +1185,8 @@ function applyLang() {
     const key = el.dataset.i18nPlaceholder;
     if (key) el.placeholder = t(key);
   });
+  const meldZoomClose = document.getElementById('meld-zoom-close');
+  if (meldZoomClose) meldZoomClose.setAttribute('aria-label', t('meldZoomClose'));
   renderQuickPlay(); // Quick Play labels and the open-seat hint follow the language
   renderShuffledPlay();
   renderAnnouncements();
@@ -2871,6 +2879,7 @@ function render() {
     ? { ...v.finalTable, phase: 'done', done: true, isYourTurn: false }
     : null;
   renderFelt(v, inLayoff ? null : cm, inLayoff ? v.layoff : finalLo);
+  if (!state.code) closeMeldZoom();
   state.shownTable = cloneTable(v);
   syncCloseIntent();
 }
@@ -3180,6 +3189,162 @@ function feltCard(c) {
   return `<span class="fm-card ${faceClass(c)}">` + cardFaceHtml(c, { compact: true }) + '</span>';
 }
 
+// Table-meld zoom: tap with no selected card (or when you cannot attach) opens
+// a large overlay; a selected-card tap still attaches; press-and-hold peeks.
+const MELD_ZOOM_HOLD_MS = 350;
+const meldZoom = { open: false, index: null, armed: false, pointerDown: false, groups: null, view: null };
+
+function meldPointerIntent({ inspectable, canAttach, selectedCount, longPress }) {
+  if (longPress) return (inspectable || canAttach) ? 'zoom' : 'none';
+  if (canAttach && selectedCount === 1) return 'attach';
+  if (canAttach && selectedCount > 1) return 'help';
+  if (inspectable) return 'zoom';
+  return 'none';
+}
+
+function meldZoomShouldDismiss({ roomOpen, showingTable, meldIndex, meldCount }) {
+  if (!roomOpen || !showingTable) return true;
+  if (meldIndex == null) return false;
+  return !(meldIndex >= 0 && meldIndex < meldCount);
+}
+
+function meldZoomIsOpen() {
+  const el = document.getElementById('meld-zoom');
+  return !!(meldZoom.open && el && !el.classList.contains('hidden'));
+}
+
+function closeMeldZoom() {
+  meldZoom.open = false;
+  meldZoom.index = null;
+  meldZoom.armed = false;
+  const el = document.getElementById('meld-zoom');
+  if (el) el.classList.add('hidden');
+}
+
+function armMeldZoomDismiss() {
+  const arm = () => { meldZoom.armed = true; };
+  if (meldZoom.pointerDown) {
+    const once = () => {
+      document.removeEventListener('pointerup', once, true);
+      document.removeEventListener('pointercancel', once, true);
+      setTimeout(arm, 0);
+    };
+    document.addEventListener('pointerup', once, true);
+    document.addEventListener('pointercancel', once, true);
+  } else {
+    setTimeout(arm, 0);
+  }
+}
+
+function paintMeldZoom() {
+  const groups = meldZoom.groups || [];
+  const g = groups[meldZoom.index];
+  const v = meldZoom.view;
+  if (!g || !v) { closeMeldZoom(); return; }
+  const owner = (v.opponents || []).find((o) => o.seat === g.owner);
+  const ownerEl = document.getElementById('meld-zoom-owner');
+  const lockedEl = document.getElementById('meld-zoom-locked');
+  const cardsEl = document.getElementById('meld-zoom-cards');
+  const closeBtn = document.getElementById('meld-zoom-close');
+  const box = document.getElementById('meld-zoom');
+  if (!ownerEl || !lockedEl || !cardsEl || !box) return;
+  ownerEl.textContent = owner ? dn(owner) : '';
+  lockedEl.textContent = t('meldZoomLocked');
+  lockedEl.classList.toggle('hidden', !g.locked);
+  if (closeBtn) closeBtn.setAttribute('aria-label', t('meldZoomClose'));
+  box.setAttribute('aria-label', t('meldZoomLabel'));
+  cardsEl.innerHTML = '';
+  for (const c of g.cards || []) {
+    const card = document.createElement('div');
+    card.className = `card meld-zoom-card ${faceClass(c)}`;
+    card.innerHTML = cardFaceHtml(c, { mark: true });
+    cardsEl.appendChild(card);
+  }
+}
+
+function openMeldZoom(meldIndex) {
+  const groups = meldZoom.groups;
+  if (!groups || !groups[meldIndex]) return;
+  meldZoom.open = true;
+  meldZoom.index = meldIndex;
+  meldZoom.armed = false;
+  const box = document.getElementById('meld-zoom');
+  if (box) box.classList.remove('hidden');
+  paintMeldZoom();
+  armMeldZoomDismiss();
+}
+
+function syncMeldZoom(v, lo) {
+  const showingTable = !!lo;
+  const meldCount = showingTable && Array.isArray(lo.table) ? lo.table.length : 0;
+  if (!meldZoom.open) return;
+  if (meldZoomShouldDismiss({
+    roomOpen: !!(state.code && v),
+    showingTable,
+    meldIndex: meldZoom.index,
+    meldCount,
+  })) {
+    closeMeldZoom();
+    return;
+  }
+  paintMeldZoom();
+}
+
+function bindMeldInspect(el, meldIndex, group) {
+  let holdTimer = null;
+  let held = false;
+  let startX = 0;
+  let startY = 0;
+  const clearHold = () => { if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; } };
+  const intentNow = (longPress) => meldPointerIntent({
+    inspectable: true,
+    canAttach: !!group.canAttach,
+    selectedCount: state.selected.size,
+    longPress,
+  });
+  const runIntent = (intent) => {
+    if (intent === 'attach' || intent === 'help') attachTo(meldIndex);
+    else if (intent === 'zoom') openMeldZoom(meldIndex);
+  };
+  el.addEventListener('pointerdown', (e) => {
+    if (e.button != null && e.button !== 0) return;
+    meldZoom.pointerDown = true;
+    held = false;
+    startX = e.clientX;
+    startY = e.clientY;
+    try { el.setPointerCapture(e.pointerId); } catch (_) { /* older browsers */ }
+    clearHold();
+    holdTimer = setTimeout(() => {
+      holdTimer = null;
+      held = true;
+      runIntent(intentNow(true));
+    }, MELD_ZOOM_HOLD_MS);
+  });
+  el.addEventListener('pointermove', (e) => {
+    if (!holdTimer) return;
+    if (Math.hypot(e.clientX - startX, e.clientY - startY) > 12) clearHold();
+  });
+  const endPointer = (e, cancelled) => {
+    meldZoom.pointerDown = false;
+    const wasHeld = held;
+    clearHold();
+    held = false;
+    if (cancelled || wasHeld) {
+      if (e) { e.preventDefault(); e.stopPropagation(); }
+      return;
+    }
+    runIntent(intentNow(false));
+  };
+  el.addEventListener('pointerup', (e) => endPointer(e, false));
+  el.addEventListener('pointercancel', (e) => endPointer(e, true));
+  el.addEventListener('contextmenu', (e) => e.preventDefault());
+  el.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    e.preventDefault();
+    runIntent(intentNow(false));
+  });
+}
+
 function renderFelt(v, cm, lo) {
   const felt = $('felt-melds');
   const table = $('table');
@@ -3187,7 +3352,7 @@ function renderFelt(v, cm, lo) {
   const show = !!cm || !!lo;
   felt.classList.toggle('hidden', !show);
   table.classList.toggle('melds-mode', show);
-  if (!show) { felt.innerHTML = ''; felt.dataset.key = ''; return; }
+  if (!show) { felt.innerHTML = ''; felt.dataset.key = ''; meldZoom.groups = null; closeMeldZoom(); return; }
   const me = (v.opponents || []).find((o) => o.isYou);
   const mySeat = me ? me.seat : null;
   let groups;
@@ -3198,6 +3363,8 @@ function renderFelt(v, cm, lo) {
       owner: mySeat,
       onCard: cm.arrange ? (card) => arrangeTap(card.id) : null,
     }));
+    meldZoom.groups = null;
+    closeMeldZoom();
   } else {
     const myTurn = !!lo.isYourTurn && !lo.done;
     // R42: the closer's melds after a -10 close are locked (no attaching).
@@ -3207,12 +3374,15 @@ function renderFelt(v, cm, lo) {
         cards: m,
         owner: Array.isArray(lo.owners) ? lo.owners[i] : lo.closerIndex,
         locked,
-        tap: myTurn && !locked && lo.allowLayoffs !== false ? () => attachTo(i) : null,
+        inspect: true,
+        canAttach: myTurn && !locked && lo.allowLayoffs !== false,
       };
     });
+    meldZoom.groups = groups;
+    meldZoom.view = v;
   }
-  const key = (cm ? 'cm|' : 'lo|') + lang + '|' + groups.map((g) => `${g.owner}:${g.tap ? 1 : 0}${g.locked ? 'L' : ''}:${g.cards.map((c) => c.id).join(',')}`).join('|');
-  if (felt.dataset.key === key) return;
+  const key = (cm ? 'cm|' : 'lo|') + lang + '|' + groups.map((g) => `${g.owner}:${g.canAttach ? 1 : 0}${g.inspect ? 'Z' : ''}${g.locked ? 'L' : ''}:${g.cards.map((c) => c.id).join(',')}`).join('|');
+  if (felt.dataset.key === key) { syncMeldZoom(v, lo); return; }
   felt.dataset.key = key;
   felt.innerHTML = '';
   if (!groups.length && !(cm && cm.arrange)) {
@@ -3223,11 +3393,14 @@ function renderFelt(v, cm, lo) {
   }
   groups.forEach((g, i) => {
     const d = document.createElement('div');
-    d.className = 'felt-meld' + (g.tap || g.onCard ? ' tappable' : '') + (g.owner === mySeat ? ' mine' : '') + (g.locked ? ' locked' : '');
+    d.className = 'felt-meld' + (g.canAttach || g.onCard || g.inspect ? ' tappable' : '') + (g.inspect ? ' inspectable' : '') + (g.owner === mySeat ? ' mine' : '') + (g.locked ? ' locked' : '');
     if (g.locked) d.title = t('meldLocked');
     d.dataset.meldIndex = String(i);
+    if (g.inspect) {
+      d.tabIndex = 0;
+      d.setAttribute('role', 'button');
+    }
     const owner = (v.opponents || []).find((o) => o.seat === g.owner);
-    const name = owner ? owner.name : '';
     const who = document.createElement('div');
     who.className = 'fm-owner';
     who.textContent = `${g.locked ? '🔒 ' : ''}${g.owner === mySeat ? '★ ' : ''}${(owner ? dn(owner) : '')}`;
@@ -3242,10 +3415,11 @@ function renderFelt(v, cm, lo) {
     }
     d.appendChild(who);
     d.appendChild(cards);
-    if (g.tap) d.onclick = g.tap;
+    if (g.inspect) bindMeldInspect(d, i, g);
     felt.appendChild(d);
   });
   fitFelt(felt);
+  syncMeldZoom(v, lo);
 }
 
 // Shrink the felt cards until every meld fits inside the felt area (no scroll).
@@ -3419,6 +3593,28 @@ if (window.ResizeObserver) new ResizeObserver(placeChatBubble).observe($('table'
 $('chat-bubble').addEventListener('click', () => setChatOpen(!chatIsOpen()));
 $('btn-chat-close').addEventListener('click', () => setChatOpen(false));
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && chatIsOpen()) setChatOpen(false); });
+(function bindMeldZoomUi() {
+  const box = document.getElementById('meld-zoom');
+  if (!box) return;
+  const dismiss = (e) => {
+    if (!meldZoom.open || !meldZoom.armed) return;
+    if (e) { e.preventDefault(); e.stopPropagation(); }
+    closeMeldZoom();
+  };
+  const backdrop = document.getElementById('meld-zoom-backdrop');
+  const panel = document.getElementById('meld-zoom-panel');
+  const closeBtn = document.getElementById('meld-zoom-close');
+  if (backdrop) backdrop.addEventListener('click', dismiss);
+  if (panel) panel.addEventListener('click', dismiss);
+  if (closeBtn) closeBtn.addEventListener('click', dismiss);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && meldZoom.open) {
+      e.preventDefault();
+      e.stopPropagation();
+      closeMeldZoom();
+    }
+  }, true);
+})();
 
 // Seat index -> player name, for the whose-turn marker. `lobby` is
 // players.map(...) on the server, so its index IS the seat.
@@ -3719,7 +3915,7 @@ function renderLayoff(lo) {
   $('layoff-cards-label').textContent = t('yourCards');
 
   // The table melds are drawn face up on the felt (renderFelt); tap one to
-  // attach the selected card.
+  // attach the selected card, or to zoom it when nothing is selected.
 
   // Your remaining cards (only shown while it's your turn; otherwise hide).
   const handWrap = $('layoff-hand');
@@ -3870,6 +4066,7 @@ $('btn-alone-ok').onclick = async () => {
   state.sessionToken = null;
   state.view = null;
   state.selected.clear();
+  closeMeldZoom();
   stopRedHotWaitShow(false);
   show($('lobby'));
   $('lobby-main').classList.remove('hidden');
@@ -4027,6 +4224,7 @@ $('btn-leave-match').onclick = async () => {
   state.sessionToken = null;
   state.view = null;
   state.selected.clear();
+  closeMeldZoom();
   stopRedHotWaitShow(false);
   show($('lobby'));
   $('lobby-main').classList.remove('hidden');
@@ -4042,6 +4240,7 @@ $('btn-tolobby').onclick = async () => {
   state.sessionToken = null;
   state.view = null;
   state.selected.clear();
+  closeMeldZoom();
   stopRedHotWaitShow(false);
   show($('lobby'));
 };
@@ -4764,6 +4963,7 @@ function goToLobby() {
   state.cardDeck = 'classic';
   state.hispaniaBack = null;
   state.view = null;
+  closeMeldZoom();
   applyHispaniaTableBack();
   applyCardBack(savedBack());
   show($('globby'));
