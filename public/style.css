@@ -2286,8 +2286,7 @@ body.shop-open { overflow: hidden; }
 
 
 /* ---- Quick Play (Dec 20, 2026): replaces the bunch of lobby tables.
-   Quick Play and Multiplayer sit side by side; the helper line stays short
-   so General chat is not clipped on a 390x844 phone. ---- */
+   Quick Play and Multiplayer sit side by side. ---- */
 #lobby-table.quick-play-panel {
   background: rgba(255,255,255,0.03);
   border: 1px solid var(--border);
@@ -2358,18 +2357,11 @@ body.shop-open { overflow: hidden; }
   color: #1a1d24;
   border-color: var(--accent);
 }
-#lobby-table #quick-play-help {
-  margin: 6px 0 0;
-  text-align: left;
-  font-size: 0.85em;
-  max-width: calc(50% - 4px);
-}
 #lobby-table #quick-play-open { margin: 2px 0 0; text-align: left; font-size: 0.8em; color: var(--accent); max-width: calc(50% - 4px); }
 #lobby-table #quick-play-msg { margin: 6px 0 0; text-align: center; }
 @media (max-width: 420px) {
   #lobby-table .quick-play-actions button,
   #lobby-table .shuffled-play-wrap button { font-size: 0.84em; padding: 10px 4px; }
-  #lobby-table #quick-play-help,
   #lobby-table #quick-play-open { max-width: none; }
 }
 
@@ -2865,7 +2857,6 @@ html.shop-open, body.shop-open { overflow: hidden; overscroll-behavior: none; }
   flex: 0 0 auto; padding: 0 12px; gap: 4px;
   font-size: 0.85em; font-weight: 700; min-width: 60px;
 }
-#lobby-table #quick-play-help,
 #lobby-table #shuffled-play-hint { color: #cfd5e0; }
 .chat-empty {
   padding: 12px 6px; text-align: center; font-size: 0.86rem;

@@ -25,7 +25,7 @@ test('Quick Play lives on the main lobby only, between the play-actions box and 
 });
 
 test('the lobby block is Quick Play plus Multiplayer, not a board of felt tables', () => {
-  for (const id of ['btn-quick-play', 'btn-go-create', 'quick-play-help', 'quick-play-msg']) {
+  for (const id of ['btn-quick-play', 'btn-go-create', 'quick-play-msg']) {
     assert.ok(TABLE.includes('id="' + id + '"'), '#' + id);
   }
   assert.doesNotMatch(TABLE, /id="lt-grid"/);

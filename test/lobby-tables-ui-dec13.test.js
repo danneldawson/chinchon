@@ -33,8 +33,8 @@ test('the lobby no longer draws six table cards; Quick Play is the join path', (
 test('copy: Quick Play strings exist in English and Spanish', () => {
   assert.strictEqual(EN.get('quickPlay'), 'Quick Play');
   assert.strictEqual(ES.get('quickPlay'), 'Partida rápida');
-  assert.strictEqual(EN.get('quickPlayHelp'), 'Fill an open seat at a hosted table');
-  assert.strictEqual(ES.get('quickPlayHelp'), 'Ocupa un asiento libre en una mesa con anfitrión');
+  assert.strictEqual(EN.get('quickPlayHelp'), undefined);
+  assert.strictEqual(ES.get('quickPlayHelp'), undefined);
 });
 
 test('polling (R50 load fix): fast only while seated, slower otherwise and when hidden; the numbers match the server\'s', () => {
@@ -76,6 +76,6 @@ test('layout: Quick Play and Multiplayer share one row; the lobby panel can stil
 
 test('markup: Quick Play ids are present and the old table card ids are gone', () => {
   const table = HTML.slice(HTML.indexOf('id="lobby-table"'), HTML.indexOf('id="lobby-chat"'));
-  for (const id of ['btn-quick-play', 'btn-go-create', 'quick-play-help', 'quick-play-msg']) assert.ok(table.includes('id="' + id + '"'), id);
+  for (const id of ['btn-quick-play', 'btn-go-create', 'quick-play-msg']) assert.ok(table.includes('id="' + id + '"'), id);
   for (const gone of ['lt-grid', 'btn-table-start', 'table-intro', 'table-hint']) assert.ok(!table.includes('id="' + gone + '"'), gone);
 });
