@@ -121,7 +121,7 @@ test('checkout: signed-in only; sends the pack, account and return pages to Stri
     assert.strictEqual(form.get('payment_intent_data[metadata][account_id]'), u.id);
     assert.strictEqual(form.get('line_items[0][price_data][unit_amount]'), '199');
     assert.strictEqual(form.get('line_items[0][price_data][currency]'), 'usd');
-    assert.match(form.get('success_url'), /\/coins-success\.html\?session_id=\{CHECKOUT_SESSION_ID\}$/);
+    assert.match(form.get('success_url'), /\/coins-success\.html\?session_id=\{CHECKOUT_SESSION_ID\}&v=1\.99$/);
     assert.match(form.get('cancel_url'), /\/coins-cancel\.html$/);
     assert.strictEqual(coins().checkoutSession('cs_test_fake').account_id, u.id);
     // The webhook for that session credits the account it was opened for.

@@ -385,7 +385,7 @@ function createCoinRoutes(deps) {
         try {
           const s = await stripeMod.createCheckoutSession({
             key: key(), pack, priceId: priceIdFor(pack), accountId: a.id, email: a.email,
-            successUrl: `${base}/coins-success.html?session_id={CHECKOUT_SESSION_ID}`, cancelUrl: `${base}/coins-cancel.html`,
+            successUrl: `${base}/coins-success.html?session_id={CHECKOUT_SESSION_ID}&v=${(pack.cents / 100).toFixed(2)}`, cancelUrl: `${base}/coins-cancel.html`,
             managed: stripeMod.managedOn(env),
           });
           if (!s || !s.id || !s.url) return sendJson(res, 502, { error: 'checkout-failed' });
@@ -410,7 +410,7 @@ function createCoinRoutes(deps) {
         try {
           const cs = await stripeMod.createPassCheckoutSession({
             key: key(), pass: passMod.PASS, priceId: passPriceId(), accountId: a.id, email: a.email,
-            customerId: row && row.customerId, successUrl: base + '/coins-success.html?pass=1', cancelUrl: base + '/coins-cancel.html',
+            customerId: row && row.customerId, successUrl: `${base}/coins-success.html?pass=1&session_id={CHECKOUT_SESSION_ID}&v=${(passMod.PASS.cents / 100).toFixed(2)}`, cancelUrl: base + '/coins-cancel.html',
             managed: stripeMod.managedOn(env),
           });
           if (!cs || !cs.id || !cs.url) return sendJson(res, 502, { error: 'checkout-failed' });

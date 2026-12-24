@@ -116,6 +116,14 @@ function pageShell({ lang, title, description, canonicalPath, body }) {
   ${hreflangTags()}
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="/legal.css" />
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=AW-18651385490"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'AW-18651385490');
+  </script>
 </head>
 <body>
   <main class="legal-page">
@@ -226,6 +234,7 @@ const PAGES = {
         { h: 'Account information', p: 'If you sign in, we use your email to send a 6-digit code and to keep your permanent player name, XP, coins, and shop items.' },
         { h: 'Play without an account', p: 'Guests can play with a table name. The game may keep a lobby or seat token on this device so you can rejoin.' },
         { h: 'Payments', p: `If you buy coins or the Premier Pass, ${PAYMENT_PROCESSOR_NAME} processes the payment. Play Chinchón does not store full card numbers.` },
+        { h: 'Advertising measurement', p: 'We use Google Ads conversion tracking to see whether our ads lead to visits, new accounts, or shop purchases. We do not sell your personal information.' },
         { h: 'Contact', p: `Privacy questions: ${SUPPORT_EN}.` },
       ],
     },
@@ -238,6 +247,7 @@ const PAGES = {
         { h: 'Datos de la cuenta', p: 'Si entras, usamos tu correo para enviar un código de 6 cifras y para guardar tu nombre permanente, XP, monedas y artículos de la tienda.' },
         { h: 'Jugar sin cuenta', p: 'Los invitados pueden jugar con un nombre de mesa. El juego puede guardar un token de lobby o de asiento en este dispositivo para que puedas volver.' },
         { h: 'Pagos', p: `Si compras monedas o el Pase Premier, ${PAYMENT_PROCESSOR_NAME} procesa el pago. Play Chinchón no guarda el número completo de la tarjeta.` },
+        { h: 'Medición de anuncios', p: 'Usamos el seguimiento de conversiones de Google Ads para saber si nuestros anuncios llevan a visitas, cuentas nuevas o compras en la tienda. No vendemos tu información personal.' },
         { h: 'Contacto', p: `Preguntas de privacidad: ${SUPPORT_ES}.` },
       ],
     },
@@ -279,6 +289,7 @@ const PAGES = {
         { h: 'Cookies and this device', p: 'Play Chinchón uses a small number of cookies and similar storage so the game can keep you signed in and remember choices on this device.' },
         { h: 'Sign-in cookie', p: 'If you sign in, the game sets an HttpOnly session cookie named chinchon_sid so the server can recognize your account.' },
         { h: 'Saved on this device', p: 'This device may store your language, deck, card back, table look, lobby token, and seat so a refresh can return you to the same game.' },
+        { h: 'Advertising measurement', p: 'Play Chinchón uses the Google Ads tag to measure visits, sign-ups, and shop purchases that come from our ads. Google may set a cookie on this device to match an ad click to a visit.' },
         { h: 'Contact', p: `Cookie questions: ${SUPPORT_EN}.` },
       ],
     },
@@ -290,6 +301,7 @@ const PAGES = {
         { h: 'Cookies y este dispositivo', p: 'Play Chinchón usa pocas cookies y un almacenamiento parecido para mantener la sesión y recordar opciones en este dispositivo.' },
         { h: 'Cookie de sesión', p: 'Si entras, el juego guarda una cookie de sesión HttpOnly llamada chinchon_sid para que el servidor reconozca tu cuenta.' },
         { h: 'Guardado en este dispositivo', p: 'Este dispositivo puede guardar el idioma, la baraja, el reverso, el aspecto de la mesa, el token del lobby y el asiento para que una recarga te devuelva a la misma partida.' },
+        { h: 'Medición de anuncios', p: 'Play Chinchón usa la etiqueta de Google Ads para medir visitas, registros y compras en la tienda que llegan desde nuestros anuncios. Google puede guardar una cookie en este dispositivo para relacionar un clic en un anuncio con una visita.' },
         { h: 'Contacto', p: `Preguntas sobre cookies: ${SUPPORT_ES}.` },
       ],
     },
