@@ -110,7 +110,8 @@ test('the lobby header shows the flipping coin and a name and level card, above 
   assert.strictEqual(strings('es').get('lobbyTitle'), 'Sala');
   assert.match(CSS, /#globby:has\(> #lobby-main:not\(\.hidden\)\) #tagline \{ display: none; \}/);
   assert.match(CSS, /\.shop-giant-coin:hover \.shop-coin-face/);
-  assert.match(CSS, /#lobby-main \.lobby-header \.lobby-coin-flip \{ --coin-size:\s*60px; \}/);
+  assert.match(CSS, /#lobby-main \.lobby-header \.lobby-coin-flip \{ --coin-size:\s*48px; \}/);
+  assert.match(CSS, /\.shop-giant-coin \{\s*--coin-size:\s*72px;/);
   assert.match(CSS, /\.shop-coin-mark \{[^}]*brand-mark-yellow\.svg/);
   assert.match(HTML, /shop-coin-back/);
   assert.match(HTML, /id="shop-coin-flip"[\s\S]*shop-coin-mark/);

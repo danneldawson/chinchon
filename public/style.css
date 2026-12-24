@@ -2250,7 +2250,7 @@ body.table-rainbow-felt #game > #table::before {
 .shop-level-badge.guest span { display: none; }
 .shop-balance { display: flex; align-items: center; gap: 12px; margin: 8px 0 0; font-weight: 700; }
 .shop-giant-coin {
-  --coin-size: 92px; width: var(--coin-size); height: var(--coin-size); padding: 0; margin: 0;
+  --coin-size: 72px; width: var(--coin-size); height: var(--coin-size); padding: 0; margin: 0;
   border: 0; background: transparent; cursor: pointer; perspective: 600px; flex: 0 0 auto;
 }
 .shop-coin-face {
@@ -2286,9 +2286,9 @@ body.table-rainbow-felt #game > #table::before {
 .shop-giant-coin:focus-visible .shop-coin-face,
 .shop-giant-coin.flipped .shop-coin-face { transform: rotateY(180deg); }
 .shop-giant-coin.flipped .shop-coin-face { transform: rotateY(360deg); }
-#shop-coin-amount { font-size: 1.9rem; line-height: 1; font-weight: 900; letter-spacing: -0.02em; }
-.shop-giant-coin.digits-4 #shop-coin-amount { font-size: 1.28rem; }
-.shop-giant-coin.digits-5 #shop-coin-amount { font-size: 1.05rem; }
+#shop-coin-amount { font-size: 1.5rem; line-height: 1; font-weight: 900; letter-spacing: -0.02em; }
+.shop-giant-coin.digits-4 #shop-coin-amount { font-size: 1.02rem; }
+.shop-giant-coin.digits-5 #shop-coin-amount { font-size: 0.84rem; }
 .shop-account-link { color: var(--accent); font-weight: 800; font-size: 1.15rem; text-decoration: underline; }
 .shop-account-link:hover, .shop-account-link:focus-visible { color: #ffe38a; }
 .account-modal { z-index: 1100; }
@@ -2720,16 +2720,16 @@ html[lang="es"] #btn-leave-lobby.lobby-exit-btn:focus-visible { width: 5.5rem; }
 }
 #lobby-main .lobby-header .lobby-player-level { flex: 1 0 100%; white-space: nowrap; text-align: center; }
 #lobby-main .lobby-header .lobby-player-sep { display: none; }
-#lobby-main .lobby-header .lobby-coin-flip { --coin-size: 60px; }
+#lobby-main .lobby-header .lobby-coin-flip { --coin-size: 48px; }
 #lobby-main .lobby-header .lobby-coin-flip.hidden { display: none; }
-#lobby-coin-amount { font-size: 1.48rem; line-height: 1; font-weight: 900; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
-#lobby-main .lobby-header .lobby-coin-flip.digits-4 #lobby-coin-amount { font-size: 0.98rem; }
-#lobby-main .lobby-header .lobby-coin-flip.digits-5 #lobby-coin-amount { font-size: 0.78rem; }
+#lobby-coin-amount { font-size: 1.2rem; line-height: 1; font-weight: 900; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+#lobby-main .lobby-header .lobby-coin-flip.digits-4 #lobby-coin-amount { font-size: 0.8rem; }
+#lobby-main .lobby-header .lobby-coin-flip.digits-5 #lobby-coin-amount { font-size: 0.64rem; }
 @media (max-width: 640px) {
   #lobby-main .lobby-header { align-items: center; flex-wrap: nowrap; }
   #lobby-main .lobby-header .header-actions { max-width: none; flex: 0 0 auto; margin-left: auto; }
   #lobby-main .lobby-header .lobby-coin-btn { width: auto; height: auto; min-width: 112px; max-width: 148px; min-height: 0; padding: 6px 10px; }
-  #lobby-main .lobby-header .lobby-coin-flip { --coin-size: 60px; }
+  #lobby-main .lobby-header .lobby-coin-flip { --coin-size: 48px; }
 }
 @media (max-width: 420px) {
   #globby > .lobby-corner { top: 6px; right: 6px; gap: 5px; }
