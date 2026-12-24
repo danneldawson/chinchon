@@ -61,7 +61,7 @@ test('Match Over buttons sit under the card, outside the scrolling standings', (
 
 test('Match Over card scrolls inside the stack; the action bar stays visible and opaque', () => {
   assert.match(CSS, /#table > #gameover \.go-stack \{[^}]*max-height:\s*100%;[^}]*min-height:\s*0;/);
-  assert.match(CSS, /#table > #gameover \.go-card \{[^}]*overflow-y:\s*auto;[^}]*background:\s*rgba\(16, 19, 26, 0\.96\);/);
+  assert.match(CSS, /#table > #gameover \.go-card \{[^}]*overflow-y:\s*auto;[^}]*background:\s*#10131a;/);
   assert.match(CSS, /#table > #gameover \.go-actions \{[^}]*pointer-events:\s*auto;[^}]*flex-shrink:\s*0;/);
   assert.match(CSS, /#table > #gameover \.go-actions button \{[^}]*min-height:\s*44px;/);
 });
