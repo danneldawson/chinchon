@@ -13,7 +13,7 @@ test('R60 UI: note text in English and Spanish (no accents, ñ kept), placeholde
   assert.ok(app.includes("welcomeCoinsNote: 'Incluye {n} monedas de bienvenida (no validas para torneos)'"));
   assert.ok(app.includes("'shopType_bonus': 'Welcome coins'"));
   const html = read('public/index.html');
-  assert.match(html, /id="lobby-coin-bonus" class="coin-bonus-note hidden"/);
+  assert.doesNotMatch(html, /id="lobby-coin-bonus"/);
   assert.match(html, /id="coin-bonus-note" class="coin-bonus-note hidden"/);
   assert.match(app, /shop-coin-bonus/);
   assert.match(app, /c\.bonusCoins/);

@@ -2610,9 +2610,9 @@ body.shop-open { overflow: hidden; }
 }
 #lobby-main .lobby-header .lobby-coin-btn {
   box-sizing: border-box; display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: 1px; width: 108px; height: 108px; min-width: 108px; max-width: 108px; min-height: 108px;
-  margin: 0; padding: 5px 6px;
-  border-radius: 14px; border: 1px solid var(--accent); background: rgba(255,207,77,0.08);
+  gap: 1px; width: auto; height: auto; min-width: 112px; max-width: 148px; min-height: 0;
+  margin: 0; padding: 6px 10px;
+  border-radius: 12px; border: 1px solid var(--accent); background: rgba(255,207,77,0.08);
   color: var(--accent); font: inherit; font-weight: 700; text-align: center; cursor: pointer;
   font-variant-numeric: tabular-nums;
 }
@@ -2636,7 +2636,7 @@ body.shop-open { overflow: hidden; }
 @media (max-width: 640px) {
   #lobby-main .lobby-header { align-items: center; flex-wrap: nowrap; }
   #lobby-main .lobby-header .header-actions { max-width: none; flex: 0 0 auto; margin-left: auto; }
-  #lobby-main .lobby-header .lobby-coin-btn { width: 108px; height: 108px; min-width: 108px; max-width: 108px; min-height: 108px; }
+  #lobby-main .lobby-header .lobby-coin-btn { width: auto; height: auto; min-width: 112px; max-width: 148px; min-height: 0; padding: 6px 10px; }
   #lobby-main .lobby-header .lobby-coin-flip { --coin-size: 88px; }
 }
 @media (max-width: 420px) {
@@ -2747,8 +2747,7 @@ body.shop-open { overflow: hidden; }
 /* R60 (Dec 13, 2026): welcome coins note. */
 .coin-bonus-note { font-size: .72rem; opacity: .8; margin: 2px 0; line-height: 1.2; }
 .coin-bonus-note.hidden { display: none; }
-#lobby-main .lobby-header { flex-wrap: wrap; align-items: center; }
-#lobby-coin-bonus { flex-basis: 100%; text-align: right; margin-top: 0; }
+#lobby-main .lobby-header { flex-wrap: nowrap; align-items: center; }
 /* R62 (Dec 13, 2026): guest label + landing name preview/confirm. Font unchanged. */
 .name-preview { margin: 6px 0 2px; font-weight: 700; overflow-wrap: anywhere; }
 .name-preview.error { color: #b3261e; font-weight: 600; }

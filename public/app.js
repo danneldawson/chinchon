@@ -5802,13 +5802,11 @@ function renderCoins() {
   // R60: small note while the account still holds welcome coins.
   const bonus = on && state.account && c.signedIn ? Math.max(0, Number(c.bonusCoins) || 0) : 0;
   const bonusText = bonus > 0 ? t(bonus === 1 ? 'welcomeCoinNote' : 'welcomeCoinsNote').replace('{n}', bonus.toLocaleString()) : '';
-  for (const id of ['lobby-coin-bonus', 'coin-bonus-note']) {
-    const el = $(id);
-    if (!el) continue;
-    el.textContent = bonusText;
-    el.classList.toggle('hidden', !bonusText || (id === 'lobby-coin-bonus' && !(cb && !cb.classList.contains('hidden'))));
+  const bonusNote = $('coin-bonus-note');
+  if (bonusNote) {
+    bonusNote.textContent = bonusText;
+    bonusNote.classList.toggle('hidden', !bonusText);
   }
-  if (cb && bonusText) cb.setAttribute('aria-label', `${cb.getAttribute('aria-label')}. ${bonusText}`);
   if (!on) setShopOpen(false);
   document.querySelectorAll('[data-open-shop]').forEach((b) => { b.disabled = !on; });
   applyCardBack(savedBack());
