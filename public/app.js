@@ -2546,7 +2546,7 @@ function renderCardEl(c, { clickable, onClick, reorderable } = {}) {
 
 // Edge-triggered animations: only fire once per meaningful state change, so the
 // 1.2s poll re-render never replays them.
-const _animState = { roundKey: null, discardId: null, close: false, layoff: false, gameover: false, reshuffleSeen: 0, reshuffleTimer: null, runHintKey: '', runHintTimer: null, pendingThrow: false };
+const _animState = { roundKey: null, discardId: null, close: false, layoff: false, gameover: false, reshuffleSeen: 0, reshuffleTimer: null, runHintKey: '', runHintTimer: null, pendingThrow: false, chatSeen: 0 };
 function onceAnimate(el, cls) {
   if (!el) return;
   el.classList.remove(cls);
@@ -3634,6 +3634,8 @@ function renderChat(v) {
   if (_chatRoom !== state.code) {
     setChatOpen(false);
     _chatUnread = 0;
+    _animState.chatSeen = 0;
+    log.innerHTML = '';
   }
   const fresh = _chatRoom === state.code;
   _chatRoom = state.code;

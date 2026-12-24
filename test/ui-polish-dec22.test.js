@@ -71,7 +71,7 @@ test('Dec 22 UI polish: Game Table (#1, #5, #6, #7, #16, #21, #22, #23)', () => 
   // #1: stock stack clears Stock label below
   assert.match(CSS, /\.pile-stock \.stock-stack,[\s\S]*margin-bottom: 12px;/);
   // #5 & #6: raised hand tray & larger desktop/iPad cards
-  assert.match(CSS, /#game > #south \{ top: max\(43%, 290px\); \}/);
+  assert.match(CSS, /#game > #south \{[^}]*top: max\(9\.75rem, calc\(50% - 16rem\)\);[^}]*transform: none;/);
   assert.match(CSS, /clamp\(62px, calc\(\(100cqw - 3 \* var\(--hgap\) - 10px\) \/ 4\), 100px\)/);
   // #7: bigger brighter top-bar controls
   assert.match(CSS, /#game \.sound-toggle \{\s*min-width: 34px;/);

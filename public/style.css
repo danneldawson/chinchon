@@ -164,6 +164,8 @@ ul#lobby-players { padding-left: 18px; color: var(--ink); }
   display: inline-block; margin-right: 4px; font-size: 1em; line-height: 1; vertical-align: -1px;
 }
 #scoreboard .row, .go-name, .re-name { white-space: nowrap; }
+#game #scoreboard { position: relative; z-index: 1; }
+#game #your-area { position: relative; z-index: 0; }
 .seat-count { font-size: 0.7em; color: #c9d3e0; }
 .seat.out { opacity: .55; }
 .seat .bot-avatar { margin-right: 3px; }
@@ -2270,6 +2272,9 @@ body.table-rainbow-felt #game > #table::before {
 .account-modal { z-index: 1100; }
 .account-details { margin: 12px 0 0; display: grid; gap: 8px; }
 .account-details > div { display: grid; grid-template-columns: 9.5rem 1fr; gap: 8px; }
+@media (max-width: 420px) {
+  .account-details > div { grid-template-columns: 6.4rem 1fr; }
+}
 .account-details dt { margin: 0; color: var(--accent); font-weight: 800; }
 .account-details dd { margin: 0; overflow-wrap: anywhere; }
 .auth-dob-label { display: block; margin: 8px 0 4px; font-weight: 700; }
@@ -2355,7 +2360,12 @@ body.shop-open { overflow: hidden; }
   #game > #table #me-seat { left: calc(50% + 50cqmin); top: 50%; transform: translate(-100%, -50%); }
   /* Short landscape windows (e.g. 1366x650): the centred hand would rise into
      the turn marker, so keep it at least below the header and marker. */
-  #game > #south { top: max(43%, 290px); }
+  #game > #south {
+    top: max(9.75rem, calc(50% - 16rem));
+    transform: none;
+    max-height: calc(100dvh - 10.5rem);
+    overflow-y: auto;
+  }
   #turn-marker { margin: 4px auto 4px; }
 }
 

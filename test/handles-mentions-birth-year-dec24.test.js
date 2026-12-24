@@ -219,6 +219,8 @@ test('UI: Account shows handle and birth year; seats stay flag-free; scoreboards
   assert.match(APP, /countryLabel: 'Location'/);
   assert.match(APP, /countryLabel: 'Ubicación'/);
   assert.match(HTML, /data-i18n="countryLabel">Location</);
+  assert.match(APP, /chatSeen: 0/);
+  assert.match(APP, /_animState\.chatSeen/);
   assert.match(APP, /function fillChatText/);
   assert.match(APP, /mentionHtml/);
   assert.match(APP, /nameWithFlagHtml\(p\)/);
