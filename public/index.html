@@ -150,7 +150,13 @@
       <div id="lobby-main" class="hidden">
         <div class="lobby-header">
           <button id="btn-lobby-coin-flip" class="shop-giant-coin lobby-coin-flip hidden" type="button" data-open-shop aria-label="Coins">
-            <span class="shop-coin-face"><span id="lobby-coin-amount">0</span></span>
+            <span class="shop-coin-face">
+              <span class="shop-coin-side shop-coin-front">
+                <span class="shop-coin-mark" aria-hidden="true"></span>
+                <span id="lobby-coin-amount">0</span>
+              </span>
+              <span class="shop-coin-side shop-coin-back" aria-hidden="true"><span class="shop-coin-mark"></span></span>
+            </span>
           </button>
           <div class="header-actions">
             <!-- Dec 24, 2026 (Dannel): the lobby card shows @username and Level.
@@ -629,7 +635,13 @@
     </div>
     <div id="shop-balance" class="shop-balance">
       <button id="shop-coin-flip" class="shop-giant-coin" type="button" aria-label="Coins">
-        <span class="shop-coin-face"><span id="shop-coin-amount">0</span></span>
+        <span class="shop-coin-face">
+          <span class="shop-coin-side shop-coin-front">
+            <span class="shop-coin-mark" aria-hidden="true"></span>
+            <span id="shop-coin-amount">0</span>
+          </span>
+          <span class="shop-coin-side shop-coin-back" aria-hidden="true"><span class="shop-coin-mark"></span></span>
+        </span>
       </button>
       <a href="#" id="shop-account-link" class="shop-account-link"></a>
     </div>

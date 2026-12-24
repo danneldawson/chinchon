@@ -2254,12 +2254,33 @@ body.table-rainbow-felt #game > #table::before {
   border: 0; background: transparent; cursor: pointer; perspective: 600px; flex: 0 0 auto;
 }
 .shop-coin-face {
-  display: flex; align-items: center; justify-content: center;
+  position: relative; display: block;
   width: 100%; height: 100%; border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #ffe38a, #e0b033 62%, #9c7212);
-  box-shadow: inset 0 0 0 4px rgba(156,114,18,.55), 0 4px 10px rgba(0,0,0,.35);
-  color: #14161c; font-weight: 800; transform-style: preserve-3d;
+  transform-style: preserve-3d;
   transition: transform .55s ease;
+}
+.shop-coin-side {
+  position: absolute; inset: 0; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 35% 30%, #ffe9a0, #e0b033 58%, #8d6410);
+  box-shadow: inset 0 0 0 3px #7a5410, inset 0 0 0 5px rgba(255, 236, 170, .7), 0 4px 10px rgba(0,0,0,.35);
+  backface-visibility: hidden; -webkit-backface-visibility: hidden;
+}
+.shop-coin-back { transform: rotateY(180deg); }
+.shop-coin-mark {
+  position: absolute; inset: 14%;
+  background: #8f8b84;
+  -webkit-mask: url('/brand-mark-yellow.svg') center / contain no-repeat;
+  mask: url('/brand-mark-yellow.svg') center / contain no-repeat;
+  filter: drop-shadow(0 1px 0 rgba(255, 236, 176, .85));
+  opacity: .72;
+}
+.shop-coin-back .shop-coin-mark { inset: 10%; opacity: 1; background: #7d7972; }
+.shop-coin-front #shop-coin-amount,
+.shop-coin-front #lobby-coin-amount {
+  position: relative; z-index: 1;
+  color: #1a1204; font-weight: 800;
+  text-shadow: 0 1px 0 rgba(255, 244, 196, .9), 0 0 6px rgba(255, 236, 176, .85);
 }
 .shop-giant-coin:hover .shop-coin-face,
 .shop-giant-coin:focus-visible .shop-coin-face,
@@ -2628,15 +2649,15 @@ body.shop-open { overflow: hidden; }
 }
 #lobby-main .lobby-header .lobby-player-level { flex: 1 0 100%; white-space: nowrap; text-align: center; }
 #lobby-main .lobby-header .lobby-player-sep { display: none; }
-#lobby-main .lobby-header .lobby-coin-flip { --coin-size: 92px; }
+#lobby-main .lobby-header .lobby-coin-flip { --coin-size: 60px; }
 #lobby-main .lobby-header .lobby-coin-flip.hidden { display: none; }
-#lobby-coin-amount { font-size: 1.45rem; line-height: 1; font-variant-numeric: tabular-nums; }
-#lobby-main .lobby-header .lobby-coin-flip.digits-4 #lobby-coin-amount { font-size: 1.02rem; }
+#lobby-coin-amount { font-size: 1.12rem; line-height: 1; font-variant-numeric: tabular-nums; }
+#lobby-main .lobby-header .lobby-coin-flip.digits-4 #lobby-coin-amount { font-size: 0.82rem; }
 @media (max-width: 640px) {
   #lobby-main .lobby-header { align-items: center; flex-wrap: nowrap; }
   #lobby-main .lobby-header .header-actions { max-width: none; flex: 0 0 auto; margin-left: auto; }
   #lobby-main .lobby-header .lobby-coin-btn { width: auto; height: auto; min-width: 112px; max-width: 148px; min-height: 0; padding: 6px 10px; }
-  #lobby-main .lobby-header .lobby-coin-flip { --coin-size: 88px; }
+  #lobby-main .lobby-header .lobby-coin-flip { --coin-size: 60px; }
 }
 @media (max-width: 420px) {
   #globby > .lobby-corner { top: 6px; right: 6px; gap: 5px; }
