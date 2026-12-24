@@ -1362,16 +1362,35 @@ button, .card, .pile, input { touch-action: manipulation; }
 #table > #gameover {
   position: absolute; inset: 0; z-index: 40; background: none;
   display: flex; align-items: center; justify-content: center; pointer-events: none;
+  padding: 6px;
 }
 #table > #gameover.hidden { display: none; }
+#table > #gameover .go-stack {
+  display: flex; flex-direction: column; align-items: stretch; justify-content: center;
+  gap: 8px; width: min(92%, 380px); max-height: 100%; min-height: 0; pointer-events: none;
+}
 #table > #gameover .go-card {
-  pointer-events: auto; width: min(88%, 380px); max-height: 94%; overflow-y: auto;
-  padding: 14px 18px; background: rgba(22, 26, 34, 0.9);
+  pointer-events: auto; width: 100%; max-height: calc(100% - 58px); overflow-y: auto;
+  padding: 12px 16px; background: #10131a;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+  flex: 1 1 auto; min-height: 0;
 }
 #table > #gameover .go-card h2 { margin: 0 0 4px; }
 #table > #gameover .go-board { margin: 6px 0 8px; }
-#table > #gameover #go-eliminated { margin-bottom: 10px; }
+#table > #gameover #go-eliminated { margin-bottom: 4px; }
+#table > #gameover .go-actions {
+  pointer-events: auto; flex-shrink: 0; width: 100%;
+  padding: 8px; border-radius: 12px;
+  background: #10131a;
+  border: 1px solid rgba(255, 207, 77, 0.55);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+}
+#table > #gameover .go-actions button { min-height: 44px; margin: 0; }
+@media (max-height: 700px) {
+  #table > #gameover .go-card { padding: 8px 12px; }
+  #table > #gameover .go-stack { gap: 6px; }
+  #table > #gameover .brand-mark-line { width: 40px; height: 30px; margin-bottom: 2px; }
+}
 
 /* Round-over pause (Nov 8, 2026) */
 .round-end { text-align: center; margin: 6px auto; padding: 8px 10px; max-width: 640px; }
@@ -3140,3 +3159,34 @@ html.shop-open, body.shop-open { overflow: hidden; overscroll-behavior: none; }
     width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%);
   }
 }
+
+/* Post-match XP and Level summary (Dec 24, 2026). */
+#postmatch-xp {
+  min-height: 100dvh; display: flex; align-items: center; justify-content: center;
+  padding: 20px 16px; box-sizing: border-box;
+  margin-top: 0; background: transparent; border: none;
+}
+#postmatch-xp.hidden { display: none !important; }
+.pm-card {
+  width: min(100%, 380px); text-align: center;
+  background: #161a22; border: 1px solid var(--accent); border-radius: 16px;
+  padding: 24px 22px 20px; box-shadow: 0 12px 40px rgba(0,0,0,0.5);
+}
+.pm-card h2 { margin: 0 0 12px; color: var(--accent); }
+.pm-xp-earned { font-size: 2em; font-weight: 800; color: var(--accent); margin: 0 0 4px; }
+.pm-xp-reason { margin: 0 0 12px; }
+.pm-guest-note { margin: 0 0 16px; }
+.pm-level-block { margin: 8px 0 18px; }
+.pm-level-line { margin: 0 0 4px; font-size: 1.15em; }
+.pm-level-block .xp-bar { margin: 10px auto; max-width: 260px; }
+.pm-max-level {
+  display: inline-block; margin: 8px 0 0; padding: 4px 12px; border-radius: 999px;
+  background: rgba(255, 207, 77, 0.16); border: 1px solid var(--accent);
+  color: var(--accent); font-weight: 800; letter-spacing: .04em;
+}
+.pm-level-up {
+  margin: 10px 0 0; padding: 8px 10px; border-radius: 10px;
+  background: rgba(255, 207, 77, 0.18); color: var(--accent); font-weight: 800;
+}
+.pm-card.level-up { box-shadow: 0 0 0 2px var(--accent), 0 12px 40px rgba(0,0,0,0.5); }
+#btn-pm-lobby { min-height: 48px; width: 100%; margin: 8px 0 0; font-size: 1.05em; font-weight: 800; }

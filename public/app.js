@@ -358,6 +358,14 @@ const I18N = {
     xpChinchon: '+{n} XP for Chinchon!',
     xpFinish: '+{n} XP for finishing',
     xpLevelUp: 'Level up! You are now level {l}.',
+    xpNone: 'No XP this match',
+    postMatchTitle: 'Match complete',
+    postMatchGuestNote: 'Signed-in accounts earn XP and levels.',
+    postMatchMaxLevel: 'Max level',
+    backToLobbyCta: 'Back to Lobby',
+    xpWinReason: 'for the win',
+    xpFinishReason: 'for finishing',
+    xpChinchonReason: 'for Chinchon!',
     // Additional UI strings missing from EN
     rulesTitle: 'How to play',
     backToCreate: '← Back to create',
@@ -685,6 +693,14 @@ const I18N = {
     xpChinchon: '+{n} XP por Chinchon!',
     xpFinish: '+{n} XP por terminar',
     xpLevelUp: 'Subes de nivel! Ahora eres nivel {l}.',
+    xpNone: 'Sin XP en esta partida',
+    postMatchTitle: 'Partida completa',
+    postMatchGuestNote: 'Las cuentas con sesion iniciada ganan XP y niveles.',
+    postMatchMaxLevel: 'Nivel maximo',
+    backToLobbyCta: 'Volver al lobby',
+    xpWinReason: 'por ganar',
+    xpFinishReason: 'por terminar',
+    xpChinchonReason: 'por Chinchon!',
     rules: 'Reglas',
     leave: 'Salir',
     // Additional UI strings missing from ES
@@ -942,6 +958,8 @@ window.__staleActionError = (raw, sentKey, nowKey) => (raw === 'not your turn' |
 // The status line belongs to the turn/phase it was written in.
 window.__statusKey = (v) => (v ? [v.round, v.turnSeat, v.phase, !!v.isYourTurn].join('|') : '');
 
+// Snapshot used by the post-match summary after Leave clears the room view.
+let postMatchSummary = null;
 const state = {
   code: null,
   seatId: null,
@@ -1044,6 +1062,7 @@ function show(panel) {
   $('lobby').classList.add('hidden');
   $('game').classList.add('hidden');
   $('gameplay').classList.add('hidden'); // rules overlay is an overlay too
+  $('postmatch-xp').classList.add('hidden');
   if (panel && panel.id === 'displaced-panel') {
     // displaced-panel lives inside #game; hiding #game made it a black screen.
     $('game').classList.remove('hidden');
@@ -1192,6 +1211,9 @@ function applyLang() {
   renderShopPromo();
   // Re-render game if we're already in it (so labels update live).
   if (state.view) render();
+  if (postMatchSummary && $('postmatch-xp') && !$('postmatch-xp').classList.contains('hidden')) {
+    renderPostMatchSummary();
+  }
 }
 
 // R59: re-draw names already on screen when the viewer switches language.
@@ -4233,7 +4255,11 @@ $('btn-leave-match').onclick = async () => {
   $('lobby-main').classList.remove('hidden');
 };
 $('btn-tolobby').onclick = async () => {
-  // Leave the room server-side (room + code + chat stay for the others).
+  // Leave from Match Over: drop the seat, then show the XP and Level summary.
+  // Mid-match Leave (btn-leave-match) still goes straight to the lobby.
+  const fromMatchOver = !!(state.view && state.view.gameOver);
+  const gained = fromMatchOver ? (state.view.xpGained || null) : null;
+  const signedIn = !!state.account;
   await postJson('/api/room/leave', { code: state.code, seat: state.seatId }).catch(() => null);
   clearInterval(state.pollTimer);
   clearSeat(state.code);
@@ -4245,7 +4271,18 @@ $('btn-tolobby').onclick = async () => {
   state.selected.clear();
   closeMeldZoom();
   stopRedHotWaitShow(false);
-  show($('lobby'));
+  if (!fromMatchOver) {
+    show($('lobby'));
+    return;
+  }
+  const me = await refreshAccount().catch(() => null);
+  postMatchSummary = {
+    gained,
+    signedIn: !!(me && me.signedIn) || signedIn,
+    account: (me && me.account) || state.account || null,
+  };
+  renderPostMatchSummary();
+  show($('postmatch-xp'));
 };
 
 // Inject isWild / cardValue from the server's cards module via a tiny endpoint
@@ -4967,6 +5004,7 @@ function goToLobby() {
   state.hispaniaBack = null;
   state.view = null;
   closeMeldZoom();
+  postMatchSummary = null;
   applyHispaniaTableBack();
   applyCardBack(savedBack());
   show($('globby'));
@@ -5327,6 +5365,82 @@ function renderXpGained(g) {
   if (g.levelUp) text += ` ${t('xpLevelUp').replace('{l}', String(g.level))}`;
   el.textContent = text;
   el.classList.remove('hidden');
+}
+function postMatchSummaryModel(input) {
+  const signedIn = !!(input && input.signedIn);
+  const gained = input && input.gained;
+  const account = (input && input.account) || null;
+  const xp = signedIn && gained && Number.isFinite(Number(gained.xp)) ? Math.max(0, Math.floor(Number(gained.xp))) : 0;
+  const reason = signedIn && gained && gained.reason ? gained.reason : null;
+  const total = signedIn
+    ? Math.max(0, Math.floor(Number((account && account.xp) != null ? account.xp : (gained && gained.total)) || 0))
+    : 0;
+  const perLevel = (account && Number(account.perLevel)) || 1000;
+  const level = signedIn
+    ? Math.max(0, Math.floor(Number((account && account.level) != null ? account.level : (gained && gained.level)) || 0))
+    : 0;
+  const intoLevel = signedIn
+    ? Math.max(0, Math.floor(Number((account && account.intoLevel) != null ? account.intoLevel : (total - level * perLevel)) || 0))
+    : 0;
+  const nextLevelAt = account && account.nextLevelAt != null ? Number(account.nextLevelAt) : (level + 1) * perLevel;
+  const maxLevel = !!(signedIn && account && (account.maxLevel || account.atMaxLevel));
+  const levelUp = !!(signedIn && gained && gained.levelUp);
+  return { signedIn, guest: !signedIn, xp, reason, level, total, intoLevel, perLevel, nextLevelAt, maxLevel, levelUp };
+}
+window.__postMatchSummaryModel = postMatchSummaryModel;
+function renderPostMatchSummary() {
+  const model = postMatchSummaryModel(postMatchSummary || { signedIn: !!state.account, gained: null, account: state.account });
+  const card = $('pm-card');
+  if (card && card.classList) card.classList.toggle('level-up', !!model.levelUp);
+  $('pm-title').textContent = t('postMatchTitle');
+  $('pm-xp-earned').textContent = model.guest ? '0 XP' : `+${model.xp.toLocaleString()} XP`;
+  const reasonEl = $('pm-xp-reason');
+  if (model.guest) {
+    reasonEl.textContent = '';
+    $('pm-guest-note').classList.remove('hidden');
+    $('pm-level-block').classList.add('hidden');
+  } else {
+    $('pm-guest-note').classList.add('hidden');
+    $('pm-level-block').classList.remove('hidden');
+    if (model.reason === 'chinchon') reasonEl.textContent = t('xpChinchonReason');
+    else if (model.reason === 'win') reasonEl.textContent = t('xpWinReason');
+    else if (model.reason === 'finish') reasonEl.textContent = t('xpFinishReason');
+    else reasonEl.textContent = t('xpNone');
+    $('pm-level').textContent = String(model.level);
+    $('pm-total-xp').textContent = model.total.toLocaleString();
+    const fill = $('pm-xp-fill');
+    const bar = $('pm-xp-bar');
+    const next = $('pm-xp-next');
+    const maxEl = $('pm-max-level');
+    if (model.maxLevel) {
+      if (bar && bar.classList) bar.classList.add('hidden');
+      if (next && next.classList) next.classList.add('hidden');
+      if (maxEl && maxEl.classList) maxEl.classList.remove('hidden');
+      if (maxEl) maxEl.textContent = t('postMatchMaxLevel');
+    } else {
+      if (bar && bar.classList) bar.classList.remove('hidden');
+      if (next && next.classList) next.classList.remove('hidden');
+      if (maxEl && maxEl.classList) maxEl.classList.add('hidden');
+      const pct = model.perLevel > 0 ? Math.round((model.intoLevel / model.perLevel) * 100) : 0;
+      if (fill && fill.style) fill.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+      if (next) next.textContent = t('xpToNext').replace('{n}', Math.max(0, model.nextLevelAt - model.total).toLocaleString()).replace('{l}', String(model.level + 1));
+    }
+    const up = $('pm-level-up');
+    if (model.levelUp) {
+      up.textContent = t('xpLevelUp').replace('{l}', String(model.level));
+      up.classList.remove('hidden');
+    } else {
+      up.textContent = '';
+      up.classList.add('hidden');
+    }
+  }
+  $('btn-pm-lobby').textContent = t('backToLobbyCta');
+}
+if ($('btn-pm-lobby')) {
+  $('btn-pm-lobby').onclick = () => {
+    postMatchSummary = null;
+    goToLobby();
+  };
 }
 // ----------------------------------------------------------- coins + shop
 // Dec 11, 2026: coins are bought with Stripe Checkout (test mode first) and

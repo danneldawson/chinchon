@@ -545,17 +545,21 @@
         <input id="chat-input" type="text" maxlength="160" data-i18n-placeholder="quickNote" placeholder="Quick note to the table…" />
       </div>
 
-      <!-- Game over (Slice 3): winner + eliminations + play again -->
+      <!-- Game over (Slice 3): winner + eliminations + play again.
+           Dec 24, 2026: Play again / Leave sit under the card so a 7-player
+           standings list can scroll inside the card without hiding the buttons. -->
       <div id="gameover" class="hidden">
-        <div class="go-card">
-          <svg class="brand-mark-line" viewBox="0 0 734 549" width="44" height="33" fill="currentColor" aria-hidden="true"><path d="M106.80 274.20a269.4 269.4 0 1 0 538.80 0a269.4 269.4 0 1 0 -538.80 0ZM193.60 251.60a216.0 216.0 0 1 0 432.00 0a216.0 216.0 0 1 0 -432.00 0Z" fill-rule="evenodd"/><circle cx="409.6" cy="251.4" r="164" fill="none" stroke="currentColor" stroke-width="36"/><rect x="433.4" y="154" width="66" height="66"/><rect x="0" y="252.4" width="734" height="40"/></svg>
-          <h2 id="go-title"></h2>
-          <p id="go-winner" class="go-winner"></p>
-          <div id="go-board" class="go-board"></div>
-          <div id="go-reveal" class="re-board"></div>
-          <p id="go-xp" class="go-xp hidden"></p>
-          <div id="go-pending" class="go-pending hidden"></div>
-          <div id="go-eliminated" class="dim"></div>
+        <div class="go-stack">
+          <div class="go-card">
+            <svg class="brand-mark-line" viewBox="0 0 734 549" width="44" height="33" fill="currentColor" aria-hidden="true"><path d="M106.80 274.20a269.4 269.4 0 1 0 538.80 0a269.4 269.4 0 1 0 -538.80 0ZM193.60 251.60a216.0 216.0 0 1 0 432.00 0a216.0 216.0 0 1 0 -432.00 0Z" fill-rule="evenodd"/><circle cx="409.6" cy="251.4" r="164" fill="none" stroke="currentColor" stroke-width="36"/><rect x="433.4" y="154" width="66" height="66"/><rect x="0" y="252.4" width="734" height="40"/></svg>
+            <h2 id="go-title"></h2>
+            <p id="go-winner" class="go-winner"></p>
+            <div id="go-board" class="go-board"></div>
+            <div id="go-reveal" class="re-board"></div>
+            <p id="go-xp" class="go-xp hidden"></p>
+            <div id="go-pending" class="go-pending hidden"></div>
+            <div id="go-eliminated" class="dim"></div>
+          </div>
           <div class="go-actions">
             <button id="btn-rematch" class="primary" data-i18n="playAgain">Play again</button>
             <button id="btn-hold" class="small hidden"></button>
@@ -676,7 +680,26 @@
       </div>
       <div id="gt-actions" class="gt-actions gt-play"></div>
     </div>
-  </section>
+    </section>
+
+    <!-- Post-match XP and Level (Dec 24, 2026): shown only after Leave on Match Over. -->
+    <section id="postmatch-xp" class="panel hidden" role="dialog" aria-labelledby="pm-title">
+      <div class="pm-card" id="pm-card">
+        <h2 id="pm-title" data-i18n="postMatchTitle">Match complete</h2>
+        <p id="pm-xp-earned" class="pm-xp-earned">+0 XP</p>
+        <p id="pm-xp-reason" class="pm-xp-reason dim"></p>
+        <p id="pm-guest-note" class="pm-guest-note hidden" data-i18n="postMatchGuestNote">Signed-in accounts earn XP and levels.</p>
+        <div id="pm-level-block" class="pm-level-block">
+          <p class="pm-level-line"><span data-i18n="levelWord">Level</span> <b id="pm-level">0</b></p>
+          <p class="dim"><b id="pm-total-xp">0</b> XP</p>
+          <div id="pm-xp-bar" class="xp-bar" aria-hidden="true"><div id="pm-xp-fill" class="xp-fill"></div></div>
+          <p id="pm-xp-next" class="dim"></p>
+          <p id="pm-max-level" class="pm-max-level hidden" data-i18n="postMatchMaxLevel">Max level</p>
+          <p id="pm-level-up" class="pm-level-up hidden"></p>
+        </div>
+        <button id="btn-pm-lobby" class="primary" type="button" data-i18n="backToLobbyCta">Back to Lobby</button>
+      </div>
+    </section>
 
   <script src="/player-names.js"></script>
   <script src="/deck-levels.js"></script>
