@@ -87,6 +87,18 @@
       tooManyLeft: 'You can only keep one card out of your melds. Lay the rest first.',
       leftoverTooHigh: 'The {card} counts {value} points: too many to keep. A leftover must be worth {max} or less.',
 
+      deadwood: 'Deadwood: {n} pts · leftover ≤ {max} to close',
+      deadwoodClose: 'Deadwood: {n} pts · you can close',
+      legendMeld: 'Meld',
+      legendPossible: 'Possible play',
+      legendDeadwood: 'Deadwood',
+      hintDrawDiscard: 'Take the {card}: it helps your melds.',
+      hintDrawStock: 'Draw a fresh card from the stock.',
+      hintDiscardDeadwood: 'Throw the {card}: {points} pts, and it is not in a meld.',
+      hintDiscard: 'Throw the {card}.',
+      hintCloseReady: 'You can close now.',
+      hintCloseChinchon: 'Chinchón! You can close and win.',
+
       finished: 'You know how to win with a Chinchon, close for −10 and close with a low card. See you at the table.',
     },
     es: {
@@ -163,6 +175,18 @@
       throwInMeld: 'Esa carta esta en un mele. Tira una carta que sobre.',
       tooManyLeft: 'Solo puedes dejar una carta fuera de tus meles. Baja las demas primero.',
       leftoverTooHigh: 'El {card} vale {value} puntos: demasiado para quedartelo. El sobrante debe valer {max} o menos.',
+
+      deadwood: 'Sueltas: {n} pts · sobrante ≤ {max} para cerrar',
+      deadwoodClose: 'Sueltas: {n} pts · puedes cerrar',
+      legendMeld: 'Mele',
+      legendPossible: 'Jugada posible',
+      legendDeadwood: 'Sueltas',
+      hintDrawDiscard: 'Toma el {card}: ayuda a tus meles.',
+      hintDrawStock: 'Roba una carta nueva del mazo.',
+      hintDiscardDeadwood: 'Tira el {card}: {points} pts, y no esta en un mele.',
+      hintDiscard: 'Tira el {card}.',
+      hintCloseReady: 'Ya puedes cerrar.',
+      hintCloseChinchon: 'Chinchon! Puedes cerrar y ganar.',
 
       finished: 'Ya sabes ganar con un Chinchon, cerrar con −10 y cerrar con una carta baja. Nos vemos en la mesa.',
     },

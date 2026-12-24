@@ -50,12 +50,29 @@ html.guided-open, html.guided-open body { overflow: hidden; height: 100%; }
 /* Hide the empty coach pill and unlabeled controls until the first lesson hydrates. */
 #guided.gt-pending .gt-coach,
 #guided.gt-pending .gt-actions,
+#guided.gt-pending .gt-status,
 #guided.gt-pending #gt-exit,
 #guided:not(.gt-ready) .gt-coach:empty { visibility: hidden; }
 #guided .gt-coach p { margin: 0; line-height: 1.3; }
 #guided .gt-say { font-size: 1.02em; }
+#guided .gt-reason { margin-top: 6px !important; color: #3d4a1f; font-size: 0.92em; font-weight: 700; }
 #guided .gt-hint { margin-top: 6px !important; color: #8a2b00; font-size: 0.95em; }
 #guided .gt-tip { margin-top: 6px !important; color: #5b5b5b; font-size: 0.85em; }
+
+#guided .gt-status { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 12px; }
+#guided .gt-status.hidden { display: none; }
+#guided .gt-deadwood {
+  font-size: 0.88em; font-weight: 800; letter-spacing: 0.01em;
+  background: rgba(8, 16, 32, 0.45); border-radius: 999px; padding: 4px 12px;
+}
+#guided .gt-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+#guided .gt-legend-chip {
+  font-size: 0.72em; font-weight: 800; padding: 2px 8px; border-radius: 999px;
+  background: rgba(8, 16, 32, 0.35);
+}
+#guided .gt-legend-chip.gt-role-meld { outline: 2px solid #d4b45a; color: #f3e2a8; }
+#guided .gt-legend-chip.gt-role-possible { outline: 2px dashed #8eb4e0; color: #d5e6f8; }
+#guided .gt-legend-chip.gt-role-deadwood { outline: 2px solid #d98989; color: #f3c9c9; }
 
 #guided .gt-hand-label { font-size: 0.85em; color: #c9d3e0; text-align: center; }
 #guided .gt-hand { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; min-height: 60px; padding-top: 8px; }
@@ -64,6 +81,13 @@ html.guided-open, html.guided-open body { overflow: hidden; height: 100%; }
   font-size: calc(var(--gt-w) * 0.21);
 }
 #guided .card.gt-new { box-shadow: 0 0 0 3px #8fd18f, 0 4px 10px rgba(0,0,0,.4); }
+#guided .card.gt-role-meld { outline: 3px solid #d4b45a; outline-offset: 1px; box-shadow: 0 0 0 1px rgba(212, 180, 90, .45), 0 2px 6px rgba(0,0,0,.35); }
+#guided .card.gt-role-possible { outline: 2px dashed #7aa2d4; outline-offset: 2px; }
+#guided .card.gt-role-deadwood { outline: 2px solid #c56b6b; outline-offset: 1px; background: #f8ecec; }
+#guided .gt-pts {
+  position: absolute; top: 3px; right: 3px; background: #8a3030; color: #fff;
+  font-size: 9px; font-weight: 800; line-height: 1; padding: 2px 4px; border-radius: 7px;
+}
 #guided .card[data-tag]:not(.close-discard)::after {
   content: attr(data-tag); position: absolute; left: 50%; bottom: 3px; transform: translateX(-50%);
   background: #2b7a3d; color: #fff; font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 8px; white-space: nowrap;
@@ -80,8 +104,17 @@ html.guided-open, html.guided-open body { overflow: hidden; height: 100%; }
   0%, 100% { box-shadow: 0 0 0 0 rgba(255, 207, 77, .0), 0 2px 6px rgba(0,0,0,.35); }
   50% { box-shadow: 0 0 18px 6px rgba(255, 207, 77, .85), 0 2px 6px rgba(0,0,0,.35); }
 }
+#guided .gt-wobble { animation: gt-wobble 1.15s ease-in-out infinite; }
+#guided .gt-glow.gt-wobble { animation: gt-glow 1.1s ease-in-out infinite, gt-wobble 1.15s ease-in-out infinite; }
+@keyframes gt-wobble {
+  0%, 100% { transform: rotate(0deg) translateY(0); }
+  25% { transform: rotate(-3.2deg) translateY(-2px); }
+  75% { transform: rotate(3.2deg) translateY(-2px); }
+}
 @media (prefers-reduced-motion: reduce) {
-  #guided .gt-glow, #guided .gt-result, #guided .gt-land, #guided .gt-bot.thinking .gt-bot-face { animation: none; }
+  #guided .gt-glow, #guided .gt-result, #guided .gt-land, #guided .gt-bot.thinking .gt-bot-face,
+  #guided .gt-wobble, #guided .gt-glow.gt-wobble { animation: none; }
+  #guided .gt-wobble { outline: 3px solid var(--accent); outline-offset: 3px; box-shadow: 0 0 0 3px rgba(255, 207, 77, .55); }
 }
 
 #guided .gt-done { text-align: center; background: rgba(8,16,32,.45); border-radius: 16px; padding: 18px; }
@@ -99,6 +132,9 @@ html.guided-open, html.guided-open body { overflow: hidden; height: 100%; }
   #guided .gt-table { gap: 12px; }
   #guided .pile { width: 84px; min-height: 118px; }
   #guided .gt-say { font-size: 0.98em; }
+  #guided .gt-reason { font-size: 0.86em; }
+  #guided .gt-deadwood { font-size: 0.8em; padding: 3px 10px; }
+  #guided .gt-legend-chip { font-size: 0.68em; }
 }
 /* Short landscape (phones on their side): tighter. */
 @media (orientation: landscape) and (max-height: 500px) {

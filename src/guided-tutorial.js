@@ -23,6 +23,7 @@
 const { buildDeck, cardValue, rankIndex } = require('./cards');
 const { isValidMeld } = require('./melds');
 const { validateDeclaredClose, HAND_SIZE, MAX_LEFTOVER_TO_CLOSE } = require('./scoring');
+const hints = require('./guided-hints');
 
 const BOT_NAME = 'Grisel.Bot';
 
@@ -293,6 +294,16 @@ function coach(st) {
 
 // What the player may see: never Grisel's cards or the stock order.
 function view(st) {
+  const hand = sortedHand(st);
+  const discardTop = st.discard[st.discard.length - 1] || null;
+  const classified = hints.classifyHand(hand);
+  const closeIsReady = st.phase === 'canClose' || hints.closeReady(hand);
+  const recommend = hints.recommendMove({
+    phase: st.phase,
+    hand,
+    discardTop,
+    groups: st.groups,
+  });
   return {
     lesson: st.lesson,
     lessonCount: LESSONS.length,
@@ -300,22 +311,27 @@ function view(st) {
     goal: specOf(st).goal,
     phase: st.phase,
     turn: st.turn,
-    hand: sortedHand(st),
+    hand,
     newId: st.newId,
     groups: st.groups.map((g) => [...g]),
-    discardTop: st.discard[st.discard.length - 1] || null,
+    discardTop,
     stockCount: st.stock.length,
     bot: { name: BOT_NAME, cardCount: st.botHand.length },
     result: st.result,
     coach: coach(st),
     maxLeftover: MAX_LEFTOVER_TO_CLOSE,
+    cardRoles: classified.roles,
+    deadwood: classified.deadwood,
+    closeReady: closeIsReady,
+    recommend,
   };
 }
 
 // Every key the text table must cover (EN and ES), for the i18n test.
 function textKeys() {
   const keys = new Set(['finished', 'notNow', 'discardFirst', 'drawFirst', 'useDiscard', 'useStock', 'keepIt', 'closeNow',
-    'needThree', 'notMeld', 'layFirst', 'pickThrow', 'throwInMeld', 'tooManyLeft', 'leftoverTooHigh']);
+    'needThree', 'notMeld', 'layFirst', 'pickThrow', 'throwInMeld', 'tooManyLeft', 'leftoverTooHigh',
+    'hintDrawDiscard', 'hintDrawStock', 'hintDiscardDeadwood', 'hintDiscard', 'hintCloseReady', 'hintCloseChinchon']);
   LESSONS.forEach((spec, i) => {
     const L = 'L' + (i + 1);
     keys.add(L + '.title');
@@ -333,4 +349,4 @@ function textKeys() {
   return [...keys];
 }
 
-module.exports = { LESSONS, BOT_NAME, HAND_SIZE, createLesson, dealLesson, act, view, coach, textKeys, keyOf };
+module.exports = { LESSONS, BOT_NAME, HAND_SIZE, createLesson, dealLesson, act, view, coach, textKeys, keyOf, hints };
