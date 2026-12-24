@@ -140,11 +140,19 @@
         <button id="btn-auth-back" class="small" type="button" data-i18n="back">Back</button>
       </div>
 
-      <!-- Dec 13, 2026 (Dannel): Rules and Leave sit as small buttons in the top
-           right corner of the lobby panel, above the brand. Shown only in the lobby. -->
+      <!-- Dec 24, 2026 (Dannel): Rules sits top-left as a circular i that expands
+           to the label. Leave sits top-right as a circular X that expands to Exit. -->
+      <div id="lobby-rules-corner" class="lobby-rules-corner">
+        <button id="btn-rules-top" class="lobby-rules-btn" type="button" aria-label="Rules">
+          <span class="lobby-rules-icon" aria-hidden="true">i</span>
+          <span class="lobby-rules-label" data-i18n="rules">Rules</span>
+        </button>
+      </div>
       <div id="lobby-corner" class="lobby-corner">
-        <button id="btn-rules-top" class="top-pill corner-pill" title="How to play">ⓘ <span data-i18n="rules">Rules</span></button>
-        <button id="btn-leave-lobby" class="top-pill danger-pill corner-pill" title="Leave the lobby"><span data-i18n="leave">Leave</span></button>
+        <button id="btn-leave-lobby" class="lobby-exit-btn" type="button" aria-label="Exit">
+          <span class="lobby-exit-label" data-i18n="lobbyExit">Exit</span>
+          <span class="lobby-exit-icon" aria-hidden="true">✕</span>
+        </button>
       </div>
 
       <div id="lobby-main" class="hidden">

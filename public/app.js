@@ -151,6 +151,7 @@ const I18N = {
     playAgain: 'Play again',
     eliminated: 'Eliminated',
     leave: 'Leave',
+    lobbyExit: 'Exit',
     leaveMatch: 'Leave match',
     pauseSolo: 'Pause',
     resumeSolo: 'Resume',
@@ -795,6 +796,7 @@ const I18N = {
     xpChinchonReason: 'por Chinchon!',
     rules: 'Reglas',
     leave: 'Salir',
+    lobbyExit: 'Salir',
     // Additional UI strings missing from ES
     rulesTitle: 'Como jugar',
     backToCreate: '← Volver a crear',
@@ -1283,6 +1285,10 @@ function applyLang() {
   if (typeof paintLandingPreview === 'function') paintLandingPreview();
   const landingRules = document.getElementById('btn-landing-rules');
   if (landingRules) landingRules.setAttribute('href', lang === 'es' ? '/rules?lang=es' : '/rules');
+  const lobbyRules = document.getElementById('btn-rules-top');
+  if (lobbyRules) lobbyRules.setAttribute('aria-label', t('rules'));
+  const lobbyExit = document.getElementById('btn-leave-lobby');
+  if (lobbyExit) lobbyExit.setAttribute('aria-label', t('lobbyExit'));
   const rulesPane = document.getElementById('gameplay');
   const rulesClose = document.getElementById('btn-gameplay-close');
   if (rulesClose && rulesPane && !rulesPane.classList.contains('hidden')) {

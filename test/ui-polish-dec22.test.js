@@ -66,8 +66,9 @@ test('Dec 22 UI polish: Lobby (#3, #13, #14, #19, #26)', () => {
   assert.match(CSS, /#lobby-table #btn-shuffled-info \{[^}]*#d4483c/);
   assert.match(CSS, /#lobby-table #btn-shuffled-info \{[^}]*#ff8a78/);
   assert.doesNotMatch(CSS, /#lobby-table #btn-shuffled-info \{[^}]*#e0b14a/);
-  // #14: bigger spaced Rules & Leave pills
-  assert.match(CSS, /#globby > \.lobby-corner \.corner-pill \{\s*height: 32px; padding: 0 13px;/);
+  // #14: matching 32px circles for Rules and Exit
+  assert.match(CSS, /#btn-rules-top\.lobby-rules-btn \{[^}]*height: 32px; width: 32px;/);
+  assert.match(CSS, /#btn-leave-lobby\.lobby-exit-btn \{[^}]*height: 32px; width: 32px;/);
   // #19: No messages yet placeholder in EN and accent-free ES
   assert.match(APP, /noMessagesYet: 'No messages yet'/);
   assert.match(APP, /noMessagesYet: 'Sin mensajes todavia'/);

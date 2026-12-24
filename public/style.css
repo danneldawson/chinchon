@@ -2610,8 +2610,9 @@ body.shop-open { overflow: hidden; }
 #lobby-table .lt-card.locked .lt-board, #lobby-table .lt-card.locked .lt-names, #lobby-table .lt-card.locked .lt-head { opacity: 0.45; filter: grayscale(0.7); }
 #lobby-table .lt-card.locked .lt-note { color: var(--accent, #f5c542); }
 
-/* Dec 13, 2026 (Dannel): lobby Rules and Leave as small buttons in the top right
-   corner of the lobby panel; the coin button where Rules used to be. */
+/* Dec 13, 2026 (Dannel): lobby Leave as a small button in the top right
+   corner of the lobby panel; the coin button where Rules used to be.
+   Dec 24, 2026: Rules moved to the top left as a circular i. */
 #globby { position: relative; }
 /* The corner buttons get their own strip above the brand, so they never
    cover the CHINCHON title on a phone. */
@@ -2620,9 +2621,71 @@ body.shop-open { overflow: hidden; }
   position: absolute; top: 6px; right: 8px; z-index: 3;
   display: flex; gap: 6px; align-items: center;
 }
+#globby > .lobby-rules-corner {
+  position: absolute; top: 6px; left: 8px; z-index: 4;
+  display: flex; align-items: center;
+}
 /* Follows the lobby itself: shown only while #lobby-main is shown. */
-#globby > .lobby-corner, #globby:has(> #lobby-main.hidden) > .lobby-corner, #globby.hidden > .lobby-corner { display: none; }
-#globby:has(> #lobby-main:not(.hidden)) > .lobby-corner { display: flex; }
+#globby > .lobby-corner, #globby:has(> #lobby-main.hidden) > .lobby-corner, #globby.hidden > .lobby-corner,
+#globby > .lobby-rules-corner, #globby:has(> #lobby-main.hidden) > .lobby-rules-corner, #globby.hidden > .lobby-rules-corner { display: none; }
+#globby:has(> #lobby-main:not(.hidden)) > .lobby-corner,
+#globby:has(> #lobby-main:not(.hidden)) > .lobby-rules-corner { display: flex; }
+#btn-rules-top.lobby-rules-btn {
+  box-sizing: border-box; height: 32px; width: 32px; margin: 0; padding: 0;
+  display: inline-flex; align-items: center; justify-content: flex-start;
+  overflow: hidden; border-radius: 999px; border: 1px solid var(--accent);
+  background: rgba(20, 22, 28, 0.55); color: var(--accent);
+  font-weight: 800; font-size: 0.95em; line-height: 1; white-space: nowrap;
+  transition: width .22s ease, background .15s ease;
+}
+#btn-rules-top .lobby-rules-icon {
+  flex: 0 0 30px; width: 30px; height: 30px;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+#btn-rules-top .lobby-rules-label {
+  display: inline-block; max-width: 0; margin: 0; opacity: 0; overflow: hidden;
+  font-weight: 700; font-size: 0.85em;
+  transition: max-width .22s ease, opacity .18s ease, margin .22s ease;
+}
+#btn-rules-top.lobby-rules-btn:hover,
+#btn-rules-top.lobby-rules-btn:focus-visible {
+  width: 5.5rem; background: rgba(255,207,77,0.12);
+}
+html[lang="es"] #btn-rules-top.lobby-rules-btn:hover,
+html[lang="es"] #btn-rules-top.lobby-rules-btn:focus-visible { width: 6rem; }
+#btn-rules-top.lobby-rules-btn:hover .lobby-rules-label,
+#btn-rules-top.lobby-rules-btn:focus-visible .lobby-rules-label {
+  max-width: 4.4rem; margin-right: 10px; opacity: 1;
+}
+#btn-rules-top.lobby-rules-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+#btn-leave-lobby.lobby-exit-btn {
+  box-sizing: border-box; height: 32px; width: 32px; margin: 0; padding: 0;
+  display: inline-flex; align-items: center; justify-content: flex-end;
+  overflow: hidden; border-radius: 999px; border: 1px solid #ff5a5a;
+  background: rgba(20, 22, 28, 0.55); color: #ff7a7a;
+  font-weight: 800; font-size: 0.95em; line-height: 1; white-space: nowrap;
+  transition: width .22s ease, background .15s ease;
+}
+#btn-leave-lobby .lobby-exit-icon {
+  flex: 0 0 30px; width: 30px; height: 30px;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+#btn-leave-lobby .lobby-exit-label {
+  display: inline-block; max-width: 0; margin: 0; opacity: 0; overflow: hidden;
+  font-weight: 700; font-size: 0.85em;
+  transition: max-width .22s ease, opacity .18s ease, margin .22s ease;
+}
+#btn-leave-lobby.lobby-exit-btn:hover,
+#btn-leave-lobby.lobby-exit-btn:focus-visible {
+  width: 5.2rem; background: rgba(255,90,90,0.14);
+}
+html[lang="es"] #btn-leave-lobby.lobby-exit-btn:hover,
+html[lang="es"] #btn-leave-lobby.lobby-exit-btn:focus-visible { width: 5.5rem; }
+#btn-leave-lobby.lobby-exit-btn:hover .lobby-exit-label,
+#btn-leave-lobby.lobby-exit-btn:focus-visible .lobby-exit-label {
+  max-width: 3.6rem; margin-left: 10px; opacity: 1;
+}
+#btn-leave-lobby.lobby-exit-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 #globby > .lobby-corner .corner-pill {
   box-sizing: border-box; height: 26px; padding: 0 9px; margin: 0;
   display: inline-flex; align-items: center; justify-content: center; gap: 3px;
@@ -2670,6 +2733,7 @@ body.shop-open { overflow: hidden; }
 }
 @media (max-width: 420px) {
   #globby > .lobby-corner { top: 6px; right: 6px; gap: 5px; }
+  #globby > .lobby-rules-corner { top: 6px; left: 6px; }
   #globby > .lobby-corner .corner-pill { height: 24px; padding: 0 8px; font-size: 0.74em; }
 }
 
@@ -3025,6 +3089,7 @@ html.shop-open, body.shop-open { overflow: hidden; overscroll-behavior: none; }
 /* ---- UI Polish Batch C (Dec 22, 2026): Lobby (#3, #13, #14, #19, #26) ---- */
 #globby:has(> #lobby-main:not(.hidden)) { padding-top: 46px; }
 #globby > .lobby-corner { top: 8px; right: 10px; gap: 10px; }
+#globby > .lobby-rules-corner { top: 8px; left: 10px; }
 #globby > .lobby-corner .corner-pill {
   height: 32px; padding: 0 13px; font-size: 0.85em; gap: 4px;
 }

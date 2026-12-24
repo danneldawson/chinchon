@@ -65,18 +65,43 @@ function runRender({ coins, account, lang = 'en' }) {
   return dom.els;
 }
 
-test('Rules and Leave moved to the top right corner of the lobby panel, above the lobby', () => {
+test('Rules sits top-left as a circular i, and Exit sits top-right as a circular X, above the lobby', () => {
+  const rulesCorner = globby.indexOf('id="lobby-rules-corner"');
   const corner = globby.indexOf('id="lobby-corner"');
-  assert.ok(corner > 0 && corner < globby.indexOf('<div id="lobby-main"'), 'corner block sits before the lobby body');
+  assert.ok(rulesCorner > 0 && rulesCorner < corner && corner < globby.indexOf('<div id="lobby-main"'), 'Rules corner sits before Leave, both before the lobby body');
+  const rulesBlock = globby.slice(rulesCorner, corner);
   const block = globby.slice(corner, globby.indexOf('<div id="lobby-main"'));
-  assert.match(block, /id="btn-rules-top"/);
+  assert.match(rulesBlock, /id="btn-rules-top"/);
+  assert.match(rulesBlock, /aria-label="Rules"/);
+  assert.match(rulesBlock, /class="lobby-rules-icon" aria-hidden="true">i</);
+  assert.match(rulesBlock, /class="lobby-rules-label" data-i18n="rules">Rules</);
+  assert.doesNotMatch(block, /id="btn-rules-top"/);
   assert.match(block, /id="btn-leave-lobby"/);
+  assert.match(block, /aria-label="Exit"/);
+  assert.match(block, /class="lobby-exit-icon" aria-hidden="true">✕</);
+  assert.match(block, /class="lobby-exit-label" data-i18n="lobbyExit">Exit</);
+  assert.doesNotMatch(block, />Leave</);
   assert.strictEqual((HTML.match(/id="btn-rules-top"/g) || []).length, 1);
   assert.strictEqual((HTML.match(/id="btn-leave-lobby"/g) || []).length, 1);
   assert.doesNotMatch(header, /btn-rules-top|btn-leave-lobby/);
   assert.match(CSS, /#globby > \.lobby-corner \{[^}]*position: absolute; top: \d+px; right: \d+px;/);
+  assert.match(CSS, /#globby > \.lobby-rules-corner \{[^}]*position: absolute; top: \d+px; left: \d+px;/);
+  assert.match(CSS, /#btn-rules-top\.lobby-rules-btn \{[^}]*width: 32px;/);
+  assert.match(CSS, /#btn-rules-top\.lobby-rules-btn:hover/);
+  assert.match(CSS, /#btn-rules-top\.lobby-rules-btn:focus-visible/);
+  assert.match(CSS, /#btn-leave-lobby\.lobby-exit-btn \{[^}]*width: 32px;/);
+  assert.match(CSS, /#btn-leave-lobby\.lobby-exit-btn \{[^}]*#ff5a5a/);
+  assert.match(CSS, /#btn-leave-lobby\.lobby-exit-btn:hover/);
+  assert.match(CSS, /#btn-leave-lobby\.lobby-exit-btn:focus-visible/);
+  assert.match(APP, /getElementById\('btn-rules-top'\)/);
+  assert.match(APP, /lobbyRules\.setAttribute\('aria-label', t\('rules'\)\)/);
+  assert.match(APP, /lobbyExit\.setAttribute\('aria-label', t\('lobbyExit'\)\)/);
+  assert.match(APP, /rules: 'Rules'/);
+  assert.match(APP, /rules: 'Reglas'/);
+  assert.match(APP, /lobbyExit: 'Exit'/);
+  assert.match(APP, /lobbyExit: 'Salir'/);
   // Shown only while the lobby is shown.
-  assert.match(CSS, /#globby:has\(> #lobby-main:not\(\.hidden\)\) > \.lobby-corner \{ display: flex; \}/);
+  assert.match(CSS, /#globby:has\(> #lobby-main:not\(\.hidden\)\) > \.lobby-corner,\s*#globby:has\(> #lobby-main:not\(\.hidden\)\) > \.lobby-rules-corner \{ display: flex; \}/);
   // Small corner pills.
   assert.match(CSS, /\.corner-pill \{[^}]*height: 26px;/);
 });
