@@ -45,9 +45,9 @@ test('Baloo 2 layout fixes: text line height and the yellow mark spanning the ca
   assert.match(tail, /\.brand-mark-yellow \{ height: 0\.65em; margin-top: 0\.2em; \}/);
 });
 
-test('LOBBY heading uses Baloo 2 800', () => {
-  const tail = css.slice(css.indexOf('/* UI font (Dec 9, 2026'));
-  assert.match(tail, /#lobby-title \{ font-family: "Baloo 2", sans-serif; font-weight: 800; \}/);
+test('the lobby coin balance uses the shop coin face', () => {
+  assert.match(css, /#lobby-coin-amount \{[^}]*font-variant-numeric:\s*tabular-nums/);
+  assert.match(css, /\.shop-coin-face \{/);
 });
 
 // Dec 12, 2026 (Dannel): "Fix the how to play sentence into the same font like

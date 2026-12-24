@@ -19,8 +19,10 @@ test('the mark is yellow and has no white tile', () => {
   assert.doesNotMatch(svg, /#fdfdfd/i);
 });
 
-test('LOBBY is a plain heading with no mark', () => {
-  assert.match(html, /<h1 id="lobby-title" data-i18n="lobbyTitle">LOBBY<\/h1>/);
+test('the lobby label sits under the brand, and the header coin has no mark', () => {
+  assert.match(html, /<p id="lobby-screen-label" class="tagline lobby-screen-label" data-i18n="lobbyTitle">Lobby<\/p>/);
+  assert.match(html, /id="btn-lobby-coin-flip"/);
+  assert.doesNotMatch(html, /id="lobby-title"/);
   assert.doesNotMatch(html, /class="brand"><img/);
 });
 

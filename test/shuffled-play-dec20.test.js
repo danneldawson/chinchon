@@ -100,8 +100,8 @@ test('non-members cannot host or code-join Shuffled Play; Quick Play can fill a 
   const denied = await H.api(base, 'POST', '/api/lobby/shuffled-play', { token: guest.json.token });
   assert.strictEqual(denied.status, 403);
   assert.strictEqual(denied.json.code, 'needs-pass');
-  assert.strictEqual(denied.json.message.en, 'Yearly Pass only — not available for free accounts.');
-  assert.strictEqual(denied.json.message.es, 'Solo con Pase anual — no disponible para cuentas gratuitas.');
+  assert.strictEqual(denied.json.message.en, 'Premier Pass only — not available for free accounts.');
+  assert.strictEqual(denied.json.message.es, 'Solo con Pase Premier — no disponible para cuentas gratuitas.');
 
   const plain = await H.signUp(base, _internals.mailer, 'no-pass-sp@x.co', 'Nomics');
   const entered = await H.api(base, 'POST', '/api/lobby/enter', { name: 'Nomics' }, plain.cookie);
@@ -121,9 +121,10 @@ test('non-members cannot host or code-join Shuffled Play; Quick Play can fill a 
   assert.strictEqual(freeJoin.json.code, 'needs-pass');
   const guestQuick = await H.api(base, 'POST', '/api/lobby/quick-play', { token: guest.json.token, name: 'Guestsp' });
   assert.strictEqual(guestQuick.status, 200, JSON.stringify(guestQuick.json));
-  assert.strictEqual(guestQuick.json.ok, false);
-  assert.strictEqual(guestQuick.json.empty, true);
-  assert.strictEqual(guestQuick.json.code, 'no-open-table');
+  assert.strictEqual(guestQuick.json.ok, true);
+  assert.strictEqual(guestQuick.json.botFallback, true);
+  assert.notStrictEqual(guestQuick.json.code, created.json.code);
+  assert.ok(!rooms.get(created.json.code).players.some((p) => p.name === 'Guestsp' && !p.isBot));
   const freeQuick = await H.api(base, 'POST', '/api/lobby/quick-play', { token: entered.json.token, name: 'Nomics' }, plain.cookie);
   assert.strictEqual(freeQuick.status, 200, JSON.stringify(freeQuick.json));
   assert.strictEqual(freeQuick.json.ok, true);
@@ -287,17 +288,17 @@ test('lobby UI shows The Red Table in English and Spanish beside Quick Play and 
   assert.match(APP, /shuffledAbandonWarn: 'Abandonar una Partida aleatoria en curso cuesta 250 XP.'/);
   assert.match(HTML, /id="shuffled-play-explain"/);
   assert.match(HTML, /id="btn-shuffled-info"/);
-  assert.match(HTML, /class="shuffled-info-label"/);
   assert.match(HTML, /class="shuffled-info-icon"/);
+  assert.doesNotMatch(HTML, /shuffled-info-label/);
   assert.doesNotMatch(HTML, /btn-shuffled-info[^>]*>\?</);
   assert.match(HTML, /shuffled-red-table/);
   assert.match(HTML, /aria-describedby="shuffled-play-explain"/);
   assert.match(HTML, /role="tooltip"/);
   assert.match(HTML, /data-i18n="shuffledPlayExplain"/);
   assert.doesNotMatch(HTML, /<p id="shuffled-play-explain"/);
-  assert.match(APP, /shuffledPlayExplain: 'Red Hot table \(Yearly Pass\): random mode, deck, card back, seats \(live players \+ bots\), outing point \(45–126\), and 500–1,500 XP to win\. Host gets 1 free re-shuffle in the waiting room\. If the host leaves, the table closes and other players return to the lobby with no XP lost\. Catch: -250 XP if you abandon mid-match\. Yearly Pass only\.'/);
-  assert.match(APP, /shuffledPlayExplain: 'Mesa al rojo vivo \(Pase anual\): modo, baraja, dorso, asientos \(jugadores reales \+ bots\), eliminación \(45–126\) y 500–1,500 XP al azar\. El anfitrión puede barajar de nuevo 1 vez gratis en la sala de espera\. Si el anfitrión se va, la mesa se cierra y los demás vuelven al lobby sin perder XP\. Ojo: -250 XP si abandonas a mitad de partida\. Solo con Pase anual\.'/);
-  assert.match(HTML, /Yearly Pass only\./);
+  assert.match(APP, /shuffledPlayExplain: 'Red Hot table \(Premier Pass\): random mode, deck, card back, seats \(live players \+ bots\), outing point \(45–126\), and 500–1,500 XP to win\. Host gets 1 free re-shuffle in the waiting room\. If the host leaves, the table closes and other players return to the lobby with no XP lost\. Catch: -250 XP if you abandon mid-match\. Premier Pass only\.'/);
+  assert.match(APP, /shuffledPlayExplain: 'Mesa al rojo vivo \(Pase Premier\): modo, baraja, dorso, asientos \(jugadores reales \+ bots\), eliminación \(45–126\) y 500–1,500 XP al azar\. El anfitrión puede barajar de nuevo 1 vez gratis en la sala de espera\. Si el anfitrión se va, la mesa se cierra y los demás vuelven al lobby sin perder XP\. Ojo: -250 XP si abandonas a mitad de partida\. Solo con Pase Premier\.'/);
+  assert.match(HTML, /Premier Pass only\./);
   assert.doesNotMatch(HTML, /not available for free accounts/);
   assert.doesNotMatch(APP, /shuffledPlayExplain: '[^']*not available for free accounts/);
   assert.doesNotMatch(APP, /shuffledPlayExplain: '[^']*no disponible para cuentas gratuitas/);
@@ -312,7 +313,8 @@ test('lobby UI shows The Red Table in English and Spanish beside Quick Play and 
   assert.match(CSS, /\.shuffled-play-wrap\.open #shuffled-play-explain/);
   assert.match(CSS, /#lobby-table #btn-shuffled-play \{[^}]*#d4483c/);
   assert.match(CSS, /#lobby-table #btn-shuffled-play:active \{[^}]*#e4453a/);
-  assert.match(CSS, /#lobby-table #btn-shuffled-info \.pandora-box/);
+  assert.match(CSS, /#lobby-table #btn-shuffled-info \{[^}]*border-radius:\s*50%/);
+  assert.match(CSS, /#lobby-table #btn-shuffled-info:active \{[^}]*#e4453a/);
   assert.doesNotMatch(CSS, /body\.table-red-hot #game > #table \{[^}]*width:\s*368/);
   assert.doesNotMatch(HTML, /id="lt-grid"/);
 });

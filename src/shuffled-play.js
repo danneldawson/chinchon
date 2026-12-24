@@ -29,8 +29,8 @@ const BOT_DIFFICULTIES = Object.freeze([
 ]);
 
 const PASS_MSG = Object.freeze({
-  en: 'Yearly Pass only — not available for free accounts.',
-  es: 'Solo con Pase anual — no disponible para cuentas gratuitas.',
+  en: 'Premier Pass only — not available for free accounts.',
+  es: 'Solo con Pase Premier — no disponible para cuentas gratuitas.',
 });
 
 const WAIT_MSG = Object.freeze({

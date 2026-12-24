@@ -55,15 +55,15 @@ const I18N = {
     quickPlayFail: 'Could not join a table. Try again.',
     shuffledPlay: 'Shuffled Play',
     redTableBtn: 'The Red Table',
-    shuffledPlayLocked: 'Premium Pass members only',
-    shuffledPlayExplain: 'Red Hot table (Yearly Pass): random mode, deck, card back, seats (live players + bots), outing point (45–126), and 500–1,500 XP to win. Host gets 1 free re-shuffle in the waiting room. If the host leaves, the table closes and other players return to the lobby with no XP lost. Catch: -250 XP if you abandon mid-match. Yearly Pass only.',
+    shuffledPlayLocked: 'Premier Pass members only',
+    shuffledPlayExplain: 'Red Hot table (Premier Pass): random mode, deck, card back, seats (live players + bots), outing point (45–126), and 500–1,500 XP to win. Host gets 1 free re-shuffle in the waiting room. If the host leaves, the table closes and other players return to the lobby with no XP lost. Catch: -250 XP if you abandon mid-match. Premier Pass only.',
     shuffledReshuffle: 'Shuffle again (1 free)',
     shuffledHostLeft: 'The host left the Red Table. You were returned to the lobby with no XP lost.',
     shuffledPlayInfo: 'About The Red Table',
     shuffledPlayWait: 'Waiting for at least 1 more live player...',
     shuffledStartFill: 'Start & fill with bots',
     shuffledPlayRoll: 'Rolled {mode} · {deck} · {table} · Out {score}',
-    passBadge: 'Pass',
+    passBadge: 'Premier',
     shuffledOutAt: 'Out {n}',
     shuffledAbandonWarn: 'Leaving an active Shuffled Play match costs 250 XP.',
     shuffledAbandonNote: 'Leaving an active match costs 250 XP.',
@@ -151,6 +151,7 @@ const I18N = {
     playAgain: 'Play again',
     eliminated: 'Eliminated',
     leave: 'Leave',
+    lobbyExit: 'Exit',
     leaveMatch: 'Leave match',
     pauseSolo: 'Pause',
     resumeSolo: 'Resume',
@@ -163,10 +164,9 @@ const I18N = {
     // Lobby (global landing) strings — these were previously hardcoded English.
     rules: 'Rules',
     tagline: 'Gin Rummy\u2019s cousin',
-    lobbyTitle: 'LOBBY',
+    lobbyTitle: 'Lobby',
     generalChat: 'General chat',
     noMessagesYet: 'No messages yet',
-    infoBtn: 'Info',
     comingSoon: 'Coming Soon',
     editBoard: 'Edit board',
     addSoon: 'Add',
@@ -231,12 +231,14 @@ const I18N = {
     accountTitle: 'Account',
     accountName: 'Username',
     accountEmail: 'Email',
-    accountMembership: 'Plan',
+    accountMembership: 'Tier',
     accountNotProvided: 'Not provided',
     accountFree: 'Free account',
-    accountMember: 'Yearly membership',
-    accountItems: 'My items',
-    accountNoItems: 'No purchased items yet',
+    accountMember: 'Premier Pass',
+    accountItems: 'Assets',
+    accountNoItems: 'None yet',
+    accountItemCount: '{n} items',
+    accountItemCountOne: '1 item',
     accountEmailExists: 'An account with this email already exists.',
     accountRenews: 'Renews on {date}',
     accountEnds: 'Ends on {date}',
@@ -246,6 +248,26 @@ const I18N = {
     dobRequired: 'Enter your date of birth.',
     dobInvalid: 'Enter a valid date of birth.',
     dobUnderage: 'You must be at least 18 years old to create an account.',
+    handleLabel: 'Handle',
+    handlePlaceholder: '@yourhandle',
+    handleHint: 'Letters, numbers and underscores. Leave blank to use your username.',
+    handleSave: 'Save',
+    handleSaved: 'Username saved.',
+    handleChars: 'Use 3 to 20 letters, numbers or underscores.',
+    handleShort: 'Use at least 3 letters, numbers or underscores.',
+    handleLong: 'Use at most 20 letters, numbers or underscores.',
+    handleReserved: 'That handle is reserved. Pick another.',
+    handleTaken: 'That handle is already taken.',
+    handleInvalid: 'That handle is not valid.',
+    usernamePassRequired: 'Premier Pass is required to change your username.',
+    usernameNextChange: 'Next username change available on {date}',
+    usernameChangeWait: 'Next username change available on {date}',
+    birthYearLabel: 'YOB',
+    mentionPlayer: 'Mention a player',
+    countryLabel: 'Location',
+    countryNone: 'None',
+    countrySaved: 'Country saved.',
+    countryInvalid: 'Pick a country from the list.',
     shopPacks: 'Buy coins',
     shopPackLine: '{coins} coins · {price}',
     shopItems: 'Decks, card backs and tables',
@@ -261,7 +283,7 @@ const I18N = {
     shopGameModesNote: 'One-time unlock: Minus 10 and Chinchon. Classic stays free.',
     modesLockedShop: 'Unlock Extra Game Modes in the lobby shop',
     shopTabPass: 'Pass',
-    passTitle: 'Premium Pass',
+    passTitle: 'Premier Pass',
     passPriceLine: '{price} a year. Renews every year until you cancel.',
     passGet: 'Get the pass',
     passActiveRenews: 'Your pass is active. It renews on {date}.',
@@ -337,6 +359,7 @@ const I18N = {
     passCompareExtras: 'Host Live Tables 5+ players',
     passCompareBots: 'Unlock The Unpredictable Family Advanced Bots',
     passCompareRedHot: 'Host the Red Hot Table',
+    passCompareUsername: 'Change your @username once a year (keep your XP)',
     landingPreviewLabel: 'A Spanish deck on the table',
     signInForXp: 'Sign in and get 200 free coins, then earn XP as you play',
     signInXpOnly: 'Sign in and earn XP as you play',
@@ -355,12 +378,12 @@ const I18N = {
     signInBtn: 'Sign in',
     sendNewCode: 'Send a new code',
     pickNameTitle: 'Pick your username',
-    pickNameHelp: 'This is the name everyone sees at the table. 3 to 14 letters, numbers and single spaces.',
+    pickNameHelp: 'This is the name everyone sees, and your @username for chat mentions. 3 to 20 letters, numbers and underscores.',
     continueBtn: 'Continue',
     editBtn: 'Edit',
     appearAs: 'You will appear as:',
     confirmNameTitle: 'Is this your name?',
-    nameForever: 'You can never change this name. It stays with this email and your XP for good.',
+    nameForever: 'This username stays with this email and your XP. You can change it later in Account.',
     confirmName: 'Yes, that\'s my name',
     changeIt: 'Change it',
     back: 'Back',
@@ -372,8 +395,8 @@ const I18N = {
     authNoCode: 'Ask for a new code.',
     authNameTaken: 'That name is taken. Pick another.',
     authNameShort: 'At least 3 characters.',
-    authNameLong: 'At most 14 characters.',
-    authNameChars: 'Use only letters and numbers (no spaces, accents or symbols).',
+    authNameLong: 'At most 20 characters.',
+    authNameChars: 'Use only letters, numbers and underscores.',
     nameIsBot: 'That name belongs to a bot. Pick another.',
     authNameReserved: 'That name is reserved. Pick another.',
     authError: 'Something went wrong. Try again.',
@@ -523,10 +546,9 @@ const I18N = {
     hold: 'Pausar',
     resume: 'Reanudar',
     tagline: 'El primo del Gin Rummy',
-    lobbyTitle: 'LOBBY',
+    lobbyTitle: 'Sala',
     generalChat: 'Chat general',
     noMessagesYet: 'Sin mensajes todavia',
-    infoBtn: 'Info',
     comingSoon: 'Próximamente',
     editBoard: 'Editar tablero',
     addSoon: 'Añadir',
@@ -593,9 +615,11 @@ const I18N = {
     accountMembership: 'Plan',
     accountNotProvided: 'No indicado',
     accountFree: 'Cuenta gratuita',
-    accountMember: 'Membresía anual',
-    accountItems: 'Mis artículos',
-    accountNoItems: 'Aún no tienes artículos comprados',
+    accountMember: 'Pase Premier',
+    accountItems: 'Artículos',
+    accountNoItems: 'Ninguno aún',
+    accountItemCount: '{n} artículos',
+    accountItemCountOne: '1 artículo',
     accountEmailExists: 'Ya existe una cuenta con este correo.',
     accountRenews: 'Se renueva el {date}',
     accountEnds: 'Termina el {date}',
@@ -605,6 +629,26 @@ const I18N = {
     dobRequired: 'Escribe tu fecha de nacimiento.',
     dobInvalid: 'Escribe una fecha de nacimiento valida.',
     dobUnderage: 'Debes tener al menos 18 años para crear una cuenta.',
+    handleLabel: 'Identificador',
+    handlePlaceholder: '@tuidentificador',
+    handleHint: 'Letras, numeros y guiones bajos. Dejalo en blanco para usar tu nombre.',
+    handleSave: 'Guardar',
+    handleSaved: 'Nombre de usuario guardado.',
+    handleChars: 'Usa 3 a 20 letras, numeros o guiones bajos.',
+    handleShort: 'Usa al menos 3 letras, numeros o guiones bajos.',
+    handleLong: 'Usa como maximo 20 letras, numeros o guiones bajos.',
+    handleReserved: 'Ese identificador esta reservado. Elige otro.',
+    handleTaken: 'Ese identificador ya esta en uso.',
+    handleInvalid: 'Ese identificador no es valido.',
+    usernamePassRequired: 'Necesitas el Pase Premier para cambiar tu nombre de usuario.',
+    usernameNextChange: 'El próximo cambio de nombre de usuario estará disponible el {date}',
+    usernameChangeWait: 'El próximo cambio de nombre de usuario estará disponible el {date}',
+    birthYearLabel: 'Año nac.',
+    mentionPlayer: 'Mencionar a un jugador',
+    countryLabel: 'Ubicación',
+    countryNone: 'Ninguno',
+    countrySaved: 'Pais guardado.',
+    countryInvalid: 'Elige un pais de la lista.',
     shopPacks: 'Comprar monedas',
     shopPackLine: '{coins} monedas · {price}',
     shopItems: 'Barajas, reversos y mesas',
@@ -620,7 +664,7 @@ const I18N = {
     shopGameModesNote: 'Se desbloquea una vez: Menos 10 y Chinchon. Clasico sigue gratis.',
     modesLockedShop: 'Desbloquea Modos de Juego en la tienda del lobby',
     shopTabPass: 'Pase',
-    passTitle: 'Pase Premium',
+    passTitle: 'Pase Premier',
     passPriceLine: '{price} al ano. Se renueva cada ano hasta que lo canceles.',
     passGet: 'Obtener el pase',
     passActiveRenews: 'Tu pase esta activo. Se renueva el {date}.',
@@ -696,6 +740,7 @@ const I18N = {
     passCompareExtras: 'Crear mesas en vivo de 5+ jugadores',
     passCompareBots: 'Desbloquea los bots avanzados de La Familia Impredecible',
     passCompareRedHot: 'Crear la mesa Al rojo vivo',
+    passCompareUsername: 'Cambia tu @usuario una vez al año (conserva tu XP)',
     landingPreviewLabel: 'Una baraja española en la mesa',
     signInForXp: 'Entra y recibe 200 monedas gratis, y gana XP al jugar',
     signInXpOnly: 'Entra y gana XP al jugar',
@@ -714,12 +759,12 @@ const I18N = {
     signInBtn: 'Entrar',
     sendNewCode: 'Enviar otro codigo',
     pickNameTitle: 'Elige tu nombre de usuario',
-    pickNameHelp: 'Es el nombre que todos ven en la mesa. 3 a 14 letras, numeros y espacios sencillos.',
+    pickNameHelp: 'Es el nombre que todos ven, y tu @usuario para menciones. 3 a 20 letras, numeros y guiones bajos.',
     continueBtn: 'Continuar',
     editBtn: 'Editar',
     appearAs: 'Apareceras como:',
     confirmNameTitle: 'Es este tu nombre?',
-    nameForever: 'Nunca podras cambiar este nombre. Queda unido a este correo y a tu XP para siempre.',
+    nameForever: 'Este nombre de usuario queda unido a este correo y a tu XP. Puedes cambiarlo luego en Cuenta.',
     confirmName: 'Si, ese es mi nombre',
     changeIt: 'Cambiarlo',
     back: 'Volver',
@@ -731,8 +776,8 @@ const I18N = {
     authNoCode: 'Pide un codigo nuevo.',
     authNameTaken: 'Ese nombre ya esta cogido. Elige otro.',
     authNameShort: 'Minimo 3 caracteres.',
-    authNameLong: 'Maximo 14 caracteres.',
-    authNameChars: 'Usa solo letras y numeros (sin espacios, acentos ni simbolos).',
+    authNameLong: 'Maximo 20 caracteres.',
+    authNameChars: 'Usa solo letras, numeros y guiones bajos.',
     nameIsBot: 'Ese nombre es de un bot. Elige otro.',
     authNameReserved: 'Ese nombre esta reservado. Elige otro.',
     authError: 'Algo salio mal. Intentalo otra vez.',
@@ -751,6 +796,7 @@ const I18N = {
     xpChinchonReason: 'por Chinchon!',
     rules: 'Reglas',
     leave: 'Salir',
+    lobbyExit: 'Salir',
     // Additional UI strings missing from ES
     rulesTitle: 'Como jugar',
     backToCreate: '← Volver a crear',
@@ -772,15 +818,15 @@ const I18N = {
     quickPlayFail: 'No se pudo entrar a una mesa. Inténtalo de nuevo.',
     shuffledPlay: 'Partida aleatoria',
     redTableBtn: 'La Mesa Roja',
-    shuffledPlayLocked: 'Solo para miembros del Pase Premium',
-    shuffledPlayExplain: 'Mesa al rojo vivo (Pase anual): modo, baraja, dorso, asientos (jugadores reales + bots), eliminación (45–126) y 500–1,500 XP al azar. El anfitrión puede barajar de nuevo 1 vez gratis en la sala de espera. Si el anfitrión se va, la mesa se cierra y los demás vuelven al lobby sin perder XP. Ojo: -250 XP si abandonas a mitad de partida. Solo con Pase anual.',
+    shuffledPlayLocked: 'Solo para miembros del Pase Premier',
+    shuffledPlayExplain: 'Mesa al rojo vivo (Pase Premier): modo, baraja, dorso, asientos (jugadores reales + bots), eliminación (45–126) y 500–1,500 XP al azar. El anfitrión puede barajar de nuevo 1 vez gratis en la sala de espera. Si el anfitrión se va, la mesa se cierra y los demás vuelven al lobby sin perder XP. Ojo: -250 XP si abandonas a mitad de partida. Solo con Pase Premier.',
     shuffledReshuffle: 'Barajar de nuevo (1 gratis)',
     shuffledHostLeft: 'El anfitrión dejó la mesa al rojo vivo. Volviste al lobby sin perder XP.',
     shuffledPlayInfo: 'Sobre La Mesa Roja',
     shuffledPlayWait: 'Esperando al menos 1 jugador real más...',
     shuffledStartFill: 'Empezar y completar con bots',
     shuffledPlayRoll: 'Salió {mode} · {deck} · {table} · Sale {score}',
-    passBadge: 'Pase',
+    passBadge: 'Premier',
     shuffledOutAt: 'Sale {n}',
     shuffledAbandonWarn: 'Abandonar una Partida aleatoria en curso cuesta 250 XP.',
     shuffledAbandonNote: 'Abandonar una partida en curso cuesta 250 XP.',
@@ -1234,10 +1280,15 @@ function applyLang() {
     if (key) el.textContent = t(key);
   });
   if (state.coins) renderCoins();
+  fillCountrySelects();
   if (accountIsOpen()) renderAccountModal();
   if (typeof paintLandingPreview === 'function') paintLandingPreview();
   const landingRules = document.getElementById('btn-landing-rules');
   if (landingRules) landingRules.setAttribute('href', lang === 'es' ? '/rules?lang=es' : '/rules');
+  const lobbyRules = document.getElementById('btn-rules-top');
+  if (lobbyRules) lobbyRules.setAttribute('aria-label', t('rules'));
+  const lobbyExit = document.getElementById('btn-leave-lobby');
+  if (lobbyExit) lobbyExit.setAttribute('aria-label', t('lobbyExit'));
   const rulesPane = document.getElementById('gameplay');
   const rulesClose = document.getElementById('btn-gameplay-close');
   if (rulesClose && rulesPane && !rulesPane.classList.contains('hidden')) {
@@ -2137,7 +2188,7 @@ const BACK_KEY = 'chinchon-card-back';
 const TABLE_KEY = 'chinchon-table';
 const BACK_CLASS = { horizonte: 'back-alt', negro: 'back-negro', rosa: 'back-rosa' };
 function fullAccess() { return !!(state.account && state.account.fullAccess); }
-// R59: an active Premium Pass opens every deck, back and table.
+// R59: an active Premier Pass opens every deck, back and table.
 function passActive() { return !!(state.account && state.coins && state.coins.pass && state.coins.pass.active); }
 function allLooksOpen() { return fullAccess() || passActive(); }
 function ownedItems() { return state.account && state.coins && Array.isArray(state.coins.owned) ? state.coins.owned : []; }
@@ -2511,7 +2562,7 @@ function renderCardEl(c, { clickable, onClick, reorderable } = {}) {
 
 // Edge-triggered animations: only fire once per meaningful state change, so the
 // 1.2s poll re-render never replays them.
-const _animState = { roundKey: null, discardId: null, close: false, layoff: false, gameover: false, reshuffleSeen: 0, reshuffleTimer: null, runHintKey: '', runHintTimer: null, pendingThrow: false };
+const _animState = { roundKey: null, discardId: null, close: false, layoff: false, gameover: false, reshuffleSeen: 0, reshuffleTimer: null, runHintKey: '', runHintTimer: null, pendingThrow: false, chatSeen: 0 };
 function onceAnimate(el, cls) {
   if (!el) return;
   el.classList.remove(cls);
@@ -2575,7 +2626,7 @@ function render() {
       const kick = (v.isHost && !anyBots && p.kickSeatId && p.kickSeatId !== state.seatId)
         ? ` <button class="kick" data-kick="${p.kickSeatId}" title="Send back to the lobby">✕</button>`
         : '';
-      return `<div class="row ${p.out ? 'out' : ''}">${dotEl}${escapeHtml(dn(p))} ${scoreBadge(score)}${p.out ? ' · ' + t('out') : ''}${awayTagHtml(p)}${kick}</div>`;
+      return `<div class="row ${p.out ? 'out' : ''}">${dotEl}${nameWithFlagHtml(p)} ${scoreBadge(score)}${p.out ? ' · ' + t('out') : ''}${awayTagHtml(p)}${kick}</div>`;
     })
     .join('');
 
@@ -2644,7 +2695,7 @@ function render() {
       row.className = 'go-row' + (p.name === v.winner ? ' winner' : '') + (p.out ? ' out' : '');
       const name = document.createElement('span');
       name.className = 'go-name';
-      name.textContent = (p.name === v.winner ? '🏆 ' : '') + dn(p);
+      name.innerHTML = (p.name === v.winner ? '🏆 ' : '') + nameWithFlagHtml(p);
       const score = document.createElement('span');
       // Chinchon winner: no points shown (already in the header). Others: their
       // total, as a black number on a white badge (Nov 3, 2026).
@@ -2969,7 +3020,7 @@ function renderReveal(box, reveal) {
     row.className = 're-row';
     const name = document.createElement('span');
     name.className = 're-name';
-    name.textContent = dn(r);
+    name.innerHTML = nameWithFlagHtml(r);
     const cards = document.createElement('span');
     cards.className = 're-cards';
     for (const c of r.cards || []) cards.appendChild(renderCardEl(c));
@@ -3599,6 +3650,8 @@ function renderChat(v) {
   if (_chatRoom !== state.code) {
     setChatOpen(false);
     _chatUnread = 0;
+    _animState.chatSeen = 0;
+    log.innerHTML = '';
   }
   const fresh = _chatRoom === state.code;
   _chatRoom = state.code;
@@ -3612,9 +3665,13 @@ function renderChat(v) {
     row.className = 'chat-msg';
     row.innerHTML = `<span class="chat-name"></span><span class="chat-text"></span>`;
     row.querySelector('.chat-name').textContent = dn(m) + ': ';
-    row.querySelector('.chat-text').textContent = m.text;
+    fillChatText(row.querySelector('.chat-text'), m.text);
+    const mineMsg = m.name === myName;
+    const mentioned = !mineMsg && handlesApi() && myHandle() && handlesApi().mentionsHandle(m.text, myHandle());
+    if (mentioned) row.classList.add('chat-mentioned');
     log.appendChild(row);
     if (fresh && !chatIsOpen() && m.name !== myName) _chatUnread++;
+    if (fresh && mentioned) playMentionChime();
   }
   _animState.chatSeen = msgs.length;
   // Keep at most 10 rows visible (server caps at 10 too).
@@ -4108,7 +4165,11 @@ async function sendChat() {
   await poll();
 }
 $('btn-chat-send').onclick = sendChat;
-$('chat-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); sendChat(); } });
+$('chat-input').addEventListener('keydown', (e) => {
+  if (onMentionKey('table', e)) return;
+  if (e.key === 'Enter') { e.preventDefault(); sendChat(); }
+});
+wireMentionInput('table');
 
 // Discard; to close, also send the melds the player laid out (card ids, one
 // array per meld). The server judges them: valid closes the round, invalid is a
@@ -4185,7 +4246,7 @@ function roundsTableHtml(v) {
   const players = v.scoreboard || [];
   const hist = Array.isArray(v.roundHistory) ? v.roundHistory : [];
   if (!hist.length) return `<div class="rounds-empty">${escapeHtml(t('roundsEmpty'))}</div>`;
-  const head = `<tr><th>${escapeHtml(t('roundsCol'))}</th>${players.map((p) => `<th>${escapeHtml(dn(p))}</th>`).join('')}</tr>`;
+  const head = `<tr><th>${escapeHtml(t('roundsCol'))}</th>${players.map((p) => `<th>${nameWithFlagHtml(p)}</th>`).join('')}</tr>`;
   const rows = hist.map((h) => `<tr><td>${h.round}</td>${players.map((p, i) => {
     const pts = h.scores ? h.scores[i] : null;
     const closer = h.closer === i;
@@ -4462,7 +4523,6 @@ function canShuffledPlay() { return fullAccess() || passActive(); }
 function renderShuffledPlay(tv) {
   const btn = $('btn-shuffled-play');
   const badge = $('shuffled-play-badge');
-  const hint = $('shuffled-play-hint');
   const info = $('btn-shuffled-info');
   const open = !!(tv && tv.shuffledPlay) || canShuffledPlay();
   if (btn) {
@@ -4476,7 +4536,6 @@ function renderShuffledPlay(tv) {
     info.setAttribute('aria-label', t('shuffledPlayInfo'));
   }
   if (badge) badge.classList.toggle('hidden', open);
-  if (hint) hint.classList.toggle('hidden', open);
 }
 function setShuffledExplainOpen(open) {
   const wrap = $('shuffled-play-wrap');
@@ -4734,6 +4793,7 @@ async function lobbyPoll() {
   if (staleBuild(res.build)) return;
   // Nothing changed since the last full reply: keep what is on screen (R50).
   if (res.same) return;
+  if (Array.isArray(res.members)) state.lobbyMembers = res.members;
   // Removed for being idle 30 min (Nov 3, 2026): back to the start screen,
   // with a note, instead of the self-heal below quietly re-entering.
   if (res.removed === 'idle') { backToLanding(t('idleRemoved')); return; }
@@ -4781,10 +4841,19 @@ async function lobbyPoll() {
       const m = msgs[i];
       const div = document.createElement('div');
       div.className = 'chat-msg' + (m.system ? ' system' : '');
-      div.innerHTML = `<b>${escapeHtml(m.system ? m.name : dn(m))}:</b> ${escapeHtml(m.text)}`;
-      log.appendChild(div);
+      div.innerHTML = `<b>${escapeHtml(m.system ? m.name : dn(m))}:</b> `;
+      const textEl = document.createElement('span');
+      fillChatText(textEl, m.text);
+      div.appendChild(textEl);
       const mine = !m.system && (m.name === state.lobbyName || dn(m) === state.lobbyName);
+      const mentioned = !m.system && !mine && handlesApi() && myHandle() && handlesApi().mentionsHandle(m.text, myHandle());
+      if (mentioned) div.classList.add('chat-mentioned');
+      log.appendChild(div);
       if (primed && !lobbyChatIsOpen() && !mine) lobbyChatUnread++;
+      if (primed && mentioned) {
+        lobbyChatMentioned = true;
+        playMentionChime();
+      }
     }
   }
   lobbyChatSeen = msgs.length;
@@ -4817,6 +4886,135 @@ function dn(o) {
 }
 function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function handlesApi() { return window.ChinchonHandles || null; }
+function countriesApi() { return window.ChinchonCountries || null; }
+function myHandle() {
+  if (state.account && state.account.handle) return String(state.account.handle).toLowerCase();
+  const H = handlesApi();
+  if (H && state.lobbyName) return H.guestHandle(state.lobbyName);
+  return null;
+}
+function flagHtml(code) {
+  const C = countriesApi();
+  if (!C || !code || !C.isCountry(code)) return '';
+  const name = C.countryName(code, lang);
+  return `<span class="country-flag" title="${escapeHtml(name)}" aria-label="${escapeHtml(name)}">${C.flagEmoji(code)}</span>`;
+}
+function nameWithFlagHtml(o) {
+  return `${flagHtml(o && o.country)}${escapeHtml(dn(o))}`;
+}
+function fillCountrySelect(sel, selected) {
+  if (!sel) return;
+  const C = countriesApi();
+  const keep = selected != null ? selected : sel.value;
+  sel.textContent = '';
+  const none = document.createElement('option');
+  none.value = '';
+  none.textContent = t('countryNone');
+  sel.appendChild(none);
+  if (C) {
+    for (const row of C.countryList(lang)) {
+      const opt = document.createElement('option');
+      opt.value = row.code;
+      opt.textContent = `${C.flagEmoji(row.code)} ${row.name}`;
+      sel.appendChild(opt);
+    }
+  }
+  sel.value = keep && C && C.isCountry(keep) ? String(keep).toUpperCase() : '';
+}
+function fillCountrySelects() {
+  fillCountrySelect($('auth-country-input'), authState.country || ($('auth-country-input') && $('auth-country-input').value));
+  fillCountrySelect($('account-country-input'), (state.account && state.account.country) || '');
+}
+function mentionChoices(kind) {
+  if (kind === 'lobby') return (state.lobbyMembers || []).map((m) => ({ handle: m.handle, name: m.name, guest: !!m.guest }));
+  const v = state.view || {};
+  return (v.opponents || []).filter((o) => !o.isBot).map((o) => ({ handle: o.handle, name: o.name, guest: !!o.guest }));
+}
+function fillChatText(el, text) {
+  const H = handlesApi();
+  if (!el) return;
+  if (H) el.innerHTML = H.mentionHtml(text);
+  else el.textContent = text == null ? '' : String(text);
+}
+function playMentionChime() {
+  try {
+    const S = window.ChinchonSound;
+    if (S && typeof S.play === 'function' && !(typeof S.isMuted === 'function' && S.isMuted())) S.play('mention');
+  } catch (_) { /* sound is optional */ }
+}
+const mentionUi = { lobby: { open: false, index: 0, items: [] }, table: { open: false, index: 0, items: [] } };
+function mentionPop(kind) { return $(kind === 'lobby' ? 'lobby-mention-pop' : 'table-mention-pop'); }
+function mentionInput(kind) { return $(kind === 'lobby' ? 'lobby-chat-input' : 'chat-input'); }
+function hideMentionPop(kind) {
+  const pop = mentionPop(kind);
+  if (pop) { pop.classList.add('hidden'); pop.textContent = ''; }
+  mentionUi[kind].open = false;
+  mentionUi[kind].items = [];
+  mentionUi[kind].index = 0;
+}
+function renderMentionPop(kind) {
+  const pop = mentionPop(kind);
+  const ui = mentionUi[kind];
+  if (!pop) return;
+  pop.textContent = '';
+  if (!ui.items.length) { hideMentionPop(kind); return; }
+  ui.items.forEach((item, i) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'mention-opt' + (i === ui.index ? ' active' : '');
+    btn.setAttribute('role', 'option');
+    btn.textContent = '@' + item.handle + (item.name ? ' · ' + item.name : '');
+    btn.addEventListener('mousedown', (e) => { e.preventDefault(); insertMention(kind, item.handle); });
+    pop.appendChild(btn);
+  });
+  pop.classList.remove('hidden');
+  ui.open = true;
+}
+function updateMentionPop(kind) {
+  const H = handlesApi();
+  const input = mentionInput(kind);
+  if (!H || !input) { hideMentionPop(kind); return; }
+  const q = H.mentionQueryAt(input.value, input.selectionStart);
+  if (!q) { hideMentionPop(kind); return; }
+  mentionUi[kind].items = H.filterMentionChoices(mentionChoices(kind), q.query);
+  mentionUi[kind].index = 0;
+  renderMentionPop(kind);
+}
+function insertMention(kind, handle) {
+  const H = handlesApi();
+  const input = mentionInput(kind);
+  if (!H || !input) return;
+  const q = H.mentionQueryAt(input.value, input.selectionStart);
+  const start = q ? q.start : input.selectionStart;
+  const before = input.value.slice(0, start);
+  const after = input.value.slice(input.selectionStart);
+  input.value = `${before}@${handle} ${after}`.slice(0, 160);
+  hideMentionPop(kind);
+  input.focus({ preventScroll: true });
+}
+function onMentionKey(kind, e) {
+  const ui = mentionUi[kind];
+  if (!ui.open) return false;
+  if (e.key === 'ArrowDown') { e.preventDefault(); ui.index = (ui.index + 1) % ui.items.length; renderMentionPop(kind); return true; }
+  if (e.key === 'ArrowUp') { e.preventDefault(); ui.index = (ui.index - 1 + ui.items.length) % ui.items.length; renderMentionPop(kind); return true; }
+  if (e.key === 'Enter' || e.key === 'Tab') {
+    e.preventDefault();
+    const item = ui.items[ui.index];
+    if (item) insertMention(kind, item.handle);
+    return true;
+  }
+  if (e.key === 'Escape') { e.preventDefault(); hideMentionPop(kind); return true; }
+  return false;
+}
+function wireMentionInput(kind) {
+  const input = mentionInput(kind);
+  if (!input || !input.addEventListener) return;
+  input.addEventListener('input', () => updateMentionPop(kind));
+  input.addEventListener('click', () => updateMentionPop(kind));
+  input.addEventListener('keydown', (e) => { onMentionKey(kind, e); });
+  input.addEventListener('blur', () => setTimeout(() => hideMentionPop(kind), 120));
 }
 
 function soonJson(method, body) {
@@ -4978,12 +5176,17 @@ $('btn-lobby-chat-send').onclick = async () => {
   await postJson('/api/lobby/chat', { token: state.lobbyToken, text }).catch(() => null);
   await lobbyPoll();
 };
-$('lobby-chat-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('btn-lobby-chat-send').click(); });
+$('lobby-chat-input').addEventListener('keydown', (e) => {
+  if (onMentionKey('lobby', e)) return;
+  if (e.key === 'Enter') $('btn-lobby-chat-send').click();
+});
+wireMentionInput('lobby');
 
 // Lobby General chat starts contracted. Opening is a player action; new
 // messages while contracted only bump the unread badge.
 let lobbyChatUnread = 0;
 let lobbyChatPrimed = false;
+let lobbyChatMentioned = false;
 function lobbyChatIsOpen() {
   const box = $('lobby-chat');
   return !!(box && box.classList && !box.classList.contains('collapsed'));
@@ -4991,8 +5194,9 @@ function lobbyChatIsOpen() {
 function renderLobbyChatBadge() {
   const badge = $('lobby-chat-badge');
   if (!badge || !badge.classList) return;
-  badge.textContent = lobbyChatUnread > 9 ? '9+' : String(lobbyChatUnread);
-  badge.classList.toggle('hidden', lobbyChatUnread === 0 || lobbyChatIsOpen());
+  badge.textContent = lobbyChatMentioned ? '@' : (lobbyChatUnread > 9 ? '9+' : String(lobbyChatUnread));
+  badge.classList.toggle('mention', !!lobbyChatMentioned);
+  badge.classList.toggle('hidden', (lobbyChatUnread === 0 && !lobbyChatMentioned) || lobbyChatIsOpen());
 }
 function setLobbyChatOpen(open, opts) {
   const box = $('lobby-chat');
@@ -5003,6 +5207,7 @@ function setLobbyChatOpen(open, opts) {
   if (toggle && toggle.setAttribute) toggle.setAttribute('aria-expanded', wantOpen ? 'true' : 'false');
   if (wantOpen) {
     lobbyChatUnread = 0;
+    lobbyChatMentioned = false;
     renderLobbyChatBadge();
     const log = $('lobby-chat-log');
     if (log) log.scrollTop = log.scrollHeight;
@@ -5350,6 +5555,11 @@ const AUTH_ERRORS = {
   'name-chars': 'authNameChars', 'name-reserved': 'authNameReserved', 'name-bot': 'nameIsBot',
   'dob-required': 'dobRequired', 'dob-invalid': 'dobInvalid', 'dob-underage': 'dobUnderage',
   'email-exists': 'accountEmailExists',
+  'handle-chars': 'handleChars', 'handle-short': 'handleShort', 'handle-long': 'handleLong',
+  'handle-reserved': 'handleReserved', 'handle-taken': 'handleTaken', 'handle-invalid': 'handleInvalid',
+  'country-invalid': 'countryInvalid',
+  'username-pass-required': 'usernamePassRequired',
+  'username-change-wait': 'usernameChangeWait',
 };
 function parseDobClient(raw) {
   const s = String(raw || '').trim();
@@ -5385,9 +5595,14 @@ function authErrorText(res) {
   // Dec 13, 2026: a suspended email is told so in the player's language (the server sends { en, es }).
   if (res && res.error === 'suspended') return serverMsg(res);
   if (res && res.error === 'wrong-code') return t('authWrongCode').replace('{n}', String(res.triesLeft ?? 0));
+  if (res && res.error === 'username-pass-required') return (res.message && res.message[lang === 'es' ? 'es' : 'en']) || t('usernamePassRequired');
+  if (res && res.error === 'username-change-wait') {
+    const date = res.nextUsernameChangeAt ? passDate(res.nextUsernameChangeAt) : '';
+    return t('usernameChangeWait').replace('{date}', date);
+  }
   return t((res && AUTH_ERRORS[res.error]) || 'authError');
 }
-const authState = { email: '', name: '', dateOfBirth: '' };
+const authState = { email: '', name: '', dateOfBirth: '', handle: '', country: '' };
 function authStep(id) {
   ['auth-email', 'auth-code', 'auth-name', 'auth-confirm', 'auth-appear-step'].forEach((x) => $(x).classList.toggle('hidden', x !== id));
   $('auth-msg').textContent = '';
@@ -5556,7 +5771,7 @@ function renderCoins() {
   if (cb) {
     const signed = !!state.account;
     const shownName = signed
-      ? String(state.account.name || state.lobbyName || t('player'))
+      ? ('@' + String(state.account.name || state.lobbyName || t('player')).replace(/^@/, ''))
       : (typeof dn === 'function' && state.lobbyName
         ? dn({ name: state.lobbyName, guest: true })
         : (state.lobbyName || t('player')));
@@ -5567,23 +5782,35 @@ function renderCoins() {
     cb.classList.toggle('hidden', !on);
     cb.classList.toggle('guest', !signed);
     if ($('lobby-player-name')) $('lobby-player-name').textContent = shownName;
+    if ($('lobby-player-handle')) {
+      $('lobby-player-handle').textContent = '';
+      $('lobby-player-handle').classList.add('hidden');
+    }
     if ($('lobby-player-level')) $('lobby-player-level').textContent = levelText;
-    if ($('lobby-coin-balance')) $('lobby-coin-balance').textContent = coinText;
     cb.setAttribute('aria-label', t('lobbyPlayerOpenShop')
       .replace('{name}', shownName)
       .replace('{level}', levelText)
       .replace('{coins}', coinText));
   }
+  const flip = $('btn-lobby-coin-flip');
+  if (flip) {
+    const amount = Number((c && c.balance) || 0);
+    const amountText = state.account ? amount.toLocaleString() : '0';
+    flip.classList.toggle('hidden', !on);
+    const lobbyDigits = amountText.replace(/\D/g, '').length;
+    flip.classList.toggle('digits-4', lobbyDigits >= 4);
+    flip.classList.toggle('digits-5', lobbyDigits >= 5);
+    if ($('lobby-coin-amount')) $('lobby-coin-amount').textContent = amountText;
+    flip.setAttribute('aria-label', `${t('shopCoinFlip')}: ${amountText}`);
+  }
   // R60: small note while the account still holds welcome coins.
   const bonus = on && state.account && c.signedIn ? Math.max(0, Number(c.bonusCoins) || 0) : 0;
   const bonusText = bonus > 0 ? t(bonus === 1 ? 'welcomeCoinNote' : 'welcomeCoinsNote').replace('{n}', bonus.toLocaleString()) : '';
-  for (const id of ['lobby-coin-bonus', 'coin-bonus-note']) {
-    const el = $(id);
-    if (!el) continue;
-    el.textContent = bonusText;
-    el.classList.toggle('hidden', !bonusText || (id === 'lobby-coin-bonus' && !(cb && !cb.classList.contains('hidden'))));
+  const bonusNote = $('coin-bonus-note');
+  if (bonusNote) {
+    bonusNote.textContent = bonusText;
+    bonusNote.classList.toggle('hidden', !bonusText);
   }
-  if (cb && bonusText) cb.setAttribute('aria-label', `${cb.getAttribute('aria-label')}. ${bonusText}`);
   if (!on) setShopOpen(false);
   document.querySelectorAll('[data-open-shop]').forEach((b) => { b.disabled = !on; });
   applyCardBack(savedBack());
@@ -5691,14 +5918,16 @@ function renderShopHeader(c) {
     $('shop-coin-amount').textContent = amountText;
     const coin = $('shop-coin-flip');
     if (coin) {
-      coin.classList.toggle('digits-4', amountText.replace(/\D/g, '').length >= 4);
+      const shopDigits = amountText.replace(/\D/g, '').length;
+      coin.classList.toggle('digits-4', shopDigits >= 4);
+      coin.classList.toggle('digits-5', shopDigits >= 5);
       coin.setAttribute('aria-label', `${t('shopCoinFlip')}: ${amountText}`);
     }
   }
   const link = $('shop-account-link');
   if (link) {
     const name = signed
-      ? String(state.account.name || '')
+      ? (state.account.handle ? ('@' + String(state.account.handle).replace(/^@/, '')) : String(state.account.name || ''))
       : (typeof dn === 'function' && state.lobbyName ? dn({ name: state.lobbyName, guest: true }) : (state.lobbyName || t('guestWord')));
     link.textContent = name;
     link.setAttribute('aria-label', `${t('accountOpen')}: ${name}`);
@@ -5725,7 +5954,6 @@ function accountOwnedGroups() {
     { kind: 'deck', key: 'shopTabDecks' },
     { kind: 'back', key: 'shopTabBacks' },
     { kind: 'table', key: 'shopTabTables' },
-    { kind: 'unlock', key: 'shopTabLiveHost' },
   ];
   const out = [];
   for (const g of groups) {
@@ -5734,7 +5962,13 @@ function accountOwnedGroups() {
   }
   const pass = (state.membership && state.membership.active) || (c.pass && c.pass.active);
   if (pass) out.push({ label: t('shopTabPass'), names: [t('accountMember')] });
+  const extras = catalog.filter((it) => it.kind === 'unlock' && it.price > 0 && owned.has(it.id)).map((it) => shopName(it));
+  if (extras.length) out.push({ label: t('shopTabLiveHost'), names: extras });
   return out;
+}
+function accountItemCountLabel(n) {
+  if (n === 1) return t('accountItemCountOne');
+  return t('accountItemCount').replace('{n}', String(n));
 }
 function renderAccountItems(signed) {
   const box = $('account-items-body');
@@ -5744,23 +5978,67 @@ function renderAccountItems(signed) {
   box.textContent = '';
   if (!signed) return;
   const groups = accountOwnedGroups();
-  if (!groups.length) {
-    box.appendChild(shopEl('p', 'dim', t('accountNoItems')));
+  const count = groups.reduce((n, g) => n + g.names.length, 0);
+  if (!count) {
+    box.appendChild(shopEl('span', 'dim', t('accountNoItems')));
     return;
   }
+  const details = shopEl('details', 'account-assets');
+  details.appendChild(shopEl('summary', 'account-assets-summary', accountItemCountLabel(count)));
   for (const g of groups) {
     const row = shopEl('div', 'account-item-row');
     row.appendChild(shopEl('b', 'account-item-kind', g.label));
     const chips = shopEl('div', 'account-item-chips');
     for (const name of g.names) chips.appendChild(shopEl('span', 'account-item-chip', name));
     row.appendChild(chips);
-    box.appendChild(row);
+    details.appendChild(row);
   }
+  box.appendChild(details);
 }
+let accountCountryEditing = false;
 function renderAccountModal() {
   const signed = !!state.account;
   const a = state.account || {};
-  if ($('account-detail-name')) $('account-detail-name').textContent = signed ? String(a.name || '') : (state.lobbyName ? dn({ name: state.lobbyName, guest: true }) : t('guestWord'));
+  const usernameShown = signed && a.name ? ('@' + String(a.name).replace(/^@/, '')) : (state.lobbyName ? dn({ name: state.lobbyName, guest: true }) : t('guestWord'));
+  if ($('account-detail-name')) $('account-detail-name').textContent = usernameShown;
+  const usernameRow = $('account-username-row');
+  if (usernameRow) usernameRow.classList.toggle('hidden', false);
+  const canEditUsername = signed && !!a.canChangeUsername;
+  if ($('account-username-input')) {
+    $('account-username-input').classList.toggle('hidden', !canEditUsername);
+    if (document.activeElement !== $('account-username-input')) {
+      $('account-username-input').value = signed && a.name ? String(a.name).replace(/^@/, '') : '';
+    }
+  }
+  if ($('btn-account-username-save')) $('btn-account-username-save').classList.toggle('hidden', !canEditUsername);
+  const usernameNote = $('account-username-note');
+  if (usernameNote) {
+    let note = '';
+    if (signed && !canEditUsername && a.nextUsernameChangeAt) {
+      note = t('usernameNextChange').replace('{date}', passDate(a.nextUsernameChangeAt));
+    }
+    usernameNote.textContent = note;
+    usernameNote.classList.toggle('hidden', !note);
+  }
+  const year = signed && Number.isInteger(Number(a.birthYear)) && String(a.birthYear).length === 4 ? String(a.birthYear) : '';
+  if ($('account-birth-year-row')) $('account-birth-year-row').classList.toggle('hidden', !year);
+  if ($('account-detail-birth-year')) $('account-detail-birth-year').textContent = year;
+  const countryRow = $('account-country-row');
+  if (countryRow) countryRow.classList.toggle('hidden', !signed);
+  const hasCountry = !!(signed && a.country);
+  const countryEditing = signed && (!hasCountry || accountCountryEditing);
+  fillCountrySelect($('account-country-input'), signed ? (a.country || '') : '');
+  if ($('account-country-input')) $('account-country-input').classList.toggle('hidden', !countryEditing);
+  const C = countriesApi();
+  if ($('account-detail-country')) {
+    $('account-detail-country').textContent = hasCountry && C ? `${C.flagEmoji(a.country)} ${C.countryName(a.country, lang)}` : '';
+    $('account-detail-country').classList.toggle('hidden', !hasCountry || countryEditing);
+  }
+  if ($('btn-account-country-save')) {
+    $('btn-account-country-save').classList.toggle('hidden', !signed);
+    $('btn-account-country-save').textContent = countryEditing ? t('handleSave') : t('editBtn');
+    $('btn-account-country-save').dataset.mode = countryEditing ? 'save' : 'edit';
+  }
   if ($('account-detail-email')) $('account-detail-email').textContent = signed ? String(a.emailFull || a.email || t('accountNotProvided')) : t('accountNotProvided');
   if ($('account-detail-membership')) $('account-detail-membership').textContent = signed ? membershipLine() : t('guestWord');
   renderAccountItems(signed);
@@ -5771,7 +6049,7 @@ function renderAccountModal() {
 function setAccountOpen(open) {
   const panel = $('account-panel');
   if (!panel) return;
-  if (open) renderAccountModal();
+  if (open) { accountCountryEditing = false; renderAccountModal(); }
   panel.classList.toggle('hidden', !open);
   if (open) { const back = $('btn-account-back'); if (back) back.focus(); }
 }
@@ -5951,7 +6229,7 @@ function shopItemDesc(it) {
   const text = t(key);
   return text && text !== key ? text : '';
 }
-// Paid catalog items the Premium Pass covers, summed from the live catalog
+// Paid catalog items the Premier Pass covers, summed from the live catalog
 // (never a hardcoded total). 1 coin is about $0.01.
 const PASS_COVERED_KINDS = ['deck', 'back', 'table', 'unlock'];
 function passBuySeparately(catalog) {
@@ -6069,7 +6347,7 @@ function renderPassCompare(c) {
   box.appendChild(shopEl('h4', 'pass-compare-title', t('passCompareTitle')));
   box.appendChild(shopEl('p', 'dim', t('passCompareIncludes')));
   const ul = shopEl('ul', 'pass-compare-list');
-  for (const key of ['passCompareDecks', 'passCompareBacks', 'passCompareFelts', 'passCompareModes', 'passCompareExtras', 'passCompareBots', 'passCompareRedHot']) {
+  for (const key of ['passCompareDecks', 'passCompareBacks', 'passCompareFelts', 'passCompareModes', 'passCompareExtras', 'passCompareBots', 'passCompareRedHot', 'passCompareUsername']) {
     ul.appendChild(shopEl('li', '', t(key)));
   }
   box.appendChild(ul);
@@ -6293,6 +6571,12 @@ if ($('shop-coin-flip')) {
   coin.addEventListener('click', flip);
   coin.addEventListener('focus', flip);
 }
+if ($('btn-lobby-coin-flip')) {
+  const coin = $('btn-lobby-coin-flip');
+  const flip = () => { coin.classList.remove('flipped'); void coin.offsetWidth; coin.classList.add('flipped'); };
+  coin.addEventListener('click', flip);
+  coin.addEventListener('focus', flip);
+}
 refreshCoins();
 async function authSend() {
   const email = $('auth-email-input').value.trim();
@@ -6353,10 +6637,18 @@ async function authCheckName() {
   const name = $('auth-name-input').value.trim();
   const dob = checkDobClient($('auth-dob-input') && $('auth-dob-input').value);
   if (dob.error) { $('auth-msg').textContent = authErrorText(dob); return; }
+  const H = handlesApi();
+  if (H) {
+    const checked = H.checkHandle(name);
+    if (checked.error) { $('auth-msg').textContent = authErrorText(checked); return; }
+  }
+  const country = $('auth-country-input') ? $('auth-country-input').value : '';
   const res = await postJson('/api/auth/name-check', { name }).then((r) => r.json()).catch(() => null);
   if (!res || !res.ok) { $('auth-msg').textContent = authErrorText(res); return; }
   authState.name = res.name;
   authState.dateOfBirth = dob.dateOfBirth;
+  authState.handle = res.handle || (H ? H.normalizeHandle(res.name) : '');
+  authState.country = country;
   $('auth-confirm-name').textContent = res.name;
   $('auth-appear').textContent = appearText(res.name);
   authStep('auth-confirm');
@@ -6365,7 +6657,7 @@ async function authConfirmName() {
   $('btn-auth-confirm').disabled = true;
   const promo = currentPromoValue();
   if (promo) rememberPromo(promo);
-  const res = await postJson('/api/auth/name', { name: authState.name, confirm: true, promo: promo || undefined, dateOfBirth: authState.dateOfBirth }).then((r) => r.json()).catch(() => null);
+  const res = await postJson('/api/auth/name', { name: authState.name, confirm: true, promo: promo || undefined, dateOfBirth: authState.dateOfBirth, country: authState.country || undefined }).then((r) => r.json()).catch(() => null);
   $('btn-auth-confirm').disabled = false;
   if (!res || !res.ok) {
     authStep('auth-name');
@@ -6410,6 +6702,37 @@ if ($('shop-promo-input')) {
 $('auth-email-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') authSend(); });
 $('auth-code-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') authVerify(); });
 $('auth-name-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') authCheckName(); });
+fillCountrySelects();
+if ($('btn-account-username-save')) {
+  $('btn-account-username-save').onclick = async () => {
+    const msg = $('account-username-msg');
+    const raw = $('account-username-input') ? $('account-username-input').value : '';
+    const res = await postJson('/api/auth/handle', { handle: raw }).then((r) => r.json()).catch(() => null);
+    if (!res || !res.ok) { if (msg) msg.textContent = authErrorText(res); return; }
+    if (msg) msg.textContent = t('handleSaved');
+    await refreshAccount();
+    renderAccountModal();
+  };
+}
+if ($('btn-account-country-save')) {
+  $('btn-account-country-save').onclick = async () => {
+    const btn = $('btn-account-country-save');
+    if (btn && btn.dataset.mode === 'edit') {
+      accountCountryEditing = true;
+      renderAccountModal();
+      if ($('account-country-input')) $('account-country-input').focus();
+      return;
+    }
+    const msg = $('account-country-msg');
+    const raw = $('account-country-input') ? $('account-country-input').value : '';
+    const res = await postJson('/api/auth/country', { country: raw }).then((r) => r.json()).catch(() => null);
+    if (!res || !res.ok) { if (msg) msg.textContent = authErrorText(res); return; }
+    accountCountryEditing = false;
+    if (msg) msg.textContent = t('countrySaved');
+    await refreshAccount();
+    renderAccountModal();
+  };
+}
 $('btn-signout').onclick = async () => {
   await postJson('/api/auth/signout', {}).catch(() => null);
   signedInNameConfirmed = false;

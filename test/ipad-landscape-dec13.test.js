@@ -78,7 +78,7 @@ const MQ = '(orientation: landscape) and (min-width: 760px) and (max-width: 1440
 
 test('v2: the hand block is centred on the screen height in the right column', () => {
   assert.match(block, /#game > #south \{[^}]*position: absolute; grid-row: 1 \/ -1; top: 50%; transform: translateY\(-50%\)/);
-  assert.match(block, /#game > #south \{ top: max\(43%, 290px\); \}/, 'short landscape windows keep it below the header');
+  assert.match(block, /#game > #south \{[^}]*top: max\(9\.75rem, calc\(50% - 16rem\)\);[^}]*transform: none;/, 'short landscape windows keep it below the header');
 });
 
 test('v2: your seat plate sits on the right rim, facing the hand, inside the felt', () => {

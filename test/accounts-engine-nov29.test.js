@@ -102,7 +102,7 @@ test('sign-in: rate limits per email and per IP', () => {
   assert.strictEqual(s.requestCode('not-an-email', 'z').error, 'bad-email');
 });
 
-test('names: unique ignoring case; plain letters/digits only; never a bot name; 3-14 chars', () => {
+test('names: unique ignoring case; letters, digits and underscores; never a bot name; 3-20 chars', () => {
   const { s, tick } = store();
   const v = s.verifyCode('one@x.co', s.requestCode('one@x.co', 'i').code, 'i');
   assert.strictEqual(s.claimName(v.token, 'Jo!sé', true).error, 'name-chars', 'no symbols (R59: accents fold instead)');
@@ -111,7 +111,8 @@ test('names: unique ignoring case; plain letters/digits only; never a bot name; 
   const v2 = s.verifyCode('two@x.co', s.requestCode('two@x.co', 'i').code, 'i');
   assert.strictEqual(s.claimName(v2.token, 'JOSE', true).error, 'name-taken');
   assert.strictEqual(s.claimName(v2.token, 'Ab', true).error, 'name-short');
-  assert.strictEqual(s.claimName(v2.token, 'A'.repeat(15), true).error, 'name-long');
+  assert.strictEqual(s.claimName(v2.token, 'A'.repeat(21), true).error, 'name-long');
+  assert.strictEqual(s.claimName(v2.token, 'Ana Maria', true).error, 'name-chars');
   assert.strictEqual(s.claimName(v2.token, 'Grisel.Bot', true).error, 'name-bot');
   assert.strictEqual(s.claimName(v2.token, 'Grisel', true).error, 'name-bot');
   assert.strictEqual(s.claimName(v2.token, 'griselbot', true).error, 'name-bot');
@@ -119,6 +120,7 @@ test('names: unique ignoring case; plain letters/digits only; never a bot name; 
   assert.strictEqual(s.claimName(v2.token, 'Chinchon', true).error, 'name-reserved');
   assert.strictEqual(s.claimName(v2.token, 'Ana.Maria', true).error, 'name-chars', 'no dots (R59 allows spaces)');
   assert.strictEqual(s.claimName(v2.token, '<b>hi</b>', true).error, 'name-chars');
+  assert.ok(s.claimName(v2.token, 'A'.repeat(15), true, { dateOfBirth: '1950-01-15' }).ok);
   assert.ok(s.isRegisteredName('jose'));
 });
 

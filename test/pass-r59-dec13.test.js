@@ -1,5 +1,5 @@
 'use strict';
-// R59 (Dec 13, 2026, Dannel): the yearly Premium Pass ("Auto-renew yearly
+// R59 (Dec 13, 2026, Dannel): the yearly Premier Pass ("Auto-renew yearly
 // until cancelled"), USD 6.99 a year, Stripe subscription in the sandbox.
 // Signed fake webhook events and a fake Stripe fetch; no network.
 process.env.STRIPE_SECRET_KEY = 'sk_test_FAKE_FOR_TESTS_ONLY';
@@ -60,11 +60,11 @@ test('R59 checkout: signed-in only; subscription mode, yearly USD 6.99, account 
     assert.strictEqual(form.get('mode'), 'subscription');
     assert.strictEqual(form.get('line_items[0][price_data][unit_amount]'), '699');
     assert.strictEqual(form.get('line_items[0][price_data][recurring][interval]'), 'year');
-    assert.strictEqual(form.get('line_items[0][price_data][product_data][name]'), 'Premium Pass');
+    assert.strictEqual(form.get('line_items[0][price_data][product_data][name]'), 'Premier Pass');
     assert.strictEqual(form.get('subscription_data[metadata][account_id]'), u.id);
     assert.strictEqual(coins().passCheckout('cs_pass_new').account_id, u.id);
     const c = await coinsOf(base, u.cookie);
-    assert.deepStrictEqual([c.pass.en, c.pass.es, c.pass.price, c.pass.status, c.pass.active], ['Premium Pass', 'Pase Premium', '$6.99', 'none', false]);
+    assert.deepStrictEqual([c.pass.en, c.pass.es, c.pass.price, c.pass.status, c.pass.active], ['Premier Pass', 'Pase Premier', '$6.99', 'none', false]);
   } finally {
     stripe.setFetch(async (url, init) => {
       const m = /\/v1\/subscriptions\/([^/?]+)$/.exec(url);

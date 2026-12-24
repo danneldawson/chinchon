@@ -77,9 +77,9 @@ test('client Quick Play is one shared path: no guest vs pass table-list branch',
   assert.doesNotMatch(tap, /passActive|fullAccess|allLooksOpen/);
 });
 
-test('Quick Play panel keeps Multiplayer beside it and does not restyle the phone card table', () => {
-  assert.match(CSS, /#lobby-table \.quick-play-actions \{[^}]*flex-direction: row;/);
-  assert.match(CSS, /#lobby-table #btn-quick-play/);
-  assert.match(CSS, /#lobby-table \.shuffled-play-wrap \{[^}]*margin-top: 8px;/);
+test('Quick Play sits in the 2x2 mode card and does not restyle the phone card table', () => {
+  assert.match(CSS, /#lobby-main #lobby-players-panel \.lobby-mode-grid \{[^}]*grid-template-columns:\s*1fr 1fr;/);
+  assert.match(CSS, /#lobby-main #btn-quick-play/);
+  assert.match(CSS, /#lobby-table \.shuffled-play-wrap \{[^}]*margin-top: 0;/);
   assert.doesNotMatch(CSS, /#game > #table[^{]*quick-play/);
 });

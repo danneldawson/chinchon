@@ -245,7 +245,7 @@ test('Hispania court figures that overlapped a badge were mirror-flipped', (t) =
     '01-oros still has the Spanish flag red at the lower left, got ' + flag);
 });
 
-test('the Coin Shop sells Hispania for 200 coins and the Yearly Pass unlocks it', () => {
+test('the Coin Shop sells Hispania for 200 coins and the Premier Pass unlocks it', () => {
   assert.strictEqual(_internals.cardDeckOf('hispania'), 'hispania');
   assert.strictEqual(_internals.isCardDeck('hispania'), true);
   assert.deepStrictEqual(_internals.CARD_DECKS, ['classic', 'stained-glass', 'birra', 'hispania']);

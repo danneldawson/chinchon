@@ -32,6 +32,8 @@ const quickPlay = require('./src/quick-play'); // lobby Quick Play: fill an open
 const shuffledPlay = require('./src/shuffled-play'); // member-only Shuffled Play (Dec 20, 2026)
 const xpMod = require('./src/xp');
 const accountsMod = require('./src/accounts');
+const handlesMod = require('./src/handles');
+const countriesMod = require('./src/countries');
 const announcementsMod = require('./src/announcements');
 const promoCodesMod = require('./src/promo-codes');
 const translateMod = require('./src/translate');
@@ -262,7 +264,7 @@ function lobbyChatPush(name, text, member) {
   if (!t) return;
   // R59: keep the sender's lobby token so the guest label follows their
   // current state (it goes once they sign in).
-  lobby.chat.push({ name, text: t, at: Date.now(), system: false, ...(member ? { token: member.token, guest: isGuestMember(member) } : {}) });
+  lobby.chat.push({ name, text: t, at: Date.now(), system: false, ...(member ? { token: member.token, guest: isGuestMember(member), handle: mentionHandleFor({ accountId: member.accountId, name: member.name }) } : {}) });
   if (lobby.chat.length > LOBBY_CHAT_CAP) lobby.chat = lobby.chat.slice(-LOBBY_CHAT_CAP);
 }
 
@@ -337,13 +339,45 @@ function lobbyRevision() {
   for (let i = 0; i < raw.length; i++) h = ((h * 33) ^ raw.charCodeAt(i)) >>> 0;
   return h.toString(36);
 }
+function handleForAccountId(accountId) {
+  if (!accountId) return null;
+  const a = accounts.get(accountId);
+  if (!a) return null;
+  return a.handle || accounts.ensureHandle(accountId);
+}
+function mentionHandleFor({ accountId, name, isBot }) {
+  if (isBot) return null;
+  const owned = handleForAccountId(accountId);
+  if (owned) return owned;
+  return name ? handlesMod.guestHandle(name) : null;
+}
+function countryForAccountId(accountId) {
+  if (!accountId) return null;
+  const a = accounts.get(accountId);
+  return a && countriesMod.isCountry(a.country) ? countriesMod.normalizeCountry(a.country) : null;
+}
+function countryForPlayer(p) {
+  if (!p || p.isBot) return null;
+  return countryForAccountId(p.accountId);
+}
+function waitingRoomWithHandles(room, seatId) {
+  const view = lobbyRoom.waitingRoomView(room, seatId);
+  if (view && Array.isArray(view.seatCards)) {
+    view.seatCards = view.seatCards.map((c) => {
+      const p = (room.players || []).find((x) => x.seat === c.seat);
+      return { ...c, handle: p ? mentionHandleFor(p) : null };
+    });
+  }
+  return view;
+}
 function lobbyNames(token) {
   const all = [...lobby.members.values()];
-  if (all.length <= LOBBY_NAMES_SHOWN) return all.map((m) => ({ name: m.name, ...G(isGuestMember(m)) }));
+  const row = (m) => ({ name: m.name, handle: mentionHandleFor({ accountId: m.accountId, name: m.name }), ...G(isGuestMember(m)) });
+  if (all.length <= LOBBY_NAMES_SHOWN) return all.map(row);
   const shown = all.slice(0, LOBBY_NAMES_SHOWN);
   const me = token && lobby.members.get(token);
   if (me && !shown.includes(me)) shown[shown.length - 1] = me;
-  return shown.map((m) => ({ name: m.name, ...G(isGuestMember(m)) }));
+  return shown.map(row);
 }
 function isGuestMember(m) {
   return !!m && !m.accountId && m.guest !== false;
@@ -353,7 +387,8 @@ function roomChatOut(room) {
     const { seatId, guest, ...rest } = c;
     const p = seatId ? room.players.find((x) => x.id === seatId) : null;
     const g = p ? isGuestSeat(p) : !!guest;
-    return { ...rest, ...(g ? { guest: true } : {}) };
+    const handle = p ? mentionHandleFor(p) : (c.handle || null);
+    return { ...rest, ...(g ? { guest: true } : {}), ...(handle ? { handle } : {}) };
   });
 }
 function lobbyChatOut(c) {
@@ -361,7 +396,8 @@ function lobbyChatOut(c) {
   const { token, guest, ...rest } = c;
   const m = token ? lobby.members.get(token) : null;
   const g = m ? isGuestMember(m) : !!guest;
-  return { ...rest, ...(g ? { guest: true } : {}) };
+  const handle = m ? mentionHandleFor({ accountId: m.accountId, name: m.name }) : (c.handle || null);
+  return { ...rest, ...(g ? { guest: true } : {}), ...(handle ? { handle } : {}) };
 }
 function lobbyState(token, canBig) {
   pruneTable();
@@ -856,6 +892,19 @@ function linkSignedIn(req, member) {
     }
   }
   lobby.rev++;
+}
+// A username change updates the live lobby entry and any seat already tied
+// to this account, so the table and chat keep showing the same identity.
+function renameAccountPresence(accountId, name) {
+  if (!accountId || !name) return;
+  for (const member of lobby.members.values()) {
+    if (member.accountId === accountId) member.name = name;
+  }
+  for (const room of rooms.values()) {
+    for (const p of room.players || []) {
+      if (p.accountId === accountId) p.name = name;
+    }
+  }
 }
 function lobbyAccountId(req, member) {
   const me = requestAccount(req);
@@ -1842,12 +1891,12 @@ function xpWinView(gameMode, room) {
 function roundReveal(room, lo, scores) {
   return room.players.map((p, i) => {
     const playing = lo.order ? lo.order.includes(i) : true;
-    if (!playing) return { seat: i, name: p.name, ...G(isGuestSeat(p)), playing: false, cards: [], points: null };
+    if (!playing) return { seat: i, name: p.name, ...(countryForPlayer(p) ? { country: countryForPlayer(p) } : {}), ...G(isGuestSeat(p)), playing: false, cards: [], points: null };
     let cards = (lo.remaining && lo.remaining[i]) || [];
     // A closer who never acted keeps the pre-close hand in remaining; what
     // they hold is the declared leftover.
     if (i === lo.closerIndex && cards.length === 7 && Array.isArray(lo.closerLeftovers)) cards = lo.closerLeftovers;
-    return { seat: i, name: p.name, ...G(isGuestSeat(p)), playing: true, closer: i === lo.closerIndex, cards: cards.slice(), points: scores[i] };
+    return { seat: i, name: p.name, ...(countryForPlayer(p) ? { country: countryForPlayer(p) } : {}), ...G(isGuestSeat(p)), playing: true, closer: i === lo.closerIndex, cards: cards.slice(), points: scores[i] };
   });
 }
 
@@ -2002,6 +2051,7 @@ function serialize(room, seatId, since) {
       const opponents = players.map((p, i) => ({
               seat: p.seat,
               name: p.name,
+              handle: mentionHandleFor(p),
               ...G(isGuestSeat(p)),
               isBot: p.isBot,
               botEmoji: p.bot ? p.bot.emoji : (/\\.Bot$/i.test(p.name || '') ? '🤖' : ''),
@@ -2021,6 +2071,7 @@ function serialize(room, seatId, since) {
         return {
           id: pc.id,
           name: p.name,
+          ...(countryForPlayer(pc) ? { country: countryForPlayer(pc) } : {}),
           ...G(isGuestSeat(pc)),
           total: 0,
           out: false,
@@ -2084,11 +2135,11 @@ function serialize(room, seatId, since) {
         scoreboard,
         chat: roomChatOut(room),
         chatEnabled: roomChatEnabled(room),
-        lobby: players.map((p) => ({ name: p.name, isBot: p.isBot, ...G(isGuestSeat(p)) })),
+        lobby: players.map((p) => ({ name: p.name, handle: mentionHandleFor(p), isBot: p.isBot, ...G(isGuestSeat(p)) })),
         aloneNotice: !!room.aloneNotice,
         sessionToken: viewer && viewer.sessionToken ? viewer.sessionToken : null,
         backNotices: backNoticesFor(room),
-        ...lobbyRoom.waitingRoomView(room, seatId), // seat cards, ready, join toasts, reactions
+        ...waitingRoomWithHandles(room, seatId), // seat cards, ready, join toasts, reactions
         ...steps.stepsFor(room, since, viewerSeat),
       };
     }
@@ -2102,6 +2153,7 @@ function serialize(room, seatId, since) {
   const opponents = players.map((p, i) => ({
     seat: i,
     name: p.name,
+    handle: mentionHandleFor(p),
     ...G(isGuestSeat(p)),
     isBot: p.isBot,
     botEmoji: p.bot ? p.bot.emoji : (/\.Bot$/i.test(p.name || '') ? '🤖' : ''),
@@ -2238,6 +2290,7 @@ function serialize(room, seatId, since) {
       return {
         id: pc.id, // client uses this to verify it's still in the game (polls)
         name: p.name,
+        ...(countryForPlayer(pc) ? { country: countryForPlayer(pc) } : {}),
         ...G(isGuestSeat(pc)),
         total: p.total,
         out: p.out,
@@ -2401,9 +2454,18 @@ function handleAuth(req, res, p, method) {
     const s = accounts.sessionOf(sessionTokenOf(req));
     if (s && s.accountId) {
       const a = accounts.get(s.accountId);
-      const account = { ...accounts.publicAccount(a), emailFull: a.email };
+      // Birth year is private: only the signed-in owner sees it, and only here.
       const row = coinsEnabled() && coins ? coins.passFor(a.id) : null;
       const st = passRules.passState(row);
+      const passActive = !!(st.active || accounts.hasFullAccess(a.id));
+      const change = accounts.usernameChangeState(a.id, passActive);
+      // Birth year and username-change timing are private: only the signed-in owner sees them, and only here.
+      const account = {
+        ...accounts.publicAccount(a), emailFull: a.email, birthYear: accounts.birthYearOf(a),
+        usernameChangedAt: change.usernameChangedAt,
+        canChangeUsername: change.canChangeUsername,
+        nextUsernameChangeAt: change.nextUsernameChangeAt,
+      };
       return sendJson(res, 200, {
         signedIn: true, account, unlockedDecks: unlockedDecksFor({ accountId: a.id }),
         coins: coinsEnabled() ? coins.balance(a.id) : null,
@@ -2435,13 +2497,56 @@ function handleAuth(req, res, p, method) {
   if (method === 'POST' && p === '/api/auth/name-check') {
     return readBody(req).then((body) => {
       const r = accounts.nameAvailable(body.name);
-      return sendJson(res, 200, r.ok ? { ok: true, name: r.name } : { ok: false, error: r.error });
+      return sendJson(res, 200, r.ok ? { ok: true, name: r.name, handle: r.handle } : { ok: false, error: r.error });
+    });
+  }
+  if (method === 'POST' && p === '/api/auth/handle-check') {
+    return readBody(req).then((body) => {
+      const me = requestAccount(req);
+      const r = accounts.handleAvailable(body.handle, me && me.id);
+      return sendJson(res, 200, r.ok ? { ok: true, handle: r.handle } : { ok: false, error: r.error });
+    });
+  }
+  if (method === 'POST' && p === '/api/auth/handle') {
+    return readBody(req).then((body) => {
+      const me = requestAccount(req);
+      if (!me) return sendJson(res, 401, { error: 'not-signed-in' });
+      const passActive = passActiveOf(me.id) || accounts.hasFullAccess(me.id);
+      const r = accounts.setHandle(me.id, body.handle != null ? body.handle : body.name, { passActive });
+      if (r.error) {
+        const status = r.status || 400;
+        return sendJson(res, status, {
+          error: r.error,
+          nextUsernameChangeAt: r.nextUsernameChangeAt || null,
+          message: r.error === 'username-pass-required'
+            ? { en: 'Premier Pass is required to change your username.', es: 'Necesitas el Pase Premier para cambiar tu nombre de usuario.' }
+            : undefined,
+        });
+      }
+      renameAccountPresence(me.id, r.name);
+      lobby.rev++;
+      return sendJson(res, 200, {
+        ok: true, name: r.name, handle: r.handle,
+        usernameChangedAt: r.usernameChangedAt, canChangeUsername: r.canChangeUsername, nextUsernameChangeAt: r.nextUsernameChangeAt,
+        account: accounts.publicAccount(accounts.get(me.id)),
+      });
+    });
+  }
+  if (method === 'POST' && p === '/api/auth/country') {
+    return readBody(req).then((body) => {
+      const me = requestAccount(req);
+      if (!me) return sendJson(res, 401, { error: 'not-signed-in' });
+      const r = accounts.setCountry(me.id, body.country);
+      if (r.error) return sendJson(res, 400, { error: r.error });
+      return sendJson(res, 200, { ok: true, country: r.country, account: accounts.publicAccount(me) });
     });
   }
   if (method === 'POST' && p === '/api/auth/name') {
     return readBody(req).then((body) => {
       const r = accounts.claimName(sessionTokenOf(req), body.name, body.confirm === true, {
         dateOfBirth: body.dateOfBirth != null ? body.dateOfBirth : body.dob,
+        handle: body.handle,
+        country: body.country,
       });
       if (r.error) return sendJson(res, r.error === 'not-signed-in' ? 401 : 400, { error: r.error });
       // R60 (Dec 13, 2026): a newly created account gets 200 welcome coins,
@@ -2804,6 +2909,29 @@ function handleApi(req, res, url) {
       return sendJson(res, 200, { ok: true, code: room.code, seatId: room.players[0].id, players: room.players.length });
     });
   }
+  // No live human table is waiting: start a solo game against one bot so
+  // Quick Play always drops the player into a match.
+  function startQuickPlayBotGame(req, member, me, rawName) {
+    let name = me ? me.name : (rawName || member.name);
+    if (!me && name) {
+      const bad = guestNameError(name);
+      if (bad) return bad;
+      name = cleanGuestName(name);
+    }
+    const family = canMoreBotsFor(me ? me.id : null);
+    const nBots = hostLimits.soloBotsFor(1, family);
+    const deck = requestedDeckForNewHost(null, me ? { accountId: me.id } : null);
+    const room = createRoom({ mode: 'solo', name, bots: nBots, lobbyToken: member.token, deck, family: !!family, gameMode: 'classic' });
+    if (me) room.players[0].accountId = me.id;
+    runBotTurns(room);
+    lobby.rev++;
+    return { ok: true, code: room.code, seatId: room.players[0].id, token: room.players[0].sessionToken, started: true, botFallback: true };
+  }
+  function sendQuickPlayBotGame(res, req, member, me, rawName) {
+    const started = startQuickPlayBotGame(req, member, me, rawName);
+    if (started && started.error && !started.ok) return sendJson(res, 400, started);
+    return sendJson(res, 200, started);
+  }
   // Quick Play (Dec 20, 2026): one tap fills an open seat at a hosted waiting
   // table. Guests and yearly All-access members use the same path. The repo
   // has no WebSocket lobby, so this is an HTTP action like the other lobby routes.
@@ -2827,20 +2955,20 @@ function handleApi(req, res, url) {
       const allowShuffled = allowShuffledQuickPlay(accountId);
       const room = quickPlay.pickQuickPlayRoom(rooms.values(), { lobbyToken: member.token, allowShuffled, hasAccount });
       if (!room) {
-        return sendJson(res, 200, { ok: false, empty: true, code: 'no-open-table', message: quickPlay.EMPTY_MSG });
+        return sendQuickPlayBotGame(res, req, member, me, body.name);
       }
       if (room.banned.includes(member.token)) {
-        return sendJson(res, 200, { ok: false, empty: true, code: 'no-open-table', message: quickPlay.EMPTY_MSG });
+        return sendQuickPlayBotGame(res, req, member, me, body.name);
       }
       // Guests, and free accounts that already used today's Red Table seat,
       // never land on a Red Table even if a stale picker result slipped through.
       if (room.shuffledPlay && !allowShuffled) {
-        return sendJson(res, 200, { ok: false, empty: true, code: 'no-open-table', message: quickPlay.EMPTY_MSG });
+        return sendQuickPlayBotGame(res, req, member, me, body.name);
       }
       // Rematch windows use the same seat rules as /api/room/join-rematch.
       if (room.started && room.pending) {
         if (!hostLimits.roomHasSpace(room)) {
-          return sendJson(res, 200, { ok: false, empty: true, code: 'no-open-table', message: quickPlay.EMPTY_MSG });
+          return sendQuickPlayBotGame(res, req, member, me, body.name);
         }
         const id = newSeatId();
         const reclaim = newSessionToken();
@@ -2851,7 +2979,7 @@ function handleApi(req, res, url) {
         return sendJson(res, 200, { ok: true, code: room.code, seatId: id, token: reclaim, rematch: true });
       }
       if (room.started) {
-        return sendJson(res, 200, { ok: false, empty: true, code: 'no-open-table', message: quickPlay.EMPTY_MSG });
+        return sendQuickPlayBotGame(res, req, member, me, body.name);
       }
       if (!me && body.name) {
         const bad = guestNameError(body.name);
@@ -2859,7 +2987,7 @@ function handleApi(req, res, url) {
         body.name = cleanGuestName(body.name);
       }
       if (!hostLimits.roomHasSpace(room) || quickPlay.openSeats(room) < 1) {
-        return sendJson(res, 200, { ok: false, empty: true, code: 'no-open-table', message: quickPlay.EMPTY_MSG });
+        return sendQuickPlayBotGame(res, req, member, me, body.name);
       }
       const id = newSeatId();
       const token = newSessionToken();
@@ -3499,7 +3627,7 @@ function handleApi(req, res, url) {
       if (!viewer || viewer.isBot) return sendJson(res, 403, { error: 'only players can chat' });
       const text = String(body.text || '').trim().slice(0, 160);
       if (!text) return sendJson(res, 400, { error: 'empty message' });
-      room.chat.push({ name: viewer.name, text, at: Date.now(), seatId: viewer.id, guest: isGuestSeat(viewer) });
+      room.chat.push({ name: viewer.name, text, at: Date.now(), seatId: viewer.id, guest: isGuestSeat(viewer), handle: mentionHandleFor(viewer) });
       if (room.chat.length > 10) room.chat = room.chat.slice(-10);
       return sendJson(res, 200, { ok: true });
     });

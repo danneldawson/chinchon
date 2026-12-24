@@ -139,6 +139,12 @@
       thump(ctx, out, t + 0.11, { f0: 880, f1: 875, dur: 0.22, gain: 0.1 });
       return 0.34;
     },
+    // Chat @mention of you: a quieter two-note ping, softer than the join chime.
+    mention(ctx, out, t) {
+      thump(ctx, out, t, { f0: 784, f1: 780, dur: 0.12, gain: 0.08 });
+      thump(ctx, out, t + 0.09, { f0: 988, f1: 980, dur: 0.16, gain: 0.07 });
+      return 0.26;
+    },
     // Between rounds, timed to the 1.5 s animation: gather, a cut (tap),
     // the riffle (a fast run of card flaps over a soft bed), the bridge
     // (a falling cascade as the cards spring together), then the deal.

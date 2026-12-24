@@ -83,6 +83,8 @@ test('new sign-up checks 18+ and does not store or return the raw date of birth'
   assert.strictEqual(ok.account.dateOfBirth, undefined);
   assert.strictEqual(s.get(ok.account.id).dateOfBirth, undefined);
   assert.strictEqual(s.get(ok.account.id).ageVerified, true);
+  assert.strictEqual(s.get(ok.account.id).birthYear, 1990);
+  assert.strictEqual(ok.account.birthYear, undefined, 'claim response is not the private Account payload');
 });
 
 test('the same email cannot enroll twice, including a different case or spaces', () => {
@@ -110,7 +112,8 @@ test('existing accounts still sign in, and /api/auth/me never returns a date of 
   assert.strictEqual(meOld.json.signedIn, true);
   assert.strictEqual(meOld.json.account.name, 'Oldtimer');
   assert.strictEqual(meOld.json.account.dateOfBirth, undefined);
-  assert.strictEqual(meOld.json.account.country, undefined);
+  assert.strictEqual(meOld.json.account.birthYear, 1988);
+  assert.strictEqual(meOld.json.account.country, null);
   assert.strictEqual(meOld.json.account.emailFull, 'old@example.com');
   assert.strictEqual(meOld.json.membership.active, false);
 
@@ -162,27 +165,45 @@ test('the redesigned shop header has a back arrow, level badge, giant coin and u
 });
 
 test('the Account modal shows username, email, plan and owned items, and never date of birth', () => {
-  for (const id of ['account-detail-name', 'account-detail-email', 'account-detail-membership', 'account-items', 'account-items-body', 'btn-account-back']) {
+  for (const id of ['account-detail-name', 'account-detail-email', 'account-detail-membership', 'account-items', 'account-items-body', 'btn-account-back', 'account-username-input', 'account-detail-birth-year', 'account-country-input']) {
     assert.match(account, new RegExp('id="' + id + '"'), id);
   }
-  assert.doesNotMatch(account, /account-detail-dob|Date of birth|account-detail-country/);
-  assert.doesNotMatch(HTML, /id="auth-country-input"/);
+  const order = ['account-username-row', 'account-email-row', 'account-birth-year-row', 'account-country-row', 'account-tier-row', 'account-items']
+    .map((id) => account.indexOf('id="' + id + '"'));
+  assert.ok(order.every((n) => n >= 0) && order.every((n, i) => i === 0 || n > order[i - 1]), 'Account rows stay in Username, Email, YOB, Location, Tier, Assets order');
+  assert.doesNotMatch(account, /account-detail-dob|Date of birth/);
+  assert.match(HTML, /id="auth-country-input"/);
+  assert.doesNotMatch(HTML, /id="auth-handle-input"/);
+  assert.doesNotMatch(HTML, /id="account-handle-row"/);
   const EN = strings('en');
   const ES = strings('es');
   assert.strictEqual(EN.get('accountName'), 'Username');
   assert.strictEqual(ES.get('accountName'), 'Nombre de usuario');
+  assert.strictEqual(EN.get('accountEmail'), 'Email');
+  assert.strictEqual(ES.get('accountEmail'), 'Correo');
+  assert.strictEqual(EN.get('birthYearLabel'), 'YOB');
+  assert.strictEqual(ES.get('birthYearLabel'), 'Año nac.');
+  assert.strictEqual(EN.get('countryLabel'), 'Location');
+  assert.strictEqual(ES.get('countryLabel'), 'Ubicación');
+  assert.strictEqual(EN.get('accountMembership'), 'Tier');
+  assert.strictEqual(ES.get('accountMembership'), 'Plan');
   assert.strictEqual(EN.get('pickNameTitle'), 'Pick your username');
   assert.strictEqual(ES.get('pickNameTitle'), 'Elige tu nombre de usuario');
   assert.match(HTML, /id="auth-name-input"[^>]*placeholder="Username"/);
   assert.match(HTML, /data-i18n="accountName">Username</);
+  assert.match(HTML, /data-i18n="birthYearLabel">YOB</);
+  assert.match(HTML, /data-i18n="accountMembership">Tier</);
+  assert.match(HTML, /data-i18n="accountItems">Assets</);
   assert.strictEqual(EN.get('accountFree'), 'Free account');
   assert.strictEqual(ES.get('accountFree'), 'Cuenta gratuita');
-  assert.strictEqual(EN.get('accountMember'), 'Yearly membership');
-  assert.strictEqual(ES.get('accountMember'), 'Membresía anual');
-  assert.strictEqual(EN.get('accountItems'), 'My items');
-  assert.strictEqual(ES.get('accountItems'), 'Mis artículos');
-  assert.strictEqual(EN.get('accountNoItems'), 'No purchased items yet');
-  assert.strictEqual(ES.get('accountNoItems'), 'Aún no tienes artículos comprados');
+  assert.strictEqual(EN.get('accountMember'), 'Premier Pass');
+  assert.strictEqual(ES.get('accountMember'), 'Pase Premier');
+  assert.strictEqual(EN.get('accountItems'), 'Assets');
+  assert.strictEqual(ES.get('accountItems'), 'Artículos');
+  assert.strictEqual(EN.get('accountNoItems'), 'None yet');
+  assert.strictEqual(ES.get('accountNoItems'), 'Ninguno aún');
+  assert.strictEqual(EN.get('accountItemCount'), '{n} items');
+  assert.strictEqual(ES.get('accountItemCount'), '{n} artículos');
   assert.strictEqual(EN.get('accountEmailExists'), 'An account with this email already exists.');
   assert.strictEqual(ES.get('accountEmailExists'), 'Ya existe una cuenta con este correo.');
   assert.strictEqual(EN.get('haveACode'), 'Have a code?');
@@ -198,6 +219,18 @@ test('the Account modal shows username, email, plan and owned items, and never d
   assert.match(fnSource('accountOwnedGroups'), /shopTabLiveHost/);
   assert.match(fnSource('accountOwnedGroups'), /shopTabPass/);
   assert.match(fnSource('renderAccountItems'), /accountNoItems/);
+  assert.match(fnSource('renderAccountItems'), /account-assets/);
+  assert.match(fnSource('renderAccountItems'), /accountItemCount/);
+  assert.match(fnSource('renderAccountModal'), /accountCountryEditing/);
+  assert.match(fnSource('renderAccountModal'), /editBtn/);
+  assert.match(fnSource('renderAccountModal'), /handleSave/);
+  assert.match(APP, /btn\.dataset\.mode === 'edit'/);
+  assert.match(HTML, /id="btn-account-country-save"/);
+  assert.doesNotMatch(HTML, /id="btn-account-country-save"[^>]*data-i18n=/);
+  assert.strictEqual(EN.get('editBtn'), 'Edit');
+  assert.strictEqual(ES.get('editBtn'), 'Editar');
+  assert.strictEqual(EN.get('handleSave'), 'Save');
+  assert.strictEqual(ES.get('handleSave'), 'Guardar');
   assert.match(HTML, /id="auth-dob-input"[^>]*type="date"/);
   assert.match(HTML, /data-i18n="dobLabel">Date of birth</);
 });

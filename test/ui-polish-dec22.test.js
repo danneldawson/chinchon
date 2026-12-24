@@ -56,10 +56,19 @@ test('Dec 22 UI polish: Lobby (#3, #13, #14, #19, #26)', () => {
   assert.match(HTML, /id="btn-go-join" class="outline"/);
   assert.match(HTML, /id="btn-quick-play" class="outline"/);
   assert.match(HTML, /id="btn-go-create" class="outline"/);
-  // #13: clear Info button on Shuffled Play
-  assert.match(HTML, /class="shuffled-info-label" data-i18n="infoBtn">Info</);
-  // #14: bigger spaced Rules & Leave pills
-  assert.match(CSS, /#globby > \.lobby-corner \.corner-pill \{\s*height: 32px; padding: 0 13px;/);
+  // #13: circular i button on Shuffled Play, with the accessible name kept
+  assert.match(HTML, /id="btn-shuffled-info"[^>]*aria-label="About The Red Table"/);
+  assert.match(HTML, /class="shuffled-info-icon" aria-hidden="true">i</);
+  assert.doesNotMatch(HTML, /shuffled-info-label/);
+  assert.match(APP, /shuffledPlayInfo: 'About The Red Table'/);
+  assert.match(APP, /shuffledPlayInfo: 'Sobre La Mesa Roja'/);
+  assert.match(CSS, /#lobby-table #btn-shuffled-info \{[^}]*border-radius:\s*50%/);
+  assert.match(CSS, /#lobby-table #btn-shuffled-info \{[^}]*#d4483c/);
+  assert.match(CSS, /#lobby-table #btn-shuffled-info \{[^}]*#ff8a78/);
+  assert.doesNotMatch(CSS, /#lobby-table #btn-shuffled-info \{[^}]*#e0b14a/);
+  // #14: matching 32px circles for Rules and Exit
+  assert.match(CSS, /#btn-rules-top\.lobby-rules-btn \{[^}]*height: 32px; width: 32px;/);
+  assert.match(CSS, /#btn-leave-lobby\.lobby-exit-btn \{[^}]*height: 32px; width: 32px;/);
   // #19: No messages yet placeholder in EN and accent-free ES
   assert.match(APP, /noMessagesYet: 'No messages yet'/);
   assert.match(APP, /noMessagesYet: 'Sin mensajes todavia'/);
@@ -71,7 +80,7 @@ test('Dec 22 UI polish: Game Table (#1, #5, #6, #7, #16, #21, #22, #23)', () => 
   // #1: stock stack clears Stock label below
   assert.match(CSS, /\.pile-stock \.stock-stack,[\s\S]*margin-bottom: 12px;/);
   // #5 & #6: raised hand tray & larger desktop/iPad cards
-  assert.match(CSS, /#game > #south \{ top: max\(43%, 290px\); \}/);
+  assert.match(CSS, /#game > #south \{[^}]*top: max\(9\.75rem, calc\(50% - 16rem\)\);[^}]*transform: none;/);
   assert.match(CSS, /clamp\(62px, calc\(\(100cqw - 3 \* var\(--hgap\) - 10px\) \/ 4\), 100px\)/);
   // #7: bigger brighter top-bar controls
   assert.match(CSS, /#game \.sound-toggle \{\s*min-width: 34px;/);

@@ -34,15 +34,15 @@ test('tapping Waiting Room Code still opens the join pane', () => {
   assert.match(APP, /\$\('btn-go-join'\)\.onclick = \(\) => \{[^}]*showJoinPane\(\)/);
 });
 
-test('Waiting Room Code and Play solo share ONE row; Quick Play and Multiplayer share the row below', () => {
-  const start = CSS.indexOf('/* Lobby buttons: one row');
-  const nextBlock = CSS.indexOf('\n/* ----', start);
-  const block = CSS.slice(start, nextBlock > 0 ? nextBlock : undefined);
-  assert.ok(block.length > 0, 'row block present');
-  assert.match(block, /#lobby-main #lobby-players-panel \.lobby-actions \{[^}]*flex-direction: row;[^}]*flex-wrap: nowrap;[^}]*width: 100%;/);
-  assert.match(block, /#lobby-main #lobby-players-panel \.lobby-actions button \{[^}]*flex: 1 1 0;[^}]*min-width: 0;/);
-  assert.match(CSS, /#lobby-table \.quick-play-actions \{[^}]*flex-direction: row;/);
-  assert.match(HTML, /id="btn-quick-play"/);
-  assert.match(HTML, /id="btn-go-create"/);
+test('the four lobby modes share one equal 2x2 grid', () => {
+  const panel = HTML.slice(HTML.indexOf('id="lobby-players-panel"'), HTML.indexOf('id="lobby-table"'));
+  const order = ['btn-quick-play', 'btn-go-create', 'btn-gameplay', 'btn-go-join'];
+  for (let i = 1; i < order.length; i++) {
+    assert.ok(panel.indexOf('id="' + order[i - 1] + '"') < panel.indexOf('id="' + order[i] + '"'), order.join(' → '));
+  }
+  assert.match(HTML, /class="lobby-mode-grid"/);
+  assert.match(CSS, /#lobby-main #lobby-players-panel \.lobby-mode-grid \{[^}]*grid-template-columns:\s*1fr 1fr;/);
+  assert.match(CSS, /#lobby-main #lobby-players-panel \.lobby-mode-grid button \{[^}]*height:\s*44px;/);
   assert.ok(HTML.indexOf('id="btn-quick-play"') < HTML.indexOf('id="btn-go-create"'));
+  assert.ok(HTML.indexOf('id="lobby-players-panel"') < HTML.indexOf('id="btn-shuffled-play"'));
 });

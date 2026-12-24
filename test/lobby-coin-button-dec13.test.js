@@ -47,7 +47,7 @@ function fakeDom() {
     },
     setAttribute(k, v) { els[id].attrs[k] = v; },
   });
-  for (const id of ['coin-line', 'coin-balance', 'btn-shop-guest', 'btn-lobby-coins', 'lobby-coin-balance', 'lobby-player-name', 'lobby-player-level']) el(id);
+  for (const id of ['coin-line', 'coin-balance', 'btn-shop-guest', 'btn-lobby-coins', 'btn-lobby-coin-flip', 'lobby-coin-amount', 'lobby-player-name', 'lobby-player-level']) el(id);
   return { els, $: (id) => els[id] || null };
 }
 function runRender({ coins, account, lang = 'en' }) {
@@ -65,28 +65,55 @@ function runRender({ coins, account, lang = 'en' }) {
   return dom.els;
 }
 
-test('Rules and Leave moved to the top right corner of the lobby panel, above the lobby', () => {
+test('Rules sits top-left as a circular i, and Exit sits top-right as a circular X, above the lobby', () => {
+  const rulesCorner = globby.indexOf('id="lobby-rules-corner"');
   const corner = globby.indexOf('id="lobby-corner"');
-  assert.ok(corner > 0 && corner < globby.indexOf('<div id="lobby-main"'), 'corner block sits before the lobby body');
+  assert.ok(rulesCorner > 0 && rulesCorner < corner && corner < globby.indexOf('<div id="lobby-main"'), 'Rules corner sits before Leave, both before the lobby body');
+  const rulesBlock = globby.slice(rulesCorner, corner);
   const block = globby.slice(corner, globby.indexOf('<div id="lobby-main"'));
-  assert.match(block, /id="btn-rules-top"/);
+  assert.match(rulesBlock, /id="btn-rules-top"/);
+  assert.match(rulesBlock, /aria-label="Rules"/);
+  assert.match(rulesBlock, /class="lobby-rules-icon" aria-hidden="true">i</);
+  assert.match(rulesBlock, /class="lobby-rules-label" data-i18n="rules">Rules</);
+  assert.doesNotMatch(block, /id="btn-rules-top"/);
   assert.match(block, /id="btn-leave-lobby"/);
+  assert.match(block, /aria-label="Exit"/);
+  assert.match(block, /class="lobby-exit-icon" aria-hidden="true">✕</);
+  assert.match(block, /class="lobby-exit-label" data-i18n="lobbyExit">Exit</);
+  assert.doesNotMatch(block, />Leave</);
   assert.strictEqual((HTML.match(/id="btn-rules-top"/g) || []).length, 1);
   assert.strictEqual((HTML.match(/id="btn-leave-lobby"/g) || []).length, 1);
   assert.doesNotMatch(header, /btn-rules-top|btn-leave-lobby/);
   assert.match(CSS, /#globby > \.lobby-corner \{[^}]*position: absolute; top: \d+px; right: \d+px;/);
+  assert.match(CSS, /#globby > \.lobby-rules-corner \{[^}]*position: absolute; top: \d+px; left: \d+px;/);
+  assert.match(CSS, /#btn-rules-top\.lobby-rules-btn \{[^}]*width: 32px;/);
+  assert.match(CSS, /#btn-rules-top\.lobby-rules-btn:hover/);
+  assert.match(CSS, /#btn-rules-top\.lobby-rules-btn:focus-visible/);
+  assert.match(CSS, /#btn-leave-lobby\.lobby-exit-btn \{[^}]*width: 32px;/);
+  assert.match(CSS, /#btn-leave-lobby\.lobby-exit-btn \{[^}]*#ff5a5a/);
+  assert.match(CSS, /#btn-leave-lobby\.lobby-exit-btn:hover/);
+  assert.match(CSS, /#btn-leave-lobby\.lobby-exit-btn:focus-visible/);
+  assert.match(APP, /getElementById\('btn-rules-top'\)/);
+  assert.match(APP, /lobbyRules\.setAttribute\('aria-label', t\('rules'\)\)/);
+  assert.match(APP, /lobbyExit\.setAttribute\('aria-label', t\('lobbyExit'\)\)/);
+  assert.match(APP, /rules: 'Rules'/);
+  assert.match(APP, /rules: 'Reglas'/);
+  assert.match(APP, /lobbyExit: 'Exit'/);
+  assert.match(APP, /lobbyExit: 'Salir'/);
   // Shown only while the lobby is shown.
-  assert.match(CSS, /#globby:has\(> #lobby-main:not\(\.hidden\)\) > \.lobby-corner \{ display: flex; \}/);
+  assert.match(CSS, /#globby:has\(> #lobby-main:not\(\.hidden\)\) > \.lobby-corner,\s*#globby:has\(> #lobby-main:not\(\.hidden\)\) > \.lobby-rules-corner \{ display: flex; \}/);
   // Small corner pills.
   assert.match(CSS, /\.corner-pill \{[^}]*height: 26px;/);
 });
 
-test('the coin button stands where Rules used to be, in the lobby header', () => {
+test('the flipping coin stands where the Lobby heading used to be, in the lobby header', () => {
+  assert.match(header, /<button id="btn-lobby-coin-flip" class="shop-giant-coin lobby-coin-flip hidden" type="button" data-open-shop/);
+  assert.match(header, /id="lobby-coin-amount"/);
   assert.match(header, /<button id="btn-lobby-coins" class="lobby-coin-btn hidden" type="button" data-open-shop/);
   assert.match(header, /id="lobby-player-name"/);
   assert.match(header, /id="lobby-player-level"/);
-  assert.match(header, /<span class="coin-dot" aria-hidden="true"><\/span>\s*<span id="lobby-coin-balance">/);
-  assert.ok(header.indexOf('id="lobby-title"') < header.indexOf('id="btn-lobby-coins"'), 'right side of the LOBBY row');
+  assert.doesNotMatch(header, /id="lobby-title"/);
+  assert.ok(header.indexOf('id="btn-lobby-coin-flip"') < header.indexOf('id="btn-lobby-coins"'), 'coin on the left, player card on the right');
   // Opens the same shop on its default tab (Dec 16: no Coins tab; packs sit at the top).
   assert.match(APP, /querySelectorAll\('\[data-open-shop\]'\)\.forEach\(\(b\) => \{\s*b\.addEventListener\('click', \(\) => setShopOpen\(true, null\)\)/);
 });
@@ -98,8 +125,8 @@ test('the old lobby coin line and its Shop buttons are gone; no Get more coins i
   }
   assert.doesNotMatch(CSS, /\.lobby-coin-line/);
   assert.doesNotMatch(lobbyMain, /btn-more-coins/);
-  // The only shop opener left in the lobby body is the coin button.
-  assert.strictEqual((lobbyMain.match(/data-open-shop/g) || []).length, 1);
+  // The lobby shop openers are the flipping coin and the player card.
+  assert.strictEqual((lobbyMain.match(/data-open-shop/g) || []).length, 2);
   // Landing page keeps its coin line, Shop, Get more coins and guest Open shop.
   for (const id of ['coin-line', 'coin-balance', 'btn-shop', 'btn-shop-guest']) assert.match(HTML, new RegExp('id="' + id + '"'), id);
 });
@@ -108,19 +135,19 @@ test('signed in: coin icon and the live balance; guests: Shop / Tienda; both ope
   const signed = runRender({ coins: { enabled: true, balance: 500 }, account: { id: 'a1', name: 'Dannel', level: 20 } });
   assert.strictEqual(signed['btn-lobby-coins'].hidden, false);
   assert.strictEqual(signed['btn-lobby-coins'].classList.contains('guest'), false);
-  assert.strictEqual(signed['lobby-coin-balance'].textContent, '500 coins');
-  assert.strictEqual(signed['lobby-player-name'].textContent, 'Dannel');
+  assert.strictEqual(signed['lobby-coin-amount'].textContent, '500');
+  assert.strictEqual(signed['lobby-player-name'].textContent, '@Dannel');
   assert.strictEqual(signed['lobby-player-level'].textContent, 'Level 20');
-  assert.strictEqual(signed['btn-lobby-coins'].attrs['aria-label'], 'Dannel, Level 20, 500 coins, open shop');
+  assert.strictEqual(signed['btn-lobby-coins'].attrs['aria-label'], '@Dannel, Level 20, 500 coins, open shop');
 
   const guest = runRender({ coins: { enabled: true, balance: 0 }, account: null });
   assert.strictEqual(guest['btn-lobby-coins'].hidden, false);
   assert.strictEqual(guest['btn-lobby-coins'].classList.contains('guest'), true, 'no coin icon for guests');
-  assert.strictEqual(guest['lobby-coin-balance'].textContent, 'Shop');
+  assert.strictEqual(guest['lobby-coin-amount'].textContent, '0');
   assert.strictEqual(guest['lobby-player-level'].textContent, 'Guest');
   assert.match(guest['btn-lobby-coins'].attrs['aria-label'], /Guest/);
   const guestEs = runRender({ coins: { enabled: true, balance: 0 }, account: null, lang: 'es' });
-  assert.strictEqual(guestEs['lobby-coin-balance'].textContent, 'Tienda');
+  assert.strictEqual(guestEs['lobby-coin-amount'].textContent, '0');
   assert.strictEqual(guestEs['lobby-player-level'].textContent, 'Invitado');
 
   // Landing page keeps the same behaviour.
@@ -132,7 +159,9 @@ test('signed in: coin icon and the live balance; guests: Shop / Tienda; both ope
 test('coins off (kill switch): the coin button is hidden for everyone', () => {
   for (const account of [{ id: 'a1' }, null]) {
     for (const coins of [{ enabled: false }, null]) {
-      assert.strictEqual(runRender({ coins, account })['btn-lobby-coins'].hidden, true);
+      const hidden = runRender({ coins, account });
+      assert.strictEqual(hidden['btn-lobby-coins'].hidden, true);
+      assert.strictEqual(hidden['btn-lobby-coin-flip'].hidden, true);
     }
   }
   assert.match(HTML, /id="btn-lobby-coins" class="lobby-coin-btn hidden"/, 'starts hidden before /api/coins answers');
@@ -142,12 +171,12 @@ test('the balance updates live: every balance change goes through renderCoins, w
   let els = runRender({ coins: { enabled: true, balance: 500 }, account: { id: 'a1', name: 'Dannel', level: 20 } });
   assert.strictEqual(els['coin-balance'].textContent, '500 coins');
   els = runRender({ coins: { enabled: true, balance: 0 }, account: { id: 'a1', name: 'Dannel', level: 20 } });
-  assert.strictEqual(els['lobby-coin-balance'].textContent, '0 coins');
+  assert.strictEqual(els['lobby-coin-amount'].textContent, '0');
   assert.strictEqual(els['coin-balance'].textContent, '0 coins');
   els = runRender({ coins: { enabled: true, balance: 1500 }, account: { id: 'a1', name: 'Dannel', level: 20 }, lang: 'es' });
-  assert.strictEqual(els['lobby-coin-balance'].textContent, '1,500 monedas');
+  assert.strictEqual(els['lobby-coin-amount'].textContent, '1,500');
   assert.strictEqual(els['lobby-player-level'].textContent, 'Nivel 20');
-  assert.strictEqual(els['btn-lobby-coins'].attrs['aria-label'], 'Dannel, Nivel 20, 1,500 monedas, abrir tienda');
+  assert.strictEqual(els['btn-lobby-coins'].attrs['aria-label'], '@Dannel, Nivel 20, 1,500 monedas, abrir tienda');
   // Buying and spending refresh the coins state, which renders again.
   assert.match(fnSource('buyItem'), /state\.coins = res;[\s\S]*renderCoins\(\);/);
   assert.match(fnSource('refreshCoins'), /renderCoins\(\);/);

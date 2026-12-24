@@ -50,7 +50,7 @@ function fakeDom(ids) {
 }
 
 function runRender({ coins, account, lobbyName = 'Ana', lang = 'en' }) {
-  const ids = ['coin-line', 'coin-balance', 'btn-shop-guest', 'btn-lobby-coins', 'lobby-coin-balance', 'lobby-player-name', 'lobby-player-level'];
+  const ids = ['coin-line', 'coin-balance', 'btn-shop-guest', 'btn-lobby-coins', 'btn-lobby-coin-flip', 'lobby-coin-amount', 'lobby-player-name', 'lobby-player-level'];
   const dom = fakeDom(ids);
   const dict = { en: strings('en'), es: strings('es') };
   const ctx = {
@@ -91,51 +91,63 @@ function shopBalance({ coins, account, lang = 'en' }) {
   return bal;
 }
 
-test('the lobby coin button is one card with name, level and coins, above the lobby buttons', () => {
+test('the lobby header shows the flipping coin and a name and level card, above the lobby buttons', () => {
+  assert.match(header, /id="btn-lobby-coin-flip"/);
+  assert.match(header, /id="lobby-coin-amount"/);
   assert.match(header, /id="btn-lobby-coins"/);
   assert.match(header, /id="lobby-player-name"/);
   assert.match(header, /id="lobby-player-level"/);
-  assert.match(header, /id="lobby-coin-balance"/);
+  assert.doesNotMatch(header, /id="lobby-title"|id="lobby-coin-balance"/);
+  assert.ok(header.indexOf('id="btn-lobby-coin-flip"') < header.indexOf('id="btn-lobby-coins"'));
   assert.ok(header.indexOf('id="lobby-player-name"') < header.indexOf('id="lobby-player-level"'));
-  assert.ok(header.indexOf('id="lobby-player-level"') < header.indexOf('id="lobby-coin-balance"'));
-  assert.ok(header.indexOf('id="btn-lobby-coins"') < lobbyMain.indexOf('class="lobby-actions"'), 'summary sits above the lobby action buttons');
+  assert.ok(header.indexOf('id="btn-lobby-coins"') < lobbyMain.indexOf('class="lobby-mode-grid"'), 'summary sits above the lobby action buttons');
   assert.match(header, /data-open-shop/);
-  assert.strictEqual((lobbyMain.match(/data-open-shop/g) || []).length, 1, 'the summary is the only lobby shop opener');
+  assert.strictEqual((lobbyMain.match(/data-open-shop/g) || []).length, 2, 'the coin and the summary both open the shop');
   assert.doesNotMatch(lobbyMain, /id="account-name"|id="account-level"/, 'name and level are not repeated in a second lobby bar');
   assert.match(APP, /querySelectorAll\('\[data-open-shop\]'\)\.forEach\(\(b\) => \{\s*b\.addEventListener\('click', \(\) => setShopOpen\(true, null\)\)/);
+  assert.match(HTML, /id="lobby-screen-label"[^>]*data-i18n="lobbyTitle">Lobby</);
+  assert.strictEqual(strings('en').get('lobbyTitle'), 'Lobby');
+  assert.strictEqual(strings('es').get('lobbyTitle'), 'Sala');
+  assert.match(CSS, /#globby:has\(> #lobby-main:not\(\.hidden\)\) #tagline \{ display: none; \}/);
+  assert.match(CSS, /\.shop-giant-coin:hover \.shop-coin-face/);
+  assert.match(CSS, /#lobby-main \.lobby-header \.lobby-coin-flip \{ --coin-size:\s*48px; \}/);
+  assert.match(CSS, /\.shop-giant-coin \{\s*--coin-size:\s*72px;/);
+  assert.match(CSS, /\.shop-coin-mark \{[^}]*brand-mark-yellow\.svg/);
+  assert.match(HTML, /shop-coin-back/);
+  assert.match(HTML, /id="shop-coin-flip"[\s\S]*shop-coin-mark/);
 });
 
-test('signed in: the lobby card shows name, level and coin balance together', () => {
+test('signed in: the lobby card shows name and level, and the coin shows the balance', () => {
   const els = runRender({
     coins: { enabled: true, signedIn: true, balance: 1250 },
     account: { id: 'a1', name: 'Dannel', level: 20 },
   });
   assert.strictEqual(els['btn-lobby-coins'].hidden, false);
-  assert.strictEqual(els['lobby-player-name'].textContent, 'Dannel');
+  assert.strictEqual(els['btn-lobby-coin-flip'].hidden, false);
+  assert.strictEqual(els['lobby-player-name'].textContent, '@Dannel');
   assert.strictEqual(els['lobby-player-level'].textContent, 'Level 20');
-  assert.strictEqual(els['lobby-coin-balance'].textContent, '1,250 coins');
-  assert.strictEqual(els['btn-lobby-coins'].attrs['aria-label'], 'Dannel, Level 20, 1,250 coins, open shop');
+  assert.strictEqual(els['lobby-coin-amount'].textContent, '1,250');
+  assert.strictEqual(els['btn-lobby-coins'].attrs['aria-label'], '@Dannel, Level 20, 1,250 coins, open shop');
 });
 
-test('zero coins still show a count; guests get a name, Guest label and Shop', () => {
+test('zero coins still show a count; guests get a name and Guest label', () => {
   const zero = runRender({
     coins: { enabled: true, signedIn: true, balance: 0 },
     account: { id: 'a1', name: 'Dannel', level: 3 },
   });
-  assert.strictEqual(zero['lobby-coin-balance'].textContent, '0 coins');
+  assert.strictEqual(zero['lobby-coin-amount'].textContent, '0');
   assert.strictEqual(zero['lobby-player-level'].textContent, 'Level 3');
 
   const guest = runRender({ coins: { enabled: true, balance: 0 }, account: null, lobbyName: 'Ana' });
   assert.strictEqual(guest['btn-lobby-coins'].classList.contains('guest'), true);
   assert.strictEqual(guest['lobby-player-name'].textContent, 'Guest Ana');
   assert.strictEqual(guest['lobby-player-level'].textContent, 'Guest');
-  assert.strictEqual(guest['lobby-coin-balance'].textContent, 'Shop');
-  assert.doesNotMatch(guest['lobby-coin-balance'].textContent, /^\s*$/);
+  assert.strictEqual(guest['lobby-coin-amount'].textContent, '0');
 
   const guestEs = runRender({ coins: { enabled: true, balance: 0 }, account: null, lobbyName: 'Ana', lang: 'es' });
   assert.strictEqual(guestEs['lobby-player-name'].textContent, 'Invitado Ana');
   assert.strictEqual(guestEs['lobby-player-level'].textContent, 'Invitado');
-  assert.strictEqual(guestEs['lobby-coin-balance'].textContent, 'Tienda');
+  assert.strictEqual(guestEs['lobby-coin-amount'].textContent, '0');
 });
 
 test('the shop header keeps a live balance hook the lobby summary can refresh', () => {
@@ -149,7 +161,11 @@ test('the shop header keeps a live balance hook the lobby summary can refresh', 
 test('long names ellipsize and the summary stays usable on a phone', () => {
   assert.match(CSS, /#lobby-main \.lobby-header \.lobby-player-name \{[^}]*text-overflow:\s*ellipsis/);
   assert.match(CSS, /#lobby-main \.lobby-header \.lobby-player-name \{[^}]*overflow:\s*hidden/);
-  assert.match(CSS, /@media \(max-width: 640px\) \{[\s\S]*#lobby-main \.lobby-header \.lobby-coin-btn \{ width: 100%; \}/);
+  assert.match(CSS, /#lobby-main \.lobby-header \.lobby-coin-btn \{[^}]*height:\s*auto;[^}]*padding:\s*6px 10px/);
+  assert.match(CSS, /#lobby-main \.lobby-header \.header-actions \{[^}]*margin-left:\s*auto/);
+  assert.match(CSS, /@media \(max-width: 640px\) \{[\s\S]*#lobby-main \.lobby-header \.lobby-coin-btn \{ width: auto; height: auto;/);
+  assert.doesNotMatch(CSS, /#lobby-main \.lobby-header \.lobby-coin-btn \{[^}]*height:\s*108px/);
+  assert.doesNotMatch(CSS, /#lobby-main \.lobby-header \.lobby-coin-btn \{ width: 100%; \}/);
   assert.match(CSS, /\.shop-account-link \{[^}]*text-decoration:\s*underline/);
 });
 

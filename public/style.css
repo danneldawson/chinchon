@@ -63,6 +63,9 @@ h1 { margin: 0; letter-spacing: 2px; color: var(--accent); }
 #title { font-size: min(64px, 14vw); }
 /* Landing tagline under the CHINCHON title: same yellow, smaller. Spanish in both languages (not translated). */
 .tagline { margin: 4px 0 12px; color: var(--accent); font-size: 1em; font-weight: 600; }
+.lobby-screen-label { display: none; }
+#globby:has(> #lobby-main:not(.hidden)) #tagline { display: none; }
+#globby:has(> #lobby-main:not(.hidden)) .lobby-screen-label { display: block; }
 
 label { display: block; margin: 12px 0 6px; color: var(--dim); font-size: 0.85em; }
 input {
@@ -160,6 +163,12 @@ ul#lobby-players { padding-left: 18px; color: var(--ink); }
   font-weight: 700; font-size: 0.82em; line-height: 1.15; max-width: 108px;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
+.country-flag {
+  display: inline-block; margin-right: 4px; font-size: 1em; line-height: 1; vertical-align: -1px;
+}
+#scoreboard .row, .go-name, .re-name { white-space: nowrap; }
+#game #scoreboard { position: relative; z-index: 1; }
+#game #your-area { position: relative; z-index: 0; }
 .seat-count { font-size: 0.7em; color: #c9d3e0; }
 .seat.out { opacity: .55; }
 .seat .bot-avatar { margin-right: 3px; }
@@ -469,7 +478,7 @@ body.table-red-hot .felt-rules { display: none; }
 #chat .chat-head > span { flex: 1 1 auto; }
 #chat #btn-chat-send { margin: 0; }
 .chat-head { display: flex; justify-content: space-between; align-items: center; font-weight: 600; margin-bottom: 6px; }
-#chat-log { max-height: 140px; min-height: 0; flex: 1 1 auto; overflow-y: auto; display: flex; flex-direction: column; gap: 3px; font-size: 0.9em; }
+#chat-log { max-height: 140px; min-height: 56px; flex: 1 1 auto; overflow-y: auto; display: flex; flex-direction: column; gap: 3px; font-size: 0.9em; }
 .chat-msg { line-height: 1.3; }
 .chat-name { color: var(--accent); font-weight: 600; }
 .chat-text { color: var(--ink); }
@@ -618,7 +627,6 @@ button, .card, .pile, input { touch-action: manipulation; }
     border-radius: 12px; padding: 14px 16px; margin: 14px 0;
   }
   .lobby-panel h3 { margin: 0 0 10px; color: var(--accent); }
-  #lobby-title { margin: 6px 0 0; letter-spacing: 2px; color: var(--accent); }
   .lobby-actions { display: flex; gap: 10px; }
 
 /* Blue "Gameplay" info button (lobby, beside the red Leave button). */
@@ -1094,7 +1102,6 @@ button, .card, .pile, input { touch-action: manipulation; }
     grid-template-rows: auto auto minmax(0, 1fr);
   }
   #lobby-main > .lobby-header { grid-column: 1 / -1; grid-row: 1; }
-  #lobby-title { font-size: 1.6em; margin: 0; }
   #lobby-players-panel { grid-column: 1; grid-row: 2 / 4; }
   #lobby-table { grid-column: 2; grid-row: 2; min-height: 0; }
   #lobby-chat { grid-column: 2; grid-row: 3; min-height: 0; overflow: hidden; }
@@ -2121,7 +2128,6 @@ html, body { line-height: 1.15; }
 #title { font-family: "Baloo 2", sans-serif; font-weight: 800; }
 /* Dec 9 (Dannel): the LOBBY heading in the UI font too; size, colour and
    letter-spacing unchanged. "How to play" stays in Chinchon Display. */
-#lobby-title { font-family: "Baloo 2", sans-serif; font-weight: 800; }
 /* The yellow mark spans the title's capitals: Baloo 2's caps are shorter and,
    at line-height 1.15, sit higher than Chinchon Display's did. */
 .brand-mark-yellow { height: 0.65em; margin-top: 0.2em; }
@@ -2244,36 +2250,70 @@ body.table-rainbow-felt #game > #table::before {
 .shop-level-badge.guest span { display: none; }
 .shop-balance { display: flex; align-items: center; gap: 12px; margin: 8px 0 0; font-weight: 700; }
 .shop-giant-coin {
-  --coin-size: 92px; width: var(--coin-size); height: var(--coin-size); padding: 0; margin: 0;
+  --coin-size: 72px; width: var(--coin-size); height: var(--coin-size); padding: 0; margin: 0;
   border: 0; background: transparent; cursor: pointer; perspective: 600px; flex: 0 0 auto;
 }
 .shop-coin-face {
-  display: flex; align-items: center; justify-content: center;
+  position: relative; display: block;
   width: 100%; height: 100%; border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #ffe38a, #e0b033 62%, #9c7212);
-  box-shadow: inset 0 0 0 4px rgba(156,114,18,.55), 0 4px 10px rgba(0,0,0,.35);
-  color: #14161c; font-weight: 800; transform-style: preserve-3d;
+  transform-style: preserve-3d;
   transition: transform .55s ease;
+}
+.shop-coin-side {
+  position: absolute; inset: 0; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 35% 30%, #ffe9a0, #e0b033 58%, #8d6410);
+  box-shadow: inset 0 0 0 3px #7a5410, inset 0 0 0 5px rgba(255, 236, 170, .7), 0 4px 10px rgba(0,0,0,.35);
+  backface-visibility: hidden; -webkit-backface-visibility: hidden;
+}
+.shop-coin-back { transform: rotateY(180deg); }
+.shop-coin-mark {
+  position: absolute; inset: 14%;
+  background: #8f8b84;
+  -webkit-mask: url('/brand-mark-yellow.svg') center / contain no-repeat;
+  mask: url('/brand-mark-yellow.svg') center / contain no-repeat;
+  filter: drop-shadow(0 1px 0 rgba(255, 236, 176, .85));
+  opacity: .72;
+}
+.shop-coin-back .shop-coin-mark { inset: 10%; opacity: 1; background: #7d7972; }
+.shop-coin-front #shop-coin-amount,
+.shop-coin-front #lobby-coin-amount {
+  position: relative; z-index: 1;
+  color: #1a1204; font-weight: 900;
+  text-shadow: 0 1px 0 rgba(255, 244, 196, .9), 0 0 6px rgba(255, 236, 176, .85);
 }
 .shop-giant-coin:hover .shop-coin-face,
 .shop-giant-coin:focus-visible .shop-coin-face,
 .shop-giant-coin.flipped .shop-coin-face { transform: rotateY(180deg); }
 .shop-giant-coin.flipped .shop-coin-face { transform: rotateY(360deg); }
-#shop-coin-amount { font-size: 1.55rem; line-height: 1; }
-.shop-giant-coin.digits-4 #shop-coin-amount { font-size: 1.05rem; }
+#shop-coin-amount { font-size: 1.5rem; line-height: 1; font-weight: 900; letter-spacing: -0.02em; }
+.shop-giant-coin.digits-4 #shop-coin-amount { font-size: 1.02rem; }
+.shop-giant-coin.digits-5 #shop-coin-amount { font-size: 0.84rem; }
 .shop-account-link { color: var(--accent); font-weight: 800; font-size: 1.15rem; text-decoration: underline; }
 .shop-account-link:hover, .shop-account-link:focus-visible { color: #ffe38a; }
 .account-modal { z-index: 1100; }
-.account-details { margin: 12px 0 0; display: grid; gap: 8px; }
-.account-details > div { display: grid; grid-template-columns: 9.5rem 1fr; gap: 8px; }
-.account-details dt { margin: 0; color: var(--accent); font-weight: 800; }
-.account-details dd { margin: 0; overflow-wrap: anywhere; }
+.account-details { margin: 8px 0 0; display: grid; gap: 6px; }
+.account-details > div { display: grid; grid-template-columns: 8.6rem 1fr; gap: 6px; align-items: start; }
+@media (max-width: 420px) {
+  .account-details > div { grid-template-columns: 7.2rem 1fr; }
+}
+.account-details dt { margin: 0; color: var(--accent); font-weight: 800; line-height: 1.25; }
+.account-details dd { margin: 0; overflow-wrap: anywhere; line-height: 1.25; }
+.account-details .msg { min-height: 0; margin: 2px 0 0; }
+.account-details .msg:empty { display: none; }
+.account-username-note { margin: 3px 0 0; font-size: 0.82em; line-height: 1.3; }
+.account-username-note.hidden { display: none; }
 .auth-dob-label { display: block; margin: 8px 0 4px; font-weight: 700; }
 #auth-dob-input { width: 100%; box-sizing: border-box; }
-.account-items { margin: 12px 0 0; }
 .account-items.hidden { display: none; }
-.account-items h4 { margin: 0 0 8px; color: var(--accent); }
-.account-item-row { display: grid; grid-template-columns: 7.5rem 1fr; gap: 8px; margin: 0 0 8px; align-items: start; }
+.account-assets { margin: 0; }
+.account-assets-summary {
+  cursor: pointer; list-style: none; color: var(--accent); font-weight: 700;
+}
+.account-assets-summary::-webkit-details-marker { display: none; }
+.account-assets-summary::after { content: ' ▾'; }
+.account-assets[open] .account-assets-summary::after { content: ' ▴'; }
+.account-item-row { display: grid; grid-template-columns: 6.4rem 1fr; gap: 6px; margin: 6px 0 0; align-items: start; }
 .account-item-kind { color: var(--accent); }
 .account-item-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .account-item-chip {
@@ -2351,33 +2391,43 @@ body.shop-open { overflow: hidden; }
   #game > #table #me-seat { left: calc(50% + 50cqmin); top: 50%; transform: translate(-100%, -50%); }
   /* Short landscape windows (e.g. 1366x650): the centred hand would rise into
      the turn marker, so keep it at least below the header and marker. */
-  #game > #south { top: max(43%, 290px); }
+  #game > #south {
+    top: max(9.75rem, calc(50% - 16rem));
+    transform: none;
+    max-height: calc(100dvh - 10.5rem);
+    overflow-y: auto;
+  }
   #turn-marker { margin: 4px auto 4px; }
 }
 
-/* Lobby buttons: one row, side by side, filling the panel (Dec 13, 2026, Dannel:
-   "the buttons how they were before next to each other just occupying the whole
-   space"). Only the lobby's three play buttons: Multiplayer, Waiting Room Code,
-   Play solo. Equal widths (flex: 1 1 0), equal height, text centred; a long label
-   may wrap to two lines on a narrow phone. The header pills, chat Send, the
-   table's "Up for a game" and the landing page are unchanged. */
-#lobby-main #lobby-players-panel .lobby-actions {
-  display: flex; flex-direction: row; flex-wrap: nowrap; align-items: stretch; gap: 8px; width: 100%;
+/* Dec 24, 2026 (Dannel): Quick Play, Multiplayer, Play solo and Join with Code
+   share one 2x2 card. Every button is the same rectangle, with equal gaps. */
+#lobby-main {
+  --lobby-section-gap: 10px;
+  --lobby-card-pad: 12px 14px;
+  --lobby-mode-gap: 8px;
 }
-#lobby-main #lobby-players-panel .lobby-actions button {
-  flex: 1 1 0; width: auto; min-width: 0; margin: 0;
+#lobby-main #lobby-players-panel,
+#lobby-main #lobby-table.quick-play-panel,
+#lobby-main #lobby-chat,
+#lobby-main #lobby-soon {
+  margin: var(--lobby-section-gap) 0;
+  padding: var(--lobby-card-pad);
+}
+#lobby-main #lobby-players-panel .lobby-mode-grid {
+  display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr;
+  gap: var(--lobby-mode-gap); width: 100%;
+}
+#lobby-main #lobby-players-panel .lobby-mode-grid button {
+  width: 100%; height: 44px; min-width: 0; margin: 0;
   display: flex; align-items: center; justify-content: center; text-align: center;
-  padding: 8px 6px; line-height: 1.15; overflow-wrap: normal; hyphens: none;
+  padding: 6px 8px; line-height: 1.15; overflow-wrap: anywhere; hyphens: none;
 }
-/* Narrow phones: a slightly smaller label so "Multijugador" stays on one line. */
+#lobby-main #lobby-players-panel #quick-play-open { margin: 8px 0 0; }
+#lobby-main #lobby-players-panel #quick-play-msg:empty { display: none; min-height: 0; margin: 0; }
+#lobby-main #lobby-players-panel #quick-play-msg:not(:empty) { margin: 8px 0 0; }
 @media (max-width: 420px) {
-  #lobby-main #lobby-players-panel .lobby-actions button { font-size: 0.84em; padding: 8px 3px; }
-}
-/* Beats the older "Multiplayer keeps its width" rule: all three share the row equally. */
-#lobby-main #lobby-players-panel .lobby-actions #btn-go-create { flex: 1 1 0; }
-@media (orientation: landscape) and (max-height: 500px) {
-  #lobby-main #lobby-players-panel .lobby-actions { flex-wrap: nowrap; gap: 6px; }
-  #lobby-main #lobby-players-panel .lobby-actions button { padding: 7px 6px; }
+  #lobby-main #lobby-players-panel .lobby-mode-grid button { font-size: 0.84em; padding: 6px 4px; }
 }
 
 
@@ -2388,14 +2438,11 @@ body.shop-open { overflow: hidden; }
   border: 1px solid var(--border);
   border-radius: 12px;
   padding: 12px 14px;
-  margin: 8px 0;
-}
-#lobby-table .quick-play-actions {
-  display: flex; flex-direction: row; flex-wrap: wrap; align-items: stretch; gap: 8px; width: 100%;
+  margin: 10px 0;
 }
 #lobby-table .shuffled-play-wrap {
   position: relative; display: flex; align-items: stretch; gap: 6px; min-width: 0; width: 100%;
-  margin-top: 8px;
+  margin-top: 0;
 }
 #lobby-table #btn-shuffled-play {
   flex: 1 1 auto; gap: 6px; color: #ff8a78;
@@ -2409,13 +2456,20 @@ body.shop-open { overflow: hidden; }
   background: #e4453a;
 }
 #lobby-table #btn-shuffled-info {
-  flex: 0 0 40px; width: 40px; min-width: 40px; margin: 0; padding: 2px;
-  border-radius: 12px; border: 1px solid #e0b14a;
-  background: radial-gradient(circle at 50% 40%, #6a1a12, #3a0c10);
-  box-shadow: 0 0 10px rgba(240, 180, 58, 0.35);
-  color: #fff6ee; line-height: 1;
+  flex: 0 0 auto; align-self: stretch; width: auto; height: auto;
+  aspect-ratio: 1 / 1; min-width: 0; margin: 0; padding: 0;
+  border-radius: 50%; border: 2px solid #d4483c;
+  background: transparent; box-shadow: none;
+  color: #ff8a78; line-height: 1; font-weight: 800;
 }
-#lobby-table #btn-shuffled-info .pandora-box { width: 32px; height: 32px; display: block; }
+#lobby-table #btn-shuffled-info:active {
+  color: #fff6ee;
+  border-color: #ff6a58;
+  background: #e4453a;
+}
+#lobby-table #btn-shuffled-info .shuffled-info-icon {
+  display: block; font-size: 1.15em; font-weight: 800; line-height: 1;
+}
 #lobby-table .red-hot-badge {
   display: inline-block; padding: 1px 7px; border-radius: 999px;
   background: rgba(255, 180, 80, .22); color: #ffe0b0; font-size: 0.72em; font-weight: 800;
@@ -2435,15 +2489,13 @@ body.shop-open { overflow: hidden; }
 #lobby-table .shuffled-play-wrap:hover #shuffled-play-explain,
 #lobby-table .shuffled-play-wrap:focus-within #shuffled-play-explain,
 #lobby-table .shuffled-play-wrap.open #shuffled-play-explain { display: block; }
-#lobby-table #shuffled-play-hint { margin: 6px 0 0; text-align: center; font-size: 0.8em; }
 #lobby-table #shuffled-play-roll { margin: 6px 0 0; text-align: center; font-size: 0.85em; color: var(--accent); }
-#lobby-table .quick-play-actions button,
 #lobby-table .shuffled-play-wrap button {
   flex: 1 1 0; width: auto; min-width: 0; margin: 0;
   display: flex; align-items: center; justify-content: center; text-align: center;
   padding: 10px 8px; line-height: 1.15;
 }
-#lobby-table #btn-quick-play { font-weight: 800; }
+#lobby-main #btn-quick-play { font-weight: 800; }
 /* Regular lobby actions fill yellow while pressed; works for mouse and touch. */
 #lobby-main #btn-go-join:active,
 #lobby-main #btn-gameplay:active,
@@ -2453,12 +2505,10 @@ body.shop-open { overflow: hidden; }
   color: #1a1d24;
   border-color: var(--accent);
 }
-#lobby-table #quick-play-open { margin: 2px 0 0; text-align: left; font-size: 0.8em; color: var(--accent); max-width: calc(50% - 4px); }
-#lobby-table #quick-play-msg { margin: 6px 0 0; text-align: center; }
+#lobby-main #quick-play-open { text-align: left; font-size: 0.8em; color: var(--accent); }
+#lobby-main #quick-play-msg { text-align: center; }
 @media (max-width: 420px) {
-  #lobby-table .quick-play-actions button,
   #lobby-table .shuffled-play-wrap button { font-size: 0.84em; padding: 10px 4px; }
-  #lobby-table #quick-play-open { max-width: none; }
 }
 
 /* ---- Four lobby tables (R50, Dec 13, 2026, Dannel: tables for 7, 6, 5 and 4
@@ -2559,8 +2609,9 @@ body.shop-open { overflow: hidden; }
 #lobby-table .lt-card.locked .lt-board, #lobby-table .lt-card.locked .lt-names, #lobby-table .lt-card.locked .lt-head { opacity: 0.45; filter: grayscale(0.7); }
 #lobby-table .lt-card.locked .lt-note { color: var(--accent, #f5c542); }
 
-/* Dec 13, 2026 (Dannel): lobby Rules and Leave as small buttons in the top right
-   corner of the lobby panel; the coin button where Rules used to be. */
+/* Dec 13, 2026 (Dannel): lobby Leave as a small button in the top right
+   corner of the lobby panel; the coin button where Rules used to be.
+   Dec 24, 2026: Rules moved to the top left as a circular i. */
 #globby { position: relative; }
 /* The corner buttons get their own strip above the brand, so they never
    cover the CHINCHON title on a phone. */
@@ -2569,9 +2620,71 @@ body.shop-open { overflow: hidden; }
   position: absolute; top: 6px; right: 8px; z-index: 3;
   display: flex; gap: 6px; align-items: center;
 }
+#globby > .lobby-rules-corner {
+  position: absolute; top: 6px; left: 8px; z-index: 4;
+  display: flex; align-items: center;
+}
 /* Follows the lobby itself: shown only while #lobby-main is shown. */
-#globby > .lobby-corner, #globby:has(> #lobby-main.hidden) > .lobby-corner, #globby.hidden > .lobby-corner { display: none; }
-#globby:has(> #lobby-main:not(.hidden)) > .lobby-corner { display: flex; }
+#globby > .lobby-corner, #globby:has(> #lobby-main.hidden) > .lobby-corner, #globby.hidden > .lobby-corner,
+#globby > .lobby-rules-corner, #globby:has(> #lobby-main.hidden) > .lobby-rules-corner, #globby.hidden > .lobby-rules-corner { display: none; }
+#globby:has(> #lobby-main:not(.hidden)) > .lobby-corner,
+#globby:has(> #lobby-main:not(.hidden)) > .lobby-rules-corner { display: flex; }
+#btn-rules-top.lobby-rules-btn {
+  box-sizing: border-box; height: 32px; width: 32px; margin: 0; padding: 0;
+  display: inline-flex; align-items: center; justify-content: flex-start;
+  overflow: hidden; border-radius: 999px; border: 1px solid var(--accent);
+  background: rgba(20, 22, 28, 0.55); color: var(--accent);
+  font-weight: 800; font-size: 0.95em; line-height: 1; white-space: nowrap;
+  transition: width .22s ease, background .15s ease;
+}
+#btn-rules-top .lobby-rules-icon {
+  flex: 0 0 30px; width: 30px; height: 30px;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+#btn-rules-top .lobby-rules-label {
+  display: inline-block; max-width: 0; margin: 0; opacity: 0; overflow: hidden;
+  font-weight: 700; font-size: 0.85em;
+  transition: max-width .22s ease, opacity .18s ease, margin .22s ease;
+}
+#btn-rules-top.lobby-rules-btn:hover,
+#btn-rules-top.lobby-rules-btn:focus-visible {
+  width: 5.5rem; background: rgba(255,207,77,0.12);
+}
+html[lang="es"] #btn-rules-top.lobby-rules-btn:hover,
+html[lang="es"] #btn-rules-top.lobby-rules-btn:focus-visible { width: 6rem; }
+#btn-rules-top.lobby-rules-btn:hover .lobby-rules-label,
+#btn-rules-top.lobby-rules-btn:focus-visible .lobby-rules-label {
+  max-width: 4.4rem; margin-right: 10px; opacity: 1;
+}
+#btn-rules-top.lobby-rules-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+#btn-leave-lobby.lobby-exit-btn {
+  box-sizing: border-box; height: 32px; width: 32px; margin: 0; padding: 0;
+  display: inline-flex; align-items: center; justify-content: flex-end;
+  overflow: hidden; border-radius: 999px; border: 1px solid #ff5a5a;
+  background: rgba(20, 22, 28, 0.55); color: #ff7a7a;
+  font-weight: 800; font-size: 0.95em; line-height: 1; white-space: nowrap;
+  transition: width .22s ease, background .15s ease;
+}
+#btn-leave-lobby .lobby-exit-icon {
+  flex: 0 0 30px; width: 30px; height: 30px;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+#btn-leave-lobby .lobby-exit-label {
+  display: inline-block; max-width: 0; margin: 0; opacity: 0; overflow: hidden;
+  font-weight: 700; font-size: 0.85em;
+  transition: max-width .22s ease, opacity .18s ease, margin .22s ease;
+}
+#btn-leave-lobby.lobby-exit-btn:hover,
+#btn-leave-lobby.lobby-exit-btn:focus-visible {
+  width: 5.2rem; background: rgba(255,90,90,0.14);
+}
+html[lang="es"] #btn-leave-lobby.lobby-exit-btn:hover,
+html[lang="es"] #btn-leave-lobby.lobby-exit-btn:focus-visible { width: 5.5rem; }
+#btn-leave-lobby.lobby-exit-btn:hover .lobby-exit-label,
+#btn-leave-lobby.lobby-exit-btn:focus-visible .lobby-exit-label {
+  max-width: 3.6rem; margin-left: 10px; opacity: 1;
+}
+#btn-leave-lobby.lobby-exit-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 #globby > .lobby-corner .corner-pill {
   box-sizing: border-box; height: 26px; padding: 0 9px; margin: 0;
   display: inline-flex; align-items: center; justify-content: center; gap: 3px;
@@ -2583,39 +2696,43 @@ body.shop-open { overflow: hidden; }
 #globby > .lobby-corner .corner-pill.danger-pill { border-color: #ff5a5a; color: #ff7a7a; }
 #globby > .lobby-corner .corner-pill.danger-pill:hover { background: rgba(255,90,90,0.14); }
 #lobby-main .lobby-header .header-actions {
-  min-width: 0; max-width: min(100%, 280px); flex: 1 1 auto; justify-content: flex-end;
+  min-width: 0; max-width: none; flex: 0 0 auto; margin-left: auto; justify-content: flex-end;
 }
 #lobby-main .lobby-header .lobby-coin-btn {
-  box-sizing: border-box; display: inline-flex; flex-direction: column; align-items: stretch;
-  gap: 2px; min-width: 0; max-width: 100%; min-height: 44px; margin: 0; padding: 6px 12px;
+  box-sizing: border-box; display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 1px; width: auto; height: auto; min-width: 112px; max-width: 148px; min-height: 0;
+  margin: 0; padding: 6px 10px;
   border-radius: 12px; border: 1px solid var(--accent); background: rgba(255,207,77,0.08);
-  color: var(--accent); font: inherit; font-weight: 700; text-align: left; cursor: pointer;
+  color: var(--accent); font: inherit; font-weight: 700; text-align: center; cursor: pointer;
   font-variant-numeric: tabular-nums;
 }
 #lobby-main .lobby-header .lobby-coin-btn:hover { background: rgba(255,207,77,0.16); }
 #lobby-main .lobby-header .lobby-coin-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 #lobby-main .lobby-header .lobby-coin-btn.hidden { display: none; }
 #lobby-main .lobby-header .lobby-player-name {
-  display: block; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis;
-  white-space: nowrap; font-weight: 800; line-height: 1.15;
+  display: block; width: 100%; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; font-weight: 800; font-size: 0.78em; line-height: 1.05; text-align: center;
 }
 #lobby-main .lobby-header .lobby-player-meta {
-  display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 0.82em; line-height: 1.2;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 4px;
+  min-width: 0; width: 100%; font-size: 0.68em; line-height: 1.05;
 }
-#lobby-main .lobby-header .lobby-player-level { flex: 0 0 auto; white-space: nowrap; }
-#lobby-main .lobby-header .lobby-player-sep { opacity: 0.7; }
-#lobby-main .lobby-header .lobby-coin-btn .coin-dot { width: 14px; height: 14px; flex: 0 0 auto; }
-#lobby-main .lobby-header .lobby-coin-btn.guest .coin-dot { display: none; }
-#lobby-main .lobby-header #lobby-coin-balance {
-  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
+#lobby-main .lobby-header .lobby-player-level { flex: 1 0 100%; white-space: nowrap; text-align: center; }
+#lobby-main .lobby-header .lobby-player-sep { display: none; }
+#lobby-main .lobby-header .lobby-coin-flip { --coin-size: 48px; }
+#lobby-main .lobby-header .lobby-coin-flip.hidden { display: none; }
+#lobby-coin-amount { font-size: 1.2rem; line-height: 1; font-weight: 900; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+#lobby-main .lobby-header .lobby-coin-flip.digits-4 #lobby-coin-amount { font-size: 0.8rem; }
+#lobby-main .lobby-header .lobby-coin-flip.digits-5 #lobby-coin-amount { font-size: 0.64rem; }
 @media (max-width: 640px) {
-  #lobby-main .lobby-header { align-items: stretch; }
-  #lobby-main .lobby-header .header-actions { max-width: 100%; flex: 1 1 100%; }
-  #lobby-main .lobby-header .lobby-coin-btn { width: 100%; }
+  #lobby-main .lobby-header { align-items: center; flex-wrap: nowrap; }
+  #lobby-main .lobby-header .header-actions { max-width: none; flex: 0 0 auto; margin-left: auto; }
+  #lobby-main .lobby-header .lobby-coin-btn { width: auto; height: auto; min-width: 112px; max-width: 148px; min-height: 0; padding: 6px 10px; }
+  #lobby-main .lobby-header .lobby-coin-flip { --coin-size: 48px; }
 }
 @media (max-width: 420px) {
   #globby > .lobby-corner { top: 6px; right: 6px; gap: 5px; }
+  #globby > .lobby-rules-corner { top: 6px; left: 6px; }
   #globby > .lobby-corner .corner-pill { height: 24px; padding: 0 8px; font-size: 0.74em; }
 }
 
@@ -2722,8 +2839,7 @@ body.shop-open { overflow: hidden; }
 /* R60 (Dec 13, 2026): welcome coins note. */
 .coin-bonus-note { font-size: .72rem; opacity: .8; margin: 2px 0; line-height: 1.2; }
 .coin-bonus-note.hidden { display: none; }
-#lobby-main .lobby-header { flex-wrap: wrap; }
-#lobby-coin-bonus { flex-basis: 100%; text-align: right; margin-top: 0; }
+#lobby-main .lobby-header { flex-wrap: nowrap; align-items: center; }
 /* R62 (Dec 13, 2026): guest label + landing name preview/confirm. Font unchanged. */
 .name-preview { margin: 6px 0 2px; font-weight: 700; overflow-wrap: anywhere; }
 .name-preview.error { color: #b3261e; font-weight: 600; }
@@ -2823,7 +2939,9 @@ body.shop-open { overflow: hidden; }
    Quick Play / Shuffled Play replaced the tall table cards. */
 @media (max-width: 640px) and (orientation: portrait) {
   #globby:has(> #lobby-main:not(.hidden)) > #site-footer { display: none; }
-  #lobby-table.quick-play-panel { padding: 8px 10px; margin: 6px 0; }
+  #lobby-main #lobby-players-panel,
+  #lobby-main #lobby-table.quick-play-panel,
+  #lobby-main #lobby-chat { padding: 12px 14px; margin: 10px 0; }
   #lobby-table #shuffled-play-explain { font-size: 0.72em; line-height: 1.25; }
   #lobby-main #lobby-chat-log { min-height: 2.4em; max-height: 7.5em; }
 }
@@ -2972,14 +3090,15 @@ html.shop-open, body.shop-open { overflow: hidden; overscroll-behavior: none; }
 /* ---- UI Polish Batch C (Dec 22, 2026): Lobby (#3, #13, #14, #19, #26) ---- */
 #globby:has(> #lobby-main:not(.hidden)) { padding-top: 46px; }
 #globby > .lobby-corner { top: 8px; right: 10px; gap: 10px; }
+#globby > .lobby-rules-corner { top: 8px; left: 10px; }
 #globby > .lobby-corner .corner-pill {
   height: 32px; padding: 0 13px; font-size: 0.85em; gap: 4px;
 }
 #lobby-table #btn-shuffled-info {
-  flex: 0 0 auto; padding: 0 12px; gap: 4px;
-  font-size: 0.85em; font-weight: 700; min-width: 60px;
+  flex: 0 0 auto; align-self: stretch; width: auto; min-width: 0;
+  aspect-ratio: 1 / 1; padding: 0; gap: 0;
+  border-radius: 50%; font-size: 0.95em; font-weight: 800;
 }
-#lobby-table #shuffled-play-hint { color: #cfd5e0; }
 .chat-empty {
   padding: 12px 6px; text-align: center; font-size: 0.86rem;
   color: #a5acb8; font-style: italic;
@@ -3282,3 +3401,37 @@ html.shop-open, body.shop-open { overflow: hidden; overscroll-behavior: none; }
 }
 .pm-card.level-up { box-shadow: 0 0 0 2px var(--accent), 0 12px 40px rgba(0,0,0,0.5); }
 #btn-pm-lobby { min-height: 48px; width: 100%; margin: 8px 0 0; font-size: 1.05em; font-weight: 800; }
+
+/* Handles, mentions, birth year, country (Dec 24, 2026). */
+.lobby-player-handle { display: block; font-size: 0.78em; opacity: 0.9; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lobby-player-handle.hidden { display: none; }
+.auth-handle-hint { margin: 4px 0 0; font-size: 0.82em; }
+#auth-country-input, #account-username-input, #account-country-input { width: 100%; box-sizing: border-box; }
+.account-handle-edit, .account-country-edit { display: flex; flex-wrap: nowrap; gap: 6px; align-items: center; }
+.account-handle-edit input, .account-country-edit select { flex: 1 1 6rem; min-width: 0; }
+.account-handle-edit .small, .account-country-edit .small { flex: 0 0 auto; margin: 0; }
+.account-username-row.hidden, #account-username-input.hidden, #account-country-input.hidden, #account-detail-country.hidden { display: none; }
+.account-handle-at, .account-country-flag { font-weight: 800; color: var(--accent); }
+.chat-mention {
+  display: inline-block; padding: 0 6px; margin: 0 1px; border-radius: 999px;
+  background: rgba(255, 207, 77, 0.22); color: #ffcf4d; font-weight: 800;
+}
+.chat-msg.chat-mentioned, .chat-mentioned {
+  background: rgba(255, 207, 77, 0.12); border-radius: 8px; padding: 2px 4px;
+}
+.lobby-chat-badge.mention { background: #ffcf4d; color: #14161c; }
+.chat-send-row, .table-chat-send { position: relative; }
+.mention-pop {
+  position: absolute; left: 0; right: 52px; bottom: calc(100% + 4px); z-index: 20;
+  max-height: 160px; overflow: auto; background: #1c2536; border: 1px solid var(--accent);
+  border-radius: 10px; padding: 4px; box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+}
+#chat .mention-pop { right: 0; bottom: calc(100% + 46px); }
+.mention-pop.hidden { display: none; }
+.mention-opt {
+  display: block; width: 100%; text-align: left; margin: 0; padding: 8px 10px;
+  background: transparent; color: #f7f3e9; border: 0; border-radius: 8px; font: inherit; cursor: pointer;
+}
+.mention-opt.active, .mention-opt:hover, .mention-opt:focus-visible { background: rgba(255, 207, 77, 0.18); color: #ffcf4d; }
+.sc-name, .me-seat .seat-name { display: inline-flex; align-items: center; gap: 3px; max-width: 100%; overflow: hidden; }
+#me-seat-name { display: inline-flex; align-items: center; gap: 3px; max-width: 100%; overflow: hidden; white-space: nowrap; }
