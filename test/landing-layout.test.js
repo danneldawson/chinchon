@@ -16,9 +16,10 @@ const section = (startId, endId) => {
   return html.slice(a, b);
 };
 
-test('landing has only the Join lobby button (no Solo button), plus the guided tutorial button (Dec 13, 2026)', () => {
+test('landing has Join lobby and Play Now as a Guest (no Solo button), plus the guided tutorial button (Dec 13, 2026)', () => {
   const landing = section('lobby-enter', 'lobby-main');
   assert.match(landing, /id="btn-go-lobby"[^>]*data-i18n="joinLobby"/);
+  assert.match(landing, /id="btn-play-guest"[^>]*data-i18n="playNowGuest"/);
   assert.ok(!html.includes('id="btn-solo-play"'), 'btn-solo-play removed');
   assert.ok(!js.includes('btn-solo-play'), 'no JS reference to btn-solo-play');
   assert.match(js, /joinLobby: 'Join lobby'/);

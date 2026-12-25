@@ -2028,7 +2028,7 @@ button.outline { background: transparent; color: var(--accent); border: 1px soli
 button.outline:hover { background: rgba(255,207,77,.10); }
 @media (max-width: 640px) {
   #lobby-name { max-width: none; }
-  #btn-go-lobby { width: 100%; margin-right: 0; }
+  #btn-play-guest, #btn-go-lobby { width: 100%; margin-right: 0; }
 }
 
 /* Leave match: an outlined red pill like the lobby Leave, so the only red
@@ -3043,8 +3043,59 @@ html[lang="es"] #btn-leave-lobby.lobby-exit-btn:focus-visible { width: 5.5rem; }
 .lobby-enter { margin: 14px auto; width: 100%; max-width: 360px; align-items: stretch; }
 .lobby-enter .lang-row { justify-content: center; }
 .lobby-enter #lobby-name { max-width: none; width: 100%; }
-.lobby-enter .landing-buttons { display: flex; flex-direction: column; }
+.lobby-enter .landing-buttons { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+.lobby-enter #btn-play-guest,
 .lobby-enter #btn-go-lobby { width: 100%; margin: 0; }
+.lobby-enter #btn-play-guest {
+  padding: 12px 16px;
+  font-size: 1.05rem;
+  line-height: 1.25;
+  white-space: normal;
+}
+.guest-choice {
+  margin: 14px auto;
+  width: 100%;
+  max-width: 360px;
+}
+.guest-choice-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 207, 77, 0.35);
+  border-radius: 14px;
+}
+.guest-choice-option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  margin: 0;
+  padding: 16px 14px;
+  background: var(--accent);
+  color: #1a1d24;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: normal;
+}
+.guest-choice-title { font-size: 1.08rem; }
+.guest-choice-sub {
+  font-size: 0.86rem;
+  font-weight: 600;
+  opacity: 0.82;
+}
+.guest-choice-back {
+  align-self: center;
+  margin: 4px 0 0;
+  padding: 6px 14px;
+  background: transparent;
+  color: var(--accent);
+  border: 1px solid rgba(255, 207, 77, 0.45);
+  font-size: 0.9rem;
+}
 .lobby-enter .landing-tutorial { text-align: center; }
 .lobby-enter .account-bar { text-align: center; }
 .lobby-enter .coin-line { justify-content: center; gap: 10px; }
