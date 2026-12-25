@@ -204,8 +204,10 @@ test('public GET routes return 200 HTML or text, with SEO tags and accurate copy
     const terms = await get(port, '/terms');
     assert.match(terms.body, /permanent/);
     assert.match(terms.body, /\$8\.99 one-time · Lifetime access/);
+    assert.match(terms.body, /Lifetime access to Premier Pass lasts for as long as the website playchinchon\.com exists and remains in operation\./);
     const termsEs = await get(port, '/terms?lang=es');
     assert.match(termsEs.body, /\$8\.99 pago único · Acceso de por vida/);
+    assert.match(termsEs.body, /El acceso de por vida al Pase Premier dura mientras el sitio web playchinchon\.com exista y siga en funcionamiento\./);
     assert.doesNotMatch(faq.body, /123 Main|Inc\.|LLC|S\.L\./);
 
     const robots = await get(port, '/robots.txt');
