@@ -34,17 +34,16 @@ auto-deploys `main`, so nothing here is live until Dannel says so.
   is open (tables are shown 2, 7, 6 and 5, free table first). With it: rooms of 3 to 7 and every table. Only
   the host needs it. Nothing is gated with coins off.
 - No loot boxes, betting, prize pools or tournaments.
-- **All-access pass (R59, Dec 13, 2026):** "All-access pass" / "Pase de acceso total",
-  **USD 6.99 a year** (was 8.99 until Dec 23, 2026; 7.99 until Dec 13, 2026), a Stripe subscription that **auto-renews yearly until cancelled**.
+- **Premier Pass (Dec 25, 2026):** "Premier Pass" / "Pase Premier",
+  **USD 8.99 one-time · Lifetime access**. Stripe Checkout is `mode: 'payment'`.
   While it is active the account can use every published deck, card back and table and the
-  Live Host unlock without buying them. Tournament entries are not included. Cancel in
-  Stripe's customer billing portal (`POST /api/pass/portal`); access lasts until the paid
-  period ends. When it lapses, only items bought with coins remain. Sold with real money
-  since Dec 15, 2026 (was sandbox only). Optional env `CHINCHON_STRIPE_PASS_PRICE_ID` (a yearly Price id);
-  without it the yearly price is sent inline. Checkout: `POST /api/pass/checkout`. Stored in
-  the `passes` and `pass_checkouts` tables of coins.db. The webhook endpoint must also
-  receive `invoice.paid`, `customer.subscription.updated` and `customer.subscription.deleted`,
-  and the billing portal must be turned on in the Stripe sandbox settings.
+  Live Host unlock without buying them. Tournament entries are not included. A refund or
+  dispute of the pass payment revokes access. Sold with real money since Dec 15, 2026.
+  Optional env `CHINCHON_STRIPE_PASS_PRICE_ID` (a one-time Price id);
+  without it the $8.99 price is sent inline. Checkout: `POST /api/pass/checkout`. Stored in
+  the `passes` and `pass_checkouts` tables of coins.db. Legacy subscription webhooks
+  (`invoice.paid`, `customer.subscription.updated`, `customer.subscription.deleted`) stay
+  safe for older records and do not overwrite a lifetime pass.
 
 - **Welcome coins (R60, Dec 13, 2026):** every account created at sign-up gets **200 welcome
   coins**, **once per email, forever**. The grant is keyed to the normalised email (trimmed,

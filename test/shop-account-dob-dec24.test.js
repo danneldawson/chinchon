@@ -212,7 +212,7 @@ test('the Account modal shows username, email, plan and owned items, and never d
   assert.strictEqual(ES.get('dobUnderage'), 'Debes tener al menos 18 años para crear una cuenta.');
   assert.match(fnSource('membershipLine'), /accountMember/);
   assert.match(fnSource('membershipLine'), /accountFree/);
-  assert.match(fnSource('membershipLine'), /accountRenews/);
+  assert.match(fnSource('membershipLine'), /accountMember/);
   assert.match(fnSource('accountOwnedGroups'), /shopTabDecks/);
   assert.match(fnSource('accountOwnedGroups'), /shopTabBacks/);
   assert.match(fnSource('accountOwnedGroups'), /shopTabTables/);

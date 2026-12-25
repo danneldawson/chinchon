@@ -43,7 +43,7 @@
       var isPass = params.get('pass') === '1';
       var sid = String(params.get('session_id') || '').trim();
       var rawVal = Number(params.get('v'));
-      var convValue = Number.isFinite(rawVal) && rawVal > 0 ? rawVal : (isPass ? 6.99 : 1.99);
+      var convValue = Number.isFinite(rawVal) && rawVal > 0 ? rawVal : (isPass ? 8.99 : 1.99);
       function firePurchaseConversion() {
         try {
           if (typeof window.gtag !== 'function') return;

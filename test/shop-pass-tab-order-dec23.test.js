@@ -42,7 +42,7 @@ test('Pass tab renders Premier Pass, price, and Get the pass before Shuffled Pla
   assert.match(APP, /passTitle: 'Pase Premier'/);
   assert.match(render, /passSignIn/);
   assert.match(render, /passManage/);
-  assert.match(render, /passActiveRenews/);
+  assert.match(render, /passActiveLifetime/);
   assert.ok(render.indexOf("t('passSignIn')") < perk, 'signed-out note stays with the top CTA');
   assert.ok(render.indexOf("t('passManage')") < perk, 'manage action stays with the top CTA');
 });

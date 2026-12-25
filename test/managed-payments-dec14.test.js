@@ -44,13 +44,15 @@ test('coin pack checkout without Managed Payments is unchanged', async () => {
   } finally { stripe.setFetch(null); }
 });
 
-test('pass checkout with Managed Payments uses the subscription tax code; a price id needs no inline tax code', async () => {
+test('pass checkout with Managed Payments uses the one-time tax code; a price id needs no inline tax code', async () => {
   const calls = capture();
   try {
     await stripe.createPassCheckoutSession({ ...args, pass: passMod.PASS, managed: true });
     let f = new URLSearchParams(calls[0].init.body);
     assert.strictEqual(f.get('managed_payments[enabled]'), 'true');
-    assert.strictEqual(f.get('mode'), 'subscription');
+    assert.strictEqual(f.get('mode'), 'payment');
+    assert.strictEqual(f.get('line_items[0][price_data][unit_amount]'), '899');
+    assert.strictEqual(f.get('line_items[0][price_data][recurring][interval]'), null);
     assert.strictEqual(f.get('line_items[0][price_data][product_data][tax_code]'), stripe.TAX_CODE_PASS);
     await stripe.createPassCheckoutSession({ ...args, pass: passMod.PASS, priceId: 'price_123', managed: true });
     f = new URLSearchParams(calls[1].init.body);

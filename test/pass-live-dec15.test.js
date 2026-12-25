@@ -18,7 +18,7 @@ test('live key: pass checkout works and uses the live Price id', () => H.withSer
   const r = await H.api(base, 'POST', '/api/pass/checkout', {}, u.cookie);
   assert.deepStrictEqual([r.status, r.json.url], [200, 'https://checkout.stripe.com/c/pay/cs_live_pass']);
   const form = new URLSearchParams(calls[0].init.body);
-  assert.deepStrictEqual([form.get('mode'), form.get('line_items[0][price]')], ['subscription', 'price_FAKE_LIVE_PASS']);
+  assert.deepStrictEqual([form.get('mode'), form.get('line_items[0][price]')], ['payment', 'price_FAKE_LIVE_PASS']);
   const c = (await H.api(base, 'GET', '/api/coins', null, u.cookie)).json;
   assert.strictEqual(c.testMode, false);
 }));

@@ -1,17 +1,18 @@
 'use strict';
-// Dec 13, 2026, 9:52 PM PT (Dannel), R59: the yearly "Premier Pass" /
-// "Pase Premier", USD 6.99 a year, auto-renews yearly until cancelled.
-// Pure entitlement rules, no I/O.
+// Dec 25, 2026: Premier Pass / Pase Premier is a one-time USD 8.99 lifetime
+// payment. Pure entitlement rules, no I/O.
 //
 // While the pass is active the account can use every published deck, card back
 // and table and the Live Host unlock without buying them. Tournament entries
-// are excluded. Cancelling (in Stripe's billing portal) keeps access until the
-// paid period ends. When the pass lapses, only items actually bought with
-// coins (plus the free ones) remain: the pass never writes to the owned table.
+// are excluded. Lifetime rows stay active with no expiry. Legacy yearly
+// subscription rows remain readable so an older record still works until its
+// paid period ends. The pass never writes to the owned table.
 
 const PASS = Object.freeze({
-  id: 'all-access-pass', cents: 699, currency: 'usd', interval: 'year',
+  id: 'all-access-pass', cents: 899, currency: 'usd', lifetime: true,
   en: 'Premier Pass', es: 'Pase Premier',
+  checkoutName: 'Chinchón Premier Pass',
+  checkoutDescription: 'One-time payment · Lifetime access',
 });
 
 // Features the pass never covers.
@@ -19,14 +20,27 @@ const EXCLUDED = Object.freeze(['tournament-entry', 'tournament']);
 // Catalog kinds the pass covers while active.
 const COVERED_KINDS = Object.freeze(['deck', 'back', 'table', 'unlock']);
 
-// row: { status, currentPeriodEnd (ms), cancelAtPeriodEnd } or null.
-// Player status: 'none', 'active' (renews), 'ending' (cancelled, runs to the
-// end of the paid period), 'ended'.
+function isLifetimeRow(row) {
+  if (!row) return false;
+  if (row.lifetime === true || row.lifetime === 1 || row.lifetime === '1') return true;
+  if (row.expiresAt === null && (row.status === 'active' || row.status === 'lifetime')) return true;
+  return false;
+}
+
+// row: { status, currentPeriodEnd (ms), cancelAtPeriodEnd, lifetime } or null.
+// Player status: 'none', 'active', 'ending' (legacy cancelled period), 'ended'.
 function passState(row, now = Date.now()) {
-  const none = { active: false, status: 'none', endsAt: null, renewsAt: null, cancelAtPeriodEnd: false };
+  const none = { active: false, status: 'none', endsAt: null, renewsAt: null, cancelAtPeriodEnd: false, lifetime: false, expiresAt: null };
   if (!row) return none;
-  const end = Number(row.currentPeriodEnd) || 0;
   const st = String(row.status || '');
+  if (isLifetimeRow(row)) {
+    const revoked = st === 'refunded' || st === 'revoked' || st === 'canceled' || st === 'disputed' || st === 'ended';
+    if (!revoked && (st === 'active' || st === 'lifetime' || st === '')) {
+      return { active: true, status: 'active', endsAt: null, renewsAt: null, cancelAtPeriodEnd: false, lifetime: true, expiresAt: null };
+    }
+    return { active: false, status: st ? 'ended' : 'none', endsAt: null, renewsAt: null, cancelAtPeriodEnd: false, lifetime: true, expiresAt: null };
+  }
+  const end = Number(row.currentPeriodEnd) || 0;
   const cancel = !!row.cancelAtPeriodEnd || st === 'canceled';
   let active = false;
   if (end > now) {
@@ -34,8 +48,8 @@ function passState(row, now = Date.now()) {
     // Ended in Stripe, but only because it was set to cancel at the period end.
     else if (st === 'canceled' && row.cancelAtPeriodEnd) active = true;
   }
-  if (!active) return { active: false, status: end || st ? 'ended' : 'none', endsAt: end || null, renewsAt: null, cancelAtPeriodEnd: cancel };
-  return { active: true, status: cancel ? 'ending' : 'active', endsAt: cancel ? end : null, renewsAt: cancel ? null : end, cancelAtPeriodEnd: cancel };
+  if (!active) return { active: false, status: end || st ? 'ended' : 'none', endsAt: end || null, renewsAt: null, cancelAtPeriodEnd: cancel, lifetime: false, expiresAt: end || null };
+  return { active: true, status: cancel ? 'ending' : 'active', endsAt: cancel ? end : null, renewsAt: cancel ? null : end, cancelAtPeriodEnd: cancel, lifetime: false, expiresAt: end };
 }
 
 function isPassActive(row, now = Date.now()) { return passState(row, now).active; }
@@ -52,4 +66,4 @@ function passCovers(feature, active) {
 // There are no tournaments in the game yet, so nothing is granted here.
 function tournamentEntryIncluded() { return false; }
 
-module.exports = { PASS, EXCLUDED, COVERED_KINDS, passState, isPassActive, passCovers, tournamentEntryIncluded };
+module.exports = { PASS, EXCLUDED, COVERED_KINDS, passState, isPassActive, passCovers, tournamentEntryIncluded, isLifetimeRow };

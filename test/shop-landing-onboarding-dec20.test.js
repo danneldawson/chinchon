@@ -115,7 +115,7 @@ test('All-access pass comparison uses the real catalog coin total, never a made-
   assert.doesNotMatch(src(APP, 'function renderPassCompare('), /pass-compare-save/);
   assert.match(APP, /passCompareIncludes: 'All decks, card backs, felt tables, Extra Game Modes/);
   assert.match(CSS, /\.pass-compare \{/);
-  assert.strictEqual(pass.PASS.cents, 699);
+  assert.strictEqual(pass.PASS.cents, 899);
 });
 
 test('tutorial start holds the empty coach pill and unlabeled Skip until the lesson hydrates', () => {

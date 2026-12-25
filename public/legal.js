@@ -23,7 +23,7 @@
       termsLink: 'Terms',
       privacyLink: 'Privacy Policy',
       signInHtml: 'By continuing, you agree to our <a href="/terms">Terms</a> and acknowledge our <a href="/privacy">Privacy Policy</a>. Player names are permanent; contact <a href="mailto:support@playchinchon.com">support@playchinchon.com</a> if you hit a typo.',
-      billing: `Payments, receipts, and applicable taxes are processed securely by ${PAYMENT_PROCESSOR_NAME} on behalf of Play Chinchón. Coins never expire, cannot be cashed out or transferred, and unused coin packs are refundable within 14 days. The Premier Pass ($6.99/year) renews automatically unless canceled before renewal.`,
+      billing: `Payments, receipts, and applicable taxes are processed securely by ${PAYMENT_PROCESSOR_NAME} on behalf of Play Chinchón. Coins never expire, cannot be cashed out or transferred, and unused coin packs are refundable within 14 days. The Premier Pass is $8.99 one-time · Lifetime access.`,
       docTitle: EN_TITLE,
     },
     es: {
@@ -38,7 +38,7 @@
       termsLink: 'Términos',
       privacyLink: 'Política de Privacidad',
       signInHtml: 'Al continuar, aceptas nuestros <a href="/terms?lang=es">Términos</a> y reconoces nuestra <a href="/privacy?lang=es">Política de Privacidad</a>. Los nombres de jugador son permanentes; escríbenos a <a href="mailto:soporte@playchinchon.com">soporte@playchinchon.com</a> si cometiste un error tipográfico.',
-      billing: `Los pagos, recibos e impuestos aplicables son procesados de forma segura por ${PAYMENT_PROCESSOR_NAME} en nombre de Play Chinchón. Las monedas no vencen, no son transferibles ni canjeables por efectivo, y los paquetes sin usar tienen reembolso dentro de 14 días. El Pase Premier ($6.99/año) se renueva automáticamente salvo que se cancele antes de la renovación.`,
+      billing: `Los pagos, recibos e impuestos aplicables son procesados de forma segura por ${PAYMENT_PROCESSOR_NAME} en nombre de Play Chinchón. Las monedas no vencen, no son transferibles ni canjeables por efectivo, y los paquetes sin usar tienen reembolso dentro de 14 días. El Pase Premier es $8.99 pago único · Acceso de por vida.`,
       docTitle: ES_TITLE,
     },
   };

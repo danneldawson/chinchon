@@ -100,9 +100,10 @@ CREATE TABLE IF NOT EXISTS stripe_events (
   received_at INTEGER NOT NULL,
   result TEXT
 );
--- R59 (Dec 13, 2026): the yearly All-access pass (Stripe subscription).
--- One row per account, written only from verified Stripe webhooks. Kept apart
--- from the owned table, so when the pass lapses only bought items remain.
+-- Premier Pass: one row per account, written only from verified Stripe
+-- webhooks. Lifetime rows stay active with no expiry. Legacy subscription
+-- columns remain so older records still load. Kept apart from the owned
+-- table, so a revoked pass leaves only bought items.
 CREATE TABLE IF NOT EXISTS passes (
   account_id TEXT PRIMARY KEY,
   customer_id TEXT,
@@ -111,11 +112,15 @@ CREATE TABLE IF NOT EXISTS passes (
   current_period_end INTEGER NOT NULL DEFAULT 0,
   cancel_at_period_end INTEGER NOT NULL DEFAULT 0,
   state_at INTEGER NOT NULL DEFAULT 0,
-  updated_at INTEGER NOT NULL
+  updated_at INTEGER NOT NULL,
+  lifetime INTEGER NOT NULL DEFAULT 0,
+  payment_intent TEXT,
+  session_id TEXT
 );
 CREATE INDEX IF NOT EXISTS passes_customer ON passes (customer_id);
 CREATE INDEX IF NOT EXISTS passes_subscription ON passes (subscription_id);
--- Subscription Checkout sessions, to map a session back to its account.
+CREATE INDEX IF NOT EXISTS passes_payment_intent ON passes (payment_intent);
+-- Pass Checkout sessions, to map a session back to its account.
 CREATE TABLE IF NOT EXISTS pass_checkouts (
   session_id TEXT PRIMARY KEY,
   account_id TEXT NOT NULL,
@@ -196,6 +201,16 @@ function migrateLedgerBonusType(db) {
   }
 }
 
+// Existing coins.db files created before the lifetime pass need the new columns.
+function migratePassLifetime(db) {
+  const cols = db.prepare('PRAGMA table_info(passes)').all().map((c) => c.name);
+  if (!cols.length) return;
+  if (!cols.includes('lifetime')) db.exec('ALTER TABLE passes ADD COLUMN lifetime INTEGER NOT NULL DEFAULT 0');
+  if (!cols.includes('payment_intent')) db.exec('ALTER TABLE passes ADD COLUMN payment_intent TEXT');
+  if (!cols.includes('session_id')) db.exec('ALTER TABLE passes ADD COLUMN session_id TEXT');
+  db.exec('CREATE INDEX IF NOT EXISTS passes_payment_intent ON passes (payment_intent)');
+}
+
 function createCoinStore(opts = {}) {
   const sqlite = opts.sqlite || loadSqlite();
   if (!sqlite) throw new Error('node:sqlite is not available (Node 24 is required for coins)');
@@ -208,6 +223,7 @@ function createCoinStore(opts = {}) {
   db.exec('PRAGMA synchronous = FULL; PRAGMA foreign_keys = ON;');
   db.exec(SCHEMA);
   migrateLedgerBonusType(db);
+  migratePassLifetime(db);
 
   const q = {
     balance: db.prepare('SELECT coins FROM balances WHERE account_id = ?'),
@@ -309,44 +325,66 @@ function createCoinStore(opts = {}) {
   }
   function checkoutSession(sessionId) { return q.checkout.get(String(sessionId)) || null; }
 
-  // ---- R59 All-access pass --------------------------------------------
+  // ---- Premier Pass ----------------------------------------------------
   const passRow = (r) => r ? {
     accountId: r.account_id, customerId: r.customer_id || null, subscriptionId: r.subscription_id || null,
     status: r.status, currentPeriodEnd: Number(r.current_period_end) || 0, cancelAtPeriodEnd: !!r.cancel_at_period_end,
+    lifetime: !!r.lifetime, paymentIntent: r.payment_intent || null, sessionId: r.session_id || null,
+    expiresAt: r.lifetime ? null : (Number(r.current_period_end) || null),
     stateAt: Number(r.state_at) || 0, updatedAt: Number(r.updated_at) || 0,
   } : null;
   function passFor(accountId) { return accountId ? passRow(db.prepare('SELECT * FROM passes WHERE account_id = ?').get(String(accountId))) : null; }
   function passByCustomer(customerId) { return customerId ? passRow(db.prepare('SELECT * FROM passes WHERE customer_id = ? ORDER BY updated_at DESC').get(String(customerId))) : null; }
   function passBySubscription(subscriptionId) { return subscriptionId ? passRow(db.prepare('SELECT * FROM passes WHERE subscription_id = ? ORDER BY updated_at DESC').get(String(subscriptionId))) : null; }
+  function passByPaymentIntent(paymentIntent) { return paymentIntent ? passRow(db.prepare('SELECT * FROM passes WHERE payment_intent = ? ORDER BY updated_at DESC').get(String(paymentIntent))) : null; }
   function recordPassCheckout(sessionId, accountId) {
     db.prepare('INSERT OR IGNORE INTO pass_checkouts (session_id, account_id, created_at) VALUES (?, ?, ?)').run(String(sessionId), String(accountId), now());
   }
   function passCheckout(sessionId) { return sessionId ? db.prepare('SELECT session_id, account_id FROM pass_checkouts WHERE session_id = ?').get(String(sessionId)) || null : null; }
-  // Store what Stripe says about the subscription. stateAt orders events: an
-  // older event never overwrites a newer state. Fields left undefined keep
-  // their stored value. Returns { ok, stale }.
+  // Store pass state from a verified webhook. stateAt orders events: an older
+  // event never overwrites a newer state. Fields left undefined keep their
+  // stored value. A lifetime row is not overwritten by a later legacy
+  // subscription event. Returns { ok, stale }.
   function savePass(p) {
     if (!p || !p.accountId) return { ok: false, error: 'no-account' };
     return tx(() => {
       const cur = passFor(p.accountId);
       const at = Number(p.stateAt) || 0;
       if (cur && at && cur.stateAt && at < cur.stateAt) return { ok: true, stale: true, pass: cur };
+      if (cur && cur.lifetime && p.lifetime !== true && p.lifetime !== 1 && !p.revokeLifetime) {
+        return { ok: true, stale: false, ignored: true, pass: cur };
+      }
       const pick = (v, old) => (v === undefined ? old : v);
+      const lifetime = pick(p.lifetime, cur ? cur.lifetime : false) ? 1 : 0;
       const next = {
         customerId: pick(p.customerId, cur ? cur.customerId : null),
         subscriptionId: pick(p.subscriptionId, cur ? cur.subscriptionId : null),
         status: pick(p.status, cur ? cur.status : 'none'),
-        currentPeriodEnd: pick(p.currentPeriodEnd, cur ? cur.currentPeriodEnd : 0) || 0,
-        cancelAtPeriodEnd: pick(p.cancelAtPeriodEnd, cur ? cur.cancelAtPeriodEnd : false) ? 1 : 0,
+        currentPeriodEnd: lifetime ? 0 : (pick(p.currentPeriodEnd, cur ? cur.currentPeriodEnd : 0) || 0),
+        cancelAtPeriodEnd: lifetime ? 0 : (pick(p.cancelAtPeriodEnd, cur ? cur.cancelAtPeriodEnd : false) ? 1 : 0),
+        lifetime,
+        paymentIntent: pick(p.paymentIntent, cur ? cur.paymentIntent : null),
+        sessionId: pick(p.sessionId, cur ? cur.sessionId : null),
         stateAt: Math.max(at, cur ? cur.stateAt : 0),
       };
-      db.prepare('INSERT INTO passes (account_id, customer_id, subscription_id, status, current_period_end, cancel_at_period_end, state_at, updated_at)'
-        + ' VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+      db.prepare('INSERT INTO passes (account_id, customer_id, subscription_id, status, current_period_end, cancel_at_period_end, state_at, updated_at, lifetime, payment_intent, session_id)'
+        + ' VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
         + ' ON CONFLICT(account_id) DO UPDATE SET customer_id = excluded.customer_id, subscription_id = excluded.subscription_id,'
         + ' status = excluded.status, current_period_end = excluded.current_period_end, cancel_at_period_end = excluded.cancel_at_period_end,'
-        + ' state_at = excluded.state_at, updated_at = excluded.updated_at')
-        .run(String(p.accountId), next.customerId, next.subscriptionId, String(next.status), Number(next.currentPeriodEnd), next.cancelAtPeriodEnd, next.stateAt, now());
+        + ' state_at = excluded.state_at, updated_at = excluded.updated_at, lifetime = excluded.lifetime,'
+        + ' payment_intent = excluded.payment_intent, session_id = excluded.session_id')
+        .run(String(p.accountId), next.customerId, next.subscriptionId, String(next.status), Number(next.currentPeriodEnd), next.cancelAtPeriodEnd, next.stateAt, now(), next.lifetime, next.paymentIntent, next.sessionId);
       return { ok: true, stale: false, pass: passFor(p.accountId) };
+    });
+  }
+  function revokePassByPayment({ paymentIntent, status = 'refunded', stateAt } = {}) {
+    const cur = passByPaymentIntent(paymentIntent);
+    if (!cur) return { ok: false, error: 'no-such-purchase' };
+    if (cur.status === 'refunded' || cur.status === 'disputed' || cur.status === 'revoked') return { ok: true, duplicate: true, pass: cur };
+    return savePass({
+      accountId: cur.accountId, lifetime: true, revokeLifetime: true, status,
+      paymentIntent: cur.paymentIntent, sessionId: cur.sessionId, customerId: cur.customerId,
+      currentPeriodEnd: 0, cancelAtPeriodEnd: false, stateAt: stateAt || now(),
     });
   }
   function seenEvent(eventId) { return !!(eventId && q.event.get(String(eventId))); }
@@ -656,7 +694,7 @@ function createCoinStore(opts = {}) {
     file, db, balance, recordCheckout, checkoutSession, seenEvent, noteEvent, creditPurchase, spend, adjust, creditPromo,
     lots, lot, refundQuote, notePendingRefund, applyRefund, applyDispute, owned, owns, equipped, equip,
     grantSignupBonus, bonusRemaining, coinKinds, spendFor, spendableFor,
-    passFor, passByCustomer, passBySubscription, recordPassCheckout, passCheckout, savePass,
+    passFor, passByCustomer, passBySubscription, passByPaymentIntent, recordPassCheckout, passCheckout, savePass, revokePassByPayment,
     history, flags, verify, backupTo, close,
   };
 }

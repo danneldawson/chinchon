@@ -1,5 +1,5 @@
 'use strict';
-// R59 (Dec 13, 2026, Dannel): the yearly Premier Pass, entitlement rules.
+// Premier Pass entitlement rules, including the Dec 25, 2026 lifetime payment.
 const test = require('node:test');
 const assert = require('node:assert');
 const pass = require('../src/pass');
@@ -9,12 +9,17 @@ const DAY = 24 * 60 * 60 * 1000;
 const NOW = Date.UTC(2026, 11, 14);
 const YEAR = 365 * DAY;
 
-test('R59 product: Premier Pass / Pase Premier, USD 6.99 a year', () => {
-  assert.deepStrictEqual([pass.PASS.en, pass.PASS.es, pass.PASS.cents, pass.PASS.currency, pass.PASS.interval], ['Premier Pass', 'Pase Premier', 699, 'usd', 'year']);
+test('Premier Pass product: Premier Pass / Pase Premier, USD 8.99 one-time lifetime', () => {
+  assert.deepStrictEqual([pass.PASS.en, pass.PASS.es, pass.PASS.cents, pass.PASS.currency, pass.PASS.lifetime], ['Premier Pass', 'Pase Premier', 899, 'usd', true]);
   assert.doesNotMatch(pass.PASS.es, /[áéíóúü]/);
 });
 
-test('R59 active: renewing subscription within its paid period', () => {
+test('lifetime pass is permanently active with no expiry', () => {
+  const s = pass.passState({ status: 'active', lifetime: true, currentPeriodEnd: 0 }, NOW);
+  assert.deepStrictEqual([s.active, s.status, s.lifetime, s.expiresAt, s.renewsAt, s.endsAt], [true, 'active', true, null, null, null]);
+});
+
+test('legacy yearly record stays active within its paid period', () => {
   const s = pass.passState({ status: 'active', currentPeriodEnd: NOW + YEAR, cancelAtPeriodEnd: false }, NOW);
   assert.deepStrictEqual([s.active, s.status, s.renewsAt, s.endsAt], [true, 'active', NOW + YEAR, null]);
 });
