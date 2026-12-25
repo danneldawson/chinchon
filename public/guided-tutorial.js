@@ -9,7 +9,7 @@
 // goToLobby from app.js. Solo and private: no room, no lobby entry, no XP.
 
 (function () {
-  const G = { id: null, view: null, sel: new Set(), throwId: null, hint: null, busy: false, bot: null, exitTimer: null, botTimer: null };
+  const G = { id: null, view: null, sel: new Set(), throwId: null, hint: null, busy: false, bot: null, exitTimer: null, botTimer: null, sfxKey: null, meldCount: 0, closeWasReady: false };
   const el = (id) => document.getElementById(id);
 
   function curLang() { try { return lang === 'es' ? 'es' : 'en'; } catch (_) { return 'en'; } }
@@ -38,10 +38,37 @@
 
   function resetLocal() { G.sel.clear(); G.throwId = null; }
 
+  function playSfx(name) {
+    try {
+      if (window.GuidedSounds && typeof window.GuidedSounds.play === 'function') window.GuidedSounds.play(name);
+    } catch (_) { /* missing audio must never break the tutorial */ }
+  }
+
+  function noteSfx(prev, next, actionOk) {
+    if (!next) return;
+    const rec = next.recommend || {};
+    const hintKey = [next.lesson, next.phase, next.turn, rec.kind, rec.from, rec.cardId].join(':');
+    if ((next.phase === 'draw' || next.phase === 'discard' || next.phase === 'canClose') && hintKey !== G.sfxKey) {
+      G.sfxKey = hintKey;
+      playSfx('guided_hint');
+    }
+    const meldsNow = (next.groups && next.groups.length) || 0;
+    if (actionOk && meldsNow > G.meldCount) playSfx('guided_meld');
+    G.meldCount = meldsNow;
+    if (next.closeReady && !G.closeWasReady) playSfx('guided_close_ready');
+    G.closeWasReady = !!next.closeReady;
+    if (next.phase === 'won' && (!prev || prev.phase !== 'won')) playSfx('guided_win');
+    if (next.phase === 'intro' || next.lesson !== (prev && prev.lesson)) {
+      if (next.phase === 'intro') { G.meldCount = 0; G.closeWasReady = false; }
+    }
+  }
+
   async function open(lesson) {
     const r = await post('/api/guided/new', { lesson: lesson || 0 });
     if (!r || !r.id) return false;
     G.id = r.id; G.view = r.view; G.hint = null; resetLocal();
+    G.sfxKey = null; G.meldCount = 0; G.closeWasReady = false;
+    noteSfx(null, G.view, true);
     render();
     return true;
   }
@@ -99,9 +126,11 @@
       let r = await post('/api/guided/act', { id: G.id, action });
       if (r && r.gone) { await open(G.view ? G.view.lesson : 0); return; }
       if (!r || !r.view) return;
+      const prev = G.view;
       const lessonChanged = !G.view || r.view.lesson !== G.view.lesson || r.view.phase !== G.view.phase;
       G.view = r.view;
       G.hint = r.ok ? null : (r.hint || null);
+      if (r.ok) noteSfx(prev, r.view, true);
       if (r.ok && (lessonChanged || action.type === 'meld' || action.type === 'unmeld')) resetLocal();
       if (r.botMove) {
         // Grisel's turn: a short pause so the player sees her move.
@@ -177,6 +206,7 @@
     coachBox.classList.remove('hidden');
     const c = v.coach || {};
     const target = c.target;
+    const rec = v.recommend || {};
     const finished = v.phase === 'finished';
     root.classList.toggle('gt-finished', finished);
     done.classList.toggle('hidden', !finished);
@@ -203,8 +233,11 @@
     const canDraw = v.phase === 'draw' && !G.bot;
     stock.classList.toggle('tappable', canDraw);
     discard.classList.toggle('tappable', canDraw && !!v.discardTop);
-    stock.classList.toggle('gt-glow', canDraw && target === 'stock');
-    discard.classList.toggle('gt-glow', canDraw && target === 'discard');
+    const drawFrom = rec.kind === 'draw' ? rec.from : target;
+    stock.classList.toggle('gt-glow', canDraw && drawFrom === 'stock');
+    discard.classList.toggle('gt-glow', canDraw && drawFrom === 'discard');
+    stock.classList.toggle('gt-wobble', canDraw && drawFrom === 'stock');
+    discard.classList.toggle('gt-wobble', canDraw && drawFrom === 'discard');
     const slot = el('gt-discard-card');
     slot.innerHTML = '';
     // While Grisel's move is shown, her card is the top of the pile.
@@ -241,6 +274,12 @@
     say.className = 'gt-say';
     say.textContent = finished ? tr('finished') : tr(c.key, c.vars);
     coachBox.appendChild(say);
+    if (!finished && rec.reasonKey && (v.phase === 'draw' || v.phase === 'discard' || v.phase === 'canClose')) {
+      const reason = document.createElement('p');
+      reason.className = 'gt-reason';
+      reason.textContent = tr(rec.reasonKey, rec.reasonVars);
+      coachBox.appendChild(reason);
+    }
     if (G.hint && !finished) {
       const h = document.createElement('p');
       h.className = 'gt-hint';
@@ -254,22 +293,61 @@
       coachBox.appendChild(u);
     }
 
+    // Deadwood counter + compact legend
+    const status = el('gt-status');
+    const deadwoodEl = el('gt-deadwood');
+    const legendEl = el('gt-legend');
+    const showStatus = !finished && v.phase !== 'intro' && v.phase !== 'won';
+    if (status) status.classList.toggle('hidden', !showStatus);
+    if (deadwoodEl) {
+      const n = typeof v.deadwood === 'number' ? v.deadwood : 0;
+      deadwoodEl.textContent = v.closeReady
+        ? tr('deadwoodClose', { n })
+        : tr('deadwood', { n, max: v.maxLeftover });
+    }
+    if (legendEl) {
+      legendEl.innerHTML = '';
+      [['meld', 'legendMeld'], ['possible', 'legendPossible'], ['deadwood', 'legendDeadwood']].forEach(([role, key]) => {
+        const chip = document.createElement('span');
+        chip.className = 'gt-legend-chip gt-role-' + role;
+        chip.textContent = tr(key);
+        legendEl.appendChild(chip);
+      });
+    }
+
     // Hand
     hand.innerHTML = '';
     const inArrange = v.phase === 'arrange';
     const loose = inArrange ? looseCards(v) : v.hand;
     const throwMode = inArrange && loose.length <= 2;
     const shown = v.phase === 'won' || finished ? (v.result ? v.hand.filter((x) => v.result.leftover.includes(x.id)) : []) : loose;
+    const roles = v.cardRoles || {};
     for (const card of shown) {
       const tappable = !G.bot && (v.phase === 'discard' || v.phase === 'canClose' || inArrange);
       const ce = cardEl(card, { clickable: tappable, onClick: tappable ? () => onCard(card) : null });
       ce.classList.remove('disabled');
+      const info = roles[card.id];
+      if (info && info.role) {
+        ce.classList.add('gt-role-' + info.role);
+        ce.dataset.role = info.role;
+        if (info.role === 'deadwood') {
+          const pts = document.createElement('span');
+          pts.className = 'gt-pts';
+          pts.textContent = '+' + info.points;
+          ce.appendChild(pts);
+        }
+      }
       if (card.id === v.newId) ce.classList.add('gt-new');
       if (G.sel.has(card.id)) ce.classList.add('selected', 'picked');
       if (throwMode && G.throwId === card.id) { ce.classList.add('close-discard'); ce.dataset.tag = tr('throwTag'); }
       if (throwMode && G.throwId && G.throwId !== card.id) ce.dataset.tag = tr('leftoverTag');
       if (v.phase === 'won') ce.dataset.tag = tr('leftoverTag');
-      if (!G.bot && isTarget(target, card.id) && !(throwMode && G.throwId === card.id) && !G.sel.has(card.id)) ce.classList.add('gt-glow');
+      const glowCard = !G.bot && (
+        (v.phase === 'discard' && rec.cardId === card.id) ||
+        (isTarget(target, card.id) && !(throwMode && G.throwId === card.id) && !G.sel.has(card.id))
+      );
+      if (glowCard) ce.classList.add('gt-glow');
+      if (!G.bot && v.phase === 'discard' && rec.cardId === card.id && !G.sel.has(card.id)) ce.classList.add('gt-wobble');
       hand.appendChild(ce);
     }
     el('gt-hand-label').textContent = shown.length ? tr('you') : '';
@@ -277,7 +355,11 @@
     // Buttons
     actions.innerHTML = '';
     if (v.phase === 'intro') actions.appendChild(button(tr('begin'), 'primary', () => act({ type: 'begin' }), true));
-    if (v.phase === 'canClose') actions.appendChild(button(tr('close'), 'primary', () => act({ type: 'closeStart' }), !G.bot));
+    if (v.phase === 'canClose') {
+      const closeBtn = button(tr('close'), 'primary', () => act({ type: 'closeStart' }), !G.bot);
+      if (!G.bot) closeBtn.classList.add('gt-wobble');
+      actions.appendChild(closeBtn);
+    }
     if (inArrange) {
       if (!throwMode) actions.appendChild(button(tr('lay'), 'primary', () => act({ type: 'meld', ids: [...G.sel] }), G.sel.size >= 3));
       else actions.appendChild(button(tr('discardClose'), 'primary', () => {
