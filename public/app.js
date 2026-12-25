@@ -367,7 +367,8 @@ const I18N = {
     passCompareRedHot: 'Host the Red Hot Table',
     passCompareUsername: 'Change your @username once every 365 days (keep your XP)',
     landingPreviewLabel: 'A Spanish deck on the table',
-    signInForXp: 'Sign in and get 200 free coins, then earn XP as you play',
+    signInForXp: 'Sign up and get 200 free coins, then earn XP as you play',
+    alreadyHaveAccount: 'Already have an account?',
     signInXpOnly: 'Sign in and earn XP as you play',
     guestsNoXp: 'Guests can play without XP.',
     signedInAs: 'Signed in as',
@@ -783,6 +784,7 @@ const I18N = {
     passCompareUsername: 'Cambia tu @usuario una vez cada 365 dias (conserva tu XP)',
     landingPreviewLabel: 'Una baraja española en la mesa',
     signInForXp: 'Entra y recibe 200 monedas gratis, y gana XP al jugar',
+    alreadyHaveAccount: 'Ya tienes cuenta?',
     signInXpOnly: 'Entra y gana XP al jugar',
     guestsNoXp: 'Los invitados pueden jugar sin XP.',
     signedInAs: 'Conectado como',
@@ -5676,8 +5678,9 @@ async function tapGuestRegular() {
 }
 function landingGo() {
   if (state.account) { signedInNameConfirmed = true; return enterLobby(); }
-  if (!nameConfirming) return showNameConfirm();
-  return undefined;
+  if (!$('lobby-name').value.trim()) { $('lobby-name').focus(); return undefined; }
+  if (!updateNamePreview()) { $('lobby-name').focus(); return undefined; }
+  return enterLobby();
 }
 $('lobby-name').addEventListener('input', () => { if (!state.account) updateNamePreview(); });
 $('btn-name-continue').onclick = () => {
@@ -6932,6 +6935,7 @@ async function authConfirmName() {
   }
 }
 $('btn-signin').onclick = () => openAuth('auth-email');
+if ($('btn-signin-returning')) $('btn-signin-returning').onclick = () => openAuth('auth-email');
 $('btn-auth-send').onclick = authSend;
 if ($('btn-auth-pin')) $('btn-auth-pin').onclick = authOpenPin;
 if ($('btn-auth-pin-verify')) $('btn-auth-pin-verify').onclick = authPinSignIn;
