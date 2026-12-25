@@ -376,6 +376,15 @@ const I18N = {
     xpToNext: '{n} XP to level {l}',
     signOut: 'Sign out',
     signInTitle: 'Sign in',
+    signUpTitle: 'Sign up',
+    oauthGoogle: 'Continue with Google',
+    oauthApple: 'Continue with Apple',
+    oauthFacebook: 'Continue with Facebook',
+    oauthOrEmail: 'or continue with email',
+    oauthCancelled: 'Sign-in was cancelled. You can try again or use your email.',
+    oauthNoEmail: 'That account did not share a verified email. Please sign in with your email instead.',
+    oauthSuspended: 'This account is currently suspended.',
+    oauthFailed: 'Could not complete sign-in. Please try again or use your email.',
     signInHelp: 'We email you a 6-digit code. A 4-digit PIN is optional.',
     emailPlaceholder: 'you@example.com',
     sendCode: 'Send email code',
@@ -792,6 +801,15 @@ const I18N = {
     xpToNext: 'Faltan {n} XP para el nivel {l}',
     signOut: 'Cerrar sesion',
     signInTitle: 'Entrar',
+    signUpTitle: 'Crear cuenta',
+    oauthGoogle: 'Continuar con Google',
+    oauthApple: 'Continuar con Apple',
+    oauthFacebook: 'Continuar con Facebook',
+    oauthOrEmail: 'o continua con tu correo',
+    oauthCancelled: 'Se cancelo el inicio de sesion. Puedes intentarlo de nuevo o usar tu correo.',
+    oauthNoEmail: 'Esa cuenta no compartio un correo verificado. Entra mejor con tu correo.',
+    oauthSuspended: 'Esta cuenta esta suspendida en este momento.',
+    oauthFailed: 'No se pudo completar el inicio de sesion. Intentalo de nuevo o usa tu correo.',
     signInHelp: 'Te enviamos un codigo de 6 cifras por correo. El PIN de 4 cifras es opcional.',
     emailPlaceholder: 'tu@correo.com',
     sendCode: 'Enviar código por correo',
@@ -5768,10 +5786,29 @@ function authStep(id) {
   const input = $(id).querySelector('input');
   if (input) setTimeout(() => input.focus(), 0);
 }
-function openAuth(step) {
+let oauthProvidersState = null;
+async function refreshOAuthProviders() {
+  const res = await fetch('/api/auth/providers').then((r) => r.json()).catch(() => null);
+  const p = (res && res.providers) || { google: false, apple: false, facebook: false };
+  oauthProvidersState = p;
+  const any = !!(p.google || p.apple || p.facebook);
+  if ($('auth-oauth')) $('auth-oauth').classList.toggle('hidden', !any);
+  if ($('btn-oauth-google')) $('btn-oauth-google').classList.toggle('hidden', !p.google);
+  if ($('btn-oauth-apple')) $('btn-oauth-apple').classList.toggle('hidden', !p.apple);
+  if ($('btn-oauth-facebook')) $('btn-oauth-facebook').classList.toggle('hidden', !p.facebook);
+  return p;
+}
+function openAuth(step, mode) {
   $('lobby-enter').classList.add('hidden');
   $('auth-box').classList.remove('hidden');
+  const titleEl = $('auth-email-title');
+  if (titleEl) {
+    const key = mode === 'signup' ? 'signUpTitle' : 'signInTitle';
+    titleEl.dataset.i18n = key;
+    titleEl.textContent = t(key);
+  }
   authStep(step || 'auth-email');
+  if (!oauthProvidersState) refreshOAuthProviders();
 }
 function closeAuth() {
   $('auth-box').classList.add('hidden');
@@ -6934,8 +6971,8 @@ async function authConfirmName() {
     $('lobby-msg').textContent = t(promoErrorKey(res.promo));
   }
 }
-$('btn-signin').onclick = () => openAuth('auth-email');
-if ($('btn-signin-returning')) $('btn-signin-returning').onclick = () => openAuth('auth-email');
+$('btn-signin').onclick = () => openAuth('auth-email', 'signup');
+if ($('btn-signin-returning')) $('btn-signin-returning').onclick = () => openAuth('auth-email', 'signin');
 $('btn-auth-send').onclick = authSend;
 if ($('btn-auth-pin')) $('btn-auth-pin').onclick = authOpenPin;
 if ($('btn-auth-pin-verify')) $('btn-auth-pin-verify').onclick = authPinSignIn;
@@ -7372,4 +7409,23 @@ renderGuestPlayButton();
 // Light the saved language's buttons, then translate the page.
 document.querySelectorAll('.lang-btn').forEach((x) => x.classList.toggle('active', x.dataset.lang === lang));
 applyLang();
+refreshOAuthProviders();
+(function handleOAuthReturn() {
+  const qs = new URLSearchParams(location.search);
+  const authFlag = qs.get('auth');
+  const authErr = qs.get('auth_error');
+  if (!authFlag && !authErr) return;
+  qs.delete('auth');
+  qs.delete('auth_error');
+  const nextUrl = location.pathname + (qs.toString() ? `?${qs.toString()}` : '') + location.hash;
+  if (history && history.replaceState) history.replaceState(null, '', nextUrl);
+  if (authErr) {
+    openAuth('auth-email', 'signin');
+    const key = authErr === 'cancelled' ? 'oauthCancelled'
+      : authErr === 'no_email' ? 'oauthNoEmail'
+      : authErr === 'suspended' ? 'oauthSuspended'
+      : 'oauthFailed';
+    if ($('auth-msg')) $('auth-msg').textContent = t(key);
+  }
+})();
 fillClassicThumbs();
