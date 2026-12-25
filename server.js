@@ -2388,6 +2388,59 @@ function sendJson(res, code, obj, extraHeaders) {
   res.end(body);
 }
 
+// iOS Safari's <audio> probes media with Range: bytes=0-1 and silently refuses
+// to play when the server answers 200 with the whole file. Honour a single
+// bytes range with 206 Partial Content; ignore a Range we cannot parse.
+function parseBytesRange(header, size) {
+  if (!header || typeof header !== 'string') return null;
+  const m = /^bytes=(\d*)-(\d*)$/i.exec(header.trim());
+  if (!m || (m[1] === '' && m[2] === '')) return null;
+  let start;
+  let end;
+  if (m[1] === '') {
+    const suffix = Number(m[2]);
+    if (!Number.isInteger(suffix) || suffix <= 0) return { unsatisfiable: true };
+    start = Math.max(0, size - suffix);
+    end = size - 1;
+  } else {
+    start = Number(m[1]);
+    end = m[2] === '' ? size - 1 : Number(m[2]);
+    if (!Number.isInteger(start) || !Number.isInteger(end) || start < 0) return null;
+    if (start >= size) return { unsatisfiable: true };
+    if (end < start) return null;
+    if (end >= size) end = size - 1;
+  }
+  if (size === 0) return { unsatisfiable: true };
+  return { start, end };
+}
+
+function sendPublicFile(req, res, filePath, data) {
+  const type = MIME[path.extname(filePath)] || 'text/plain; charset=utf-8';
+  const base = {
+    'Content-Type': type,
+    'Cache-Control': 'no-cache, no-store, must-revalidate',
+    'Pragma': 'no-cache',
+    'Expires': '0',
+    'Accept-Ranges': 'bytes',
+  };
+  const parsed = parseBytesRange(req.headers && req.headers.range, data.length);
+  if (parsed && parsed.unsatisfiable) {
+    res.writeHead(416, { ...base, 'Content-Range': `bytes */${data.length}`, 'Content-Length': 0 });
+    return res.end();
+  }
+  if (parsed) {
+    const slice = data.subarray(parsed.start, parsed.end + 1);
+    res.writeHead(206, {
+      ...base,
+      'Content-Length': slice.length,
+      'Content-Range': `bytes ${parsed.start}-${parsed.end}/${data.length}`,
+    });
+    return res.end(slice);
+  }
+  res.writeHead(200, { ...base, 'Content-Length': data.length });
+  res.end(data);
+}
+
 // Read a POST body as a JSON object. Anything that is not a JSON object
 // (bad JSON, or valid JSON such as null, an array, a number or a string) reads
 // as {}, so every handler can rely on body.x without a null check; each one
@@ -4317,13 +4370,8 @@ function createServer() {
       // redeploy always reaches players without a manual hard-refresh.
       // (The ?v=mtime bust helps, but without no-cache some browsers/proxies
       // still serve a stale copy by URL.)
-      res.writeHead(200, {
-        'Content-Type': MIME[path.extname(filePath)] || 'text/plain; charset=utf-8',
-        'Cache-Control': 'no-cache, no-store, must-revalidate',
-        'Pragma': 'no-cache',
-        'Expires': '0',
-      });
-      res.end(data);
+      // Audio (.m4a) also needs Accept-Ranges + 206 so iPhone Safari will play.
+      sendPublicFile(req, res, filePath, data);
     });
   });
   const sweepTimer = setInterval(() => { runCleanup(); accounts.sweep(); suspensions.sweep(); }, CLEANUP.SWEEP_INTERVAL_MS);

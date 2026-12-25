@@ -1677,6 +1677,7 @@ $('btn-join').onclick = () => {
 // Join a room by code: the Join room button and the room link both land here.
 // A bad, expired or full code shows the server's error on the join pane.
 async function joinByCode(code) {
+  primeRedHotWaitAudio(); // iOS: unlock wait audio during this tap, before the join fetch
   const name = state.lobbyName || $('lobby-name').value.trim() || t('player');
   // Crash rejoin: a seat saved on this device for this room is offered first.
   // If it is gone (the code now names a new room), join normally; in a game
@@ -4569,6 +4570,7 @@ function enterQuickPlayRoom(code, seatId, token) {
 async function tapQuickPlay() {
   if (quickPlayBusy) return;
   if (!state.lobbyToken) { $('lobby-name').focus(); return; }
+  primeRedHotWaitAudio(); // Quick Play can fill a Red Table; unlock during this tap
   quickPlayBusy = true;
   const btn = $('btn-quick-play');
   if (btn) btn.disabled = true;
@@ -4698,6 +4700,13 @@ function ensureShuffledReveal() {
   });
   return shuffledReveal;
 }
+function primeRedHotWaitAudio() {
+  if (window.ChinchonSound && window.ChinchonSound.primeRedHotWait) {
+    window.ChinchonSound.primeRedHotWait();
+  } else if (window.ChinchonSound && window.ChinchonSound.unlock) {
+    window.ChinchonSound.unlock();
+  }
+}
 function stopRedHotWaitAudio() {
   if (window.ChinchonSound && window.ChinchonSound.stopRedHotWait) {
     window.ChinchonSound.stopRedHotWait({ immediate: true });
@@ -4793,6 +4802,9 @@ async function tapShuffledPlay() {
     return;
   }
   if (!state.lobbyToken) { $('lobby-name').focus(); return; }
+  // iOS Safari drops the tap's audio permission across the shuffled-play fetch.
+  // Prime the reused wait Audio element now, while this click is still live.
+  primeRedHotWaitAudio();
   shuffledPlayBusy = true;
   const btn = $('btn-shuffled-play');
   if (btn) btn.disabled = true;

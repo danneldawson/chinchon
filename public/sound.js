@@ -201,6 +201,7 @@
   }
   function unlock() {
     if (muted) return;
+    primeRedHotWait(); // create + play() the wait element inside this tap (iOS)
     retryRedHotWait(); // a tap can unlock HTML audio after a blocked autoplay
     if (ctx) { wake(); return; }
     const AC = root.AudioContext || root.webkitAudioContext;
@@ -440,6 +441,9 @@
   });
   const RED_HOT_WAIT_GAIN = 0.45;
   const RED_HOT_WAIT_FADE_MS = 280;
+  // Tiny silent WAV used only to unlock the reused wait Audio element on iOS
+  // during the tap, before the waiting-room poll can set the real track.
+  const WAIT_UNLOCK_SRC = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
   let waitEl = null;
   let waitTrack = null;
   let waitWanted = false;
@@ -453,6 +457,7 @@
   let waitPlayFailed = false;
   let waitSessionStarted = false;
   let waitPlayPromise = null;
+  let waitUnlocking = false;
 
   function isRedHotWaitingView(view) {
     return !!(view && view.shuffledPlay && !view.started);
@@ -498,12 +503,72 @@
       el.preload = 'auto';
       el.volume = RED_HOT_WAIT_GAIN;
       el.playsInline = true;
+      el.muted = false;
       if (el.setAttribute) {
         el.setAttribute('playsinline', '');
         el.setAttribute('webkit-playsinline', '');
       }
+      attachWaitEl(el);
       return el;
     } catch (_) { return null; }
+  }
+  function attachWaitEl(el) {
+    const doc = root.document;
+    if (!doc || !doc.body || !el || el.parentNode) return;
+    try {
+      if (el.setAttribute) el.setAttribute('aria-hidden', 'true');
+      if (el.style) el.style.cssText = 'position:absolute;width:0;height:0;opacity:0;pointer-events:none';
+      doc.body.appendChild(el);
+    } catch (_) { /* fake documents in tests have no body */ }
+  }
+  function isUnlockSrc(src) {
+    const s = String(src || '');
+    return !s || s === WAIT_UNLOCK_SRC || s.indexOf('data:audio/wav') !== -1;
+  }
+  // iOS Safari ties HTML audio permission to the element, and only while
+  // play() runs inside the tap. Create and prime waitEl here so a later
+  // waiting-room poll can start the real track after the network hop.
+  function primeRedHotWait() {
+    if (muted) return false;
+    if (root.document && root.document.hidden) return false;
+    if (!waitEl) waitEl = makeWaitAudio();
+    if (!waitEl) return false;
+    attachWaitEl(waitEl);
+    if (waitPlaying || waitStarting) return true;
+    // A real track is already chosen: this tap should retry playback, not
+    // replace the song with the silent unlock clip.
+    if (waitTrack && waitWanted) return true;
+    try {
+      waitUnlocking = true;
+      waitEl.muted = true;
+      waitEl.volume = 0;
+      if (isUnlockSrc(waitEl.src)) waitEl.src = WAIT_UNLOCK_SRC;
+      const playResult = waitEl.play();
+      const finish = () => {
+        waitUnlocking = false;
+        if (!waitEl) return;
+        if (waitPlaying || waitStarting || waitWanted) {
+          try { waitEl.muted = false; } catch (_) { /* ignore */ }
+          try { waitEl.volume = RED_HOT_WAIT_GAIN; } catch (_) { /* ignore */ }
+          return;
+        }
+        try { waitEl.pause(); } catch (_) { /* ignore */ }
+        try { waitEl.currentTime = 0; } catch (_) { /* ignore */ }
+        try { waitEl.muted = false; } catch (_) { /* ignore */ }
+        try { waitEl.volume = RED_HOT_WAIT_GAIN; } catch (_) { /* ignore */ }
+      };
+      if (playResult && typeof playResult.then === 'function') {
+        playResult.then(finish).catch(() => {
+          waitUnlocking = false;
+          try { if (waitEl) waitEl.muted = false; } catch (_) { /* ignore */ }
+          try { if (waitEl) waitEl.volume = RED_HOT_WAIT_GAIN; } catch (_) { /* ignore */ }
+        });
+      } else finish();
+      return true;
+    } catch (_) {
+      waitUnlocking = false;
+      return false;
+    }
   }
   function armWaitPlay(el, gen) {
     waitStarting = true;
@@ -557,9 +622,11 @@
     }
     waitSessionStarted = true;
     waitPlayFailed = false;
+    waitUnlocking = false;
     const gen = ++waitGen;
     try {
       waitEl.loop = false;
+      try { waitEl.muted = false; } catch (_) { /* ignore */ }
       // Root-absolute so /es/ does not resolve to /es/beats/... (404).
       waitEl.src = waitTrack.charAt(0) === '/' ? waitTrack : '/' + waitTrack;
       waitEl.volume = RED_HOT_WAIT_GAIN;
@@ -697,7 +764,7 @@
     BEATS, beatForView, nextBeat, playBeat,
     RED_HOT_WAIT_TRACKS, RED_HOT_WAIT_CUES, RED_HOT_WAIT_GAIN, RED_HOT_WAIT_FADE_MS,
     isRedHotWaitingView, pickRedHotWaitTrack, cuesForRedHotWaitTrack, syncRedHotWait, stopRedHotWait,
-    isRedHotWaitPlaying, redHotWaitCurrent, redHotWaitNowMs, redHotWaitLiveCount, redHotWaitLoop,
+    primeRedHotWait, isRedHotWaitPlaying, redHotWaitCurrent, redHotWaitNowMs, redHotWaitLiveCount, redHotWaitLoop,
     whenRedHotWaitPlaying };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.ChinchonSound = api;
