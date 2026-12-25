@@ -2453,7 +2453,7 @@ body.shop-open { overflow: hidden; }
   margin-top: 0;
 }
 #lobby-table #btn-shuffled-play {
-  flex: 1 1 auto; gap: 6px; color: #ff8a78;
+  flex: 1 1 auto; min-width: 0; gap: 6px; color: #ff8a78;
   border: 2px solid #d4483c; border-radius: 999px;
   background: transparent;
   box-shadow: none;
@@ -2464,8 +2464,9 @@ body.shop-open { overflow: hidden; }
   background: #e4453a;
 }
 #lobby-table #btn-shuffled-info {
-  flex: 0 0 auto; align-self: stretch; width: auto; height: auto;
-  aspect-ratio: 1 / 1; min-width: 0; margin: 0; padding: 0;
+  flex: 0 0 40px; flex-shrink: 0; align-self: center;
+  width: 40px; height: 40px; min-width: 40px; min-height: 40px;
+  aspect-ratio: 1 / 1; margin: 0; padding: 0;
   border-radius: 50%; border: 2px solid #d4483c;
   background: transparent; box-shadow: none;
   color: #ff8a78; line-height: 1; font-weight: 800;
@@ -2498,10 +2499,17 @@ body.shop-open { overflow: hidden; }
 #lobby-table .shuffled-play-wrap:focus-within #shuffled-play-explain,
 #lobby-table .shuffled-play-wrap.open #shuffled-play-explain { display: block; }
 #lobby-table #shuffled-play-roll { margin: 6px 0 0; text-align: center; font-size: 0.85em; color: var(--accent); }
-#lobby-table .shuffled-play-wrap button {
-  flex: 1 1 0; width: auto; min-width: 0; margin: 0;
+#lobby-table .shuffled-play-wrap #btn-shuffled-play {
+  flex: 1 1 auto; width: auto; min-width: 0; margin: 0;
   display: flex; align-items: center; justify-content: center; text-align: center;
   padding: 10px 8px; line-height: 1.15;
+}
+#lobby-table .shuffled-play-wrap #btn-shuffled-info {
+  flex: 0 0 40px; flex-shrink: 0; align-self: center;
+  width: 40px; height: 40px; min-width: 40px; min-height: 40px;
+  aspect-ratio: 1 / 1; margin: 0; padding: 0;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 50%;
 }
 #lobby-main #btn-quick-play { font-weight: 800; }
 /* Regular lobby actions fill yellow while pressed; works for mouse and touch. */
@@ -2516,7 +2524,8 @@ body.shop-open { overflow: hidden; }
 #lobby-main #quick-play-open { text-align: left; font-size: 0.8em; color: var(--accent); }
 #lobby-main #quick-play-msg { text-align: center; }
 @media (max-width: 420px) {
-  #lobby-table .shuffled-play-wrap button { font-size: 0.84em; padding: 10px 4px; }
+  #lobby-table .shuffled-play-wrap #btn-shuffled-play { font-size: 0.84em; padding: 10px 4px; }
+  #lobby-table .shuffled-play-wrap #btn-shuffled-info { padding: 0; width: 40px; height: 40px; min-width: 40px; }
 }
 
 /* ---- Four lobby tables (R50, Dec 13, 2026, Dannel: tables for 7, 6, 5 and 4
@@ -2960,7 +2969,7 @@ html[lang="es"] #btn-leave-lobby.lobby-exit-btn:focus-visible { width: 5.5rem; }
   min-width: 0;
   margin: 4px 0;
   padding: 6px 10px 7px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--accent);
   border-radius: 12px;
   background: rgba(255, 207, 77, 0.06);
 }
@@ -3154,7 +3163,8 @@ html.shop-open, body.shop-open { overflow: hidden; overscroll-behavior: none; }
   height: 32px; padding: 0 13px; font-size: 0.85em; gap: 4px;
 }
 #lobby-table #btn-shuffled-info {
-  flex: 0 0 auto; align-self: stretch; width: auto; min-width: 0;
+  flex: 0 0 40px; flex-shrink: 0; align-self: center;
+  width: 40px; height: 40px; min-width: 40px; min-height: 40px;
   aspect-ratio: 1 / 1; padding: 0; gap: 0;
   border-radius: 50%; font-size: 0.95em; font-weight: 800;
 }
@@ -3494,3 +3504,83 @@ html.shop-open, body.shop-open { overflow: hidden; overscroll-behavior: none; }
 .mention-opt.active, .mention-opt:hover, .mention-opt:focus-visible { background: rgba(255, 207, 77, 0.18); color: #ffcf4d; }
 .sc-name, .me-seat .seat-name { display: inline-flex; align-items: center; gap: 3px; max-width: 100%; overflow: hidden; }
 #me-seat-name { display: inline-flex; align-items: center; gap: 3px; max-width: 100%; overflow: hidden; white-space: nowrap; }
+
+/* Dec 25, 2026: keep the Lobby header, coin/@username row, and full 2x2
+   mode grid unclipped on iPhone Safari; lock the page like the table so
+   a leftover body scroll cannot hide the top of #lobby-main. */
+html:has(#globby:not(.hidden) > #lobby-main:not(.hidden)),
+html:has(#globby:not(.hidden) > #lobby-main:not(.hidden)) body {
+  overflow: hidden;
+  height: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  overscroll-behavior: none;
+}
+#app:has(> #globby:not(.hidden) > #lobby-main:not(.hidden)) {
+  height: 100dvh;
+  max-height: 100dvh;
+  padding-top: max(8px, env(safe-area-inset-top, 0px));
+  padding-bottom: max(8px, env(safe-area-inset-bottom, 0px));
+  overflow: hidden;
+}
+#globby:has(> #lobby-main:not(.hidden)) {
+  min-height: 0;
+  overflow: hidden;
+}
+#globby > #lobby-main,
+#globby > #lobby-main:has(> #lobby-soon:not(.hidden)) {
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  align-content: start;
+  justify-content: start;
+  padding-top: 6px;
+  scroll-padding-top: 6px;
+  /* Keep each lobby row at its content height so a short phone scrolls
+     instead of squashing the 2x2 card into The Red Table. */
+  grid-template-rows: none;
+  grid-auto-rows: max-content;
+}
+#lobby-main > .lobby-header,
+#lobby-main > #lobby-players-panel,
+#lobby-main > #lobby-table,
+#lobby-main > #lobby-soon,
+#lobby-main > #lobby-chat {
+  flex-shrink: 0;
+  min-height: min-content;
+  overflow: visible;
+}
+#lobby-main > #lobby-chat {
+  overflow: hidden;
+}
+#lobby-main #lobby-chat {
+  border: 1px solid var(--accent);
+}
+#lobby-soon {
+  border: 1px solid var(--accent);
+}
+#lobby-table #btn-shuffled-play {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+#lobby-table #btn-shuffled-info {
+  flex: 0 0 40px;
+  flex-shrink: 0;
+  align-self: center;
+  box-sizing: border-box;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
+  aspect-ratio: 1 / 1;
+  padding: 0;
+  border-radius: 50%;
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  #globby > #lobby-main,
+  #globby > #lobby-main:has(> #lobby-soon:not(.hidden)) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    grid-auto-rows: auto;
+  }
+}

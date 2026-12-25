@@ -177,7 +177,8 @@ test('client paints role highlights, wobble, deadwood counter, and reduced-motio
   assert.match(html, /id="gt-deadwood"/);
   assert.match(html, /\/guided-sounds\.js/);
   const landing = html.slice(html.indexOf('id="lobby-enter"'), html.indexOf('id="lobby-main"'));
-  assert.doesNotMatch(landing, /gt-deadwood|guided_hint|Play Now as a Guest/);
+  assert.doesNotMatch(landing, /gt-deadwood|guided_hint/);
+  assert.match(landing, /Play Now as a Guest/);
 });
 
 test('sound registry: missing files and muted state never throw', async () => {
