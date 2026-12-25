@@ -45,6 +45,14 @@ const RULES_EN = [
       { title: 'Out and match', body: 'Players are out at 76 points or more. If the last two active players are both eliminated on the same round with the same total, they play one sudden-death round to decide the winner. The Close button is always available on your discard turn; a false close leaves your hand face up until the round ends. 2 to 7 players.' },
     ],
   },
+  {
+    mode: 'One Killer Round',
+    sections: [
+      { title: 'Closing', body: 'One Killer Round uses the same deck, deal, runs, and sets as Classic. You can only close with a 7-card Chinchón. A clean 4+3 hand is a false close. The Close button is always available on your discard turn; a false close leaves your hand face up until the round ends.' },
+      { title: 'Scoring', body: 'The first valid 7-card Chinchón wins the whole match on the spot. There is no second round. If the stock runs out, the discard pile reshuffles and play continues until someone closes with a Chinchón.' },
+      { title: 'Out and match', body: '1 round. Only a 7-card Chinchón closes. Winner takes 250 XP; everyone else gets 0. Hosting needs Premier Pass. Anyone can join a hosted table. 2 to 7 players.' },
+    ],
+  },
 ];
 
 const RULES_ES = [
@@ -75,6 +83,14 @@ const RULES_ES = [
       { title: 'Cerrar', body: 'El modo Chinchón usa la misma baraja, el mismo reparto, las mismas escaleras y los mismos grupos que el modo Clásico. Solo puedes cerrar con un Chinchón de 7 cartas — una escalera continua de 7 cartas del mismo palo, o 7 cartas del mismo número. No valen los cierres de 4+3, de 3+3 ni con carta sobrante.' },
       { title: 'Puntaje', body: 'Cerrar con un Chinchón suma 0 puntos y el juego sigue; no ganas la partida en el acto. No se pegan cartas en las combinaciones de otros jugadores. Cuando alguien cierra, cada jugador que queda tiene un turno para bajar sus propias combinaciones y contar sus cartas sobrantes.' },
       { title: 'Salida y partida', body: 'Quedas fuera con 76 puntos o más. Si los dos últimos jugadores activos quedan fuera en la misma ronda con el mismo total, juegan una ronda de muerte súbita para decidir al ganador. El botón Cerrar está siempre disponible en tu turno de descarte; un cierre falso deja tu mano boca arriba hasta que termina la ronda. De 2 a 7 jugadores.' },
+    ],
+  },
+  {
+    mode: 'Modo Ronda Mortal',
+    sections: [
+      { title: 'Cerrar', body: 'Ronda Mortal usa la misma baraja, el mismo reparto, las mismas escaleras y los mismos grupos que el modo Clásico. Solo puedes cerrar con un Chinchón de 7 cartas. Un cierre limpio de 4+3 es un cierre falso. El botón Cerrar está siempre disponible en tu turno de descarte; un cierre falso deja tu mano boca arriba hasta que termina la ronda.' },
+      { title: 'Puntaje', body: 'El primer Chinchón de 7 cartas válido gana toda la partida en el acto. No hay segunda ronda. Si se acaba el mazo, se baraja el descarte y el juego sigue hasta que alguien cierre con un Chinchón.' },
+      { title: 'Salida y partida', body: '1 ronda. Solo cierra un Chinchón de 7 cartas. Quien gana se lleva 250 XP; el resto 0. Organizar necesita Pase Premier. Cualquiera puede unirse a una mesa con anfitrión. De 2 a 7 jugadores.' },
     ],
   },
 ];

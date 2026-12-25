@@ -854,6 +854,14 @@ function canExtraModesFor(accountId) {
     full: !!(accountId && accounts.hasFullAccess(accountId)) || passRules.passCovers('unlock', passActiveOf(accountId)),
   });
 }
+// One Killer Round: Premier Pass or full access. Joiners never need it.
+function canHostKillerRoundFor(accountId) {
+  return hostLimits.canHostKillerRound({
+    coinsOn: coinsEnabled(),
+    full: !!(accountId && accounts.hasFullAccess(accountId)),
+    pass: passActiveOf(accountId),
+  });
+}
 // Bilingual messages for the limit (the page shows message[lang]).
 const LIVE_HOST_MSG = Object.freeze({
   en: 'Rooms of 5 to 7 players and the 7, 6 and 5 seat tables need "Host live tables of 5 to 7 players" (in the shop, Live Host).',
@@ -863,6 +871,10 @@ const ROOM_FULL_MSG = Object.freeze({ en: 'This room is full.', es: 'Esta sala e
 const GAME_MODES_MSG = Object.freeze({
   en: 'Minus 10 and Chinchon need "Extra Game Modes" (in the shop, Extras). Classic is free.',
   es: 'Menos 10 y Chinchon necesitan "Modos de Juego" (en la tienda, Extras). Clasico es gratis.',
+});
+const KILLER_ROUND_MSG = Object.freeze({
+  en: 'One Killer Round needs Premier Pass. Anyone can join a hosted table.',
+  es: 'Ronda Mortal necesita Pase Premier. Cualquiera puede unirse a una mesa con anfitrion.',
 });
 // The lobby account behind a lobby token: the signed-in account when its name
 // matches the lobby name (the same rule the table join uses), else none.
@@ -1884,7 +1896,7 @@ function xpWinView(gameMode, room) {
   }
   return {
     xpToWin: amounts.win,
-    xpChinchonWin: xpMod.extraMode(gameMode) ? null : amounts.chinchon,
+    xpChinchonWin: (xpMod.extraMode(gameMode) || xpMod.killerMode(gameMode)) ? null : amounts.chinchon,
   };
 }
 
@@ -2217,6 +2229,7 @@ function serialize(room, seatId, since) {
     code: room.code,
     mode: room.mode,
     gameMode: modeNow,
+    gameModeLabel: gameModes.labels(modeNow),
     shuffledPlay: !!room.shuffledPlay,
     eliminationScore: roomEliminationScore(room),
     ...xpWinView(modeNow, room),
@@ -3293,6 +3306,10 @@ function handleApi(req, res, url) {
       // Classic is free. Minus 10 and Chinchon need the host's pack; joiners do not.
       if (hostLimits.modeNeedsUnlock(gameMode) && !canExtraModesFor(me ? me.id : null)) {
         return sendJson(res, 403, { error: 'needs the game modes pack', code: 'needs-game-modes', message: GAME_MODES_MSG });
+      }
+      // One Killer Round: Premier Pass or full access to host. Joiners play free.
+      if (hostLimits.modeNeedsPremier(gameMode) && !canHostKillerRoundFor(me ? me.id : null)) {
+        return sendJson(res, 403, { error: 'needs premier pass', code: 'needs-premier-pass', message: KILLER_ROUND_MSG });
       }
       const stampHost = (room) => { if (me) room.players[0].accountId = me.id; return room; };
       if (mode === 'solo') {
