@@ -1,6 +1,6 @@
 'use strict';
 
-const { buildDeck, shuffle } = require('./cards');
+const { buildDeck, shuffle, cardValue } = require('./cards');
 const { canClose, byDiscardPreference } = require('./scoring');
 const modes = require('./game-modes');
 
@@ -215,6 +215,22 @@ function modeOf(state) {
   return modes.normalize(state && state.gameMode);
 }
 
+// Highest deadwood first; ties go by card id so a timeout discard is stable.
+function highestValueCard(hand) {
+  if (!Array.isArray(hand) || !hand.length) return null;
+  return hand.slice().sort((a, b) => cardValue(b) - cardValue(a) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))[0];
+}
+
+// Smoking Break timeout on the discard phase: throw lastDrawn when it is
+// still in hand, otherwise the highest-value card.
+function timeoutDiscardChoice(state) {
+  const hand = (state && state.hands && state.hands[state.turn]) || [];
+  if (state && state.lastDrawn && hand.some((c) => c.id === state.lastDrawn.id)) {
+    return hand.find((c) => c.id === state.lastDrawn.id);
+  }
+  return highestValueCard(hand);
+}
+
 // Could the current player close if they discarded this card?
 function closeOptions(state) {
   const hand = state.hands[state.turn];
@@ -244,4 +260,6 @@ module.exports = {
   drawFromDiscard,
   discardCard,
   closeOptions,
+  highestValueCard,
+  timeoutDiscardChoice,
 };

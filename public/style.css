@@ -2115,9 +2115,15 @@ h1, h2 { letter-spacing: 2px; }
   font-style: normal;
   font-display: swap;
 }
-html, body, button, input, select, textarea, h2, h3 {
+html, body, button, input, select, option, textarea, h2, h3 {
   font-family: "Baloo 2", sans-serif;
   font-weight: 800;
+}
+/* Form controls and option lists inherit the UI face; browsers otherwise
+   paint selects and options in a default system font. */
+button, input, select, option, textarea {
+  font-family: inherit;
+  font-weight: inherit;
 }
 /* The UI font's own line height is taller than the old system font's, so controls
    keep their old heights (buttons, chat Send, inputs). */
@@ -2352,6 +2358,10 @@ body.shop-open { overflow: hidden; }
    still in Chinchon Display (serif); it now uses the UI font like CHINCHON and
    LOBBY. Size, colour and letter-spacing unchanged. */
 #gameplay-title { font-family: "Baloo 2", sans-serif; font-weight: 800; }
+#gameplay, #gameplay-rules, .rules-mode, .rules-mode-title, .rule-title, .rule-body {
+  font-family: "Baloo 2", sans-serif;
+  font-weight: 800;
+}
 
 /* ======================================================================
    iPad and tablet landscape (Dec 13, 2026, Dannel: "the table looks so small
@@ -2872,9 +2882,42 @@ html[lang="es"] #btn-leave-lobby.lobby-exit-btn:focus-visible { width: 5.5rem; }
   #hand .card + .card, #layoff-hand .card + .card { margin-left: calc(var(--hc-w) * var(--hc-o) * -1); }
 }
 /* Dec 15, 2026: the host's owned-deck switch in the waiting room. */
-.room-deck-select { font: inherit; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 6px; padding: 2px 6px; margin-left: 4px; }
-.game-mode-row { margin: 8px 0; }
-.game-mode-row .modes-shop-hint { display: block; margin-top: 4px; }
+.room-deck-select { font: inherit; font-family: "Baloo 2", sans-serif; font-weight: 800; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 6px; padding: 2px 6px; margin-left: 4px; }
+.room-deck-select option { font-family: "Baloo 2", sans-serif; font-weight: 800; }
+.game-mode-row { margin: 8px 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; }
+.game-mode-row .modes-shop-hint { display: block; flex: 1 1 100%; margin-top: 2px; }
+.game-mode-explain {
+  flex: 1 1 220px;
+  min-width: min(220px, 100%);
+  color: var(--ink, #f6f3e8);
+  font-family: "Baloo 2", sans-serif;
+  font-weight: 800;
+  font-size: 0.92em;
+  line-height: 1.35;
+}
+.mode-banner {
+  font-family: "Baloo 2", sans-serif;
+  font-weight: 800;
+  font-size: 0.86em;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+.turn-clock {
+  display: inline-flex;
+  align-items: center;
+  font-family: "Baloo 2", sans-serif;
+  font-weight: 800;
+  font-size: 0.95em;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 207, 77, 0.55);
+  background: rgba(255, 207, 77, 0.12);
+  color: #ffe08a;
+  white-space: nowrap;
+}
+.turn-clock.warn { border-color: #e0a100; background: rgba(224, 161, 0, 0.22); color: #ffd27a; }
+.turn-clock.hot { border-color: #e05a3c; background: rgba(224, 90, 60, 0.24); color: #ffb3a3; }
+.mode-banner.hidden, .turn-clock.hidden { display: none; }
 .seat.exposed .seat-fan { display: flex; flex-wrap: wrap; justify-content: center; gap: 1px; max-width: 92px; }
 .seat.exposed .fm-card { width: 18px; height: 26px; font-size: 9px; }
 .board-top-row > .sound-toggle.off { opacity: .45; }

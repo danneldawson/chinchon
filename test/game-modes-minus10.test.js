@@ -47,6 +47,7 @@ test('Classic is the default mode; unknown values fall back to Classic', () => {
   assert.strictEqual(modes.normalize('classic'), 'classic');
   assert.strictEqual(modes.normalize('minus10'), 'minus10');
   assert.strictEqual(modes.normalize('chinchon'), 'chinchon');
+  assert.strictEqual(modes.normalize('smokingBreak'), 'smokingBreak');
   assert.strictEqual(modes.normalize('nope'), 'classic');
   assert.strictEqual(createMatch(['A', 'B']).gameMode, 'classic');
   assert.strictEqual(modes.labels('classic').en, 'Classic');
@@ -55,6 +56,8 @@ test('Classic is the default mode; unknown values fall back to Classic', () => {
   assert.strictEqual(modes.labels('minus10').es, 'Menos 10');
   assert.strictEqual(modes.labels('chinchon').en, 'Chinchon');
   assert.strictEqual(modes.labels('chinchon').es, 'Chinchon');
+  assert.strictEqual(modes.labels('smokingBreak').en, 'Smoking Break');
+  assert.strictEqual(modes.labels('smokingBreak').es, 'Pausa de Cigarro');
 });
 
 test('Classic close rules are unchanged: leftover <=5, chinchon, out at 101, floor -50 does not win', () => {

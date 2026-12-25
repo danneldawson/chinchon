@@ -77,6 +77,11 @@ function modeNeedsUnlock(gameMode) {
   return gameMode === 'minus10' || gameMode === 'chinchon';
 }
 
+// Smoking Break hosting needs Premier Pass or full access. Joiners play free.
+function modeNeedsPass(gameMode) {
+  return gameMode === 'smokingBreak';
+}
+
 // Bots for a new solo game: the request clamped to what this player may have
 // (1 free, up to SOLO_MAX_BOTS with the unlock). Missing or bad means 1. Never
 // refuses, so an older page that still asks for 2 gets a game with 1.
@@ -87,4 +92,4 @@ function soloBotsFor(requested, canMore) {
   return Math.min(n, limit);
 }
 
-module.exports = { FREE_ROOM_MAX, BIG_ROOM_MAX, UNLOCK_ID, SOLO_FREE_BOTS, SOLO_MAX_BOTS, MORE_BOTS_ID, GAME_MODES_ID, canMoreBots, canExtraModes, modeNeedsUnlock, soloBotsFor, canHostBig, roomMaxFor, checkRoomSize, tableNeedsUnlock, roomHasSpace };
+module.exports = { FREE_ROOM_MAX, BIG_ROOM_MAX, UNLOCK_ID, SOLO_FREE_BOTS, SOLO_MAX_BOTS, MORE_BOTS_ID, GAME_MODES_ID, canMoreBots, canExtraModes, modeNeedsUnlock, modeNeedsPass, soloBotsFor, canHostBig, roomMaxFor, checkRoomSize, tableNeedsUnlock, roomHasSpace };

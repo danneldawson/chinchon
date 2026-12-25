@@ -72,13 +72,13 @@ test('Spanish How to play text has no accents (n-tilde kept)', () => {
   assert.match(es, /mel[e]s/);
 });
 
-test('Dannel\'s Doc edits (Dec 10, 2026): Spanish headings end with a colon; three mode cards in each language', () => {
+test('Dannel\'s Doc edits (Dec 10, 2026): Spanish headings end with a colon; mode cards in each language', () => {
   const en = app.slice(app.indexOf('const RULES_EN'), app.indexOf('const RULES_ES'));
   const es = app.slice(app.indexOf('const RULES_ES'), app.indexOf('function rulesForLang'));
   const titles = (blk) => [...blk.matchAll(/\{ title: '((?:\\'|[^'])*)'/g)].map((m) => m[1]);
   const modes = (blk) => [...blk.matchAll(/mode: '((?:\\'|[^'])*)'/g)].map((m) => m[1]);
-  assert.deepEqual(modes(en), ['Classic Mode', 'Minus 10 Mode', 'Chinchon Mode']);
-  assert.deepEqual(modes(es), ['Modo Clasico:', 'Modo Menos 10:', 'Modo Chinchon:']);
+  assert.deepEqual(modes(en), ['Classic Mode', 'Minus 10 Mode', 'Chinchon Mode', 'Smoking Break Mode']);
+  assert.deepEqual(modes(es), ['Modo Clasico:', 'Modo Menos 10:', 'Modo Chinchon:', 'Modo Pausa de Cigarro:']);
   assert.equal(titles(en).filter((t) => t === 'How to win' || t === 'Closing' || t === 'Scoring' || t === 'Out and match').length >= 4, true);
   assert.ok(titles(en).includes('How to win'));
   assert.ok(titles(en).includes('Out and match'));

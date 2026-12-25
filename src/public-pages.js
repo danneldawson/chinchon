@@ -13,6 +13,8 @@ const ES_TITLE = 'Play Chinchón — Juego de Cartas Español Online';
 const EN_DESC = 'Play Chinchón online: the Spanish card game. Play solo against bots or with friends in a lobby or private room.';
 const ES_DESC = 'Juega a Play Chinchón online: el juego de cartas español. Juega solo contra bots o con amigos en el lobby o en una sala privada.';
 
+const gameModes = require('./game-modes');
+
 const PUBLIC_PATHS = ['/', '/es/', '/rules', '/faq', '/privacy', '/terms', '/refunds', '/cookies'];
 
 const RULES_EN = [
@@ -43,6 +45,13 @@ const RULES_EN = [
       { title: 'Closing', body: 'Chinchón mode uses the same deck, deal, runs, and sets as Classic. You can only close with a 7-card Chinchón — either a 7-card continuous run of the same suit or 7 cards of the same number. You cannot close with 4+3, 3+3, or a leftover card.' },
       { title: 'Scoring', body: 'Closing with a Chinchón scores 0 points and play continues; it does not win the match on the spot. There are no lay-offs onto other players\' melds. After someone closes, each remaining player gets one turn to lay down their own melds and count their leftover cards.' },
       { title: 'Out and match', body: 'Players are out at 76 points or more. If the last two active players are both eliminated on the same round with the same total, they play one sudden-death round to decide the winner. The Close button is always available on your discard turn; a false close leaves your hand face up until the round ends. 2 to 7 players.' },
+    ],
+  },
+  {
+    id: 'smokingBreak',
+    mode: 'Smoking Break Mode',
+    sections: [
+      { title: 'Rules', body: 'Smoking Break uses Classic rules with a 15-second turn clock (auto-plays on timeout), out at 51 — fast 3-minute matches. Premier Pass to host; anyone can join by invite or Quick Play.' },
     ],
   },
 ];
@@ -77,7 +86,20 @@ const RULES_ES = [
       { title: 'Salida y partida', body: 'Quedas fuera con 76 puntos o más. Si los dos últimos jugadores activos quedan fuera en la misma ronda con el mismo total, juegan una ronda de muerte súbita para decidir al ganador. El botón Cerrar está siempre disponible en tu turno de descarte; un cierre falso deja tu mano boca arriba hasta que termina la ronda. De 2 a 7 jugadores.' },
     ],
   },
+  {
+    id: 'smokingBreak',
+    mode: 'Modo Pausa de Cigarro',
+    sections: [
+      { title: 'Reglas', body: 'Pausa de Cigarro usa las reglas clásicas, con un reloj de 15 segundos por turno (juega solo al acabarse el tiempo), y quedas fuera a 51 — partidas rápidas de 3 minutos. Hace falta el Pase Premier para organizar; cualquiera puede unirse por invitación o Partida rápida.' },
+    ],
+  },
 ];
+
+function publicRules(lang) {
+  const base = (lang === 'es' ? RULES_ES : RULES_EN).map((g) => ({ ...g, sections: g.sections.slice() }));
+  const extra = gameModes.extraRulesCards(base.map((g) => g.mode), { publicPage: true, lang });
+  return base.concat(extra);
+}
 
 function esc(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -115,6 +137,7 @@ function pageShell({ lang, title, description, canonicalPath, body }) {
   <link rel="canonical" href="${canonical}" />
   ${hreflangTags()}
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="preload" href="/fonts/baloo2-800-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/legal.css" />
   <!-- Google tag (gtag.js) -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=AW-18651385490"></script>
@@ -157,13 +180,13 @@ const PAGES = {
       title: 'Rules · Play Chinchón',
       description: 'How to play Chinchón on Play Chinchón: melds, closing, scoring, winning the match, Chinchón mode, and Minus 10 mode.',
       heading: 'Rules',
-      sections: RULES_EN,
+      sections: publicRules('en'),
     },
     es: {
       title: 'Reglas · Play Chinchón',
       description: 'Cómo jugar al Chinchón en Play Chinchón: combinaciones, cierre, puntaje, cómo ganar la partida, el modo Chinchón y el modo Menos 10.',
       heading: 'Reglas',
-      sections: RULES_ES,
+      sections: publicRules('es'),
     },
   },
   '/faq': {

@@ -64,10 +64,10 @@ function headingIndex(html, tag, heading) {
   return i;
 }
 
-test('in-game Rules render three separate mode cards in Classic, Minus 10, Chinchon order', () => {
+test('in-game Rules render separate mode cards in Classic, Minus 10, Chinchon, Smoking Break order', () => {
   const { en, es } = appRules();
-  assert.deepEqual(modesOf(en), ['Classic Mode', 'Minus 10 Mode', 'Chinchon Mode']);
-  assert.deepEqual(modesOf(es), ['Modo Clasico:', 'Modo Menos 10:', 'Modo Chinchon:']);
+  assert.deepEqual(modesOf(en), ['Classic Mode', 'Minus 10 Mode', 'Chinchon Mode', 'Smoking Break Mode']);
+  assert.deepEqual(modesOf(es), ['Modo Clasico:', 'Modo Menos 10:', 'Modo Chinchon:', 'Modo Pausa de Cigarro:']);
   assert.match(INDEX, /id="gameplay-rules"/);
   assert.match(APP, /className = 'rules-mode'/);
   assert.match(CSS, /\.rules-mode \{/);
@@ -138,7 +138,7 @@ test('Minus 10 and Chinchon mode cards carry the engine thresholds and close rul
   assert.match(chinEs, /cierre falso deja tu mano boca arriba/);
 });
 
-test('HTTP: /rules and /rules?lang=es show three separated mode cards', async () => {
+test('HTTP: /rules and /rules?lang=es show separated mode cards', async () => {
   const server = createServer();
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const port = server.address().port;
@@ -154,13 +154,18 @@ test('HTTP: /rules and /rules?lang=es show three separated mode cards', async ()
     const classicEn = headingIndex(enHtml, 'h2', 'Classic Mode');
     const minusEn = headingIndex(enHtml, 'h2', 'Minus 10 Mode');
     const chinEn = headingIndex(enHtml, 'h2', 'Chinchón Mode');
-    assert.ok(classicEn < minusEn && minusEn < chinEn, 'EN /rules order: Classic, Minus 10, Chinchón');
+    const smokeEn = headingIndex(enHtml, 'h2', 'Smoking Break Mode');
+    assert.ok(classicEn < minusEn && minusEn < chinEn && chinEn < smokeEn, 'EN /rules order: Classic, Minus 10, Chinchón, Smoking Break');
     assert.match(enHtml, /class="rules-mode"/);
+    assert.match(enHtml, /15-second turn clock/);
+    assert.match(enHtml, /Premier Pass to host/);
 
     const classicEs = headingIndex(esHtml, 'h2', 'Modo Clásico');
     const minusEs = headingIndex(esHtml, 'h2', 'Modo Menos 10');
     const chinEs = headingIndex(esHtml, 'h2', 'Modo Chinchón');
-    assert.ok(classicEs < minusEs && minusEs < chinEs, 'ES /rules order: Clásico, Menos 10, Chinchón');
+    const smokeEs = headingIndex(esHtml, 'h2', 'Modo Pausa de Cigarro');
+    assert.ok(classicEs < minusEs && minusEs < chinEs && chinEs < smokeEs, 'ES /rules order: Clásico, Menos 10, Chinchón, Pausa de Cigarro');
+    assert.match(esHtml, /reloj de 15 segundos/);
 
     assert.match(enHtml, /More than one player can be eliminated in the same round/);
     assert.doesNotMatch(enHtml, /One player at a time/);
