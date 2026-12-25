@@ -276,8 +276,8 @@ test('UI: Account shows one username and birth year; seats stay flag-free; score
   assert.doesNotMatch(APP, /usernamePassNote/);
   assert.doesNotMatch(APP, /Premier Pass members can change their username once a year/);
   assert.match(APP, /usernameNextChange: 'Next username change available on \{date\}'/);
-  assert.match(APP, /passCompareUsername: 'Change your @username once a year \(keep your XP\)'/);
-  assert.match(APP, /passCompareUsername: 'Cambia tu @usuario una vez al año \(conserva tu XP\)'/);
+  assert.match(APP, /passCompareUsername: 'Change your @username once every 365 days \(keep your XP\)'/);
+  assert.match(APP, /passCompareUsername: 'Cambia tu @usuario una vez cada 365 dias \(conserva tu XP\)'/);
   assert.match(APP, /passCompareUsername/);
   assert.match(HTML, /id="lobby-mention-pop"/);
   assert.match(HTML, /id="table-mention-pop"/);

@@ -18,7 +18,7 @@ const API_VERSION = '2024-06-20';
 const MANAGED_API_VERSION = '2025-03-31.basil';
 // Eligible Managed Payments tax codes (Stripe's list, Dec 14, 2026).
 const TAX_CODE_COINS = 'txcd_10201003'; // Video Games - streamed - non subscription
-const TAX_CODE_PASS = 'txcd_10201004';  // Video Games - streamed - subscription
+const TAX_CODE_PASS = 'txcd_10201003';  // One-time Premier Pass uses the same non-subscription code
 function managedOn(env = process.env) { return /^(on|1|true|yes)$/i.test(String(env.CHINCHON_STRIPE_MANAGED || '').trim()); }
 let fetchImpl = (...a) => globalThis.fetch(...a);
 function setFetch(fn) { fetchImpl = fn || ((...a) => globalThis.fetch(...a)); }
@@ -109,22 +109,21 @@ async function createRefund({ key, paymentIntent, cents, idempotencyKey, metadat
   return call(key, 'POST', '/refunds', { payment_intent: paymentIntent, amount: cents, metadata }, idempotencyKey);
 }
 
-// R59 (Dec 13, 2026): one subscription Checkout session for the yearly
-// All-access pass. Uses the Price id in CHINCHON_STRIPE_PASS_PRICE_ID when set,
-// otherwise sends the yearly price inline (USD 6.99 a year).
+// One-time Checkout session for the Premier Pass. Uses the Price id in
+// CHINCHON_STRIPE_PASS_PRICE_ID when set, otherwise sends USD 8.99 inline.
 async function createPassCheckoutSession({ key, pass, priceId, accountId, email, customerId, successUrl, cancelUrl, managed = false }) {
   const lineItem = priceId
     ? { price: priceId, quantity: 1 }
-    : { quantity: 1, price_data: { currency: pass.currency, unit_amount: pass.cents, recurring: { interval: pass.interval }, product_data: { name: pass.en, tax_code: managed ? TAX_CODE_PASS : undefined } } };
+    : { quantity: 1, price_data: { currency: pass.currency || 'usd', unit_amount: pass.cents, product_data: { name: pass.checkoutName || 'Chinchón Premier Pass', description: pass.checkoutDescription || 'One-time payment · Lifetime access', tax_code: managed ? TAX_CODE_PASS : undefined } } };
   const metadata = { app: 'chinchon', account_id: accountId, product: pass.id };
   return call(key, 'POST', '/checkout/sessions', {
-    mode: 'subscription',
+    mode: 'payment',
     'line_items[0]': lineItem,
     client_reference_id: accountId,
     customer: customerId || undefined,
     customer_email: customerId ? undefined : (email || undefined),
     metadata,
-    subscription_data: { metadata },
+    payment_intent_data: { metadata },
     managed_payments: managed ? { enabled: true } : undefined,
     success_url: successUrl,
     cancel_url: cancelUrl,

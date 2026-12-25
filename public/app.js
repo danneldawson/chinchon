@@ -245,8 +245,8 @@ const I18N = {
     accountItemCount: '{n} items',
     accountItemCountOne: '1 item',
     accountEmailExists: 'An account with this email already exists.',
-    accountRenews: 'Renews on {date}',
-    accountEnds: 'Ends on {date}',
+    accountRenews: 'Premier Pass',
+    accountEnds: 'Premier Pass',
     accountGuestNote: 'You are playing as a guest. Sign in to keep XP, coins and a membership.',
     accountOpen: 'Open account',
     dobLabel: 'Date of birth',
@@ -289,13 +289,14 @@ const I18N = {
     modesLockedShop: 'Unlock Extra Game Modes in the lobby shop',
     shopTabPass: 'Pass',
     passTitle: 'Premier Pass',
-    passPriceLine: '{price} a year. Renews every year until you cancel.',
+    passPriceLine: '{price} one-time · Lifetime access',
     passGet: 'Get the pass',
-    passActiveRenews: 'Your pass is active. It renews on {date}.',
-    passActiveEnds: 'Your pass is cancelled and stays active until {date}.',
+    passActiveLifetime: 'Your Premier Pass is active. Lifetime access.',
+    passActiveRenews: 'Your Premier Pass is active.',
+    passActiveEnds: 'Your Premier Pass is active.',
     passEnded: 'Your pass has ended. Items you bought with coins are still yours.',
-    passManage: 'Manage or cancel',
-    passManageNote: 'Cancel any time in the billing page. Your pass stays active until the end of the paid year.',
+    passManage: 'Manage billing',
+    passManageNote: 'Open the billing page for this account.',
     passSignIn: 'Sign in with email to get the pass.',
     passBuyOff: 'The pass is not on sale right now.',
     passIncluded: 'Included in your pass',
@@ -364,7 +365,7 @@ const I18N = {
     passCompareExtras: 'Host Live Tables 5+ players',
     passCompareBots: 'Unlock The Unpredictable Family Advanced Bots',
     passCompareRedHot: 'Host the Red Hot Table',
-    passCompareUsername: 'Change your @username once a year (keep your XP)',
+    passCompareUsername: 'Change your @username once every 365 days (keep your XP)',
     landingPreviewLabel: 'A Spanish deck on the table',
     signInForXp: 'Sign in and get 200 free coins, then earn XP as you play',
     signInXpOnly: 'Sign in and earn XP as you play',
@@ -659,8 +660,8 @@ const I18N = {
     accountItemCount: '{n} artículos',
     accountItemCountOne: '1 artículo',
     accountEmailExists: 'Ya existe una cuenta con este correo.',
-    accountRenews: 'Se renueva el {date}',
-    accountEnds: 'Termina el {date}',
+    accountRenews: 'Pase Premier',
+    accountEnds: 'Pase Premier',
     accountGuestNote: 'Estas jugando como invitado. Entra para guardar XP, monedas y una membresia.',
     accountOpen: 'Abrir cuenta',
     dobLabel: 'Fecha de nacimiento',
@@ -703,13 +704,14 @@ const I18N = {
     modesLockedShop: 'Desbloquea Modos de Juego en la tienda del lobby',
     shopTabPass: 'Pase',
     passTitle: 'Pase Premier',
-    passPriceLine: '{price} al ano. Se renueva cada ano hasta que lo canceles.',
+    passPriceLine: '{price} pago único · Acceso de por vida',
     passGet: 'Obtener el pase',
-    passActiveRenews: 'Tu pase esta activo. Se renueva el {date}.',
-    passActiveEnds: 'Tu pase esta cancelado y sigue activo hasta el {date}.',
+    passActiveLifetime: 'Tu Pase Premier esta activo. Acceso de por vida.',
+    passActiveRenews: 'Tu Pase Premier esta activo.',
+    passActiveEnds: 'Tu Pase Premier esta activo.',
     passEnded: 'Tu pase termino. Los articulos que compraste con monedas siguen siendo tuyos.',
-    passManage: 'Administrar o cancelar',
-    passManageNote: 'Cancela cuando quieras en la pagina de pagos. Tu pase sigue activo hasta el final del ano pagado.',
+    passManage: 'Administrar pagos',
+    passManageNote: 'Abre la pagina de pagos de esta cuenta.',
     passSignIn: 'Inicia sesion con tu correo para obtener el pase.',
     passBuyOff: 'El pase no esta a la venta ahora.',
     passIncluded: 'Incluido en tu pase',
@@ -778,7 +780,7 @@ const I18N = {
     passCompareExtras: 'Crear mesas en vivo de 5+ jugadores',
     passCompareBots: 'Desbloquea los bots avanzados de La Familia Impredecible',
     passCompareRedHot: 'Crear la mesa Al rojo vivo',
-    passCompareUsername: 'Cambia tu @usuario una vez al año (conserva tu XP)',
+    passCompareUsername: 'Cambia tu @usuario una vez cada 365 dias (conserva tu XP)',
     landingPreviewLabel: 'Una baraja española en la mesa',
     signInForXp: 'Entra y recibe 200 monedas gratis, y gana XP al jugar',
     signInXpOnly: 'Entra y gana XP al jugar',
@@ -4532,7 +4534,7 @@ async function enterLobby() {
 }
 
 // ----------------------------------------------------------- Quick Play (Dec 20, 2026)
-// The lobby table cards are gone. Anyone in the lobby — guest or yearly
+// The lobby table cards are gone. Anyone in the lobby — guest or Premier Pass
 // All-access member — taps Quick Play to fill an open seat at a hosted table.
 // Multiplayer stays beside it so a host can still open a table.
 var tableView = null; // kept so lobbyDelay() and older poll tests stay stable
@@ -6089,13 +6091,7 @@ function renderShopHeader(c) {
 }
 function membershipLine() {
   const m = state.membership || (state.coins && state.coins.pass) || {};
-  if (m.active) {
-    const dateMs = m.status === 'ending' ? m.endsAt : m.renewsAt;
-    const date = dateMs ? passDate(dateMs) : '';
-    const status = t('accountMember');
-    if (!date) return status;
-    return `${status} · ${t(m.status === 'ending' ? 'accountEnds' : 'accountRenews').replace('{date}', date)}`;
-  }
+  if (m.active) return t('accountMember');
   return t('accountFree');
 }
 function accountOwnedGroups() {
@@ -6536,11 +6532,10 @@ function renderPassTab(panel, c) {
   // Dec 23, 2026 (Dannel): price and Get the pass sit directly under the shop tabs.
   const card = shopEl('div', 'shop-item pass-card');
   card.appendChild(shopEl('h4', 'pass-card-title', t('passTitle')));
-  card.appendChild(shopEl('span', 'pass-price', t('passPriceLine').replace('{price}', ps.price || '$6.99')));
+  card.appendChild(shopEl('span', 'pass-price', t('passPriceLine').replace('{price}', ps.price || '$8.99')));
   const act = shopEl('div', 'shop-act');
   if (ps.active) {
-    const date = passDate(ps.status === 'ending' ? ps.endsAt : ps.renewsAt);
-    card.appendChild(shopEl('span', 'shop-inuse pass-status', t(ps.status === 'ending' ? 'passActiveEnds' : 'passActiveRenews').replace('{date}', date)));
+    card.appendChild(shopEl('span', 'shop-inuse pass-status', t('passActiveLifetime')));
   } else if (c.signedIn && ps.status === 'ended') {
     card.appendChild(shopEl('span', 'dim pass-status', t('passEnded')));
   }

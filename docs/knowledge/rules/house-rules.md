@@ -24,6 +24,7 @@ test that asserted the wrong behaviour.
 - Dannel's shop pricing ruling of Dec 13, 2026 (R58, decks 200, backs 100, tables 50, no bundles).
 - Dannel's yearly pass ruling of Dec 13, 2026 (R59, All-access pass, USD 7.99 a year, auto-renews until cancelled).
 - Dannel's yearly pass price of Dec 23, 2026 (All-access pass, USD 6.99 a year; price change to R59).
+- Dannel's Premier Pass ruling of Dec 25, 2026 (one-time USD 8.99 lifetime payment; replaces the yearly subscription).
 - Dannel's sign-up ruling of Dec 13, 2026 (R60, 200 welcome coins for every new account, not for tournaments).
 - Dannel's ruling of Dec 13, 2026 (R61, coins are not transferable; after 14 days non-refundable).
 - Dannel's game-mode ruling of Dec 19, 2026 (R64, Classic and Minus 10).
@@ -686,6 +687,11 @@ Tests: `test/pass-r59-dec13.test.js`, `test/pass-entitlement-r59-dec13.test.js`.
 Dannel: the all-access pass ("Pase de acceso total") price goes from $8.99 a year to **$6.99 a year (699 cents)**. Logged as a price change to R59, not a new ruling. The inline Stripe Checkout price, the Pass tab price (EN "$6.99 a year", ES "$6.99 al ano"), legal/billing copy (EN "$6.99/year", ES "$6.99/año") and the tests use 699. If `CHINCHON_STRIPE_PASS_PRICE_ID` is set, Stripe charges whatever that Stripe Price says instead of the inline price, so that Price must be 6.99 too. Everything else in R59 is unchanged.
 **Status: In code on branch, not merged, not deployed.**
 Tests: `test/pass-r59-dec13.test.js`, `test/pass-entitlement-r59-dec13.test.js`, `test/pass-price-dec23.test.js`, `test/legal-seo-dec20.test.js`.
+
+**Premier Pass one-time lifetime payment (Dec 25, 2026).**
+Dannel: the Premier Pass / Pase Premier is a **one-time USD 8.99 lifetime payment**, replacing the yearly subscription. Checkout is Stripe `mode: 'payment'` with inline `unit_amount: 899` unless `CHINCHON_STRIPE_PASS_PRICE_ID` is set. A paid session grants a permanent pass (`lifetime: true`, no expiry). Refunds and disputes of that payment revoke the pass. Legacy yearly records stay readable until their paid period ends.
+**Status: In code on branch, not merged, not deployed.**
+Tests: `test/pass-lifetime-dec25.test.js`, `test/pass-r59-dec13.test.js`, `test/pass-entitlement-r59-dec13.test.js`, `test/pass-price-dec23.test.js`, `test/legal-seo-dec20.test.js`.
 
 **R60. 200 welcome coins for every new sign-up account, not for tournaments (Dec 13, 2026).**
 Dannel (10:07 PM PT): "start every sign up account with a 200 coin in their account, the free 200 cannot be used towards tournaments." Later confirmed: "one name one email one bonus".

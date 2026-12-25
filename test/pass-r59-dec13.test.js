@@ -47,7 +47,7 @@ async function startPass(base, accountId, tag, endS = nowS() + 365 * 86400) {
 const coinsOf = async (base, cookie) => (await H.api(base, 'GET', '/api/coins', null, cookie)).json;
 const cat = (c, id) => c.catalog.find((x) => x.id === id);
 
-test('R59 checkout: signed-in only; subscription mode, yearly USD 6.99, account metadata', () => H.withServer(createServer, async (base) => {
+test('R59 checkout: signed-in only; payment mode, one-time USD 8.99, account metadata', () => H.withServer(createServer, async (base) => {
   assert.strictEqual((await H.api(base, 'POST', '/api/pass/checkout', {})).status, 401);
   const u = await H.signUp(base, mailer, 'pass-checkout@x.co', 'Passy');
   const calls = [];
@@ -57,14 +57,14 @@ test('R59 checkout: signed-in only; subscription mode, yearly USD 6.99, account 
     const r = await H.api(base, 'POST', '/api/pass/checkout', {}, u.cookie);
     assert.deepStrictEqual([r.status, r.json.url], [200, 'https://checkout.stripe.com/c/pay/cs_pass_new']);
     const form = new URLSearchParams(calls[0].init.body);
-    assert.strictEqual(form.get('mode'), 'subscription');
-    assert.strictEqual(form.get('line_items[0][price_data][unit_amount]'), '699');
-    assert.strictEqual(form.get('line_items[0][price_data][recurring][interval]'), 'year');
-    assert.strictEqual(form.get('line_items[0][price_data][product_data][name]'), 'Premier Pass');
-    assert.strictEqual(form.get('subscription_data[metadata][account_id]'), u.id);
+    assert.strictEqual(form.get('mode'), 'payment');
+    assert.strictEqual(form.get('line_items[0][price_data][unit_amount]'), '899');
+    assert.strictEqual(form.get('line_items[0][price_data][recurring][interval]'), null);
+    assert.strictEqual(form.get('line_items[0][price_data][product_data][name]'), 'Chinchón Premier Pass');
+    assert.strictEqual(form.get('payment_intent_data[metadata][account_id]'), u.id);
     assert.strictEqual(coins().passCheckout('cs_pass_new').account_id, u.id);
     const c = await coinsOf(base, u.cookie);
-    assert.deepStrictEqual([c.pass.en, c.pass.es, c.pass.price, c.pass.status, c.pass.active], ['Premier Pass', 'Pase Premier', '$6.99', 'none', false]);
+    assert.deepStrictEqual([c.pass.en, c.pass.es, c.pass.price, c.pass.status, c.pass.active], ['Premier Pass', 'Pase Premier', '$8.99', 'none', false]);
   } finally {
     stripe.setFetch(async (url, init) => {
       const m = /\/v1\/subscriptions\/([^/?]+)$/.exec(url);
@@ -169,5 +169,6 @@ test('R59 page: Pass tab first (Dec 16, Dannel), hidden with coins off; status t
   assert.match(app, /shopTabPass: 'Pass'/);
   assert.match(app, /shopTabPass: 'Pase'/);
   const es = app.slice(app.indexOf("passTitle: 'Pase"), app.indexOf("passIncluded: 'Incluido") + 40);
-  assert.doesNotMatch(es, /[áéíóúü¿¡]/);
+  assert.match(es, /pago único · Acceso de por vida/);
+  assert.doesNotMatch(es, /al ano|cada ano|renueva|suscrip/i);
 });

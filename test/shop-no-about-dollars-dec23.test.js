@@ -2,7 +2,7 @@
 
 // Dec 23, 2026 (Dannel): coin-priced shop items no longer show an "about $2.00"
 // / "unos $2.00" line under the Buy button. Cash items keep their real USD
-// prices: coin packs and the $6.99/year Premier Pass.
+// prices: coin packs and the $8.99 one-time Premier Pass.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -25,9 +25,9 @@ test('coin-priced shop items do not render an about-$ equivalent under Buy', () 
 test('cash coin packs and the Premier Pass still show real USD prices', () => {
   assert.match(APP, /shopPackLine: '\{coins\} coins · \{price\}'/);
   assert.match(APP, /shopPackLine: '\{coins\} monedas · \{price\}'/);
-  assert.match(APP, /passPriceLine: '\{price\} a year/);
-  assert.match(APP, /passPriceLine: '\{price\} al ano/);
+  assert.match(APP, /passPriceLine: '\{price\} one-time · Lifetime access'/);
+  assert.match(APP, /passPriceLine: '\{price\} pago único · Acceso de por vida'/);
   assert.match(APP, /t\('shopPackLine'\)\.replace\('\{coins\}'/);
   assert.match(APP, /t\('passPriceLine'\)\.replace\('\{price\}'/);
-  assert.match(APP, /\$6\.99/);
+  assert.match(APP, /\$8\.99/);
 });

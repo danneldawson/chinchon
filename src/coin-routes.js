@@ -105,11 +105,11 @@ function createCoinRoutes(deps) {
     const st = passMod.passState(row);
     return {
       id: passMod.PASS.id, en: passMod.PASS.en, es: passMod.PASS.es,
-      price: '$' + (passMod.PASS.cents / 100).toFixed(2), interval: passMod.PASS.interval,
+      price: '$' + (passMod.PASS.cents / 100).toFixed(2), lifetime: true,
       buyEnabled: passBuyEnabled(),
       active: st.active, status: st.status, renewsAt: st.renewsAt, endsAt: st.endsAt,
-      cancelAtPeriodEnd: st.cancelAtPeriodEnd,
-      canManage: !!(row && row.customerId) && !!key(),
+      expiresAt: st.expiresAt, cancelAtPeriodEnd: st.cancelAtPeriodEnd,
+      canManage: !!(row && row.customerId && !row.lifetime && !st.lifetime) && !!key(),
     };
   }
 
@@ -157,6 +157,7 @@ function createCoinRoutes(deps) {
     if (!s || s.object !== 'checkout.session') return { status: 200, result: 'ignored: not a session' };
     if (s.mode === 'subscription') return handlePassCheckout(event);
     if (s.mode && s.mode !== 'payment') return { status: 200, result: 'ignored: not a payment' };
+    if (isPassPaymentSession(s)) return handleLifetimePassCheckout(event);
     if (s.payment_status !== 'paid') return { status: 200, result: 'waiting: not paid yet' };
     if (!!event.livemode !== liveKey()) return { status: 200, result: 'ignored: live/test mode mismatch' };
     const pack = packFromSession(s);
@@ -183,6 +184,11 @@ function createCoinRoutes(deps) {
     if (!pi) return { status: 200, result: 'ignored: no payment id' };
     if (coins().seenEvent(event.id)) return { status: 200, result: 'duplicate' };
     const r = coins().applyRefund({ paymentIntent: pi, cumulativeCents: Number(ch.amount_refunded) || 0, ref: ch.id });
+    if (!r.ok && r.error === 'no-such-purchase') {
+      const passR = coins().revokePassByPayment({ paymentIntent: pi, status: 'refunded', stateAt: (Number(event.created) || 0) * 1000 });
+      coins().noteEvent(event.id, event.type, passR.ok ? (passR.duplicate ? 'duplicate' : 'pass: refund revoked') : passR.error);
+      return { status: 200, result: passR.ok ? (passR.duplicate ? 'duplicate' : 'pass: refund revoked') : `ignored: ${passR.error}` };
+    }
     if (r.ok && r.partialRefund) log.error(`[coins] partial refund in Stripe for purchase ${r.lotId}: account flagged for review (R57: no partial refunds)`);
     coins().noteEvent(event.id, event.type, r.ok ? (r.duplicate ? 'duplicate' : `took ${r.coinsTaken}, short ${r.coinsShort}${r.partialRefund ? ', partial refund flagged' : ''}`) : r.error);
     return { status: 200, result: r.ok ? (r.duplicate ? 'duplicate' : (r.partialRefund ? 'refund applied; partial refund flagged' : 'refund applied')) : `ignored: ${r.error}` };
@@ -194,6 +200,11 @@ function createCoinRoutes(deps) {
     if (!pi) return { status: 200, result: 'ignored: no payment id' };
     if (coins().seenEvent(event.id)) return { status: 200, result: 'duplicate' };
     const r = coins().applyDispute({ paymentIntent: pi, ref: d.id });
+    if (!r.ok && r.error === 'no-such-purchase') {
+      const passR = coins().revokePassByPayment({ paymentIntent: pi, status: 'disputed', stateAt: (Number(event.created) || 0) * 1000 });
+      coins().noteEvent(event.id, event.type, passR.ok ? (passR.duplicate ? 'duplicate' : 'pass: dispute revoked') : passR.error);
+      return { status: 200, result: passR.ok ? (passR.duplicate ? 'duplicate' : 'pass: dispute revoked') : `ignored: ${passR.error}` };
+    }
     coins().noteEvent(event.id, event.type, r.ok ? `took ${r.coinsTaken || 0}` : r.error);
     return { status: 200, result: r.ok ? (r.duplicate ? 'duplicate' : 'dispute applied') : `ignored: ${r.error}` };
   }
@@ -216,6 +227,16 @@ function createCoinRoutes(deps) {
     return ends.length ? Math.max(...ends) * 1000 : undefined;
   }
   function metaAccount(md) { return md && md.app === 'chinchon' && md.account_id ? String(md.account_id) : null; }
+  function isPassPaymentSession(s) {
+    if (!s) return false;
+    const md = s.metadata || {};
+    if (md.app && md.app !== 'chinchon') return false;
+    if (s.id && coins().passCheckout(s.id)) return true;
+    return md.product === passMod.PASS.id;
+  }
+  function paymentIntentOf(s) {
+    return typeof s.payment_intent === 'string' ? s.payment_intent : (s.payment_intent && s.payment_intent.id) || null;
+  }
   function accountForSubscription({ subscriptionId, customerId, metadata, sessionId, clientRef }) {
     const known = coins().passCheckout(sessionId);
     const bySub = coins().passBySubscription(subscriptionId);
@@ -226,6 +247,29 @@ function createCoinRoutes(deps) {
   async function fetchSubscription(id) {
     if (!id || !key()) return null;
     try { return await stripeMod.retrieveSubscription({ key: key(), subscriptionId: id }); } catch (e) { log.error('[pass] could not read subscription:', e.message); return null; }
+  }
+
+  function handleLifetimePassCheckout(event) {
+    const s = event.data && event.data.object;
+    if (!s || s.object !== 'checkout.session') return { status: 200, result: 'ignored: not a session' };
+    if (coins().seenEvent(event.id)) return { status: 200, result: 'duplicate' };
+    if (s.payment_status && s.payment_status !== 'paid') return { status: 200, result: 'waiting: not paid yet' };
+    if (!!event.livemode !== liveKey()) return { status: 200, result: 'ignored: live/test mode mismatch' };
+    const known = coins().passCheckout(s.id);
+    const accountId = (known && known.account_id) || s.client_reference_id || metaAccount(s.metadata) || (s.metadata && s.metadata.account_id);
+    if (!accountId || !accounts.get(accountId)) return { status: 200, result: 'ignored: unknown account' };
+    if (String(s.currency || '').toLowerCase() !== 'usd' || Number(s.amount_total) !== passMod.PASS.cents) {
+      log.error(`[pass] amount mismatch on ${s.id}: ${s.amount_total} ${s.currency}`);
+      coins().noteEvent(event.id, event.type, 'pass: amount mismatch');
+      return { status: 200, result: 'ignored: amount mismatch' };
+    }
+    const r = coins().savePass({
+      accountId, customerId: idOf(s.customer) || undefined, paymentIntent: paymentIntentOf(s) || undefined,
+      sessionId: s.id, lifetime: true, status: 'active', currentPeriodEnd: 0, cancelAtPeriodEnd: false,
+      stateAt: (Number(event.created) || 0) * 1000,
+    });
+    coins().noteEvent(event.id, event.type, r.stale ? 'pass: stale' : 'pass: lifetime recorded');
+    return { status: 200, result: r.stale ? 'pass: stale event ignored' : 'pass: lifetime recorded' };
   }
 
   async function handlePassCheckout(event) {
@@ -256,6 +300,11 @@ function createCoinRoutes(deps) {
     if (md.app && md.app !== 'chinchon') return { status: 200, result: 'ignored: not a chinchon subscription' };
     const accountId = accountForSubscription({ subscriptionId: sub.id, customerId: idOf(sub.customer), metadata: md });
     if (!accountId) return { status: 200, result: 'ignored: unknown subscription' };
+    const cur = coins().passFor(accountId);
+    if (cur && cur.lifetime) {
+      coins().noteEvent(event.id, event.type, 'pass: lifetime kept');
+      return { status: 200, result: 'ignored: lifetime pass' };
+    }
     const deleted = event.type === 'customer.subscription.deleted';
     const r = coins().savePass({
       accountId, customerId: idOf(sub.customer) || undefined, subscriptionId: sub.id,
@@ -278,6 +327,11 @@ function createCoinRoutes(deps) {
       || (inv.parent && inv.parent.subscription_details && inv.parent.subscription_details.metadata) || {};
     const accountId = accountForSubscription({ subscriptionId: subId, customerId: idOf(inv.customer), metadata: md });
     if (!accountId) return { status: 200, result: 'ignored: unknown subscription' };
+    const existing = coins().passFor(accountId);
+    if (existing && existing.lifetime) {
+      coins().noteEvent(event.id, event.type, 'pass: lifetime kept');
+      return { status: 200, result: 'ignored: lifetime pass' };
+    }
     const sub = await fetchSubscription(subId);
     const cur = coins().passFor(accountId);
     const end = subPeriodEndMs(sub) || invoicePeriodEndMs(inv);
