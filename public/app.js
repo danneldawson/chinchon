@@ -4270,7 +4270,7 @@ $('btn-alone-ok').onclick = async () => {
   closeMeldZoom();
   stopRedHotWaitShow(false);
   show($('lobby'));
-  $('lobby-main').classList.remove('hidden');
+  showLobbyMain();
   await lobbyPoll();
 };
 // Piles are directly tappable (the "physical game" feel). Gated to the draw
@@ -4483,6 +4483,13 @@ let lobbyChatSeen = 0;
 
 let enteringLobby = false;
 
+function showLobbyMain() {
+  const main = $('lobby-main');
+  if (!main) return;
+  main.classList.remove('hidden');
+  main.scrollTop = 0;
+}
+
 async function enterLobby() {
   if (enteringLobby) return;
   enteringLobby = true;
@@ -4512,7 +4519,7 @@ async function enterLobby() {
     return;
   }
   $('lobby-enter').classList.add('hidden');
-  $('lobby-main').classList.remove('hidden');
+  showLobbyMain();
   applyLang(); // translate the lobby strings to the chosen language
   $('lobby-name').value = res.name;
   lobbyChatSeen = 0;
@@ -5327,7 +5334,7 @@ function goToLobby() {
   applyHispaniaTableBack();
   applyCardBack(savedBack());
   show($('globby'));
-  $('lobby-main').classList.remove('hidden');
+  showLobbyMain();
   $('lobby-enter').classList.add('hidden');
   showHostLeftNotice();
   setLobbyChatOpen(false, { focus: false });
@@ -5352,7 +5359,7 @@ function showDisplaced() {
     $('lobby-name').value = '';
     $('lobby-name').focus();
     show($('globby'));
-    $('lobby-main').classList.remove('hidden');
+    showLobbyMain();
     $('lobby-enter').classList.remove('hidden');
     lobbyPoll();
     startLobbyPolling();
@@ -5436,7 +5443,7 @@ function closeRules() {
     try { if (/^\/rules\/?$/.test(location.pathname)) history.replaceState(null, '', '/'); } catch (_) { /* ignore */ }
     return;
   }
-  $('lobby-main').classList.remove('hidden');
+  showLobbyMain();
   startLobbyPolling();
 }
 $('btn-gameplay-close').onclick = () => closeRules();

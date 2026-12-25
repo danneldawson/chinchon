@@ -2176,7 +2176,6 @@ function serialize(room, seatId, since) {
     exposedHand: (i !== viewerSeat && exposedHandFor(room, i)) ? exposedHandFor(room, i) : null,
   }));
 
-  const split = scoring.bestSplit(hand);
   const modeNow = roomGameMode(room);
   const canCloseNow = state.turn === viewerSeat && state.phase === 'discard' && closeAvailable(hand, match.players[viewerSeat] ? match.players[viewerSeat].total : null, modeNow);
 
@@ -2267,7 +2266,7 @@ function serialize(room, seatId, since) {
     discardHistory: state.discard.slice(-DISCARD_HISTORY_N),
     yourHand: hand,
     lastDrawnId: state.lastDrawn ? state.lastDrawn.id : null,
-    yourDeadwood: split.deadwood,
+    yourDeadwood: scoring.readoutDeadwood(hand),
     canClose: canCloseNow,
     // Which of YOUR 8 cards may be the closing discard. Absent for everyone else.
     closeCards: (state.turn === viewerSeat && state.phase === 'discard')

@@ -343,6 +343,22 @@ function scoreHand(hand) {
   return bestSplit(hand).deadwood;
 }
 
+// Leftover shown on the hand readout. On a 7-card hold this is the current
+// deadwood. On an 8-card discard turn the player still has to throw one card,
+// so the readout is the best leftover among the seven cards they could keep
+// (Room PIER: 4+4+4 / 6+6+6 with 3 and 10 left shows leftover 3, not 13).
+function readoutDeadwood(hand) {
+  if (!Array.isArray(hand) || hand.length === 0) return 0;
+  if (hand.length !== HAND_SIZE + 1) return bestSplit(hand).deadwood;
+  let best = Infinity;
+  for (let i = 0; i < hand.length; i++) {
+    const kept = hand.slice(0, i).concat(hand.slice(i + 1));
+    const deadwood = bestSplit(kept).deadwood;
+    if (deadwood < best) best = deadwood;
+  }
+  return best;
+}
+
 module.exports = {
   HAND_SIZE,
   MAX_LEFTOVER_TO_CLOSE,
@@ -356,6 +372,7 @@ module.exports = {
   byDiscardPreference,
   canClose,
   scoreHand,
+  readoutDeadwood,
   splitKey,
   validateDeclaredClose,
 };
