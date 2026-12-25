@@ -5591,8 +5591,9 @@ function hideNameConfirm(edit) {
 }
 function landingGo() {
   if (state.account) { signedInNameConfirmed = true; return enterLobby(); }
-  if (!nameConfirming) return showNameConfirm();
-  return undefined;
+  if (!$('lobby-name').value.trim()) { $('lobby-name').focus(); return undefined; }
+  if (!updateNamePreview()) { $('lobby-name').focus(); return undefined; }
+  return enterLobby();
 }
 $('lobby-name').addEventListener('input', () => { if (!state.account) updateNamePreview(); });
 $('btn-name-continue').onclick = () => {

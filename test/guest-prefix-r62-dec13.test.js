@@ -216,4 +216,8 @@ test('R62 UI: landing preview + confirm step, sign-in appear step with Continue 
   assert.doesNotMatch(step, /editBtn/);
   // Signed-in players cannot skip: landingGo only enters when confirmed.
   assert.match(app, /if \(state\.account\) \{ signedInNameConfirmed = true; return enterLobby\(\); \}/);
+  // Dec 25, 2026 (Dannel): guest Join enters the lobby directly without a Continue/Edit confirmation dialogue.
+  const lg = app.slice(app.indexOf('function landingGo()'), app.indexOf('}', app.indexOf('function landingGo()')) + 1);
+  assert.doesNotMatch(lg, /showNameConfirm/);
+  assert.match(lg, /return enterLobby\(\);/);
 });
