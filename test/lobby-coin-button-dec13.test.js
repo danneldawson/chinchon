@@ -65,18 +65,17 @@ function runRender({ coins, account, lang = 'en' }) {
   return dom.els;
 }
 
-test('Rules sits top-left as a circular i, and Exit sits top-right as a circular X, above the lobby', () => {
-  const rulesCorner = globby.indexOf('id="lobby-rules-corner"');
+test('Rules (circular i) sits next to Exit (circular X) in the top-right lobby corner, and header aligns with inner mode buttons', () => {
+  assert.strictEqual(globby.indexOf('id="lobby-rules-corner"'), -1, 'no separate top-left rules corner');
   const corner = globby.indexOf('id="lobby-corner"');
-  assert.ok(rulesCorner > 0 && rulesCorner < corner && corner < globby.indexOf('<div id="lobby-main"'), 'Rules corner sits before Leave, both before the lobby body');
-  const rulesBlock = globby.slice(rulesCorner, corner);
+  assert.ok(corner > 0 && corner < globby.indexOf('<div id="lobby-main"'), 'lobby corner sits before the lobby body');
   const block = globby.slice(corner, globby.indexOf('<div id="lobby-main"'));
-  assert.match(rulesBlock, /id="btn-rules-top"/);
-  assert.match(rulesBlock, /aria-label="Rules"/);
-  assert.match(rulesBlock, /class="lobby-rules-icon" aria-hidden="true">i</);
-  assert.match(rulesBlock, /class="lobby-rules-label" data-i18n="rules">Rules</);
-  assert.doesNotMatch(block, /id="btn-rules-top"/);
+  assert.match(block, /id="btn-rules-top"/);
+  assert.match(block, /aria-label="Rules"/);
+  assert.match(block, /class="lobby-rules-icon" aria-hidden="true">i</);
+  assert.match(block, /class="lobby-rules-label" data-i18n="rules">Rules</);
   assert.match(block, /id="btn-leave-lobby"/);
+  assert.ok(block.indexOf('id="btn-rules-top"') < block.indexOf('id="btn-leave-lobby"'), 'i sits immediately left of X');
   assert.match(block, /aria-label="Exit"/);
   assert.match(block, /class="lobby-exit-icon" aria-hidden="true">✕</);
   assert.match(block, /class="lobby-exit-label" data-i18n="lobbyExit">Exit</);
@@ -85,7 +84,7 @@ test('Rules sits top-left as a circular i, and Exit sits top-right as a circular
   assert.strictEqual((HTML.match(/id="btn-leave-lobby"/g) || []).length, 1);
   assert.doesNotMatch(header, /btn-rules-top|btn-leave-lobby/);
   assert.match(CSS, /#globby > \.lobby-corner \{[^}]*position: absolute; top: \d+px; right: \d+px;/);
-  assert.match(CSS, /#globby > \.lobby-rules-corner \{[^}]*position: absolute; top: \d+px; left: \d+px;/);
+  assert.doesNotMatch(CSS, /\.lobby-rules-corner/);
   assert.match(CSS, /#btn-rules-top\.lobby-rules-btn \{[^}]*width: 32px;/);
   assert.match(CSS, /#btn-rules-top\.lobby-rules-btn:hover/);
   assert.match(CSS, /#btn-rules-top\.lobby-rules-btn:focus-visible/);
@@ -101,7 +100,9 @@ test('Rules sits top-left as a circular i, and Exit sits top-right as a circular
   assert.match(APP, /lobbyExit: 'Exit'/);
   assert.match(APP, /lobbyExit: 'Salir'/);
   // Shown only while the lobby is shown.
-  assert.match(CSS, /#globby:has\(> #lobby-main:not\(\.hidden\)\) > \.lobby-corner,\s*#globby:has\(> #lobby-main:not\(\.hidden\)\) > \.lobby-rules-corner \{ display: flex; \}/);
+  assert.match(CSS, /#globby:has\(> #lobby-main:not\(\.hidden\)\) > \.lobby-corner \{ display: flex; \}/);
+  // Header coin & user box inset matches the 1px panel border + 14px horizontal card padding of the inner mode buttons.
+  assert.match(CSS, /#lobby-main \.lobby-header \{[^}]*padding: 0 15px;[^}]*box-sizing: border-box;/);
   // Small corner pills.
   assert.match(CSS, /\.corner-pill \{[^}]*height: 26px;/);
 });

@@ -2637,18 +2637,12 @@ body.shop-open { overflow: hidden; }
   position: absolute; top: 6px; right: 8px; z-index: 3;
   display: flex; gap: 6px; align-items: center;
 }
-#globby > .lobby-rules-corner {
-  position: absolute; top: 6px; left: 8px; z-index: 4;
-  display: flex; align-items: center;
-}
 /* Follows the lobby itself: shown only while #lobby-main is shown. */
-#globby > .lobby-corner, #globby:has(> #lobby-main.hidden) > .lobby-corner, #globby.hidden > .lobby-corner,
-#globby > .lobby-rules-corner, #globby:has(> #lobby-main.hidden) > .lobby-rules-corner, #globby.hidden > .lobby-rules-corner { display: none; }
-#globby:has(> #lobby-main:not(.hidden)) > .lobby-corner,
-#globby:has(> #lobby-main:not(.hidden)) > .lobby-rules-corner { display: flex; }
+#globby > .lobby-corner, #globby:has(> #lobby-main.hidden) > .lobby-corner, #globby.hidden > .lobby-corner { display: none; }
+#globby:has(> #lobby-main:not(.hidden)) > .lobby-corner { display: flex; }
 #btn-rules-top.lobby-rules-btn {
   box-sizing: border-box; height: 32px; width: 32px; margin: 0; padding: 0;
-  display: inline-flex; align-items: center; justify-content: flex-start;
+  display: inline-flex; align-items: center; justify-content: flex-end;
   overflow: hidden; border-radius: 999px; border: 1px solid var(--accent);
   background: rgba(20, 22, 28, 0.55); color: var(--accent);
   font-weight: 800; font-size: 0.95em; line-height: 1; white-space: nowrap;
@@ -2671,7 +2665,7 @@ html[lang="es"] #btn-rules-top.lobby-rules-btn:hover,
 html[lang="es"] #btn-rules-top.lobby-rules-btn:focus-visible { width: 6rem; }
 #btn-rules-top.lobby-rules-btn:hover .lobby-rules-label,
 #btn-rules-top.lobby-rules-btn:focus-visible .lobby-rules-label {
-  max-width: 4.4rem; margin-right: 10px; opacity: 1;
+  max-width: 4.4rem; margin-left: 10px; opacity: 1;
 }
 #btn-rules-top.lobby-rules-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 #btn-leave-lobby.lobby-exit-btn {
@@ -2749,7 +2743,6 @@ html[lang="es"] #btn-leave-lobby.lobby-exit-btn:focus-visible { width: 5.5rem; }
 }
 @media (max-width: 420px) {
   #globby > .lobby-corner { top: 6px; right: 6px; gap: 5px; }
-  #globby > .lobby-rules-corner { top: 6px; left: 6px; }
   #globby > .lobby-corner .corner-pill { height: 24px; padding: 0 8px; font-size: 0.74em; }
 }
 
@@ -2856,7 +2849,7 @@ html[lang="es"] #btn-leave-lobby.lobby-exit-btn:focus-visible { width: 5.5rem; }
 /* R60 (Dec 13, 2026): welcome coins note. */
 .coin-bonus-note { font-size: .72rem; opacity: .8; margin: 2px 0; line-height: 1.2; }
 .coin-bonus-note.hidden { display: none; }
-#lobby-main .lobby-header { flex-wrap: nowrap; align-items: center; }
+#lobby-main .lobby-header { flex-wrap: nowrap; align-items: center; padding: 0 15px; box-sizing: border-box; }
 /* R62 (Dec 13, 2026): guest label + landing name preview/confirm. Font unchanged. */
 .name-preview { margin: 6px 0 2px; font-weight: 700; overflow-wrap: anywhere; }
 .name-preview.error { color: #b3261e; font-weight: 600; }
@@ -3158,7 +3151,6 @@ html.shop-open, body.shop-open { overflow: hidden; overscroll-behavior: none; }
 /* ---- UI Polish Batch C (Dec 22, 2026): Lobby (#3, #13, #14, #19, #26) ---- */
 #globby:has(> #lobby-main:not(.hidden)) { padding-top: 46px; }
 #globby > .lobby-corner { top: 8px; right: 10px; gap: 10px; }
-#globby > .lobby-rules-corner { top: 8px; left: 10px; }
 #globby > .lobby-corner .corner-pill {
   height: 32px; padding: 0 13px; font-size: 0.85em; gap: 4px;
 }
