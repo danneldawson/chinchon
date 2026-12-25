@@ -6802,12 +6802,7 @@ async function authPinSignIn() {
   $('btn-auth-pin-verify').disabled = false;
   if (!res || !res.ok) { $('auth-msg').textContent = authErrorText(res); return; }
   await refreshAccount();
-  const pending = currentPromoValue();
-  if (pending) {
-    const promoRes = await applyPromoCode(pending, $('auth-msg'));
-    if (promoRes && promoRes.ok) $('auth-msg').textContent = promoSuccessText(promoRes);
-  }
-  showExistingAppear();
+  await applyPendingPromoAfterSignIn();
 }
 function authOpenRecover() {
   if ($('auth-recover-old-email')) $('auth-recover-old-email').value = ($('auth-email-input') && $('auth-email-input').value.trim()) || '';
@@ -6855,12 +6850,16 @@ async function authVerify() {
   // R59: an existing account must see "You will appear as: <locked name>" and
   // press Continue before it can reach the lobby or a table.
   await refreshAccount();
+  await applyPendingPromoAfterSignIn();
+}
+
+let pendingPromoNotice = '';
+async function applyPendingPromoAfterSignIn() {
   const pending = currentPromoValue();
-  if (pending) {
-    const promoRes = await applyPromoCode(pending, $('auth-msg'));
-    if (promoRes && promoRes.ok) $('auth-msg').textContent = promoSuccessText(promoRes);
-  }
+  const promoRes = pending ? await applyPromoCode(pending, null) : null;
+  pendingPromoNotice = promoRes ? (promoRes.ok ? promoSuccessText(promoRes) : t(promoErrorKey(promoRes))) : '';
   showExistingAppear();
+  if (pendingPromoNotice) $('auth-msg').textContent = pendingPromoNotice;
 }
 
 function showExistingAppear() {
@@ -6882,6 +6881,8 @@ async function authAppearContinue() {
   closeAuth();
   await refreshAccount();
   updateNamePreview();
+  if (pendingPromoNotice && $('lobby-msg')) $('lobby-msg').textContent = pendingPromoNotice;
+  pendingPromoNotice = '';
 }
 async function authCheckName() {
   const name = $('auth-name-input').value.trim();
