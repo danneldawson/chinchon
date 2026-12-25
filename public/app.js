@@ -362,6 +362,7 @@ const I18N = {
     passCompareUsername: 'Change your @username once a year (keep your XP)',
     landingPreviewLabel: 'A Spanish deck on the table',
     signInForXp: 'Sign up and get 200 free coins, then earn XP as you play',
+    alreadyHaveAccount: 'Already have an account?',
     signInXpOnly: 'Sign in and earn XP as you play',
     guestsNoXp: 'Guests can play without XP.',
     signedInAs: 'Signed in as',
@@ -771,6 +772,7 @@ const I18N = {
     passCompareUsername: 'Cambia tu @usuario una vez al año (conserva tu XP)',
     landingPreviewLabel: 'Una baraja española en la mesa',
     signInForXp: 'Entra y recibe 200 monedas gratis, y gana XP al jugar',
+    alreadyHaveAccount: 'Ya tienes cuenta?',
     signInXpOnly: 'Entra y gana XP al jugar',
     guestsNoXp: 'Los invitados pueden jugar sin XP.',
     signedInAs: 'Conectado como',
@@ -6831,6 +6833,7 @@ async function authConfirmName() {
   }
 }
 $('btn-signin').onclick = () => openAuth('auth-email');
+if ($('btn-signin-returning')) $('btn-signin-returning').onclick = () => openAuth('auth-email');
 $('btn-auth-send').onclick = authSend;
 if ($('btn-auth-pin')) $('btn-auth-pin').onclick = authOpenPin;
 if ($('btn-auth-pin-verify')) $('btn-auth-pin-verify').onclick = authPinSignIn;
