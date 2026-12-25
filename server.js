@@ -2375,6 +2375,9 @@ const MIME = {
   '.svg': 'image/svg+xml', '.webp': 'image/webp', '.ico': 'image/x-icon',
   '.woff2': 'font/woff2', // public/fonts: card rank numerals
   '.m4a': 'audio/mp4', // public/ambience.m4a and public/beats/*.m4a (HTML Audio needs this)
+  '.mp3': 'audio/mpeg', // public/sounds/guided/*.mp3
+  '.wav': 'audio/wav',
+  '.ogg': 'audio/ogg',
   '.json': 'application/json; charset=utf-8', // public/lobby-tips.json
   '.txt': 'text/plain; charset=utf-8',
   '.xml': 'application/xml; charset=utf-8',

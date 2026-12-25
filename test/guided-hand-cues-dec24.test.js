@@ -227,9 +227,37 @@ test('sound registry: missing files and muted state never throw', async () => {
   assert.strictEqual(await fallbackReg.play('guided_win'), true);
   assert.ok(fallbackCalls.includes('osc'), 'missing file uses the Web Audio fallback');
   assert.deepStrictEqual(GuidedSounds.EVENTS, ['guided_hint', 'guided_meld', 'guided_close_ready', 'guided_win']);
+  assert.deepStrictEqual(GuidedSounds.EXTS, ['.mp3', '.wav', '.ogg'], 'loader prefers mp3 first');
   const readme = fs.readFileSync(path.join(__dirname, '../public/sounds/guided/README.md'), 'utf8');
   assert.match(readme, /guided_hint/);
   assert.match(readme, /\.mp3/);
+});
+
+test('when the mp3 is present the loader never requests wav or ogg', async () => {
+  const asked = [];
+  const fakeBuf = new Uint8Array([1, 2, 3, 4]).buffer;
+  const fakeCtx = {
+    currentTime: 0,
+    state: 'running',
+    destination: {},
+    resume: async () => {},
+    decodeAudioData(buf, ok) { ok({ duration: 0.1 }); },
+    createBufferSource() { return { connect() {}, start() {}, buffer: null }; },
+    createGain() { return { gain: { value: 1 }, connect() {} }; },
+  };
+  const reg = GuidedSounds.createRegistry({
+    isMuted: () => false,
+    fetch: async (url) => {
+      asked.push(url);
+      if (String(url).endsWith('.mp3')) {
+        return { ok: true, arrayBuffer: async () => fakeBuf };
+      }
+      return { ok: false };
+    },
+    getCtx: () => fakeCtx,
+  });
+  assert.strictEqual(await reg.play('guided_hint'), true);
+  assert.deepStrictEqual(asked, ['/sounds/guided/guided_hint.mp3']);
 });
 
 const { createServer } = require('../server');
@@ -245,6 +273,22 @@ function post(p, body) {
 }
 test.before(async () => { server = createServer(); await new Promise((r) => server.listen(0, r)); port = server.address().port; });
 test.after(() => server && server.close());
+
+test('HTTP: the four custom Guided hand MP3s exist and are served as audio/mpeg', async () => {
+  const dir = path.join(__dirname, '../public/sounds/guided');
+  for (const name of ['guided_hint', 'guided_meld', 'guided_close_ready', 'guided_win']) {
+    const file = path.join(dir, name + '.mp3');
+    assert.ok(fs.existsSync(file), file + ' exists');
+    const disk = fs.readFileSync(file);
+    assert.ok(disk.length > 1000, name + ' is a real clip');
+    const res = await fetch('http://127.0.0.1:' + port + '/sounds/guided/' + name + '.mp3');
+    assert.strictEqual(res.status, 200, name + ' HTTP 200');
+    assert.strictEqual(res.headers.get('content-type'), 'audio/mpeg', name + ' MIME');
+    const body = Buffer.from(await res.arrayBuffer());
+    assert.strictEqual(body.length, disk.length, name + ' byte length');
+    assert.ok(body.subarray(0, 3).toString('ascii') === 'ID3' || body[0] === 0xff, name + ' looks like MP3');
+  }
+});
 
 test('HTTP: /api/guided/new and /act return card roles and the recommended move', async () => {
   const n = await post('/api/guided/new', { lesson: 1 });

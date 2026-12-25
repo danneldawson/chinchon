@@ -1,7 +1,10 @@
 # Guided-hand sound files
 
-Drop optional custom clips here for the four Guided hand events. The game
-looks for each name with these extensions, in order: `.mp3`, `.wav`, `.ogg`.
+Dannel's custom clips live here as 128 kbps MP3s:
+`guided_hint.mp3`, `guided_meld.mp3`, `guided_close_ready.mp3`, `guided_win.mp3`.
+
+The game looks for each name with these extensions, in order: `.mp3`, `.wav`, `.ogg`.
+When the `.mp3` is present it is the only file requested.
 
 | File stem | When it plays |
 |---|---|
