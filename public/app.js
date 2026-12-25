@@ -6589,23 +6589,34 @@ async function redeemAccessCode(code, btn) {
   const res = await postJson('/api/shop/redeem', { code }).then((r) => r.json()).catch(() => null);
   btn.disabled = false;
   if (!res || !res.ok) {
-    const err = res && res.error;
+    const err = res && (res.error || res.code);
     shopMsg(
       err === 'code-used' ? 'shopCodeUsed'
         : err === 'already-full-access' ? 'shopCodeAlready'
         : err === 'too-many-tries' ? 'shopCodeTooMany'
         : err === 'not-signed-in' ? 'shopSignIn'
-        : err === 'invalid-code' ? 'shopCodeInvalid'
+        : err === 'invalid-code' || err === 'invalid' ? 'shopCodeInvalid'
+        : err === 'already-redeemed' ? 'promoAlready'
+        : err === 'disabled' ? 'promoDisabled'
         : 'shopError'
     );
     return;
   }
   state.shopCodeOpen = false;
-  state.coins = res;
-  noteUnlockedDecks(res.catalog.filter((x) => x.kind === 'deck' && x.open).map((x) => x.id));
+  if (res.catalog) {
+    state.coins = res;
+    noteUnlockedDecks(res.catalog.filter((x) => x.kind === 'deck' && x.open).map((x) => x.id));
+  }
+  await refreshAccount();
+  await refreshCoins();
   renderCoins();
   renderQuickPlay();
-  shopMsg('shopCodeOk');
+  if (shopIsOpen()) renderShop();
+  if (res.kind === 'promo') {
+    if ($('shop-msg')) $('shop-msg').textContent = promoSuccessText(res);
+  } else {
+    shopMsg('shopCodeOk');
+  }
 }
 async function buyItem(item, btn) {
   shopMsg('');
@@ -6666,10 +6677,17 @@ function promoErrorKey(res) {
   if (err === 'already-redeemed') return 'promoAlready';
   if (err === 'disabled') return 'promoDisabled';
   if (err === 'not-signed-in') return 'promoNeedSignIn';
-  if (err === 'invalid') return 'promoInvalid';
+  if (err === 'invalid' || err === 'invalid-code') return 'promoInvalid';
+  if (err === 'code-used') return 'shopCodeUsed';
+  if (err === 'already-full-access') return 'shopCodeAlready';
+  if (err === 'too-many-tries') return 'shopCodeTooMany';
   return 'shopError';
 }
 function promoSuccessText(res) {
+  if (res && (res.kind === 'access-code' || res.fullAccess === true) && res.kind !== 'promo') {
+    const msg = res.message && (res.message[lang] || res.message.en);
+    return msg || t('shopCodeOk');
+  }
   const n = Number(res && (res.granted || res.coins)) || 0;
   return t('promoAdded').replace('{n}', n.toLocaleString());
 }
@@ -6689,6 +6707,7 @@ async function applyPromoCode(code, msgEl) {
     rememberPromo('');
     if ($('auth-promo-input')) $('auth-promo-input').value = '';
     if ($('shop-promo-input')) $('shop-promo-input').value = '';
+    await refreshAccount();
     await refreshCoins();
     renderCoins();
     if (shopIsOpen()) renderShop();
@@ -6783,12 +6802,7 @@ async function authPinSignIn() {
   $('btn-auth-pin-verify').disabled = false;
   if (!res || !res.ok) { $('auth-msg').textContent = authErrorText(res); return; }
   await refreshAccount();
-  const pending = currentPromoValue();
-  if (pending) {
-    const promoRes = await applyPromoCode(pending, $('auth-msg'));
-    if (promoRes && promoRes.ok) $('auth-msg').textContent = promoSuccessText(promoRes);
-  }
-  showExistingAppear();
+  await applyPendingPromoAfterSignIn();
 }
 function authOpenRecover() {
   if ($('auth-recover-old-email')) $('auth-recover-old-email').value = ($('auth-email-input') && $('auth-email-input').value.trim()) || '';
@@ -6836,12 +6850,16 @@ async function authVerify() {
   // R59: an existing account must see "You will appear as: <locked name>" and
   // press Continue before it can reach the lobby or a table.
   await refreshAccount();
+  await applyPendingPromoAfterSignIn();
+}
+
+let pendingPromoNotice = '';
+async function applyPendingPromoAfterSignIn() {
   const pending = currentPromoValue();
-  if (pending) {
-    const promoRes = await applyPromoCode(pending, $('auth-msg'));
-    if (promoRes && promoRes.ok) $('auth-msg').textContent = promoSuccessText(promoRes);
-  }
+  const promoRes = pending ? await applyPromoCode(pending, null) : null;
+  pendingPromoNotice = promoRes ? (promoRes.ok ? promoSuccessText(promoRes) : t(promoErrorKey(promoRes))) : '';
   showExistingAppear();
+  if (pendingPromoNotice) $('auth-msg').textContent = pendingPromoNotice;
 }
 
 function showExistingAppear() {
@@ -6863,6 +6881,8 @@ async function authAppearContinue() {
   closeAuth();
   await refreshAccount();
   updateNamePreview();
+  if (pendingPromoNotice && $('lobby-msg')) $('lobby-msg').textContent = pendingPromoNotice;
+  pendingPromoNotice = '';
 }
 async function authCheckName() {
   const name = $('auth-name-input').value.trim();

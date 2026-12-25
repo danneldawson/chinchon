@@ -41,7 +41,7 @@ function readRaw(req, max = MAX_WEBHOOK_BYTES) {
 }
 
 function createCoinRoutes(deps) {
-  const { getCoins, accounts, requestAccount, readBody, sendJson, env = process.env, log = console } = deps;
+  const { getCoins, accounts, requestAccount, readBody, sendJson, env = process.env, log = console, lookupCoinPromo, redeemCoinPromo } = deps;
   const coins = () => getCoins();
   const key = () => env.STRIPE_SECRET_KEY || '';
   const webhookSecret = () => env.STRIPE_WEBHOOK_SECRET || '';
@@ -484,10 +484,26 @@ function createCoinRoutes(deps) {
         const ip = String(req.headers['x-forwarded-for'] || (req.socket && req.socket.remoteAddress) || '').split(',')[0].trim();
         const r = accounts.redeemAccessCode(a.id, body.code, ip);
         if (!r.ok) {
+          const promoFallback = (r.error === 'invalid-code' || r.error === 'already-full-access')
+            && typeof lookupCoinPromo === 'function' && typeof redeemCoinPromo === 'function';
+          if (promoFallback) {
+            const looked = lookupCoinPromo(body.code);
+            if (looked && looked.ok) {
+              const promo = redeemCoinPromo(a, body.code);
+              if (promo && promo.ok) {
+                return sendJson(res, 200, { ok: true, ...summary(a), ...promo, kind: 'promo' });
+              }
+              const pst = promo && promo.error === 'already-redeemed' ? 409
+                : promo && promo.error === 'not-signed-in' ? 401
+                : promo && promo.error === 'coins-off' ? 404
+                : 400;
+              return sendJson(res, pst, promo || { error: 'invalid-code' });
+            }
+          }
           const st = r.error === 'too-many-tries' ? 429 : (r.error === 'code-used' || r.error === 'already-full-access' ? 409 : 400);
           return sendJson(res, st, { error: r.error });
         }
-        return sendJson(res, 200, { ok: true, ...summary(a) });
+        return sendJson(res, 200, { ok: true, kind: 'access-code', ...summary(a) });
       });
     }
     // Family access codes: Bearer CHINCHON_ADMIN_TOKEN or the signed-in Dannel owner.

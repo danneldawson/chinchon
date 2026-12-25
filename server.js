@@ -2622,7 +2622,7 @@ function handleAuth(req, res, p, method) {
       let promo = null;
       const promoRaw = body.promo != null ? body.promo : body.promoCode;
       if (promoRaw != null && String(promoRaw).trim()) {
-        promo = redeemPromoForAccount(accounts.get(r.account.id), promoRaw);
+        promo = redeemPromoForAccount(accounts.get(r.account.id), promoRaw, requestIp(req));
       }
       return sendJson(res, 200, {
         ok: true, account: r.account, unlockedDecks: unlockedDecksFor({ accountId: r.account.id }),
@@ -2703,6 +2703,8 @@ function pinErrorBody(r) {
 
 const coinRoutes = require('./src/coin-routes').createCoinRoutes({
   getCoins: () => coins, accounts, requestAccount, readBody, sendJson,
+  lookupCoinPromo: (raw) => promoCodes.lookupForRedeem(raw),
+  redeemCoinPromo: (account, raw) => redeemCoinPromoForAccount(account, raw),
 });
 const suspensionRoutes = require('./src/suspension-routes').createSuspensionRoutes({
   suspensions, accounts, adminAuth: require('./src/admin-auth').createAdminAuth(), readBody, sendJson,
@@ -4069,6 +4071,15 @@ const PROMO_MSGS = {
   'already-redeemed': { en: 'You already redeemed this code.', es: 'Ya canjeaste este código.' },
   'not-signed-in': { en: 'Sign in to redeem a promo code.', es: 'Inicia sesión para canjear un código promocional.' },
   'coins-off': { en: 'Coins are off.', es: 'Las monedas están desactivadas.' },
+  'code-used': { en: 'That code has already been used.', es: 'Ese codigo ya se uso.' },
+  'already-full-access': { en: 'Your account already has full access.', es: 'Tu cuenta ya tiene acceso completo.' },
+  'too-many-tries': { en: 'Too many tries. Please wait a few minutes.', es: 'Demasiados intentos. Espera unos minutos.' },
+  'invalid-code': { en: 'That code is not valid.', es: 'Ese codigo no es valido.' },
+};
+
+const FULL_ACCESS_UNLOCKED = {
+  en: 'Full access unlocked. Every deck, back, table and extra is yours.',
+  es: 'Acceso total desbloqueado. Todas las barajas, dorsos, mesas y extras son tuyos.',
 };
 
 function promoError(error, extra = {}) {
@@ -4076,9 +4087,17 @@ function promoError(error, extra = {}) {
   return { ok: false, error, code: error, message, ...extra };
 }
 
+function requestIp(req) {
+  return String((req && req.headers && req.headers['x-forwarded-for']) || (req && req.socket && req.socket.remoteAddress) || '').split(',')[0].trim();
+}
+
+function knownCoinPromo(rawCode) {
+  return !!(promoCodes.get(rawCode));
+}
+
 // Credit a promo once per account. Welcome coins are granted separately and
 // stay unchanged. The redeemed code is stored on the account.
-function redeemPromoForAccount(account, rawCode) {
+function redeemCoinPromoForAccount(account, rawCode) {
   if (!account) return promoError('not-signed-in');
   if (!coinsEnabled()) return promoError('coins-off');
   const looked = promoCodes.lookupForRedeem(rawCode);
@@ -4100,6 +4119,7 @@ function redeemPromoForAccount(account, rawCode) {
   if (!credited.duplicate) promoCodes.noteUse(promo.code);
   return {
     ok: true,
+    kind: 'promo',
     code: promo.code,
     coins: promo.coins,
     granted: credited.duplicate ? 0 : promo.coins,
@@ -4112,10 +4132,34 @@ function redeemPromoForAccount(account, rawCode) {
   };
 }
 
+function redeemAccessCodeForPromo(account, rawCode, ip) {
+  const access = accounts.redeemAccessCode(account.id, rawCode, ip);
+  if (access.ok) {
+    return {
+      ok: true,
+      kind: 'access-code',
+      fullAccess: true,
+      message: { ...FULL_ACCESS_UNLOCKED },
+    };
+  }
+  if (access.error === 'invalid-code') return promoError('invalid');
+  if (access.error === 'not-signed-in') return promoError('not-signed-in');
+  return promoError(access.error || 'invalid');
+}
+
+// Coin promo first; if the code is not a known coin promo, try a family
+// full-access code so Sign-in / Shop promo boxes accept ESTEBAN as well as UP200.
+function redeemPromoForAccount(account, rawCode, ip = '') {
+  if (!account) return promoError('not-signed-in');
+  if (knownCoinPromo(rawCode)) return redeemCoinPromoForAccount(account, rawCode);
+  return redeemAccessCodeForPromo(account, rawCode, ip);
+}
+
 function promoStatus(result) {
   if (result.ok) return 200;
   if (result.error === 'not-signed-in') return 401;
-  if (result.error === 'already-redeemed') return 409;
+  if (result.error === 'already-redeemed' || result.error === 'code-used' || result.error === 'already-full-access') return 409;
+  if (result.error === 'too-many-tries') return 429;
   if (result.error === 'coins-off') return 404;
   return 400;
 }
@@ -4125,7 +4169,7 @@ function handlePromoApi(req, res, p, method) {
     return readBody(req).then((body) => {
       const me = requestAccount(req);
       if (!me) return sendJson(res, 401, promoError('not-signed-in'));
-      const result = redeemPromoForAccount(me, body.code != null ? body.code : body.promo);
+      const result = redeemPromoForAccount(me, body.code != null ? body.code : body.promo, requestIp(req));
       return sendJson(res, promoStatus(result), result.ok
         ? { ...result, coinsBalance: result.balance }
         : result);
