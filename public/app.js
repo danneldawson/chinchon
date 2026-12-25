@@ -361,7 +361,7 @@ const I18N = {
     passCompareRedHot: 'Host the Red Hot Table',
     passCompareUsername: 'Change your @username once a year (keep your XP)',
     landingPreviewLabel: 'A Spanish deck on the table',
-    signInForXp: 'Sign in and get 200 free coins, then earn XP as you play',
+    signInForXp: 'Sign up and get 200 free coins, then earn XP as you play',
     signInXpOnly: 'Sign in and earn XP as you play',
     guestsNoXp: 'Guests can play without XP.',
     signedInAs: 'Signed in as',
