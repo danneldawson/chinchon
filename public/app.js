@@ -37,6 +37,7 @@ const I18N = {
   en: {
     title: 'CHINCHON',
     joinLobby: 'Join lobby',
+    goToLobby: 'Go to Lobby',
     playNowGuest: 'Play Now as a Guest',
     guestGuidedHand: 'Guided hand',
     guestGuidedHint: 'Learn as you play',
@@ -549,6 +550,7 @@ const I18N = {
   es: {
     title: 'CHINCHON',
     joinLobby: 'Entrar a la sala',
+    goToLobby: 'Ir a la sala',
     playNowGuest: 'Jugar ahora como invitado',
     guestGuidedHand: 'Mano guiada',
     guestGuidedHint: 'Aprende jugando',
@@ -6016,6 +6018,13 @@ function renderAccount(me) {
   $('account-guest').classList.toggle('hidden', !!a);
   $('account-in').classList.toggle('hidden', !a);
   renderGuestPlayButton();
+  if ($('lobby-enter')) $('lobby-enter').classList.toggle('is-signed-in', !!a);
+  const goBtn = $('btn-go-lobby');
+  if (goBtn) {
+    const key = a ? 'goToLobby' : 'joinLobby';
+    goBtn.dataset.i18n = key;
+    goBtn.textContent = t(key);
+  }
   const nameInput = $('lobby-name');
   if (a) {
     $('account-name').textContent = a.name;
@@ -6025,12 +6034,15 @@ function renderAccount(me) {
     $('account-xp-fill').style.width = `${Math.round((a.intoLevel / a.perLevel) * 100)}%`;
     nameInput.value = a.name;
     nameInput.readOnly = true;
+    nameInput.disabled = true;
     if (me.unlockedDecks) noteUnlockedDecks(me.unlockedDecks);
-    updateNamePreview(); // R59: signed-in players see their locked name
+    if ($('name-preview')) $('name-preview').classList.add('hidden');
   } else {
-    if (nameInput.readOnly) nameInput.value = '';
+    if (nameInput.readOnly || nameInput.disabled) nameInput.value = '';
     nameInput.readOnly = false;
+    nameInput.disabled = false;
   }
+  paintLandingPreview();
   if (state.coins) renderCoins();
 }
 async function refreshAccount() {
@@ -7059,8 +7071,7 @@ async function authRecoverVerify() {
   const res = await postJson('/api/auth/recover/verify', { newEmail: authState.recoverNewEmail, code, locale: lang }).then((r) => r.json()).catch(() => null);
   $('btn-auth-recover-verify').disabled = false;
   if (!res || !res.ok) { $('auth-msg').textContent = authErrorText(res); return; }
-  await refreshAccount();
-  showExistingAppear();
+  await finishSignedInAuth();
 }
 async function authResend() {
   const res = await postJson('/api/auth/request', { email: authState.email, locale: lang }).then((r) => r.json()).catch(() => null);
@@ -7085,8 +7096,16 @@ async function applyPendingPromoAfterSignIn() {
   const pending = currentPromoValue();
   const promoRes = pending ? await applyPromoCode(pending, null) : null;
   pendingPromoNotice = promoRes ? (promoRes.ok ? promoSuccessText(promoRes) : t(promoErrorKey(promoRes))) : '';
-  showExistingAppear();
-  if (pendingPromoNotice) $('auth-msg').textContent = pendingPromoNotice;
+  await finishSignedInAuth();
+}
+
+async function finishSignedInAuth() {
+  signedInNameConfirmed = true;
+  if ($('btn-auth-back')) $('btn-auth-back').classList.remove('hidden');
+  closeAuth();
+  await refreshAccount();
+  if (pendingPromoNotice && $('lobby-msg')) $('lobby-msg').textContent = pendingPromoNotice;
+  pendingPromoNotice = '';
 }
 
 function showExistingAppear() {
@@ -7533,11 +7552,13 @@ function paintLandingPreview() {
   const wrap = document.getElementById('landing-preview');
   if (!box || typeof suitEmblem !== 'function') return;
   if (wrap) wrap.setAttribute('aria-label', t('landingPreviewLabel'));
-  const cards = [
-    { rank: 1, suit: 'Oros' },
-    { rank: 7, suit: 'Copas' },
-    { rank: 12, suit: 'Espadas' },
-  ];
+  const cards = state.account
+    ? [{ rank: 1, suit: 'Oros' }]
+    : [
+      { rank: 1, suit: 'Oros' },
+      { rank: 7, suit: 'Copas' },
+      { rank: 12, suit: 'Espadas' },
+    ];
   box.innerHTML = cards.map((c) => {
     const wild = c.rank === 1 && c.suit === 'Oros';
     const face = wild
