@@ -89,7 +89,6 @@ CREATE TABLE IF NOT EXISTS ledger (
   ref TEXT,
   note TEXT
 );
-CREATE INDEX IF NOT EXISTS ledger_account ON ledger(account_id, id);
 CREATE TRIGGER IF NOT EXISTS ledger_no_update BEFORE UPDATE ON ledger
   BEGIN SELECT RAISE(ABORT, 'the coin ledger is append-only'); END;
 CREATE TRIGGER IF NOT EXISTS ledger_no_delete BEFORE DELETE ON ledger
@@ -117,9 +116,6 @@ CREATE TABLE IF NOT EXISTS passes (
   payment_intent TEXT,
   session_id TEXT
 );
-CREATE INDEX IF NOT EXISTS passes_customer ON passes (customer_id);
-CREATE INDEX IF NOT EXISTS passes_subscription ON passes (subscription_id);
-CREATE INDEX IF NOT EXISTS passes_payment_intent ON passes (payment_intent);
 -- Pass Checkout sessions, to map a session back to its account.
 CREATE TABLE IF NOT EXISTS pass_checkouts (
   session_id TEXT PRIMARY KEY,
@@ -165,6 +161,16 @@ CREATE TABLE IF NOT EXISTS flags (
 );
 `;
 
+// Indexes run only after migrations. CREATE TABLE IF NOT EXISTS leaves an
+// existing production table unchanged, so an index on a new column must wait
+// until ALTER TABLE has added that column.
+const INDEXES = `
+CREATE INDEX IF NOT EXISTS ledger_account ON ledger(account_id, id);
+CREATE INDEX IF NOT EXISTS passes_customer ON passes (customer_id);
+CREATE INDEX IF NOT EXISTS passes_subscription ON passes (subscription_id);
+CREATE INDEX IF NOT EXISTS passes_payment_intent ON passes (payment_intent);
+`;
+
 // R60: a coins.db made before R60 has a ledger CHECK without 'bonus'. SQLite
 // cannot change a CHECK, so rebuild the ledger table once, keeping every row
 // and the append-only triggers. Does nothing on a new or already migrated file.
@@ -201,14 +207,27 @@ function migrateLedgerBonusType(db) {
   }
 }
 
-// Existing coins.db files created before the lifetime pass need the new columns.
-function migratePassLifetime(db) {
-  const cols = db.prepare('PRAGMA table_info(passes)').all().map((c) => c.name);
+function tableColumns(db, table) {
+  return db.prepare(`PRAGMA table_info(${table})`).all().map((c) => c.name);
+}
+
+// Idempotent: add each missing column, leave existing rows untouched.
+function addMissingColumns(db, table, defs) {
+  const cols = tableColumns(db, table);
   if (!cols.length) return;
-  if (!cols.includes('lifetime')) db.exec('ALTER TABLE passes ADD COLUMN lifetime INTEGER NOT NULL DEFAULT 0');
-  if (!cols.includes('payment_intent')) db.exec('ALTER TABLE passes ADD COLUMN payment_intent TEXT');
-  if (!cols.includes('session_id')) db.exec('ALTER TABLE passes ADD COLUMN session_id TEXT');
-  db.exec('CREATE INDEX IF NOT EXISTS passes_payment_intent ON passes (payment_intent)');
+  for (const [name, decl] of defs) {
+    if (!cols.includes(name)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${name} ${decl}`);
+  }
+}
+
+// Existing coins.db files created before the lifetime pass need the new columns.
+// CREATE TABLE IF NOT EXISTS does not add columns to a table that already exists.
+function migratePassLifetime(db) {
+  addMissingColumns(db, 'passes', [
+    ['lifetime', 'INTEGER NOT NULL DEFAULT 0'],
+    ['payment_intent', 'TEXT'],
+    ['session_id', 'TEXT'],
+  ]);
 }
 
 function createCoinStore(opts = {}) {
@@ -224,6 +243,7 @@ function createCoinStore(opts = {}) {
   db.exec(SCHEMA);
   migrateLedgerBonusType(db);
   migratePassLifetime(db);
+  db.exec(INDEXES);
 
   const q = {
     balance: db.prepare('SELECT coins FROM balances WHERE account_id = ?'),
