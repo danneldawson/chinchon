@@ -7,6 +7,8 @@
 // free account may take one Red Table Quick Play per Pacific calendar day.
 // Guests skip Red Tables: they do not collect or lose XP.
 // Hosting a Red Table still needs a Pass.
+// One Killer Round rooms are ordinary hosted waiting tables: guests and
+// non-Pass players may fill an open seat. Only hosting needs Premier Pass.
 
 const HOST_ACTIVE_MS = 60 * 1000;
 // Same day key as visitor counts: America/Los_Angeles, YYYY-MM-DD.

@@ -816,6 +816,7 @@ button, .card, .pile, input { touch-action: manipulation; }
 /* Header: room code + Leave on one line, the scores wrap underneath. */
 .board-top-row { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 2px 12px; width: 100%; }
 #room-code-tag { order: 0; }
+.mode-badge { order: 1; }
 .xp-to-win { order: 1; font-size: 0.78em; white-space: nowrap; line-height: 1.2; }
 #btn-pause-match { order: 2; margin: 0 0 0 auto; }
 #btn-leave-match { order: 2; margin: 0; }
@@ -2876,6 +2877,8 @@ html[lang="es"] #btn-leave-lobby.lobby-exit-btn:focus-visible { width: 5.5rem; }
 .room-deck-select { font: inherit; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 6px; padding: 2px 6px; margin-left: 4px; }
 .game-mode-row { margin: 8px 0; }
 .game-mode-row .modes-shop-hint { display: block; margin-top: 4px; }
+.mode-badge { font-size: 0.78em; white-space: nowrap; line-height: 1.2; }
+#game .mode-badge { font-size: 0.7em; }
 .seat.exposed .seat-fan { display: flex; flex-wrap: wrap; justify-content: center; gap: 1px; max-width: 92px; }
 .seat.exposed .fm-card { width: 18px; height: 26px; font-size: 9px; }
 .board-top-row > .sound-toggle.off { opacity: .45; }
