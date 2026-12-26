@@ -3623,3 +3623,25 @@ html:has(#globby:not(.hidden) > #lobby-main:not(.hidden)) body {
     grid-auto-rows: auto;
   }
 }
+
+/* Fast OAuth sign-up / sign-in buttons (Dec 25, 2026) */
+.auth-oauth { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 4px; }
+.auth-oauth.hidden { display: none; }
+.oauth-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  width: 100%; min-height: 44px; padding: 10px 14px; border-radius: 10px;
+  border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.06);
+  color: inherit; font-weight: 600; font-size: 14px; text-decoration: none;
+  cursor: pointer; transition: background .15s ease, border-color .15s ease;
+  box-sizing: border-box;
+}
+.oauth-btn:hover { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.28); }
+.oauth-btn.hidden { display: none; }
+.oauth-icon { flex: 0 0 18px; display: block; }
+.auth-oauth-divider {
+  display: flex; align-items: center; gap: 10px; margin: 8px 0 2px;
+  font-size: 12px; opacity: .72;
+}
+.auth-oauth-divider::before, .auth-oauth-divider::after {
+  content: ""; flex: 1; height: 1px; background: currentColor; opacity: .25;
+}

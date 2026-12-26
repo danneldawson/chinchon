@@ -425,6 +425,21 @@ function createStore(opts = {}) {
     return account ? { ok: true, token, account: publicAccount(account) } : { ok: true, token, needsName: true };
   }
 
+  // Fast OAuth sign-in/sign-up (Google, Apple, Facebook — Dec 25, 2026):
+  // Provider has already verified the email. Returning players sign right in;
+  // new emails get a pending session so they go straight to picking a username.
+  function signInWithVerifiedEmail(rawEmail) {
+    const email = normEmail(rawEmail);
+    if (!email) return { error: "bad-email" };
+    const susp = suspensionOf(email);
+    if (susp) return { error: "suspended", suspension: susp };
+    const account = idx.byEmail.get(email) || null;
+    if (account) clearPinFailures(account);
+    const token = newSession(account ? { accountId: account.id } : { email });
+    save();
+    return account ? { ok: true, token, account: publicAccount(account) } : { ok: true, token, needsName: true };
+  }
+
   function sessionOf(token) {
     if (!token) return null;
     const key = sha256(token);
@@ -914,6 +929,7 @@ function createStore(opts = {}) {
     createAccessCode, listAccessCodes, revokeAccessCode, redeemAccessCode,
     pinIsSet: (accountId) => pinIsSet(data.accounts[accountId]),
     setPin, removePin, signInWithPin, startEmailRecovery, verifyEmailRecovery, adminResetPinLockout,
+    signInWithVerifiedEmail,
     _data: () => data,
   };
 }

@@ -32,6 +32,7 @@ const quickPlay = require('./src/quick-play'); // lobby Quick Play: fill an open
 const shuffledPlay = require('./src/shuffled-play'); // member-only Shuffled Play (Dec 20, 2026)
 const xpMod = require('./src/xp');
 const accountsMod = require('./src/accounts');
+const oauthMod = require('./src/oauth');
 const handlesMod = require('./src/handles');
 const countriesMod = require('./src/countries');
 const announcementsMod = require('./src/announcements');
@@ -2683,8 +2684,79 @@ function sendSuspended(res, suspension) {
   return sendJson(res, 403, { error: 'suspended', until: message.until, message });
 }
 
+function readFormBody(req) {
+  return new Promise((resolve, reject) => {
+    let data = '';
+    let tooBig = false;
+    req.on('data', (c) => {
+      if (tooBig) return;
+      data += c;
+      if (data.length > MAX_BODY_CHARS) {
+        tooBig = true;
+        data = '';
+        reject(Object.assign(new Error('request body too large'), { status: 413 }));
+      }
+    });
+    req.on('end', () => {
+      if (tooBig) return;
+      resolve(new URLSearchParams(data));
+    });
+    req.on('error', reject);
+  });
+}
+
+function redirect302(res, location, cookies) {
+  const headers = { Location: location, 'Cache-Control': 'no-store' };
+  if (cookies && cookies.length) headers['Set-Cookie'] = cookies;
+  res.writeHead(302, headers);
+  res.end();
+}
+
 function handleAuth(req, res, p, method) {
   const ip = visitorsMod.clientIp(req) || '';
+  if (method === 'GET' && p === '/api/auth/providers') {
+    return sendJson(res, 200, { providers: oauthMod.configuredProviders() });
+  }
+  const oauthStartMatch = method === 'GET' && p.match(/^\/api\/auth\/oauth\/(google|apple|facebook)$/);
+  if (oauthStartMatch) {
+    const provider = oauthStartMatch[1];
+    if (!oauthMod.providerConfig(provider)) {
+      return redirect302(res, '/?auth_error=not_configured');
+    }
+    const state = oauthMod.makeState();
+    const baseUrl = oauthMod.baseUrlFromReq(req);
+    const authorizeUrl = oauthMod.buildAuthorizeUrl(provider, { state, baseUrl });
+    return redirect302(res, authorizeUrl, [oauthMod.stateCookieHeader(req, provider, state, oauthMod.STATE_TTL_SEC)]);
+  }
+  const oauthCbMatch = (method === 'GET' || method === 'POST') && p.match(/^\/api\/auth\/oauth\/(google|apple|facebook)\/callback$/);
+  if (oauthCbMatch) {
+    const provider = oauthCbMatch[1];
+    const clearState = oauthMod.stateCookieHeader(req, provider, '', 0);
+    const paramsPromise = method === 'POST'
+      ? readFormBody(req)
+      : Promise.resolve(new URL(req.url, 'http://localhost').searchParams);
+    return paramsPromise.then(async (params) => {
+      const errParam = params.get('error');
+      if (errParam) return redirect302(res, '/?auth_error=cancelled', [clearState]);
+      const code = params.get('code') || '';
+      const state = params.get('state') || '';
+      const savedState = parseCookies(req)[oauthMod.STATE_COOKIE] || '';
+      if (!code || !oauthMod.safeEqual(state, savedState)) {
+        return redirect302(res, '/?auth_error=state', [clearState]);
+      }
+      const baseUrl = oauthMod.baseUrlFromReq(req);
+      const exchanged = await oauthMod.exchangeCodeForEmail(provider, { code, baseUrl }).catch(() => ({ error: 'exchange-failed' }));
+      if (!exchanged || !exchanged.ok) {
+        const codeKey = (exchanged && exchanged.error === 'no-verified-email') ? 'no_email' : 'oauth_failed';
+        return redirect302(res, `/?auth_error=${codeKey}`, [clearState]);
+      }
+      const r = accounts.signInWithVerifiedEmail(exchanged.email);
+      if (r.error === 'suspended') return redirect302(res, '/?auth_error=suspended', [clearState]);
+      if (!r.ok) return redirect302(res, '/?auth_error=oauth_failed', [clearState]);
+      const maxAge = r.needsName ? 1800 : Math.floor(accountsMod.SESSION_TTL_MS / 1000);
+      return redirect302(res, '/?auth=oauth', [clearState, sessionCookie(req, r.token, maxAge)]);
+    }).catch(() => redirect302(res, '/?auth_error=oauth_failed', [clearState]));
+  }
   if (method === 'GET' && p === '/api/auth/me') {
     const s = accounts.sessionOf(sessionTokenOf(req));
     if (s && s.accountId) {
