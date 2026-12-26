@@ -3645,3 +3645,93 @@ html:has(#globby:not(.hidden) > #lobby-main:not(.hidden)) body {
 .auth-oauth-divider::before, .auth-oauth-divider::after {
   content: ""; flex: 1; height: 1px; background: currentColor; opacity: .25;
 }
+
+/* Signed-in landing page (Dec 25, 2026, Dannel):
+   Prepopulated greyed-out handle, same-size yellow Go to Lobby / Start tutorial / Shop,
+   standalone Classic deck wild card, Rules link, and same-size red Sign out.
+   Level, XP, and username badge stay in the Lobby. */
+#lobby-enter.is-signed-in {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+#lobby-enter.is-signed-in .lang-row { order: 1; margin: 0; }
+#lobby-enter.is-signed-in #lobby-name {
+  order: 2;
+  margin: 0;
+  background: rgba(255,255,255,.06);
+  color: rgba(255,255,255,.55);
+  border-color: rgba(255,255,255,.14);
+  opacity: .8;
+  cursor: default;
+  pointer-events: none;
+}
+#lobby-enter.is-signed-in .landing-buttons { order: 3; margin: 0; }
+#lobby-enter.is-signed-in .landing-tutorial { order: 4; margin: 0; width: 100%; }
+#lobby-enter.is-signed-in #account-bar,
+#lobby-enter.is-signed-in #account-in,
+#lobby-enter.is-signed-in #coin-line {
+  display: contents;
+}
+#lobby-enter.is-signed-in #account-in .account-line,
+#lobby-enter.is-signed-in #account-in .xp-bar,
+#lobby-enter.is-signed-in #account-in > p.dim,
+#lobby-enter.is-signed-in #coin-line .coin-dot,
+#lobby-enter.is-signed-in #coin-balance,
+#lobby-enter.is-signed-in #coin-bonus-note,
+#lobby-enter.is-signed-in #name-preview,
+#lobby-enter.is-signed-in #name-confirm {
+  display: none !important;
+}
+#lobby-enter.is-signed-in #btn-go-lobby,
+#lobby-enter.is-signed-in #btn-landing-tutorial,
+#lobby-enter.is-signed-in #btn-shop,
+#lobby-enter.is-signed-in #btn-signout {
+  display: block;
+  width: 100%;
+  min-height: 46px;
+  padding: 12px 16px;
+  margin: 0;
+  border-radius: 8px;
+  border: none;
+  font-family: "Baloo 2", sans-serif;
+  font-size: 1.02rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  box-sizing: border-box;
+}
+#lobby-enter.is-signed-in #btn-go-lobby,
+#lobby-enter.is-signed-in #btn-landing-tutorial,
+#lobby-enter.is-signed-in #btn-shop {
+  background: var(--accent);
+  color: #1a1d24;
+}
+#lobby-enter.is-signed-in #btn-shop { order: 5; }
+#lobby-enter.is-signed-in #landing-preview { order: 6; margin: 8px 0 2px; }
+#lobby-enter.is-signed-in .landing-felt {
+  width: auto;
+  height: auto;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+#lobby-enter.is-signed-in .landing-cards { height: auto; }
+#lobby-enter.is-signed-in .landing-card.card {
+  width: 64px;
+  height: 104px;
+  margin: 0;
+  transform: none;
+  --face-w: 64px;
+  box-shadow: 0 6px 16px rgba(0,0,0,.45);
+}
+#lobby-enter.is-signed-in .landing-card .marca-mark { width: 32px; height: 32px; }
+#lobby-enter.is-signed-in .landing-links { order: 7; margin: 0 0 2px; }
+#lobby-enter.is-signed-in #btn-signout {
+  order: 8;
+  background: #c0392b;
+  color: #fff;
+}
+#lobby-enter.is-signed-in #lobby-msg { order: 9; margin: 0; }
