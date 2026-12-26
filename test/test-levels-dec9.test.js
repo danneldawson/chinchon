@@ -1,9 +1,11 @@
 'use strict';
-// Dec 9, 2026 (Dannel): CHINCHON_TEST_LEVELS sets a level floor on named
+// Dec 9, 2026 (Dannel): CHINCHON_TEST_LEVELS sets a level bonus on named
 // accounts for testing, without touching their real XP.
+// Dec 26, 2026: the bonus is additive, so earned XP still advances the bar.
 const test = require('node:test');
 const assert = require('node:assert');
 const acc = require('../src/accounts');
+const xp = require('../src/xp');
 
 function signUp(s, email, name) {
   const r = s.requestCode(email, '1.1.1.1');
@@ -16,15 +18,24 @@ test('env parsing folds names and drops junk', () => {
   assert.deepStrictEqual(acc.testLevelsFromEnv({}), {});
 });
 
-test('a test level lifts level and progress, real XP untouched, others unchanged', () => {
+test('a test level adds bonus XP on top of real XP, others unchanged', () => {
   const s = acc.createStore({ testLevels: { dannel: 20 } });
   const d = signUp(s, 'dannel@example.com', 'Dannel');
   const o = signUp(s, 'other@example.com', 'Otro');
   assert.strictEqual(s.levelOf(d.id), 20);
   assert.strictEqual(s.publicAccount(s.get(d.id)).level, 20);
+  assert.strictEqual(s.publicAccount(s.get(d.id)).xp, 20 * xp.XP_PER_LEVEL);
   assert.strictEqual(s.get(d.id).xp, 0, 'stored XP is not changed');
   assert.strictEqual(s.levelOf(o.id), 0);
-  // Real XP above the floor still counts.
+  // Earned XP adds on top of the bonus, so the bar and level keep moving.
+  s.addXp(d.id, 250, 'g0');
+  const afterWin = s.publicAccount(s.get(d.id));
+  assert.strictEqual(s.get(d.id).xp, 250);
+  assert.strictEqual(afterWin.xp, 20 * xp.XP_PER_LEVEL + 250);
+  assert.strictEqual(afterWin.level, 20);
+  assert.strictEqual(afterWin.intoLevel, 250);
   s.addXp(d.id, 25000, 'g1');
-  assert.strictEqual(s.levelOf(d.id), 25);
+  assert.strictEqual(s.get(d.id).xp, 25250);
+  assert.strictEqual(s.levelOf(d.id), 45);
+  assert.strictEqual(s.publicAccount(s.get(d.id)).xp, 20 * xp.XP_PER_LEVEL + 25250);
 });
