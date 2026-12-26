@@ -10,8 +10,8 @@ const HISTORY_MAX = 200; // rounds kept in match.history
 const MAX_PLAYERS = 7;
 
 // A player is out at 101 or more in Classic (exactly 100 survives). Minus 10
-// knocks a player out at 51 or more. Chinchon mode knocks a player out at 76
-// or more (75 stays in). No buyback in any mode.
+// and Smoking Break knock a player out at 51 or more. Chinchon mode knocks a
+// player out at 76 or more (75 stays in). No buyback in any mode.
 function isEliminated(total, gameMode, limit) {
   const n = Number.isInteger(limit) ? limit : modes.eliminationScore(gameMode);
   return total >= n;

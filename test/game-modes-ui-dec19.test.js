@@ -12,7 +12,7 @@ const HTML = fs.readFileSync(path.join(ROOT, 'public/index.html'), 'utf8');
 const APP = fs.readFileSync(path.join(ROOT, 'public/app.js'), 'utf8');
 const CSS = fs.readFileSync(path.join(ROOT, 'public/style.css'), 'utf8');
 
-test('Solo and Create room offer Classic / Minus 10 / Chinchon; lobby tables do not', () => {
+test('Solo and Create room offer Classic / Minus 10 / Chinchon / Smoking Break; lobby tables do not', () => {
   const create = HTML.slice(HTML.indexOf('id="create-pane"'), HTML.indexOf('id="create-status"'));
   const solo = HTML.slice(HTML.indexOf('id="solo-pane"'), HTML.indexOf('id="join-pane"'));
   assert.match(create, /id="create-game-mode"/);
@@ -20,7 +20,11 @@ test('Solo and Create room offer Classic / Minus 10 / Chinchon; lobby tables do 
   assert.match(create, /value="classic"/);
   assert.match(create, /value="minus10"/);
   assert.match(create, /value="chinchon"/);
+  assert.match(create, /value="smokingBreak"/);
   assert.match(solo, /value="chinchon"/);
+  assert.match(solo, /value="smokingBreak"/);
+  assert.match(create, /id="create-mode-explain"/);
+  assert.match(solo, /id="solo-mode-explain"/);
   assert.doesNotMatch(HTML.slice(HTML.indexOf('id="lt-grid"') === -1 ? 0 : HTML.indexOf('id="lobby"'), HTML.indexOf('id="create-pane"')), /game-mode/);
 });
 

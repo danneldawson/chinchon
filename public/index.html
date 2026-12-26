@@ -322,9 +322,12 @@
               <option value="minus10" data-i18n="modeMinus10">Minus 10</option>
               <option value="chinchon" data-i18n="modeChinchon">Chinchon</option>
               <option value="oneKillerRound" data-i18n="modeOneKillerRound">One Killer Round</option>
+              <option value="smokingBreak" data-i18n="modeSmokingBreak">Smoking Break</option>
             </select>
+            <span id="create-mode-explain" class="game-mode-explain"></span>
             <span id="create-modes-shop" class="dim modes-shop-hint hidden" data-i18n="modesLockedShop">Unlock Extra Game Modes in the lobby shop</span>
-            <span id="create-killer-shop" class="dim modes-shop-hint hidden" data-i18n="killerLockedPass">One Killer Round needs Premier Pass</span></p>
+            <span id="create-killer-shop" class="dim modes-shop-hint hidden" data-i18n="killerLockedPass">One Killer Round needs Premier Pass</span>
+            <span id="create-smoking-lock" class="dim modes-shop-hint hidden" data-i18n="smokingBreakLocked">Premier Pass members only</span></p>
           <button id="btn-create-room" class="primary" data-i18n="createRoom">Create room</button>
         </div>
 
@@ -351,9 +354,12 @@
             <option value="minus10" data-i18n="modeMinus10">Minus 10</option>
             <option value="chinchon" data-i18n="modeChinchon">Chinchon</option>
             <option value="oneKillerRound" data-i18n="modeOneKillerRound">One Killer Round</option>
+            <option value="smokingBreak" data-i18n="modeSmokingBreak">Smoking Break</option>
           </select>
+          <span id="solo-mode-explain" class="game-mode-explain"></span>
           <span id="solo-modes-shop" class="dim modes-shop-hint hidden" data-i18n="modesLockedShop">Unlock Extra Game Modes in the lobby shop</span>
-          <span id="solo-killer-shop" class="dim modes-shop-hint hidden" data-i18n="killerLockedPass">One Killer Round needs Premier Pass</span></p>
+          <span id="solo-killer-shop" class="dim modes-shop-hint hidden" data-i18n="killerLockedPass">One Killer Round needs Premier Pass</span>
+          <span id="solo-smoking-lock" class="dim modes-shop-hint hidden" data-i18n="smokingBreakLocked">Premier Pass members only</span></p>
         <button id="btn-solo-start" class="primary" data-i18n="startGameShort">Start game</button>
       </div>
 
@@ -452,6 +458,8 @@
           <div id="room-code-tag" class="dim"></div>
           <span id="mode-badge" class="mode-badge dim hidden"></span>
           <span id="xp-to-win" class="xp-to-win dim"></span>
+          <span id="mode-banner" class="mode-banner hidden"></span>
+          <span id="turn-clock" class="turn-clock hidden" role="timer" aria-live="polite"></span>
           <a id="btn-voice-call" class="voice-call hidden" target="_blank" rel="noopener noreferrer"></a>
           <button id="btn-pause-match" class="small hidden" type="button" data-i18n="pauseSolo">Pause</button>
           <button id="btn-leave-match" class="small danger" data-i18n="leaveMatch">Leave match</button>

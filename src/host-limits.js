@@ -77,6 +77,11 @@ function modeNeedsUnlock(gameMode) {
   return gameMode === 'minus10' || gameMode === 'chinchon';
 }
 
+// Smoking Break hosting needs Premier Pass or full access. Joiners play free.
+function modeNeedsPass(gameMode) {
+  return gameMode === 'smokingBreak';
+}
+
 // One Killer Round: Premier Pass or full access only. The Extra Game Modes
 // pack does not open it. Coins off leaves every mode open for tests.
 function modeNeedsPremier(gameMode) {
@@ -98,4 +103,4 @@ function soloBotsFor(requested, canMore) {
   return Math.min(n, limit);
 }
 
-module.exports = { FREE_ROOM_MAX, BIG_ROOM_MAX, UNLOCK_ID, SOLO_FREE_BOTS, SOLO_MAX_BOTS, MORE_BOTS_ID, GAME_MODES_ID, canMoreBots, canExtraModes, modeNeedsUnlock, modeNeedsPremier, canHostKillerRound, soloBotsFor, canHostBig, roomMaxFor, checkRoomSize, tableNeedsUnlock, roomHasSpace };
+module.exports = { FREE_ROOM_MAX, BIG_ROOM_MAX, UNLOCK_ID, SOLO_FREE_BOTS, SOLO_MAX_BOTS, MORE_BOTS_ID, GAME_MODES_ID, canMoreBots, canExtraModes, modeNeedsUnlock, modeNeedsPass, modeNeedsPremier, canHostKillerRound, soloBotsFor, canHostBig, roomMaxFor, checkRoomSize, tableNeedsUnlock, roomHasSpace };

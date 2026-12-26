@@ -214,6 +214,11 @@ function resumeSoloRoom(room, now = Date.now()) {
     p.lastSeen = now;
     p.lastActive = now;
   }
+  if (Number.isFinite(room.turnClockRemainingMs)) {
+    room.turnDeadline = now + room.turnClockRemainingMs;
+    room.turnClockRemainingMs = null;
+  }
+  syncTurnClock(room, now);
 }
 
 function pausedActionReply(res) {
@@ -417,6 +422,7 @@ function lobbyState(token, canBig) {
       allowShuffled: allowShuffledQuickPlay(token && lobby.members.get(token) && lobby.members.get(token).accountId),
     }),
     shuffledPlay: shuffledPlayAllowed(token),
+    gameModeCatalog: gameModes.catalog(),
     hostLeftNotice: hostLeftNoticeFor(token),
     announcements: announcements.list(),
     canEditAnnouncements: !!(token && lobby.members.get(token) && lobby.members.get(token).accountId && isOwnerAccount(lobby.members.get(token).accountId)),
@@ -854,6 +860,10 @@ function canExtraModesFor(accountId) {
     full: !!(accountId && accounts.hasFullAccess(accountId)) || passRules.passCovers('unlock', passActiveOf(accountId)),
   });
 }
+// Smoking Break host: Premier Pass or full access. Joiners, including guests, play free.
+function canHostSmokingBreak(accountId) {
+  return !!(accountId && (accounts.hasFullAccess(accountId) || passActiveOf(accountId)));
+}
 // One Killer Round: Premier Pass or full access. Joiners never need it.
 function canHostKillerRoundFor(accountId) {
   return hostLimits.canHostKillerRound({
@@ -872,10 +882,15 @@ const GAME_MODES_MSG = Object.freeze({
   en: 'Minus 10 and Chinchon need "Extra Game Modes" (in the shop, Extras). Classic is free.',
   es: 'Menos 10 y Chinchon necesitan "Modos de Juego" (en la tienda, Extras). Clasico es gratis.',
 });
+const SMOKING_BREAK_MSG = Object.freeze({
+  en: 'Smoking Break needs Premier Pass. Anyone can join a Smoking Break table.',
+  es: 'Pausa de Cigarro necesita el Pase Premier. Cualquiera puede unirse a una mesa de Pausa de Cigarro.',
+});
 const KILLER_ROUND_MSG = Object.freeze({
   en: 'One Killer Round needs Premier Pass. Anyone can join a hosted table.',
   es: 'Ronda Mortal necesita Pase Premier. Cualquiera puede unirse a una mesa con anfitrion.',
 });
+const TURN_CLOCK_TICK_MS = 250;
 // The lobby account behind a lobby token: the signed-in account when its name
 // matches the lobby name (the same rule the table join uses), else none.
 // R59: a guest who signs in (same lobby entry, same name as the locked
@@ -969,6 +984,123 @@ function stampElimination(room) {
   return room.match.eliminationScore;
 }
 
+function clearTurnClock(room) {
+  if (!room) return;
+  room.turnDeadline = null;
+  room.turnClockKey = null;
+  room.turnClockRemainingMs = null;
+}
+
+function turnClockKeyOf(room) {
+  const st = room && room.state;
+  if (!st) return null;
+  const round = room.match && Number.isInteger(room.match.round) ? room.match.round : 0;
+  return `${st.turn}:${st.phase}:${round}:${(st.discard && st.discard.length) || 0}:${(st.stock && st.stock.length) || 0}`;
+}
+
+function humanTurnClockActive(room) {
+  if (!room || !room.started || !room.state) return false;
+  if (room.match && room.match.gameOver) return false;
+  if (!gameModes.hasTurnClock(roomGameMode(room))) return false;
+  const ph = room.state.phase;
+  if (ph !== 'draw' && ph !== 'discard') return false;
+  const seat = room.state.turn;
+  const p = room.players[seat];
+  if (!p || p.isBot || p.standIn || p.spectator) return false;
+  if (seatIsOut(room, seat)) return false;
+  return true;
+}
+
+function freezeTurnClock(room, now = Date.now()) {
+  if (!room) return;
+  if (typeof room.turnDeadline === 'number' && room.turnDeadline > 0) {
+    room.turnClockRemainingMs = Math.max(0, room.turnDeadline - now);
+  }
+}
+
+function syncTurnClock(room, now = Date.now()) {
+  if (!humanTurnClockActive(room)) {
+    clearTurnClock(room);
+    return;
+  }
+  if (soloPauseActive(room, now)) {
+    if (room.turnClockRemainingMs == null && typeof room.turnDeadline === 'number') {
+      freezeTurnClock(room, room.pausedAt || now);
+    }
+    return;
+  }
+  const key = turnClockKeyOf(room);
+  if (room.turnClockKey !== key || typeof room.turnDeadline !== 'number' || room.turnDeadline <= 0) {
+    const remain = Number.isFinite(room.turnClockRemainingMs) ? room.turnClockRemainingMs : gameModes.TURN_CLOCK_MS;
+    room.turnClockKey = key;
+    room.turnDeadline = now + remain;
+    room.turnClockRemainingMs = null;
+  }
+}
+
+function autoPlayTurnTimeout(room) {
+  const state = room && room.state;
+  if (!state) return false;
+  const seat = state.turn;
+  if (state.phase === 'draw') {
+    const drawn = turn.drawFromStock(state);
+    if (drawn.reshuffled) {
+      room.lastReshuffle = Date.now();
+      rotateHispaniaBack(room);
+    }
+    if (!drawn.ok) return false;
+    steps.pushStep(room, { type: 'draw', seat, from: 'stock', card: drawn.card });
+    const card = drawn.card;
+    syncTotals(room);
+    const res = turn.discardCard(state, card, false);
+    if (!res.ok) return false;
+    steps.recordDiscard(room, seat, card, res);
+    return true;
+  }
+  if (state.phase === 'discard') {
+    const card = turn.timeoutDiscardChoice(state);
+    if (!card) return false;
+    syncTotals(room);
+    const res = turn.discardCard(state, card, false);
+    if (!res.ok) return false;
+    steps.recordDiscard(room, seat, card, res);
+    return true;
+  }
+  return false;
+}
+
+function expireTurnClock(room, now = Date.now()) {
+  if (!room) return false;
+  if (soloPauseActive(room, now)) {
+    syncTurnClock(room, now);
+    return false;
+  }
+  syncTurnClock(room, now);
+  if (!humanTurnClockActive(room)) return false;
+  if (!(typeof room.turnDeadline === 'number' && now >= room.turnDeadline)) return false;
+  const played = autoPlayTurnTimeout(room);
+  if (played) runBotTurns(room);
+  else syncTurnClock(room, Date.now());
+  return played;
+}
+
+function sweepTurnClocks(now = Date.now()) {
+  for (const room of rooms.values()) expireTurnClock(room, now);
+}
+
+function turnClockView(room, now = Date.now()) {
+  if (!room || !gameModes.hasTurnClock(roomGameMode(room))) {
+    return { turnDeadline: null, turnSeconds: null };
+  }
+  expireTurnClock(room, now);
+  let deadline = typeof room.turnDeadline === 'number' ? room.turnDeadline : null;
+  if (soloPauseActive(room, now) && Number.isFinite(room.turnClockRemainingMs)) {
+    deadline = now + room.turnClockRemainingMs;
+  }
+  if (!humanTurnClockActive(room) && !soloPauseActive(room, now)) deadline = null;
+  return { turnDeadline: deadline, turnSeconds: gameModes.TURN_SECONDS };
+}
+
 function createRoom({ mode, name, bots, lobbyToken, visibility, countdownMs, deck, maxPlayers, family, gameMode }) {
   const cardDeck = cardDeckOf(deck);
   const rulesMode = gameModes.normalize(gameMode);
@@ -1025,51 +1157,55 @@ function createRoom({ mode, name, bots, lobbyToken, visibility, countdownMs, dec
 // next actor is a human, or the round phase is no longer 'draw'/'discard'.
 function runBotTurns(room) {
   if (soloPauseActive(room)) return;
-  const { state, players } = room;
-  syncTotals(room);
-  let guard = 0;
-  let noStockStreak = 0;
-  while (state && (state.phase === 'draw' || state.phase === 'discard') && guard < 500) {
-    guard++;
-    const seat = state.turn;
-    const p = players[seat];
-    // A dropped human covered by a stand-in (see evaluateStandIn) plays here
-    // exactly like a bot: same engine calls, so every ruling applies.
-    if (!p || !(p.isBot || p.standIn)) return; // hand back to a human
-    if (seatIsOut(room, seat)) { state.turn = turn.nextActiveTurn(state); continue; }
+  try {
+    const { state, players } = room;
+    syncTotals(room);
+    let guard = 0;
+    let noStockStreak = 0;
+    while (state && (state.phase === 'draw' || state.phase === 'discard') && guard < 500) {
+      guard++;
+      const seat = state.turn;
+      const p = players[seat];
+      // A dropped human covered by a stand-in (see evaluateStandIn) plays here
+      // exactly like a bot: same engine calls, so every ruling applies.
+      if (!p || !(p.isBot || p.standIn)) return; // hand back to a human
+      if (seatIsOut(room, seat)) { state.turn = turn.nextActiveTurn(state); continue; }
 
-    const bOpts = botOptsFor(room, p);
-    // Bot draw. Recorded after it happens; the turn itself is not delayed.
-    if (state.phase === 'draw') {
-      const src = bot.chooseDraw(state, bOpts.skill, bOpts);
-      const fromDiscard = src === 'discard' && noStockStreak < 12 && !!turn.topOfDiscard(state);
-      const r = fromDiscard ? turn.drawFromDiscard(state) : turn.drawFromStock(state);
-      noStockStreak = fromDiscard ? noStockStreak + 1 : 0;
-      if (!fromDiscard && r.reshuffled) {
-        room.lastReshuffle = Date.now();
-        rotateHispaniaBack(room);
+      const bOpts = botOptsFor(room, p);
+      // Bot draw. Recorded after it happens; the turn itself is not delayed.
+      if (state.phase === 'draw') {
+        const src = bot.chooseDraw(state, bOpts.skill, bOpts);
+        const fromDiscard = src === 'discard' && noStockStreak < 12 && !!turn.topOfDiscard(state);
+        const r = fromDiscard ? turn.drawFromDiscard(state) : turn.drawFromStock(state);
+        noStockStreak = fromDiscard ? noStockStreak + 1 : 0;
+        if (!fromDiscard && r.reshuffled) {
+          room.lastReshuffle = Date.now();
+          rotateHispaniaBack(room);
+        }
+        if (!r.ok) return; // stock exhausted; round over
+        if (fromDiscard) noteTakenDiscard(room, r.card);
+        steps.pushStep(room, { type: 'draw', seat, from: fromDiscard ? 'discard' : 'stock', card: r.card });
       }
-      if (!r.ok) return; // stock exhausted; round over
-      if (fromDiscard) noteTakenDiscard(room, r.card);
-      steps.pushStep(room, { type: 'draw', seat, from: fromDiscard ? 'discard' : 'stock', card: r.card });
+      // Bot discard / close.
+      if (state.phase === 'discard') {
+        syncTotals(room);
+        const decision = bot.chooseTurn(state, bOpts.skill, bOpts);
+        const res = turn.discardCard(state, decision.card, decision.close);
+        if (!res.ok) return;
+        steps.recordDiscard(room, seat, decision.card, res);
+      }
     }
-    // Bot discard / close.
-    if (state.phase === 'discard') {
-      syncTotals(room);
-      const decision = bot.chooseTurn(state, bOpts.skill, bOpts);
-      const res = turn.discardCard(state, decision.card, decision.close);
-      if (!res.ok) return;
-      steps.recordDiscard(room, seat, decision.card, res);
+    // If the round just closed, set up an interactive lay-off (Slice 2). Bots
+    // auto-play their lay-off turns; humans act via /api/layoff/*.
+    if (state && state.phase === 'closed') {
+      beginLayoffForRoom(room);
     }
-  }
-  // If the round just closed, set up an interactive lay-off (Slice 2). Bots
-  // auto-play their lay-off turns; humans act via /api/layoff/*.
-  if (state && state.phase === 'closed') {
-    beginLayoffForRoom(room);
-  }
-  // If a lay-off is in progress and it's a bot's turn, auto-play it.
-  if (room.layoff && room.layoff.phase === 'layoff') {
-    runBotLayoffTurns(room);
+    // If a lay-off is in progress and it's a bot's turn, auto-play it.
+    if (room.layoff && room.layoff.phase === 'layoff') {
+      runBotLayoffTurns(room);
+    }
+  } finally {
+    syncTurnClock(room);
   }
 }
 
@@ -1357,7 +1493,11 @@ function promoteHost(room) {
 function evaluateWaiting(room, now = Date.now()) {
   if (!room.started || !room.state) return;
   // A paused solo game freezes stand-in, away-end and host-grace clocks.
-  if (soloPauseActive(room, now)) return;
+  if (soloPauseActive(room, now)) {
+    syncTurnClock(room, now);
+    return;
+  }
+  expireTurnClock(room, now);
   evaluateStandIn(room, now);
   const phase = room.state.phase;
   if (phase !== 'draw' && phase !== 'discard') { room.waiting = null; }
@@ -1633,6 +1773,7 @@ function loadRooms(file = STATE_FILE, now = Date.now()) {
     shiftTime(room, 'startedAt', gap);
     shiftTime(room, 'gameOverAt', gap);
     shiftTime(room, 'pausedAt', gap);
+    shiftTime(room, 'turnDeadline', gap);
     shiftTime(room.waiting, 'holdUntil', gap);
     if (Array.isArray(room.backNotices)) room.backNotices.forEach((n) => shiftTime(n, 'at', gap));
     for (const p of room.players) { shiftTime(p, 'lastSeen', gap); shiftTime(p, 'lastActive', gap); shiftTime(p, 'standInSince', gap); }
@@ -2129,6 +2270,7 @@ function serialize(room, seatId, since) {
         voiceLink: room.voiceLink || null,
         waiting: waitingView(room),
         ...pauseView(room),
+        ...turnClockView(room),
         phase: null,
         turnSeat: null,
         isYourTurn: false,
@@ -2267,6 +2409,7 @@ function serialize(room, seatId, since) {
     canContinueRound: state.phase === 'roundEnd' && !!viewer && roundEndHumans(room).includes(viewer.seat) && !soloPauseActive(room),
     waiting: waitingView(room),
     ...pauseView(room),
+    ...turnClockView(room),
     phase: state.phase,
     turnSeat: state.turn,
     isYourTurn: !soloPauseActive(room) && (state.turn === viewerSeat && (state.phase === 'draw' || state.phase === 'discard' || state.phase === 'arrange') || layoffYourTurn),
@@ -2938,6 +3081,7 @@ function handleApi(req, res, url) {
     const sus = suspendedSeatReply(room, body.seat || body.seatId);
     if (sus) return sendJson(res, sus.status, sus.body);
     if (soloPauseActive(room)) return pausedActionReply(res);
+    expireTurnClock(room);
     markActive(room, body.seat || body.seatId);
     return handler(body, room);
   });
@@ -3331,6 +3475,9 @@ function handleApi(req, res, url) {
       if (hostLimits.modeNeedsUnlock(gameMode) && !canExtraModesFor(me ? me.id : null)) {
         return sendJson(res, 403, { error: 'needs the game modes pack', code: 'needs-game-modes', message: GAME_MODES_MSG });
       }
+      if (hostLimits.modeNeedsPass(gameMode) && !canHostSmokingBreak(me ? me.id : null)) {
+        return sendJson(res, 403, { error: 'needs Premier Pass', code: 'needs-pass', message: SMOKING_BREAK_MSG });
+      }
       // One Killer Round: Premier Pass or full access to host. Joiners play free.
       if (hostLimits.modeNeedsPremier(gameMode) && !canHostKillerRoundFor(me ? me.id : null)) {
         return sendJson(res, 403, { error: 'needs premier pass', code: 'needs-premier-pass', message: KILLER_ROUND_MSG });
@@ -3683,7 +3830,11 @@ function handleApi(req, res, url) {
       if (!room.started || !room.state || (room.match && room.match.gameOver)) {
         return sendJson(res, 400, { error: 'no live solo game to pause' });
       }
-      if (!soloPauseActive(room)) { room.pausedAt = Date.now(); lobby.rev++; }
+      if (!soloPauseActive(room)) {
+        freezeTurnClock(room, Date.now());
+        room.pausedAt = Date.now();
+        lobby.rev++;
+      }
       return sendJson(res, 200, serialize(room, viewer.id));
     });
   }
@@ -4461,7 +4612,9 @@ function createServer() {
     });
   });
   const sweepTimer = setInterval(() => { runCleanup(); accounts.sweep(); suspensions.sweep(); }, CLEANUP.SWEEP_INTERVAL_MS);
-  srv.on('close', () => clearInterval(sweepTimer));
+  const clockTimer = setInterval(() => { sweepTurnClocks(); }, TURN_CLOCK_TICK_MS);
+  if (clockTimer.unref) clockTimer.unref();
+  srv.on('close', () => { clearInterval(sweepTimer); clearInterval(clockTimer); });
   return srv;
 }
 
@@ -4504,4 +4657,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { createServer, rooms, _internals: { guidedSessions, guidedSweep, GUIDED_TTL_MS, continueRound, finishLayoff, beginLayoffForRoom, seatHandCount, roomChatEnabled, createRoom, runBotTurns, maybeRedeal, serialize, sweepRooms, sweepLobby, sweepLobbyChat, runCleanup, CLEANUP, SOLO_PAUSE_MS, soloPauseActive, pausedSoloFor, humanSeats, verifySeatClaim, applySeatClaim, evaluateStandIn, evaluateWaiting, DROPPED_MS, STANDIN_WAIT_MS, lobbyRef: lobby, lobbyTable, quickPlay, shuffledPlay, pruneTable, saveRooms, loadRooms, snapshot, activitySummary, visitors, cardDeckOf, isCardDeck, unlockedDecksFor, requestedDeckForNewHost, CARD_DECKS, DEFAULT_UNLOCKED_DECKS, HISPANIA_BACKS, hispaniaBackOf, nextHispaniaBack, hispaniaBackView, ensureHispaniaBack, rotateHispaniaBack, accounts, suspensions, announcements, promoCodes, translate: translateMod, setTranslateFetch: (fn) => { translateFetch = typeof fn === 'function' ? fn : ((...args) => globalThis.fetch(...args)); }, setQuickPlayNow, isOwnerAccount, enforceSuspension, suspensionRoutes, coinsRef: () => coins, coinsEnabled, canHostBigFor, hostLimits, buyEnabled, coinRoutes, mailer, awardMatchXp, STANDIN_XP_ROUNDS, countStandInRounds, lostXpToStandIn, startStandIn, SESSION_COOKIE, isReservedName, FAMILY_BOTS, botRecords } };
+module.exports = { createServer, rooms, _internals: { guidedSessions, guidedSweep, GUIDED_TTL_MS, continueRound, finishLayoff, beginLayoffForRoom, seatHandCount, roomChatEnabled, createRoom, runBotTurns, maybeRedeal, serialize, sweepRooms, sweepLobby, sweepLobbyChat, runCleanup, CLEANUP, SOLO_PAUSE_MS, soloPauseActive, pausedSoloFor, humanSeats, verifySeatClaim, applySeatClaim, evaluateStandIn, evaluateWaiting, DROPPED_MS, STANDIN_WAIT_MS, lobbyRef: lobby, lobbyTable, quickPlay, shuffledPlay, pruneTable, saveRooms, loadRooms, snapshot, activitySummary, visitors, cardDeckOf, isCardDeck, unlockedDecksFor, requestedDeckForNewHost, CARD_DECKS, DEFAULT_UNLOCKED_DECKS, HISPANIA_BACKS, hispaniaBackOf, nextHispaniaBack, hispaniaBackView, ensureHispaniaBack, rotateHispaniaBack, accounts, suspensions, announcements, promoCodes, translate: translateMod, setTranslateFetch: (fn) => { translateFetch = typeof fn === 'function' ? fn : ((...args) => globalThis.fetch(...args)); }, setQuickPlayNow, isOwnerAccount, enforceSuspension, suspensionRoutes, coinsRef: () => coins, coinsEnabled, canHostBigFor, canHostSmokingBreak, expireTurnClock, sweepTurnClocks, syncTurnClock, turnClockView, hostLimits, buyEnabled, coinRoutes, mailer, awardMatchXp, STANDIN_XP_ROUNDS, countStandInRounds, lostXpToStandIn, startStandIn, SESSION_COOKIE, isReservedName, FAMILY_BOTS, botRecords } };

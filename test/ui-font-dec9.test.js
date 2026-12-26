@@ -24,7 +24,7 @@ test('Baloo 2 is self-hosted as one woff2 with font-display swap, plus its OFL l
 test('UI text uses Baloo 2 800; h1 headings and card faces keep their own fonts', () => {
   const tail = css.slice(css.indexOf('/* UI font (Dec 9, 2026'));
   assert.doesNotMatch(css, /"Jost"/, 'Jost fully removed');
-  const ui = tail.match(/html, body, button, input, select, textarea, h2, h3\s*\{([^}]*)\}/);
+  const ui = tail.match(/html, body, button, input, select, option, textarea, h2, h3\s*\{([^}]*)\}/);
   assert.ok(ui, 'UI rule');
   assert.match(ui[1], /font-family:\s*"Baloo 2", sans-serif/);
   assert.match(ui[1], /font-weight:\s*800/);

@@ -13,6 +13,8 @@ const ES_TITLE = 'Play Chinchón — Juego de Cartas Español Online';
 const EN_DESC = 'Play Chinchón online: the Spanish card game. Play solo against bots or with friends in a lobby or private room.';
 const ES_DESC = 'Juega a Play Chinchón online: el juego de cartas español. Juega solo contra bots o con amigos en el lobby o en una sala privada.';
 
+const gameModes = require('./game-modes');
+
 const PUBLIC_PATHS = ['/', '/es/', '/rules', '/faq', '/privacy', '/terms', '/refunds', '/cookies'];
 
 const RULES_EN = [
@@ -46,11 +48,17 @@ const RULES_EN = [
     ],
   },
   {
+    id: 'oneKillerRound',
     mode: 'One Killer Round',
     sections: [
-      { title: 'Closing', body: 'One Killer Round uses the same deck, deal, runs, and sets as Classic. You can only close with a 7-card Chinchón. A clean 4+3 hand is a false close. The Close button is always available on your discard turn; a false close leaves your hand face up until the round ends.' },
-      { title: 'Scoring', body: 'The first valid 7-card Chinchón wins the whole match on the spot. There is no second round. If the stock runs out, the discard pile reshuffles and play continues until someone closes with a Chinchón.' },
-      { title: 'Out and match', body: '1 round. Only a 7-card Chinchón closes. Winner takes 250 XP; everyone else gets 0. Hosting needs Premier Pass. Anyone can join a hosted table. 2 to 7 players.' },
+      { title: 'Rules', body: '1 round. Only a 7-card Chinchón closes. Winner takes 250 XP; everyone else gets 0. Premier Pass to host; anyone can join by invite or Quick Play.' },
+    ],
+  },
+  {
+    id: 'smokingBreak',
+    mode: 'Smoking Break Mode',
+    sections: [
+      { title: 'Rules', body: 'Smoking Break uses Classic rules with a 15-second turn clock (auto-plays on timeout), out at 51 — fast 3-minute matches. Premier Pass to host; anyone can join by invite or Quick Play.' },
     ],
   },
 ];
@@ -86,14 +94,26 @@ const RULES_ES = [
     ],
   },
   {
+    id: 'oneKillerRound',
     mode: 'Modo Ronda Mortal',
     sections: [
-      { title: 'Cerrar', body: 'Ronda Mortal usa la misma baraja, el mismo reparto, las mismas escaleras y los mismos grupos que el modo Clásico. Solo puedes cerrar con un Chinchón de 7 cartas. Un cierre limpio de 4+3 es un cierre falso. El botón Cerrar está siempre disponible en tu turno de descarte; un cierre falso deja tu mano boca arriba hasta que termina la ronda.' },
-      { title: 'Puntaje', body: 'El primer Chinchón de 7 cartas válido gana toda la partida en el acto. No hay segunda ronda. Si se acaba el mazo, se baraja el descarte y el juego sigue hasta que alguien cierre con un Chinchón.' },
-      { title: 'Salida y partida', body: '1 ronda. Solo cierra un Chinchón de 7 cartas. Quien gana se lleva 250 XP; el resto 0. Organizar necesita Pase Premier. Cualquiera puede unirse a una mesa con anfitrión. De 2 a 7 jugadores.' },
+      { title: 'Reglas', body: '1 ronda. Solo cierra un Chinchón de 7 cartas. Quien gana se lleva 250 XP; el resto 0. Hace falta el Pase Premier para organizar; cualquiera puede unirse por invitación o Partida rápida.' },
+    ],
+  },
+  {
+    id: 'smokingBreak',
+    mode: 'Modo Pausa de Cigarro',
+    sections: [
+      { title: 'Reglas', body: 'Pausa de Cigarro usa las reglas clásicas, con un reloj de 15 segundos por turno (juega solo al acabarse el tiempo), y quedas fuera a 51 — partidas rápidas de 3 minutos. Hace falta el Pase Premier para organizar; cualquiera puede unirse por invitación o Partida rápida.' },
     ],
   },
 ];
+
+function publicRules(lang) {
+  const base = (lang === 'es' ? RULES_ES : RULES_EN).map((g) => ({ ...g, sections: g.sections.slice() }));
+  const extra = gameModes.extraRulesCards(base.map((g) => g.mode), { publicPage: true, lang });
+  return base.concat(extra);
+}
 
 function esc(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -131,6 +151,7 @@ function pageShell({ lang, title, description, canonicalPath, body }) {
   <link rel="canonical" href="${canonical}" />
   ${hreflangTags()}
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="preload" href="/fonts/baloo2-800-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/legal.css" />
   <!-- Google tag (gtag.js) -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=AW-18651385490"></script>
@@ -173,13 +194,13 @@ const PAGES = {
       title: 'Rules · Play Chinchón',
       description: 'How to play Chinchón on Play Chinchón: melds, closing, scoring, winning the match, Chinchón mode, and Minus 10 mode.',
       heading: 'Rules',
-      sections: RULES_EN,
+      sections: publicRules('en'),
     },
     es: {
       title: 'Reglas · Play Chinchón',
       description: 'Cómo jugar al Chinchón en Play Chinchón: combinaciones, cierre, puntaje, cómo ganar la partida, el modo Chinchón y el modo Menos 10.',
       heading: 'Reglas',
-      sections: RULES_ES,
+      sections: publicRules('es'),
     },
   },
   '/faq': {
