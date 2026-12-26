@@ -208,13 +208,14 @@ function createStore(opts = {}) {
   // session; the account, its name, XP and coins are all kept.
   const suspensions = opts.suspensions || null;
   const suspensionOf = (email) => (suspensions && email ? suspensions.active(email) : null);
-  // Test levels (Dec 9, 2026, Dannel): a floor on chosen accounts' level, by
+  // Test levels (Dec 9, 2026, Dannel): a bonus on chosen accounts' level, by
   // display name, from CHINCHON_TEST_LEVELS ("Dannel:20"). Real XP is never
   // changed, so removing the variable puts the account back where it was.
+  // Dec 26, 2026: the bonus is additive, so earned XP still advances the bar.
   const testLevels = opts.testLevels || {};
   function effXp(a) {
-    const floor = Math.max(0, Math.floor(Number(testLevels[nameKey(a && a.name)]) || 0));
-    return Math.max(a.xp || 0, floor * xpMod.XP_PER_LEVEL);
+    const bonusLevels = Math.max(0, Math.floor(Number(testLevels[nameKey(a && a.name)]) || 0));
+    return (a.xp || 0) + bonusLevels * xpMod.XP_PER_LEVEL;
   }
 
   let data = { version: FILE_VERSION, accounts: {}, sessions: {}, accessCodes: {} };
