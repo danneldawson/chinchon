@@ -48,6 +48,13 @@ const RULES_EN = [
     ],
   },
   {
+    id: 'oneKillerRound',
+    mode: 'One Killer Round',
+    sections: [
+      { title: 'Rules', body: '1 round. Only a 7-card Chinchón closes. Winner takes 250 XP; everyone else gets 0. Premier Pass to host; anyone can join by invite or Quick Play.' },
+    ],
+  },
+  {
     id: 'smokingBreak',
     mode: 'Smoking Break Mode',
     sections: [
@@ -84,6 +91,13 @@ const RULES_ES = [
       { title: 'Cerrar', body: 'El modo Chinchón usa la misma baraja, el mismo reparto, las mismas escaleras y los mismos grupos que el modo Clásico. Solo puedes cerrar con un Chinchón de 7 cartas — una escalera continua de 7 cartas del mismo palo, o 7 cartas del mismo número. No valen los cierres de 4+3, de 3+3 ni con carta sobrante.' },
       { title: 'Puntaje', body: 'Cerrar con un Chinchón suma 0 puntos y el juego sigue; no ganas la partida en el acto. No se pegan cartas en las combinaciones de otros jugadores. Cuando alguien cierra, cada jugador que queda tiene un turno para bajar sus propias combinaciones y contar sus cartas sobrantes.' },
       { title: 'Salida y partida', body: 'Quedas fuera con 76 puntos o más. Si los dos últimos jugadores activos quedan fuera en la misma ronda con el mismo total, juegan una ronda de muerte súbita para decidir al ganador. El botón Cerrar está siempre disponible en tu turno de descarte; un cierre falso deja tu mano boca arriba hasta que termina la ronda. De 2 a 7 jugadores.' },
+    ],
+  },
+  {
+    id: 'oneKillerRound',
+    mode: 'Modo Ronda Mortal',
+    sections: [
+      { title: 'Reglas', body: '1 ronda. Solo cierra un Chinchón de 7 cartas. Quien gana se lleva 250 XP; el resto 0. Hace falta el Pase Premier para organizar; cualquiera puede unirse por invitación o Partida rápida.' },
     ],
   },
   {

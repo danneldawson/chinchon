@@ -5,6 +5,8 @@
 // lobby table. Minus 10: only a clean -10 close, no Chinchon instant win, out
 // at 51, win at -50 or lower. Chinchon: only a 7-card Chinchon close, which
 // scores 0 and does not win the match; out at 76.
+// One Killer Round (Dec 25, 2026): one round, only a 7-card Chinchon closes,
+// and that close wins the match on the spot.
 // Smoking Break (Dec 25, 2026): Classic close, Chinchon, and lay-off rules,
 // with two turbo twists: out at 51, and a 15-second clock on each human
 // draw or discard.
@@ -12,6 +14,7 @@
 const CLASSIC = 'classic';
 const MINUS10 = 'minus10';
 const CHINCHON = 'chinchon';
+const ONE_KILLER_ROUND = 'oneKillerRound';
 const SMOKING_BREAK = 'smokingBreak';
 
 const CLASSIC_ELIMINATION = 101;
@@ -25,6 +28,7 @@ const TURN_SECONDS = 15;
 function normalize(mode) {
   if (mode === MINUS10) return MINUS10;
   if (mode === CHINCHON) return CHINCHON;
+  if (mode === ONE_KILLER_ROUND) return ONE_KILLER_ROUND;
   if (mode === SMOKING_BREAK) return SMOKING_BREAK;
   return CLASSIC;
 }
@@ -37,8 +41,17 @@ function isChinchonMode(mode) {
   return normalize(mode) === CHINCHON;
 }
 
+function isOneKillerRound(mode) {
+  return normalize(mode) === ONE_KILLER_ROUND;
+}
+
 function isSmokingBreak(mode) {
   return normalize(mode) === SMOKING_BREAK;
+}
+
+// Chinchon mode and One Killer Round share the 7-card close gate.
+function needsChinchonClose(mode) {
+  return isChinchonMode(mode) || isOneKillerRound(mode);
 }
 
 function eliminationScore(mode) {
@@ -54,11 +67,12 @@ function lastTwoTiebreak(mode) {
   return isChinchonMode(mode);
 }
 
-// Classic and Smoking Break: a Chinchon wins the match on the spot.
-// Minus 10: it is a -10 close. Chinchon mode: it scores 0 and play continues.
+// Classic, Smoking Break, and One Killer Round: a Chinchon wins the match
+// on the spot. Minus 10: it is a -10 close. Chinchon mode: it scores 0
+// and play continues.
 function chinchonWinsMatch(mode) {
   const m = normalize(mode);
-  return m === CLASSIC || m === SMOKING_BREAK;
+  return m === CLASSIC || m === SMOKING_BREAK || m === ONE_KILLER_ROUND;
 }
 
 // Round score for a declared 7-card Chinchon close.
@@ -69,7 +83,7 @@ function chinchonCloseScore(mode) {
 
 // Score for a closer with nothing left over.
 function cleanCloseScore(mode) {
-  return isChinchonMode(mode) ? 0 : -10;
+  return needsChinchonClose(mode) ? 0 : -10;
 }
 
 // Minus 10: only a 0-deadwood close is legal.
@@ -77,19 +91,20 @@ function closeRequiresClean(mode) {
   return isMinus10(mode);
 }
 
-// Chinchon mode: only a 7-card Chinchon close is legal.
+// Chinchon mode and One Killer Round: only a 7-card Chinchon close is legal.
 function closeRequiresChinchon(mode) {
-  return isChinchonMode(mode);
+  return needsChinchonClose(mode);
 }
 
-// Minus 10 and Chinchon: the Close button is always offered on the discard turn.
+// Minus 10, Chinchon, and One Killer Round: the Close button is always offered.
 function closeAlwaysAvailable(mode) {
-  return isMinus10(mode) || isChinchonMode(mode);
+  return isMinus10(mode) || needsChinchonClose(mode);
 }
 
-// Minus 10 and Chinchon: a false-close hand stays face up until the next round.
+// Minus 10, Chinchon, and One Killer Round: a false-close hand stays face up
+// until the next round.
 function falseCloseUntilRoundEnd(mode) {
-  return isMinus10(mode) || isChinchonMode(mode);
+  return isMinus10(mode) || needsChinchonClose(mode);
 }
 
 // A bad confirm after Close is a false close, not a 400, in these modes.
@@ -103,15 +118,16 @@ function winsAtFloor(mode) {
 }
 
 // Classic, Minus 10, and Smoking Break keep lay-offs onto open melds. A -10
-// close still locks the closer's melds (R42). Chinchon mode: lay own melds
-// only, no lay-offs onto anyone's melds.
+// close still locks the closer's melds (R42). Chinchon mode and One Killer
+// Round: lay own melds only, no lay-offs onto anyone's melds.
 function allowLayoffs(mode) {
-  return !isChinchonMode(mode);
+  return !needsChinchonClose(mode);
 }
 
 // Classic, Minus 10, and Smoking Break keep two lay-off rounds so leftover
 // cards can still fit after others lay. Chinchon mode never allows lay-offs,
-// so one round is enough: lay your melds and count.
+// so one round is enough: lay your melds and count. One Killer Round ends
+// on the close.
 function layoffTurns(mode) {
   return allowLayoffs(mode) ? 2 : 1;
 }
@@ -122,8 +138,7 @@ function hasTurnClock(mode) {
 }
 
 // One map drives labels and the inline picker explanation. A new mode
-// (for example One Killer Round) only needs an entry here to show up in
-// catalog() and descriptions().
+// only needs an entry here to show up in catalog() and descriptions().
 const MODE_COPY = Object.freeze({
   [CLASSIC]: {
     labels: { en: 'Classic', es: 'Clasico' },
@@ -147,6 +162,20 @@ const MODE_COPY = Object.freeze({
     descriptions: {
       en: '7-card Chinchón closes only (scores 0, no lay-offs), out at 76; bad close exposes your hand.',
       es: 'Solo cierres de Chinchon de 7 cartas (suma 0, sin pegar cartas), fuera a 76; un cierre malo muestra tu mano.',
+    },
+  },
+  [ONE_KILLER_ROUND]: {
+    labels: { en: 'One Killer Round', es: 'Ronda Mortal' },
+    rulesHeadings: { en: 'One Killer Round', es: 'Modo Ronda Mortal:', publicEn: 'One Killer Round', publicEs: 'Modo Ronda Mortal' },
+    descriptions: {
+      en: '1 round. Only a 7-card Chinchón closes. Winner takes 250 XP; everyone else gets 0. Premier Pass to host; anyone can join by invite or Quick Play.',
+      es: '1 ronda. Solo cierra un Chinchon de 7 cartas. Quien gana se lleva 250 XP; el resto 0. Hace falta el Pase Premier para organizar; cualquiera puede unirse por invitacion o Partida rapida.',
+    },
+    rulesSummary: {
+      en: '1 round. Only a 7-card Chinchón closes. Winner takes 250 XP; everyone else gets 0. Premier Pass to host; anyone can join by invite or Quick Play.',
+      es: '1 ronda. Solo cierra un Chinchon de 7 cartas. Quien gana se lleva 250 XP; el resto 0. Hace falta el Pase Premier para organizar; cualquiera puede unirse por invitacion o Partida rapida.',
+      publicEn: '1 round. Only a 7-card Chinchón closes. Winner takes 250 XP; everyone else gets 0. Premier Pass to host; anyone can join by invite or Quick Play.',
+      publicEs: '1 ronda. Solo cierra un Chinchón de 7 cartas. Quien gana se lleva 250 XP; el resto 0. Hace falta el Pase Premier para organizar; cualquiera puede unirse por invitación o Partida rápida.',
     },
   },
   [SMOKING_BREAK]: {
@@ -205,7 +234,7 @@ function catalog() {
     rulesSummary: rulesSummary(id),
     eliminationScore: eliminationScore(id),
     turnSeconds: hasTurnClock(id) ? TURN_SECONDS : null,
-    needsPass: id === SMOKING_BREAK,
+    needsPass: id === SMOKING_BREAK || id === ONE_KILLER_ROUND,
     needsUnlock: id === MINUS10 || id === CHINCHON,
   }));
 }
@@ -235,6 +264,7 @@ module.exports = {
   CLASSIC,
   MINUS10,
   CHINCHON,
+  ONE_KILLER_ROUND,
   SMOKING_BREAK,
   CLASSIC_ELIMINATION,
   MINUS10_ELIMINATION,
@@ -246,7 +276,9 @@ module.exports = {
   normalize,
   isMinus10,
   isChinchonMode,
+  isOneKillerRound,
   isSmokingBreak,
+  needsChinchonClose,
   eliminationScore,
   lastTwoTiebreak,
   chinchonWinsMatch,

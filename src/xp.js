@@ -13,6 +13,7 @@ const modes = require('./game-modes');
 //   - Finish / play the full match: 250 XP.
 //   - Win: 750 XP instead. A 7-card close does not end those matches, so the
 //     Classic 1,000 Chinchon-close award does not apply.
+// One Killer Round (Dec 25, 2026): winner 250 XP, everyone else 0.
 //   - A new level every 1,000 XP (0-999 = level 0, 1,000 = level 1, ...).
 // Guests (no account) and bots never get XP. A game that ends with no winner
 // (the away auto-end) awards nothing, and a tutorial awards nothing.
@@ -22,6 +23,8 @@ const XP_WIN = 500;
 const XP_CHINCHON = 1000;
 const XP_FINISH_MODES = 250;
 const XP_WIN_MODES = 750;
+const XP_WIN_KILLER = 250;
+const XP_FINISH_KILLER = 0;
 const XP_PER_LEVEL = 1000;
 
 function extraMode(gameMode) {
@@ -29,8 +32,15 @@ function extraMode(gameMode) {
   return mode === modes.MINUS10 || mode === modes.CHINCHON;
 }
 
+function killerMode(gameMode) {
+  return modes.isOneKillerRound(gameMode);
+}
+
 // Amounts for one finished match. Missing / unknown mode stays Classic.
 function amountsFor(gameMode) {
+  if (killerMode(gameMode)) {
+    return { finish: XP_FINISH_KILLER, win: XP_WIN_KILLER, chinchon: XP_WIN_KILLER };
+  }
   if (extraMode(gameMode)) {
     return { finish: XP_FINISH_MODES, win: XP_WIN_MODES, chinchon: XP_WIN_MODES };
   }
@@ -54,6 +64,7 @@ function levelProgress(xp) {
 function gainForMatch(match, won) {
   const amounts = amountsFor(match && match.gameMode);
   if (!won) return amounts.finish;
+  if (killerMode(match && match.gameMode)) return amounts.win;
   if (!extraMode(match && match.gameMode) && match && match.chinchonWinner) return amounts.chinchon;
   return amounts.win;
 }
@@ -67,6 +78,7 @@ function matchAwards(match, seats, opts = {}) {
   const winner = Number.isInteger(match.winner) ? match.winner : null;
   if (winner === null) return [];
   const extra = extraMode(match.gameMode);
+  const killer = killerMode(match.gameMode);
   const amounts = amountsFor(match.gameMode);
   const out = [];
   (seats || []).forEach((seat, i) => {
@@ -75,10 +87,13 @@ function matchAwards(match, seats, opts = {}) {
     let xp = amounts.finish;
     let reason = 'finish';
     if (i === winner) {
-      if (Number.isInteger(opts.winXp) && opts.winXp > 0) {
+      if (!killer && Number.isInteger(opts.winXp) && opts.winXp > 0) {
         // Shuffled Play: the table rolled one of the five win-XP tiers.
         xp = opts.winXp;
         reason = (!extra && match.chinchonWinner) ? 'chinchon' : 'win';
+      } else if (killer) {
+        xp = amounts.win;
+        reason = 'win';
       } else if (!extra && match.chinchonWinner) {
         xp = amounts.chinchon;
         reason = 'chinchon';
@@ -87,12 +102,14 @@ function matchAwards(match, seats, opts = {}) {
         reason = 'win';
       }
     }
+    // One Killer Round: non-winners earn 0, so they are omitted from the award list.
+    if (killer && xp <= 0) return;
     out.push({ seat: i, accountId: seat.accountId, xp, reason });
   });
   return out;
 }
 
 module.exports = {
-  XP_FINISH, XP_WIN, XP_CHINCHON, XP_FINISH_MODES, XP_WIN_MODES, XP_PER_LEVEL,
-  extraMode, amountsFor, gainForMatch, levelFor, levelProgress, matchAwards,
+  XP_FINISH, XP_WIN, XP_CHINCHON, XP_FINISH_MODES, XP_WIN_MODES, XP_WIN_KILLER, XP_FINISH_KILLER, XP_PER_LEVEL,
+  extraMode, killerMode, amountsFor, gainForMatch, levelFor, levelProgress, matchAwards,
 };

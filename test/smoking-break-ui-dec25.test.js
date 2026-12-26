@@ -47,9 +47,12 @@ test('Rules keep Classic copy and add a Smoking Break card under the other modes
   const es = APP.slice(APP.indexOf('const RULES_ES'), APP.indexOf('function rulesForLang'));
   assert.match(en, /mode: 'Classic Mode'/);
   assert.match(en, /You win Chinchon by getting all 7 of your cards into melds/);
+  assert.match(en, /mode: 'One Killer Round'/);
+  assert.match(en, /1 round\. Only a 7-card Chinchón closes/);
   assert.match(en, /mode: 'Smoking Break Mode'/);
   assert.match(en, /15-second turn clock \(auto-plays on timeout\)/);
   assert.match(es, /mode: 'Modo Clasico:'/);
+  assert.match(es, /mode: 'Modo Ronda Mortal:'/);
   assert.match(es, /mode: 'Modo Pausa de Cigarro:'/);
   assert.match(PAGES, /mode: 'Classic Mode'/);
   assert.match(PAGES, /You win Chinchón by getting all 7 of your cards into melds/);

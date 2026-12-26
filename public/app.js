@@ -48,17 +48,24 @@ const I18N = {
     modeClassic: 'Classic',
     modeMinus10: 'Minus 10',
     modeChinchon: 'Chinchon',
+    modeOneKillerRound: 'One Killer Round',
+    modeOneKillerRoundLocked: 'One Killer Round (Premier Pass)',
+    killerLockedPass: 'One Killer Round needs Premier Pass',
+    killerModeHint: '1 round. Only a 7-card Chinchon closes. Winner takes 250 XP; everyone else gets 0.',
     modeSmokingBreak: 'Smoking Break',
     modeExplainClassic: 'Standard family rules — close at leftover ≤ 5, clean close −10, Chinchón wins the match, out at 101.',
     modeExplainMinus10: 'Clean −10 closes only, out at 51, reach −50 to win; bad close exposes your hand.',
     modeExplainChinchon: '7-card Chinchón closes only (scores 0, no lay-offs), out at 76; bad close exposes your hand.',
+    modeExplainOneKillerRound: '1 round. Only a 7-card Chinchón closes. Winner takes 250 XP; everyone else gets 0. Premier Pass to host; anyone can join by invite or Quick Play.',
     modeExplainSmokingBreak: 'Classic rules with a 15-second turn clock, out at 51 — fast 3-minute matches.',
     smokingBreakLocked: 'Premier Pass members only',
     smokingBreakBanner: 'Smoking Break · Out at 51 · 15s turns',
     feltRulesSmokingBreak: 'SMOKING BREAK · Classic rules · Out at 51 · 15s turns',
     feltRulesMinus10: 'MINUS 10 · Close -10 only · Lay off on melds (not -10) · Win -50 · Out +51 · False close exposes hand',
     feltRulesChinchon: 'CHINCHON · Close with Chinchon only (0 pts) · No lay-offs · Out +76 · False close exposes hand',
+    feltRulesKiller: 'ONE KILLER ROUND · Close with Chinchon only · 1 round · Winner takes 250 XP',
     xpToWin: '{n} XP to win',
+    xpToWinKiller: '250 XP to win',
     falseCloseToast: '{name}: false close',
     tiebreakRound: 'Tiebreaker round',
     createRoomBtn: 'Multiplayer',
@@ -375,7 +382,8 @@ const I18N = {
     passCompareRedHot: 'Host the Red Hot Table',
     passCompareUsername: 'Change your @username once every 365 days (keep your XP)',
     landingPreviewLabel: 'A Spanish deck on the table',
-    signInForXp: 'Sign in and get 200 free coins, then earn XP as you play',
+    signInForXp: 'Sign up and get 200 free coins, then earn XP as you play',
+    alreadyHaveAccount: 'Already have an account?',
     signInXpOnly: 'Sign in and earn XP as you play',
     guestsNoXp: 'Guests can play without XP.',
     signedInAs: 'Signed in as',
@@ -791,6 +799,7 @@ const I18N = {
     passCompareUsername: 'Cambia tu @usuario una vez cada 365 dias (conserva tu XP)',
     landingPreviewLabel: 'Una baraja española en la mesa',
     signInForXp: 'Entra y recibe 200 monedas gratis, y gana XP al jugar',
+    alreadyHaveAccount: 'Ya tienes cuenta?',
     signInXpOnly: 'Entra y gana XP al jugar',
     guestsNoXp: 'Los invitados pueden jugar sin XP.',
     signedInAs: 'Conectado como',
@@ -882,17 +891,24 @@ const I18N = {
     modeClassic: 'Clasico',
     modeMinus10: 'Menos 10',
     modeChinchon: 'Chinchon',
+    modeOneKillerRound: 'Ronda Mortal',
+    modeOneKillerRoundLocked: 'Ronda Mortal (Pase Premier)',
+    killerLockedPass: 'Ronda Mortal necesita Pase Premier',
+    killerModeHint: '1 ronda. Solo cierra un Chinchon de 7 cartas. Quien gana se lleva 250 XP; el resto 0.',
     modeSmokingBreak: 'Pausa de Cigarro',
     modeExplainClassic: 'Reglas familiares estandar: cierra con sobrante ≤ 5, cierre limpio −10, el Chinchon gana la partida, fuera a 101.',
     modeExplainMinus10: 'Solo cierres limpios −10, fuera a 51, llega a −50 para ganar; un cierre malo muestra tu mano.',
     modeExplainChinchon: 'Solo cierres de Chinchon de 7 cartas (suma 0, sin pegar cartas), fuera a 76; un cierre malo muestra tu mano.',
+    modeExplainOneKillerRound: '1 ronda. Solo cierra un Chinchon de 7 cartas. Quien gana se lleva 250 XP; el resto 0. Hace falta el Pase Premier para organizar; cualquiera puede unirse por invitacion o Partida rapida.',
     modeExplainSmokingBreak: 'Reglas clasicas con reloj de 15 segundos por turno, fuera a 51 — partidas rapidas de 3 minutos.',
     smokingBreakLocked: 'Solo para miembros del Pase Premier',
     smokingBreakBanner: 'Pausa de Cigarro · Fuera a 51 · 15s',
     feltRulesSmokingBreak: 'PAUSA DE CIGARRO · Reglas clasicas · Fuera a 51 · 15s',
     feltRulesMinus10: 'MENOS 10 · Solo cierra -10 · Pega en juegos (no en -10) · Gana -50 · Sale +51 · Cierre falso muestra cartas',
     feltRulesChinchon: 'CHINCHON · Solo cierra Chinchon (0 pts) · Sin pegar cartas · Sale +76 · Cierre falso muestra cartas',
+    feltRulesKiller: 'RONDA MORTAL · Solo cierra Chinchon · 1 ronda · Quien gana se lleva 250 XP',
     xpToWin: '{n} XP por ganar',
+    xpToWinKiller: '250 XP para ganar',
     falseCloseToast: '{name}: cierre falso',
     tiebreakRound: 'Ronda de desempate',
     createRoomBtn: 'Multijugador',
@@ -1058,6 +1074,13 @@ const RULES_EN = [
     ],
   },
   {
+    id: 'oneKillerRound',
+    mode: 'One Killer Round',
+    sections: [
+      { title: 'Rules', body: '1 round. Only a 7-card Chinchón closes. Winner takes 250 XP; everyone else gets 0. Premier Pass to host; anyone can join by invite or Quick Play.' },
+    ],
+  },
+  {
     id: 'smokingBreak',
     mode: 'Smoking Break Mode',
     sections: [
@@ -1095,6 +1118,13 @@ const RULES_ES = [
       { title: 'Cerrar:', body: 'El modo Chinchon usa la misma baraja, el mismo reparto, las mismas escaleras y los mismos grupos que Clasico. Solo puedes cerrar con un Chinchon de 7 cartas — una escalera continua de 7 cartas del mismo palo, o 7 cartas del mismo numero. No valen los cierres de 4+3, de 3+3 ni con carta sobrante.' },
       { title: 'Puntaje:', body: 'Cerrar con un Chinchon suma 0 puntos y el juego sigue; no ganas la partida en el acto. No se pegan cartas en los meles de otros jugadores. Cuando alguien cierra, cada jugador que queda tiene un turno para bajar sus propios meles y contar sus cartas sobrantes.' },
       { title: 'Salida y partida:', body: 'Quedas fuera con 76 puntos o mas. Si los dos ultimos jugadores activos quedan fuera en la misma ronda con el mismo total, juegan una ronda de muerte subita para decidir al ganador. El boton Cerrar esta siempre disponible en tu turno de descarte; un cierre falso deja tu mano boca arriba hasta que termina la ronda. De 2 a 7 jugadores.' },
+    ],
+  },
+  {
+    id: 'oneKillerRound',
+    mode: 'Modo Ronda Mortal:',
+    sections: [
+      { title: 'Reglas:', body: '1 ronda. Solo cierra un Chinchon de 7 cartas. Quien gana se lleva 250 XP; el resto 0. Hace falta el Pase Premier para organizar; cualquiera puede unirse por invitacion o Partida rapida.' },
     ],
   },
   {
@@ -1317,10 +1347,27 @@ function canExtraModes() {
   return !!(it && it.open);
 }
 function canHostSmokingBreak() { return fullAccess() || passActive(); }
+// One Killer Round hosting needs Premier Pass or full access. Coins off opens it.
+function canHostKillerRound() {
+  const c = state.coins;
+  if (!c || !c.enabled) return true;
+  return fullAccess() || passActive();
+}
+function modeLabelOf(mode) {
+  if (mode === 'minus10') return t('modeMinus10');
+  if (mode === 'chinchon') return t('modeChinchon');
+  if (mode === 'oneKillerRound') return t('modeOneKillerRound');
+  if (mode === 'smokingBreak') return t('modeSmokingBreak');
+  return t('modeClassic');
+}
 function modeExplainText(id) {
   const row = Array.isArray(state.gameModeCatalog) ? state.gameModeCatalog.find((x) => x && x.id === id) : null;
   if (row && row.descriptions) return lang === 'es' ? (row.descriptions.es || row.descriptions.en) : row.descriptions.en;
-  const key = id === 'minus10' ? 'modeExplainMinus10' : id === 'chinchon' ? 'modeExplainChinchon' : id === 'smokingBreak' ? 'modeExplainSmokingBreak' : 'modeExplainClassic';
+  const key = id === 'minus10' ? 'modeExplainMinus10'
+    : id === 'chinchon' ? 'modeExplainChinchon'
+    : id === 'oneKillerRound' ? 'modeExplainOneKillerRound'
+    : id === 'smokingBreak' ? 'modeExplainSmokingBreak'
+    : 'modeExplainClassic';
   return t(key);
 }
 function renderModeExplains() {
@@ -1334,15 +1381,22 @@ function renderModeExplains() {
 function fillGameModes() {
   const open = canExtraModes();
   const passOpen = canHostSmokingBreak();
+  const killerOpen = canHostKillerRound();
   for (const id of ['solo-game-mode', 'create-game-mode']) {
     const sel = $(id);
     if (!sel || !sel.options) continue;
     for (const opt of sel.options) {
       if (opt.value === 'minus10' || opt.value === 'chinchon') opt.disabled = !open;
       if (opt.value === 'smokingBreak') opt.disabled = !passOpen;
+      if (opt.value === 'oneKillerRound') {
+        opt.disabled = !killerOpen;
+        opt.textContent = killerOpen ? t('modeOneKillerRound') : t('modeOneKillerRoundLocked');
+        opt.title = t('killerModeHint');
+      }
     }
     if (!open && (sel.value === 'minus10' || sel.value === 'chinchon')) sel.value = 'classic';
     if (!passOpen && sel.value === 'smokingBreak') sel.value = 'classic';
+    if (!killerOpen && sel.value === 'oneKillerRound') sel.value = 'classic';
     if (!sel._modeExplainBound) {
       sel.addEventListener('change', renderModeExplains);
       sel._modeExplainBound = true;
@@ -1356,6 +1410,10 @@ function fillGameModes() {
   const createLock = $('create-smoking-lock');
   if (soloLock) soloLock.classList.toggle('hidden', passOpen);
   if (createLock) createLock.classList.toggle('hidden', passOpen);
+  const soloKiller = $('solo-killer-shop');
+  const createKiller = $('create-killer-shop');
+  if (soloKiller) soloKiller.classList.toggle('hidden', killerOpen);
+  if (createKiller) createKiller.classList.toggle('hidden', killerOpen);
   renderModeExplains();
 }
 function fillSoloBots() {
@@ -1437,6 +1495,7 @@ function applyLang() {
     rulesClose.textContent = t(rulesClose.dataset.i18n);
   }
   updateDeckLines();
+  if (typeof fillGameModes === 'function') fillGameModes();
   if ($('name-preview') && !$('lobby-enter').classList.contains('hidden')) updateNamePreview();
   updateAuthAppear();
   document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
@@ -1517,6 +1576,7 @@ function selectedGameMode(roomKind) {
   const value = el && el.value;
   if ((value === 'minus10' || value === 'chinchon') && canExtraModes()) return value;
   if (value === 'smokingBreak' && canHostSmokingBreak()) return value;
+  if (value === 'oneKillerRound' && canHostKillerRound()) return value;
   return 'classic';
 }
 
@@ -2739,6 +2799,7 @@ function render() {
   // Room tag on top of the scoreboard ("Room: XXXX" / "Sala: XXXX"). Once a
   // game has started the code is only the room's name, never "room code".
   $('room-code-tag').textContent = v.code ? `${t('roomNameLabel')} ${v.code}` : '';
+  renderModeBadge(v);
   renderXpToWin(v);
   renderModeBanner(v);
   renderTurnClock(live);
@@ -2826,6 +2887,7 @@ function render() {
     _animState.gameover = true;
     go.classList.remove('hidden');
     $('go-title').textContent = t('goTitle');
+    renderModeBadge(v);
     renderXpGained(v.xpGained);
 
     // Leaderboard: winner first, then everyone else by ELIMINATION ORDER
@@ -2956,7 +3018,7 @@ function render() {
   const pendingClose = !!(state.closeMode && state.closeMode.pendingDiscard && discarding && v.yourHand.length === 8);
   const pickingThrow = !!(state.closeMode && state.closeMode.pickingThrow && !state.closeMode.pendingDiscard && discarding && v.yourHand.length === 8);
   const arranging = (canAct && phase === 'arrange') || pendingClose || pickingThrow;
-  const alwaysClose = v.gameMode === 'minus10' || v.gameMode === 'chinchon';
+  const alwaysClose = v.gameMode === 'minus10' || v.gameMode === 'chinchon' || v.gameMode === 'oneKillerRound';
   const pickClose = discarding && v.yourHand.length === 8 && (!!v.canClose || alwaysClose) && !pendingClose && !pickingThrow;
   const handKey = v.yourHand.map((c) => c.id).sort().join(',');
   if (arranging) {
@@ -3291,7 +3353,7 @@ function looseCards(cm, hand) {
 function arrangeComplete(cm, hand) {
   if (!cm || cm.committing || state.closeCommitting) return false;
   // Minus 10: Confirm is always offered so a miss can become a false close.
-  if (state.view && (state.view.gameMode === 'minus10' || state.view.gameMode === 'chinchon')) return true;
+  if (state.view && (state.view.gameMode === 'minus10' || state.view.gameMode === 'chinchon' || state.view.gameMode === 'oneKillerRound')) return true;
   if (!cm.groups.length) return false;
   const loose = looseCards(cm, hand);
   return loose.length === 0 || (loose.length === 1 && closeCardValue(loose[0]) <= 5);
@@ -3324,7 +3386,7 @@ async function confirmArrange() {
 async function confirmArrangeInner() {
   const cm = state.closeMode;
   if (!cm || !cm.arrange || !state.view) return;
-  if (!cm.groups.length && !(state.view && (state.view.gameMode === 'minus10' || state.view.gameMode === 'chinchon'))) { cm.msg = t('needMeld'); render(); return; }
+  if (!cm.groups.length && !(state.view && (state.view.gameMode === 'minus10' || state.view.gameMode === 'chinchon' || state.view.gameMode === 'oneKillerRound'))) { cm.msg = t('needMeld'); render(); return; }
   const melds = cm.groups.map((g) => [...g]);
   if (cm.pendingDiscard) {
     const card = state.view.yourHand.find((c) => c.id === cm.pendingDiscard);
@@ -3377,7 +3439,7 @@ function startClosePick() {
 
 function closeThrowAllowed(card, v) {
   if (!card || !v) return false;
-  if (v.gameMode === 'minus10' || v.gameMode === 'chinchon') return true;
+  if (v.gameMode === 'minus10' || v.gameMode === 'chinchon' || v.gameMode === 'oneKillerRound') return true;
   const info = (v.closeCards || []).find((c) => c.id === card.id);
   return !!(info && info.ok);
 }
@@ -3993,7 +4055,7 @@ function renderFeltRules(v) {
   const el = $('felt-rules');
   if (!el || !('textContent' in el)) return;
   const mode = v && v.gameMode;
-  const key = mode === 'minus10' ? 'feltRulesMinus10' : mode === 'chinchon' ? 'feltRulesChinchon' : mode === 'smokingBreak' ? 'feltRulesSmokingBreak' : '';
+  const key = mode === 'minus10' ? 'feltRulesMinus10' : mode === 'chinchon' ? 'feltRulesChinchon' : mode === 'oneKillerRound' ? 'feltRulesKiller' : mode === 'smokingBreak' ? 'feltRulesSmokingBreak' : '';
   // Shuffled Play prints its own felt readout; keep that lettering uncluttered.
   el.classList.toggle('hidden', !key || !!(v && v.shuffledPlay));
   el.textContent = key && !(v && v.shuffledPlay) ? t(key) : '';
@@ -4029,6 +4091,12 @@ function renderXpToWin(v) {
   const el = $('xp-to-win');
   if (!el || !('textContent' in el)) return;
   const n = v && Number.isInteger(v.xpToWin) ? v.xpToWin : null;
+  el.classList.remove('hidden');
+  if (v && v.gameMode === 'oneKillerRound') {
+    el.textContent = '';
+    el.classList.add('hidden');
+    return;
+  }
   el.textContent = n == null ? '' : t('xpToWin').replace('{n}', String(n));
 }
 function renderModeBanner(v) {
@@ -4062,6 +4130,22 @@ function renderTurnClock(v) {
 function startTurnClockTicker() {
   if (state.turnClockTimer) return;
   state.turnClockTimer = setInterval(() => { if (state.view) renderTurnClock(state.view); }, 250);
+}
+
+function renderModeBadge(v) {
+  const header = $('mode-badge');
+  const waiting = $('waiting-mode-badge');
+  const over = $('go-mode');
+  const mode = v && v.gameMode;
+  const killer = mode === 'oneKillerRound';
+  const text = killer ? (modeLabelOf(mode) + ' · ' + t('xpToWinKiller')) : '';
+  const xpEl = $('xp-to-win');
+  if (xpEl) xpEl.classList.toggle('hidden', !!killer);
+  for (const el of [header, waiting, over]) {
+    if (!el) continue;
+    el.textContent = text;
+    el.classList.toggle('hidden', !killer);
+  }
 }
 
 function renderTableSeats(v) {
@@ -5786,8 +5870,9 @@ async function tapGuestRegular() {
 }
 function landingGo() {
   if (state.account) { signedInNameConfirmed = true; return enterLobby(); }
-  if (!nameConfirming) return showNameConfirm();
-  return undefined;
+  if (!$('lobby-name').value.trim()) { $('lobby-name').focus(); return undefined; }
+  if (!updateNamePreview()) { $('lobby-name').focus(); return undefined; }
+  return enterLobby();
 }
 $('lobby-name').addEventListener('input', () => { if (!state.account) updateNamePreview(); });
 $('btn-name-continue').onclick = () => {
@@ -7042,6 +7127,7 @@ async function authConfirmName() {
   }
 }
 $('btn-signin').onclick = () => openAuth('auth-email');
+if ($('btn-signin-returning')) $('btn-signin-returning').onclick = () => openAuth('auth-email');
 $('btn-auth-send').onclick = authSend;
 if ($('btn-auth-pin')) $('btn-auth-pin').onclick = authOpenPin;
 if ($('btn-auth-pin-verify')) $('btn-auth-pin-verify').onclick = authPinSignIn;
@@ -7226,6 +7312,7 @@ function renderSeatCards(res) {
 }
 
 function renderWaitingRoom(res) {
+  renderModeBadge(res);
   lobbyRoomState();
   const humans = Number(res.humanCount) || 0;
   const amSeated = !!state.seatId && !res.spectator;

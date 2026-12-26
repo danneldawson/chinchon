@@ -109,7 +109,7 @@ function applyRound(match, roundResult) {
   const wasOut = match.players.map((p) => p.out);
   const wasActive = match.players.map((p, i) => i).filter((i) => !wasOut[i]);
 
-  // Classic: Chinchon ends the match outright, whatever the scores are.
+  // Classic and One Killer Round: Chinchon ends the match outright.
   // Minus 10: a 7-card meld is scored as a -10 close like any other clean close.
   // Chinchon mode: a 7-card close scores 0 and the match continues.
   if (roundResult.chinchon && modes.chinchonWinsMatch(mode)) {

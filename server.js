@@ -864,6 +864,14 @@ function canExtraModesFor(accountId) {
 function canHostSmokingBreak(accountId) {
   return !!(accountId && (accounts.hasFullAccess(accountId) || passActiveOf(accountId)));
 }
+// One Killer Round: Premier Pass or full access. Joiners never need it.
+function canHostKillerRoundFor(accountId) {
+  return hostLimits.canHostKillerRound({
+    coinsOn: coinsEnabled(),
+    full: !!(accountId && accounts.hasFullAccess(accountId)),
+    pass: passActiveOf(accountId),
+  });
+}
 // Bilingual messages for the limit (the page shows message[lang]).
 const LIVE_HOST_MSG = Object.freeze({
   en: 'Rooms of 5 to 7 players and the 7, 6 and 5 seat tables need "Host live tables of 5 to 7 players" (in the shop, Live Host).',
@@ -877,6 +885,10 @@ const GAME_MODES_MSG = Object.freeze({
 const SMOKING_BREAK_MSG = Object.freeze({
   en: 'Smoking Break needs Premier Pass. Anyone can join a Smoking Break table.',
   es: 'Pausa de Cigarro necesita el Pase Premier. Cualquiera puede unirse a una mesa de Pausa de Cigarro.',
+});
+const KILLER_ROUND_MSG = Object.freeze({
+  en: 'One Killer Round needs Premier Pass. Anyone can join a hosted table.',
+  es: 'Ronda Mortal necesita Pase Premier. Cualquiera puede unirse a una mesa con anfitrion.',
 });
 const TURN_CLOCK_TICK_MS = 250;
 // The lobby account behind a lobby token: the signed-in account when its name
@@ -2025,7 +2037,7 @@ function xpWinView(gameMode, room) {
   }
   return {
     xpToWin: amounts.win,
-    xpChinchonWin: xpMod.extraMode(gameMode) ? null : amounts.chinchon,
+    xpChinchonWin: (xpMod.extraMode(gameMode) || xpMod.killerMode(gameMode)) ? null : amounts.chinchon,
   };
 }
 
@@ -2359,6 +2371,7 @@ function serialize(room, seatId, since) {
     code: room.code,
     mode: room.mode,
     gameMode: modeNow,
+    gameModeLabel: gameModes.labels(modeNow),
     shuffledPlay: !!room.shuffledPlay,
     eliminationScore: roomEliminationScore(room),
     ...xpWinView(modeNow, room),
@@ -2505,6 +2518,30 @@ function publicBase(req) {
     return `${proto}://${req.headers.host}`;
   }
   return `http://localhost:${process.env.PORT || 3000}`;
+}
+
+// HTTPS when the socket is TLS, or when Railway (or another proxy) forwarded
+// the original request as https. Local http://127.0.0.1 stays HTTP so HSTS
+// is never forced onto plain-HTTP tests.
+function isHttps(req) {
+  return !!(
+    (req && req.socket && req.socket.encrypted) ||
+    (req && req.headers && req.headers['x-forwarded-proto'] === 'https')
+  );
+}
+
+// Standard browser security headers on every HTTP response. No CSP: Stripe
+// Checkout, Google Ads gtag.js, and game audio must keep working. Microphone
+// is left unrestricted so optional voice/call links stay usable.
+const SECURITY_HEADERS = {
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'camera=(), geolocation=(), payment=(self)',
+};
+function applySecurityHeaders(req, res) {
+  for (const [name, value] of Object.entries(SECURITY_HEADERS)) res.setHeader(name, value);
+  if (isHttps(req)) res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
 }
 
 // ----------------------------------------------------------------- request
@@ -3440,6 +3477,10 @@ function handleApi(req, res, url) {
       }
       if (hostLimits.modeNeedsPass(gameMode) && !canHostSmokingBreak(me ? me.id : null)) {
         return sendJson(res, 403, { error: 'needs Premier Pass', code: 'needs-pass', message: SMOKING_BREAK_MSG });
+      }
+      // One Killer Round: Premier Pass or full access to host. Joiners play free.
+      if (hostLimits.modeNeedsPremier(gameMode) && !canHostKillerRoundFor(me ? me.id : null)) {
+        return sendJson(res, 403, { error: 'needs premier pass', code: 'needs-premier-pass', message: KILLER_ROUND_MSG });
       }
       const stampHost = (room) => { if (me) room.players[0].accountId = me.id; return room; };
       if (mode === 'solo') {
@@ -4485,6 +4526,7 @@ async function handleAnnouncements(req, res, method, body) {
 
 function createServer() {
   const srv = http.createServer((req, res) => {
+    applySecurityHeaders(req, res);
     // Dec 2, 2026: a path starting with '//' (e.g. from the playchinchon.com
     // redirect) made new URL() throw and crashed the whole server. Collapse
     // leading slashes, and answer 400 for anything still unparseable.

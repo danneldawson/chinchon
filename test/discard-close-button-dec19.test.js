@@ -27,6 +27,7 @@ test('Close is offered without a Discard button; a discard-phase tap throws the 
   assert.match(APP, /if \(pickingThrow\) \{ pickCloseThrow\(c\); return; \}/);
   assert.match(APP, /if \(discarding\) \{ doDiscard\(c, false\); return; \}/);
   assert.match(APP, /v\.gameMode === 'minus10' \|\| v\.gameMode === 'chinchon'/);
+  assert.match(APP, /v\.gameMode === 'oneKillerRound'/);
 });
 
 test('Classic Close still refuses a throw that does not close; Minus 10 and Chinchon allow any throw', () => {
@@ -38,10 +39,12 @@ test('Classic Close still refuses a throw that does not close; Minus 10 and Chin
   const classicYes = { gameMode: 'classic', closeCards: [{ id: '12-Espadas-0', ok: true }] };
   const minus = { gameMode: 'minus10', closeCards: [{ id: '12-Espadas-0', ok: true }] };
   const chin = { gameMode: 'chinchon', closeCards: [{ id: '12-Espadas-0', ok: true }] };
+  const killer = { gameMode: 'oneKillerRound', closeCards: [{ id: '12-Espadas-0', ok: true }] };
   assert.strictEqual(ctx.closeThrowAllowed(card, classicNo), false);
   assert.strictEqual(ctx.closeThrowAllowed(card, classicYes), true);
   assert.strictEqual(ctx.closeThrowAllowed(card, minus), true);
   assert.strictEqual(ctx.closeThrowAllowed(card, chin), true);
+  assert.strictEqual(ctx.closeThrowAllowed(card, killer), true);
 });
 
 test('after Close, Confirm stays hidden until the throw is chosen', () => {

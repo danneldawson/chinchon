@@ -816,6 +816,7 @@ button, .card, .pile, input { touch-action: manipulation; }
 /* Header: room code + Leave on one line, the scores wrap underneath. */
 .board-top-row { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 2px 12px; width: 100%; }
 #room-code-tag { order: 0; }
+.mode-badge { order: 1; }
 .xp-to-win { order: 1; font-size: 0.78em; white-space: nowrap; line-height: 1.2; }
 #btn-pause-match { order: 2; margin: 0 0 0 auto; }
 #btn-leave-match { order: 2; margin: 0; }
@@ -1903,6 +1904,7 @@ ul#lobby-players.seat-cards { padding: 0; }
 /* Accounts (Nov 29, 2026): sign-in for XP on the landing screen. */
 .account-bar { margin-top: 4px; }
 .account-bar p { margin: 4px 0; }
+.account-bar .account-signin-row .link-btn { padding: 0; font-size: inherit; }
 .link-btn { background: none; border: none; padding: 4px 0; color: var(--accent); text-decoration: underline; font-weight: 600; cursor: pointer; }
 .account-line { font-size: 0.95em; }
 .xp-bar { height: 8px; border-radius: 4px; background: rgba(255,255,255,0.12); overflow: hidden; max-width: 260px; }
@@ -2918,6 +2920,8 @@ html[lang="es"] #btn-leave-lobby.lobby-exit-btn:focus-visible { width: 5.5rem; }
 .turn-clock.warn { border-color: #e0a100; background: rgba(224, 161, 0, 0.22); color: #ffd27a; }
 .turn-clock.hot { border-color: #e05a3c; background: rgba(224, 90, 60, 0.24); color: #ffb3a3; }
 .mode-banner.hidden, .turn-clock.hidden { display: none; }
+.mode-badge { font-size: 0.78em; white-space: nowrap; line-height: 1.2; font-family: "Baloo 2", sans-serif; font-weight: 800; }
+#game .mode-badge { font-size: 0.7em; }
 .seat.exposed .seat-fan { display: flex; flex-wrap: wrap; justify-content: center; gap: 1px; max-width: 92px; }
 .seat.exposed .fm-card { width: 18px; height: 26px; font-size: 9px; }
 .board-top-row > .sound-toggle.off { opacity: .45; }

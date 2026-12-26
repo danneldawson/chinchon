@@ -82,7 +82,8 @@
                 <!-- Accounts (Nov 29, 2026): optional email sign-in for XP. Guests play as before. -->
                 <div id="account-bar" class="account-bar">
                   <div id="account-guest">
-                    <button id="btn-signin" class="link-btn" type="button" data-i18n="signInForXp">Sign in and get 200 free coins, then earn XP as you play</button>
+                    <button id="btn-signin" class="link-btn" type="button" data-i18n="signInForXp">Sign up and get 200 free coins, then earn XP as you play</button>
+                    <p class="dim account-signin-row"><span data-i18n="alreadyHaveAccount">Already have an account?</span> <button id="btn-signin-returning" class="link-btn" type="button" data-i18n="signInTitle">Sign in</button></p>
                     <p class="dim" data-i18n="guestsNoXp">Guests can play without XP.</p>
                     <button id="btn-shop-guest" class="link-btn hidden" type="button" data-open-shop data-i18n="openShop">Open shop</button>
                   </div>
@@ -320,10 +321,12 @@
               <option value="classic" data-i18n="modeClassic">Classic</option>
               <option value="minus10" data-i18n="modeMinus10">Minus 10</option>
               <option value="chinchon" data-i18n="modeChinchon">Chinchon</option>
+              <option value="oneKillerRound" data-i18n="modeOneKillerRound">One Killer Round</option>
               <option value="smokingBreak" data-i18n="modeSmokingBreak">Smoking Break</option>
             </select>
             <span id="create-mode-explain" class="game-mode-explain"></span>
             <span id="create-modes-shop" class="dim modes-shop-hint hidden" data-i18n="modesLockedShop">Unlock Extra Game Modes in the lobby shop</span>
+            <span id="create-killer-shop" class="dim modes-shop-hint hidden" data-i18n="killerLockedPass">One Killer Round needs Premier Pass</span>
             <span id="create-smoking-lock" class="dim modes-shop-hint hidden" data-i18n="smokingBreakLocked">Premier Pass members only</span></p>
           <button id="btn-create-room" class="primary" data-i18n="createRoom">Create room</button>
         </div>
@@ -350,10 +353,12 @@
             <option value="classic" data-i18n="modeClassic">Classic</option>
             <option value="minus10" data-i18n="modeMinus10">Minus 10</option>
             <option value="chinchon" data-i18n="modeChinchon">Chinchon</option>
+            <option value="oneKillerRound" data-i18n="modeOneKillerRound">One Killer Round</option>
             <option value="smokingBreak" data-i18n="modeSmokingBreak">Smoking Break</option>
           </select>
           <span id="solo-mode-explain" class="game-mode-explain"></span>
           <span id="solo-modes-shop" class="dim modes-shop-hint hidden" data-i18n="modesLockedShop">Unlock Extra Game Modes in the lobby shop</span>
+          <span id="solo-killer-shop" class="dim modes-shop-hint hidden" data-i18n="killerLockedPass">One Killer Round needs Premier Pass</span>
           <span id="solo-smoking-lock" class="dim modes-shop-hint hidden" data-i18n="smokingBreakLocked">Premier Pass members only</span></p>
         <button id="btn-solo-start" class="primary" data-i18n="startGameShort">Start game</button>
       </div>
@@ -374,6 +379,7 @@
            #create-pane) so it's visible regardless of which pane is active. -->
       <div id="room-info" class="hidden">
         <p><span data-i18n="roomCode">Room code:</span> <span id="room-code" class="code"></span></p>
+        <p id="waiting-mode-badge" class="mode-badge dim hidden"></p>
         <div class="share-buttons">
             <button id="btn-copy-code" class="small" data-i18n="copy">Copy</button>
             <!-- Share room (Nov 29, 2026): everyone; the phone share sheet where
@@ -450,6 +456,7 @@
       <header id="board-top">
         <div class="board-top-row">
           <div id="room-code-tag" class="dim"></div>
+          <span id="mode-badge" class="mode-badge dim hidden"></span>
           <span id="xp-to-win" class="xp-to-win dim"></span>
           <span id="mode-banner" class="mode-banner hidden"></span>
           <span id="turn-clock" class="turn-clock hidden" role="timer" aria-live="polite"></span>
@@ -630,6 +637,7 @@
           <div class="go-card">
             <svg class="brand-mark-line" viewBox="0 0 734 549" width="44" height="33" fill="currentColor" aria-hidden="true"><path d="M106.80 274.20a269.4 269.4 0 1 0 538.80 0a269.4 269.4 0 1 0 -538.80 0ZM193.60 251.60a216.0 216.0 0 1 0 432.00 0a216.0 216.0 0 1 0 -432.00 0Z" fill-rule="evenodd"/><circle cx="409.6" cy="251.4" r="164" fill="none" stroke="currentColor" stroke-width="36"/><rect x="433.4" y="154" width="66" height="66"/><rect x="0" y="252.4" width="734" height="40"/></svg>
             <h2 id="go-title"></h2>
+            <p id="go-mode" class="mode-badge dim hidden"></p>
             <p id="go-winner" class="go-winner"></p>
             <div id="go-board" class="go-board"></div>
             <div id="go-reveal" class="re-board"></div>

@@ -109,6 +109,7 @@ function resolveRound(hands, closerIndex, active = null, chosenMelds = null, mod
   // CHINCHON: instant win of the entire game. No lay-off, no scoring.
   // Minus 10: a 7-card meld is a clean -10 close, so lay-off still happens.
   // Chinchon mode: the closer scores 0 and others still lay off.
+  // One Killer Round: same instant win as Classic.
   if (closeCheck.reason === 'chinchon' && modes.chinchonWinsMatch(mode)) {
     return {
       valid: true,

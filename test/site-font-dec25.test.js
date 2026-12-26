@@ -68,6 +68,7 @@ test('HTTP /rules serves Baloo 2 and the same rules-mode blocks', async () => {
     assert.match(html, /href="\/legal\.css"/);
     assert.match(css, /"Baloo 2"/);
     assert.match(html, /Classic Mode/);
+    assert.match(html, /One Killer Round/);
     assert.match(html, /Smoking Break Mode/);
   } finally {
     await new Promise((r) => server.close(r));
