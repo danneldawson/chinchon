@@ -2364,6 +2364,30 @@ function publicBase(req) {
   return `http://localhost:${process.env.PORT || 3000}`;
 }
 
+// HTTPS when the socket is TLS, or when Railway (or another proxy) forwarded
+// the original request as https. Local http://127.0.0.1 stays HTTP so HSTS
+// is never forced onto plain-HTTP tests.
+function isHttps(req) {
+  return !!(
+    (req && req.socket && req.socket.encrypted) ||
+    (req && req.headers && req.headers['x-forwarded-proto'] === 'https')
+  );
+}
+
+// Standard browser security headers on every HTTP response. No CSP: Stripe
+// Checkout, Google Ads gtag.js, and game audio must keep working. Microphone
+// is left unrestricted so optional voice/call links stay usable.
+const SECURITY_HEADERS = {
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'camera=(), geolocation=(), payment=(self)',
+};
+function applySecurityHeaders(req, res) {
+  for (const [name, value] of Object.entries(SECURITY_HEADERS)) res.setHeader(name, value);
+  if (isHttps(req)) res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+}
+
 // ----------------------------------------------------------------- request
 
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -4334,6 +4358,7 @@ async function handleAnnouncements(req, res, method, body) {
 
 function createServer() {
   const srv = http.createServer((req, res) => {
+    applySecurityHeaders(req, res);
     // Dec 2, 2026: a path starting with '//' (e.g. from the playchinchon.com
     // redirect) made new URL() throw and crashed the whole server. Collapse
     // leading slashes, and answer 400 for anything still unparseable.
