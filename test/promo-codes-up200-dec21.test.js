@@ -309,15 +309,14 @@ test('admin promo-codes API is Dannel-only: guests 401, players/Lorena/family 40
 }));
 
 test('signup and shop promo markup, ?promo= prefill logic, EN/ES accents, never at game tables', () => {
-  assert.match(HTML, /id="auth-promo"/);
-  assert.match(HTML, /id="auth-promo-input"/);
+  // Dec 27, 2026 (Dannel): promo code box removed from the landing/sign-in page; stays in the Coin Shop.
+  assert.doesNotMatch(HTML, /id="auth-promo"/);
+  assert.doesNotMatch(HTML, /id="auth-promo-input"/);
   assert.match(HTML, /id="shop-promo"/);
   assert.match(HTML, /id="shop-promo-input"/);
   assert.match(HTML, /id="btn-shop-promo"/);
-  assert.match(HTML, /id="auth-promo-input"[^>]*placeholder="Enter Code"/);
   assert.match(HTML, /id="shop-promo-input"[^>]*placeholder="Enter Code"/);
   assert.doesNotMatch(HTML, /placeholder="UP200"/);
-  assert.match(HTML, /data-i18n="promoCode">Promo code</);
   assert.match(HTML, /data-i18n="promoApply">Apply</);
 
   const game = HTML.slice(HTML.indexOf('<section id="gameplay"'), HTML.indexOf('<div id="shop-panel"'));
