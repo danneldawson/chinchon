@@ -81,7 +81,7 @@ test('Dec 22 UI polish: Game Table (#1, #5, #6, #7, #16, #21, #22, #23)', () => 
   assert.match(CSS, /\.pile-stock \.stock-stack,[\s\S]*margin-bottom: 12px;/);
   // #5 & #6: raised hand tray & larger desktop/iPad cards
   assert.match(CSS, /#game > #south \{[^}]*top: max\(9\.75rem, calc\(50% - 16rem\)\);[^}]*transform: none;/);
-  assert.match(CSS, /clamp\(62px, calc\(\(100cqw - 3 \* var\(--hgap\) - 10px\) \/ 4\), 100px\)/);
+  assert.match(CSS, /#hand, #layoff-hand \{[\s\S]*--hc-k: 1\.5; --hc-o: 0\.25;/);
   // #7: bigger brighter top-bar controls
   assert.match(CSS, /#game \.sound-toggle \{\s*min-width: 34px;/);
   // #16: deadwood -> leftover in EN UI
