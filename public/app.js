@@ -4714,7 +4714,7 @@ $('scoreboard').addEventListener('click', (e) => {
 function renderSoloPause(v) {
   const pauseBtn = $('btn-pause-match');
   const overlay = $('solo-pause');
-  const soloLive = !!(v && v.mode === 'solo' && v.started && !v.gameOver);
+  const soloLive = !!(state.account && v && v.mode === 'solo' && v.started && !v.gameOver);
   pauseBtn.classList.toggle('hidden', !soloLive || !!v.paused);
   overlay.classList.toggle('hidden', !(soloLive && v.paused));
   if (soloLive && v.paused) persistSeat(state.code, state.seatId, state.sessionToken);
