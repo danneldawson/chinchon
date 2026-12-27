@@ -340,17 +340,19 @@
   // ---- Dannel's beats (Dec 14, 2026, Dannel) ----
   // His own GarageBand beats: a "chin" plays whole as every hand is dealt (was the first hand of
   // a table is dealt (never on later shuffles), and a game over plays, whole,
-  // when someone goes above 101. Each kind is a shuffled bag: no fixed order
-  // and no repeat until every beat has played. One file is fetched only when
-  // it is about to play (public/beats/*.m4a).
+  // when someone goes above 101. A close plays when someone closes a hand,
+  // unless that close also ends the match (win/over take precedence). Each
+  // kind is a shuffled bag: no fixed order and no repeat until every beat has
+  // played. One file is fetched only when it is about to play (public/beats/*.m4a).
   const BEATS = {
     chin: ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19'].map((n) => 'beats/chin-' + n + '.m4a'),
     over: ['01', '02', '03'].map((n) => 'beats/over-' + n + '.m4a'),
     win: ['01', '02', '03'].map((n) => 'beats/win-' + n + '.m4a'),
+    close: ['beats/close-01.m4a'],
   };
   const BEAT_GAIN = 0.55;
-  const beatBags = { chin: [], over: [], win: [] };
-  let beatLast = { chin: null, over: null, win: null };
+  const beatBags = { chin: [], over: [], win: [], close: [] };
+  let beatLast = { chin: null, over: null, win: null, close: null };
   let beatNow = null;
   let beatPending = 0; // a beat is being fetched
   function beatBusy() { return !!beatNow || beatPending > 0; }
@@ -396,6 +398,14 @@
       } else {
         if ((next.scoreboard || []).some((p) => (p.eliminatedRank || 0) > 0 && was.get(p.id) === 0)) return 'over';
       }
+    }
+    // Legal close: the close step, or the table entering lay-off. A refresh
+    // or first view does not replay it. Game over already returned win/over.
+    if (same && !next.gameOver && !next.snap) {
+      const closed = Array.isArray(next.steps) && next.steps.some((s) => s && s.type === 'close');
+      const wasLayoff = prev.phase === 'layoff' || !!(prev.layoff && prev.layoff.phase === 'layoff');
+      const nowLayoff = next.phase === 'layoff' || !!(next.layoff && next.layoff.phase === 'layoff');
+      if (closed || (!wasLayoff && nowLayoff)) return 'close';
     }
     if (next.gameOver || next.roundEnd) return null;
     const hand = (next.roundHistory || []).length;

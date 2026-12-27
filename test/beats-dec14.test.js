@@ -4,15 +4,18 @@ const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
+const vm = require('node:vm');
 const S = require('../public/sound.js');
+const SOUND_SRC = fs.readFileSync(path.join(__dirname, '..', 'public', 'sound.js'), 'utf8');
 
 const sb = (ranks) => ranks.map((r, i) => ({ id: 's' + i, eliminatedRank: r }));
 const v = (o) => ({ code: 'ABCD', started: true, gameOver: false, roundEnd: false, roundHistory: [], scoreboard: sb([0, 0, 0]), ...o });
 
 test('every beat file exists', () => {
-  for (const f of [...S.BEATS.chin, ...S.BEATS.over]) assert.ok(fs.existsSync(path.join(__dirname, '..', 'public', f)), f);
+  for (const f of [...S.BEATS.chin, ...S.BEATS.over, ...S.BEATS.close]) assert.ok(fs.existsSync(path.join(__dirname, '..', 'public', f)), f);
   assert.strictEqual(S.BEATS.chin.length, 19);
   assert.strictEqual(S.BEATS.over.length, 3);
+  assert.deepStrictEqual([...S.BEATS.close], ['beats/close-01.m4a']);
 });
 
 test('chin shuffle bag is chin-01.m4a through chin-19.m4a, each present and non-empty', () => {
@@ -24,6 +27,29 @@ test('chin shuffle bag is chin-01.m4a through chin-19.m4a, each present and non-
     assert.ok(fs.existsSync(full), f);
     assert.ok(fs.statSync(full).size > 0, f + ' is empty');
   }
+});
+
+test('close beat file is present and non-empty', () => {
+  const f = 'beats/close-01.m4a';
+  const full = path.join(__dirname, '..', 'public', f);
+  assert.ok(S.BEATS.close.includes(f), f);
+  assert.ok(fs.existsSync(full), f);
+  assert.ok(fs.statSync(full).size > 0, f + ' is empty');
+});
+
+test('a close triggers the close beat, unless the close also ends the match', () => {
+  const layoff = { phase: 'layoff', closerIndex: 0 };
+  assert.strictEqual(S.beatForView(v({ phase: 'discard' }), v({ phase: 'layoff', layoff })), 'close');
+  assert.strictEqual(S.beatForView(v({ phase: 'arrange' }), v({ phase: 'layoff', layoff })), 'close');
+  assert.strictEqual(S.beatForView(v({ phase: 'discard' }), v({ phase: 'discard', steps: [{ type: 'close', seat: 1 }] })), 'close');
+  assert.strictEqual(S.beatForView(v({ phase: 'discard' }), v({ phase: 'roundEnd', roundEnd: true, roundHistory: [{}], steps: [{ type: 'close', seat: 0 }] })), 'close');
+  assert.strictEqual(S.beatForView(v({ phase: 'layoff', layoff }), v({ phase: 'layoff', layoff })), null); // later lay-off poll
+  assert.strictEqual(S.beatForView(null, v({ phase: 'layoff', layoff, roundHistory: [{}] })), null); // refresh mid lay-off
+  assert.strictEqual(S.beatForView(v({ phase: 'discard' }), v({ phase: 'discard', steps: [{ type: 'falseClose', seat: 0 }] })), null);
+  const opps = (mine) => [0, 1, 2].map((seat) => ({ seat, name: 'P' + seat, isYou: seat === mine }));
+  const overClose = { gameOver: true, winner: 'P0', winnerSeat: 0, scoreboard: sb([0, 0, 0]), steps: [{ type: 'close', seat: 0 }], opponents: opps(0) };
+  assert.strictEqual(S.beatForView(v({ opponents: opps(0) }), v(overClose)), 'win', 'winning close plays win, not close');
+  assert.strictEqual(S.beatForView(v({ opponents: opps(1) }), v({ ...overClose, opponents: opps(1) })), 'over', 'losing close plays over, not close');
 });
 
 test('chin plays on the first hand of a table, not on later hands', () => {
@@ -86,4 +112,66 @@ test('winner hears win beat and loser hears game-over beat on their own device (
   // Mid-match elimination in 3-player game: only the eliminated player hears over
   assert.strictEqual(S.beatForView(v({ opponents: opps(0) }), v({ scoreboard: sb([0, 1, 0]), opponents: opps(0) })), null);
   assert.strictEqual(S.beatForView(v({ opponents: opps(1) }), v({ scoreboard: sb([0, 1, 0]), opponents: opps(1) })), 'over');
+});
+
+function closeBeatWorld({ muted = false } = {}) {
+  const listeners = {};
+  const fetched = [];
+  let inGesture = false;
+  class FakeCtx {
+    constructor() { this.state = inGesture ? 'running' : 'suspended'; this.currentTime = 0; this.sampleRate = 22050; this.destination = {}; }
+    resume() { this.state = 'running'; return Promise.resolve(); }
+    suspend() { this.state = 'suspended'; return Promise.resolve(); }
+    decodeAudioData(buf, ok) { ok({ duration: 0.2 }); }
+    createGain() { return { gain: { value: 1, setValueAtTime() {}, setTargetAtTime() {}, cancelScheduledValues() {} }, connect() {}, disconnect() {} }; }
+    createBuffer() { return { getChannelData: () => new Float32Array(1) }; }
+    createBufferSource() { return { connect() {}, start() {}, stop() {}, buffer: null }; }
+    createBiquadFilter() { return { Q: {}, frequency: { setValueAtTime() {} }, connect() {} }; }
+    createOscillator() { return { frequency: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {}, start() {}, stop() {} }; }
+  }
+  const store = muted ? { 'chinchon-sound-muted': '1' } : {};
+  const document = { hidden: false, addEventListener() {} };
+  const root = {
+    AudioContext: FakeCtx,
+    document,
+    localStorage: { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = v; } },
+    addEventListener: (e, f) => { listeners[e] = f; },
+  };
+  const sandbox = {
+    window: root,
+    globalThis: root,
+    setTimeout: (f) => { f(); return 1; },
+    clearTimeout() {},
+    Promise,
+    Float32Array,
+    Math,
+    fetch: async (url) => {
+      fetched.push(String(url));
+      return { arrayBuffer: async () => new ArrayBuffer(8) };
+    },
+  };
+  vm.runInNewContext(SOUND_SRC, sandbox);
+  return {
+    S: root.ChinchonSound,
+    fetched,
+    tap() { inGesture = true; listeners.pointerdown(); inGesture = false; },
+  };
+}
+
+test('close beat plays after unlock and stays silent while muted', async () => {
+  const open = closeBeatWorld();
+  open.tap();
+  const kind = open.S.beatForView(v({ phase: 'discard' }), v({ phase: 'layoff', layoff: { phase: 'layoff' } }));
+  assert.strictEqual(kind, 'close');
+  assert.strictEqual(open.S.playBeat(kind), true);
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.deepStrictEqual(open.fetched, ['beats/close-01.m4a']);
+
+  const quiet = closeBeatWorld({ muted: true });
+  quiet.tap();
+  assert.strictEqual(quiet.S.isMuted(), true);
+  assert.strictEqual(quiet.S.playBeat('close'), false);
+  await Promise.resolve();
+  assert.deepStrictEqual(quiet.fetched, []);
 });
