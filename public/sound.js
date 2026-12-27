@@ -344,7 +344,7 @@
   // and no repeat until every beat has played. One file is fetched only when
   // it is about to play (public/beats/*.m4a).
   const BEATS = {
-    chin: ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11'].map((n) => 'beats/chin-' + n + '.m4a'),
+    chin: ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19'].map((n) => 'beats/chin-' + n + '.m4a'),
     over: ['01', '02', '03'].map((n) => 'beats/over-' + n + '.m4a'),
     win: ['01', '02', '03'].map((n) => 'beats/win-' + n + '.m4a'),
   };

@@ -11,8 +11,19 @@ const v = (o) => ({ code: 'ABCD', started: true, gameOver: false, roundEnd: fals
 
 test('every beat file exists', () => {
   for (const f of [...S.BEATS.chin, ...S.BEATS.over]) assert.ok(fs.existsSync(path.join(__dirname, '..', 'public', f)), f);
-  assert.strictEqual(S.BEATS.chin.length, 11);
+  assert.strictEqual(S.BEATS.chin.length, 19);
   assert.strictEqual(S.BEATS.over.length, 3);
+});
+
+test('chin shuffle bag is chin-01.m4a through chin-19.m4a, each present and non-empty', () => {
+  const expected = Array.from({ length: 19 }, (_, i) => 'beats/chin-' + String(i + 1).padStart(2, '0') + '.m4a');
+  assert.deepStrictEqual([...S.BEATS.chin], expected);
+  assert.strictEqual(S.BEATS.chin.length, 19);
+  for (const f of S.BEATS.chin) {
+    const full = path.join(__dirname, '..', 'public', f);
+    assert.ok(fs.existsSync(full), f);
+    assert.ok(fs.statSync(full).size > 0, f + ' is empty');
+  }
 });
 
 test('chin plays on the first hand of a table, not on later hands', () => {
