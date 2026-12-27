@@ -12,3 +12,9 @@ test('app.js exposes window.renderCard and window.renderCardBack for the guided 
   assert.match(app, /window\.renderCardBack\s*=\s*function renderCardBack/);
   assert.match(gt, /typeof window\.renderCard === 'function'/);
 });
+
+test('guided tutorial hides all other section.panel views so it renders as its own separate page', () => {
+  assert.doesNotMatch(gt, /main > section\.panel/);
+  assert.match(gt, /document\.querySelectorAll\('section\.panel'\)\.forEach\(\(p\) => p\.classList\.add\('hidden'\)\)/);
+  assert.match(app, /if \(\$\('guided'\)\) \$\('guided'\)\.classList\.add\('hidden'\);/);
+});

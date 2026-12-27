@@ -1352,6 +1352,7 @@ function show(panel) {
   $('game').classList.add('hidden');
   $('gameplay').classList.add('hidden'); // rules overlay is an overlay too
   $('postmatch-xp').classList.add('hidden');
+  if ($('guided')) $('guided').classList.add('hidden');
   if (panel && panel.id === 'displaced-panel') {
     // displaced-panel lives inside #game; hiding #game made it a black screen.
     $('game').classList.remove('hidden');

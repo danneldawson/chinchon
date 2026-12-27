@@ -82,7 +82,7 @@
 
   async function start(opts) {
     clearTimers();
-    G.returnTo = (opts && opts.returnTo) || (document.querySelector('main > section.panel:not(.hidden)') || el('globby'));
+    G.returnTo = (opts && opts.returnTo) || (document.querySelector('section.panel:not(.hidden)') || el('globby'));
     G.id = null;
     G.view = null;
     G.loading = true;
@@ -94,9 +94,10 @@
     G.replayOpen = false;
 
     // Show loading state immediately (zero silent delay)
-    document.querySelectorAll('main > section.panel').forEach((p) => p.classList.add('hidden'));
+    document.querySelectorAll('section.panel').forEach((p) => p.classList.add('hidden'));
     const sec = el('guided');
     sec.classList.remove('hidden');
+    if (typeof window.scrollTo === 'function') window.scrollTo(0, 0);
     if (el('gt-loading')) {
       el('gt-loading-text').textContent = tr('loading');
       el('gt-loading').classList.remove('hidden');
