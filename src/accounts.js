@@ -369,9 +369,26 @@ function createStore(opts = {}) {
 
   // Step 1: ask for a code. Returns { ok, email, code } (the caller mails the
   // code; it is never sent back to the browser) or { error, retryAfterMs? }.
+  // Accept either an email address or an existing account's @handle / username (Dec 27, 2026).
+  function resolveLoginEmail(raw) {
+    const email = normEmail(raw);
+    if (email) return { email, viaHandle: false, maskedEmail: maskEmail(email) };
+    const trimmed = String(raw == null ? '' : raw).trim();
+    if (!trimmed.startsWith('@')) return { error: 'bad-email' };
+    const stripped = trimmed.slice(1);
+    const key = stripped.toLowerCase();
+    if (handlesMod.HANDLE_RE.test(key)) {
+      const acct = idx.byHandle.get(key) || idx.byName.get(nameKey(stripped)) || null;
+      if (acct && acct.email) return { email: acct.email, viaHandle: true, maskedEmail: maskEmail(acct.email) };
+      return { error: 'unknown-handle' };
+    }
+    return { error: 'bad-email' };
+  }
+
   function requestCode(rawEmail, ip = '') {
-    const email = normEmail(rawEmail);
-    if (!email) return { error: 'bad-email' };
+    const resolved = resolveLoginEmail(rawEmail);
+    if (resolved.error) return { error: resolved.error };
+    const email = resolved.email;
     const susp = suspensionOf(email);
     if (susp) return { error: 'suspended', suspension: susp };
     const t = now();
@@ -384,7 +401,7 @@ function createStore(opts = {}) {
     const code = randomCode();
     codes.set(email, { hash: sha256(`${email}:${code}`), expiresAt: t + CODE_TTL_MS, tries: 0 });
     list.push(t); ipList.push(t);
-    return { ok: true, email, code, expiresInMs: CODE_TTL_MS };
+    return { ok: true, email, maskedEmail: resolved.maskedEmail, viaHandle: resolved.viaHandle, code, expiresInMs: CODE_TTL_MS };
   }
 
   function newSession(fields) {
@@ -397,9 +414,10 @@ function createStore(opts = {}) {
   // Step 2: check the code. On success returns a session token, and either the
   // account (returning player) or needsName: true (first time).
   function verifyCode(rawEmail, rawCode, ip = '') {
-    const email = normEmail(rawEmail);
+    const resolved = resolveLoginEmail(rawEmail);
     const code = String(rawCode || '').replace(/\D/g, '');
-    if (!email) return { error: 'bad-email' };
+    if (resolved.error) return { error: resolved.error };
+    const email = resolved.email;
     const susp = suspensionOf(email);
     if (susp) { codes.delete(email); return { error: 'suspended', suspension: susp }; }
     const ipList = hit(ipHits, `ver:${ip}`, HOUR);
@@ -778,9 +796,17 @@ function createStore(opts = {}) {
   // Shared PIN check for sign-in and lost-email recovery. Unauthenticated
   // failures never say whether the email exists or has a PIN.
   function verifyAccountPin(rawEmail, rawPin, ip = '') {
-    const email = normEmail(rawEmail);
+    const resolved = resolveLoginEmail(rawEmail);
     const pin = normPin(rawPin);
-    if (!email) return { error: 'bad-email' };
+    if (resolved.error === 'bad-email') return { error: 'bad-email' };
+    if (resolved.error === 'unknown-handle') {
+      const ipList = hit(ipHits, `pin:${ip}`, HOUR);
+      if (ipList.length >= LIMITS.verifyPerIpPerHour) return { error: 'rate-limited' };
+      dummyPinCheck(pin);
+      ipList.push(now());
+      return { error: 'invalid-credentials' };
+    }
+    const email = resolved.email;
     const susp = suspensionOf(email);
     if (susp) return { error: 'suspended', suspension: susp };
     const ipList = hit(ipHits, `pin:${ip}`, HOUR);

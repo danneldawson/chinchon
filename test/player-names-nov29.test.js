@@ -12,13 +12,13 @@ const { createServer, rooms, _internals } = require('../server');
 const APP = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
 
 test('the reserved list is every bot the server seats (10 family bots, Grisel included)', () => {
-  assert.deepStrictEqual([...BOT_BASE_NAMES], ['Sunilde', 'Grisel', 'Flor', 'Clavillazo', 'Yoya', 'Ernesto', 'Barrabah', 'Tibursio', 'Chon', 'Matea', 'AnaLorena', 'ChinOne']);
+  assert.deepStrictEqual([...BOT_BASE_NAMES], ['Sunilde', 'Grisel', 'Flor', 'Kiki', 'Yoya', 'Ernesto', 'Barrabah', 'Lety', 'Mary', 'Kika', 'AnaLorena', 'MariaGoya', 'Wanape']);
   assert.strictEqual(_internals.FAMILY_BOTS, FAMILY_BOTS, 'server and name check share one roster');
   for (const b of FAMILY_BOTS) assert.match(b.name, /^[A-Za-z]+\.Bot$/);
 });
 
 test('a bot name is caught with or without Bot, any case, accents or punctuation', () => {
-  for (const n of ['grisel', 'Grisel', 'GRISEL', 'Grisel Bot', 'Grisel.Bot', 'GriselBot', 'grisel-bot', 'Grisél', 'Chon', 'chonbot', 'Matea', 'TIBURSIO', 'Barrabáh']) {
+  for (const n of ['grisel', 'Grisel', 'GRISEL', 'Grisel Bot', 'Grisel.Bot', 'GriselBot', 'grisel-bot', 'Grisél', 'Mary', 'marybot', 'Kika', 'LETY', 'Barrabáh']) {
     assert.ok(isBotName(n), n);
   }
   for (const n of ['Griselda', 'Florencia', 'Chona', 'Ana', 'Bot', 'Dannel']) assert.ok(!isBotName(n), n);
@@ -82,12 +82,12 @@ test('guest flows refuse bot names and names with symbols, accents folded (R59)'
     assert.strictEqual(dotted.json.code, 'name-chars');
     assert.strictEqual(dotted.json.message.es, 'Usa solo letras, numeros y espacios.');
     assert.strictEqual((await api(base, 'POST', '/api/lobby/enter', { name: 'Ana Maria', build: 'x' })).status, 200);
-    assert.strictEqual((await api(base, 'POST', '/api/room/new', { mode: 'solo', name: 'Matea' })).json.code, 'name-bot');
+    assert.strictEqual((await api(base, 'POST', '/api/room/new', { mode: 'solo', name: 'Kika' })).json.code, 'name-bot');
     assert.strictEqual((await api(base, 'POST', '/api/room/new', { mode: 'solo', name: 'Pe.ña' })).json.code, 'name-chars');
     const made = await api(base, 'POST', '/api/room/new', { mode: 'multi', name: 'Hosty', visibility: 'private' });
     assert.strictEqual(made.status, 200);
     const code = made.json.code;
-    assert.strictEqual((await api(base, 'POST', '/api/room/join', { code, name: 'chon bot' })).json.code, 'name-bot');
+    assert.strictEqual((await api(base, 'POST', '/api/room/join', { code, name: 'mary bot' })).json.code, 'name-bot');
     assert.strictEqual((await api(base, 'POST', '/api/room/join', { code, name: 'Zo!e' })).json.code, 'name-chars');
     assert.strictEqual((await api(base, 'POST', '/api/room/join', { code, name: 'Pepe' })).status, 200, 'a plain name still joins');
   } finally {

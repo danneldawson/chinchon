@@ -298,7 +298,7 @@ const I18N = {
     soloBotsLabel: 'Bots',
     soloBotsMore: 'More bots in the lobby shop',
     deckFromLobbyShop: 'Change it in the lobby shop',
-    shopMoreBotsNote: 'Advanced bots that learn with every game they play. You never know what they’ll do next. One-time unlock: play solo against 1 to 6 of them. Free: solo with ChinOne.Bot.',
+    shopMoreBotsNote: 'Advanced bots that learn with every game they play. You never know what they’ll do next. One-time unlock: play solo against 1 to 6 of them. Free: solo with Wanape.Bot.',
     shopGameModesNote: 'One-time unlock: Minus 10 and Chinchon. Classic stays free.',
     modesLockedShop: 'Unlock Extra Game Modes in the lobby shop',
     shopTabPass: 'Pass',
@@ -401,7 +401,7 @@ const I18N = {
     oauthSuspended: 'This account is currently suspended.',
     oauthFailed: 'Could not complete sign-in. Please try again or use your email.',
     signInHelp: 'We email you a 6-digit code. A 4-digit PIN is optional.',
-    emailPlaceholder: 'you@example.com',
+    emailPlaceholder: '@handle or you@example.com',
     sendCode: 'Send email code',
     sendEmailCode: 'Send email code',
     signInWithPin: 'Sign in with PIN',
@@ -446,7 +446,8 @@ const I18N = {
     confirmName: 'Yes, that\'s my name',
     changeIt: 'Change it',
     back: 'Back',
-    authBadEmail: 'That email does not look right.',
+    authBadEmail: 'That @handle or email does not look right.',
+    authUnknownHandle: 'No account found with that @handle.',
     authWait: 'Please wait a moment before asking for another code.',
     authMailFailed: 'We could not send the email. Try again in a minute.',
     authWrongCode: 'That code is not right. {n} tries left.',
@@ -726,7 +727,7 @@ const I18N = {
     soloBotsLabel: 'Bots',
     soloBotsMore: 'Mas bots en la tienda del lobby',
     deckFromLobbyShop: 'Cambialo en la tienda del lobby',
-    shopMoreBotsNote: 'Bots avanzados que aprenden con cada partida. Nunca sabes que haran. Se desbloquea una vez: juega solo contra 1 a 6 de ellos. Gratis: solo con ChinOne.Bot.',
+    shopMoreBotsNote: 'Bots avanzados que aprenden con cada partida. Nunca sabes que haran. Se desbloquea una vez: juega solo contra 1 a 6 de ellos. Gratis: solo con Wanape.Bot.',
     shopGameModesNote: 'Se desbloquea una vez: Menos 10 y Chinchon. Clasico sigue gratis.',
     modesLockedShop: 'Desbloquea Modos de Juego en la tienda del lobby',
     shopTabPass: 'Pase',
@@ -829,7 +830,7 @@ const I18N = {
     oauthSuspended: 'Esta cuenta esta suspendida en este momento.',
     oauthFailed: 'No se pudo completar el inicio de sesion. Intentalo de nuevo o usa tu correo.',
     signInHelp: 'Te enviamos un codigo de 6 cifras por correo. El PIN de 4 cifras es opcional.',
-    emailPlaceholder: 'tu@correo.com',
+    emailPlaceholder: '@usuario o tu@correo.com',
     sendCode: 'Enviar código por correo',
     sendEmailCode: 'Enviar código por correo',
     signInWithPin: 'Entrar con PIN',
@@ -874,7 +875,8 @@ const I18N = {
     confirmName: 'Si, ese es mi nombre',
     changeIt: 'Cambiarlo',
     back: 'Volver',
-    authBadEmail: 'Ese correo no parece correcto.',
+    authBadEmail: 'Ese @usuario o correo no parece correcto.',
+    authUnknownHandle: 'No hay ninguna cuenta con ese @usuario.',
     authWait: 'Espera un momento antes de pedir otro codigo.',
     authMailFailed: 'No pudimos enviar el correo. Intentalo en un minuto.',
     authWrongCode: 'Ese codigo no es correcto. Quedan {n} intentos.',
@@ -4094,7 +4096,7 @@ function openBotCard(card) {
   const lv = t("levelTag").replace("{n}", String(card.level || 0));
   pop.innerHTML =
     "<button type=\"button\" class=\"bot-card-x\" aria-label=\"" + escapeHtml(t("botCardClose")) + "\">×</button>" +
-    "<div class=\"bot-card-head\"><span class=\"bot-avatar\" style=\"background:" + escapeHtml(card.color || "#7c4dff") + "\">" + escapeHtml(card.emoji || "🤖") + "</span>" +
+    "<div class=\"bot-card-head\">" + (card.emoji ? "<span class=\"bot-avatar\" style=\"background:" + escapeHtml(card.color || "#7c4dff") + "\">" + escapeHtml(card.emoji) + "</span>" : "") +
     "<div><div class=\"bot-card-name\">" + escapeHtml(card.name || "") + "</div>" +
     "<div class=\"bot-card-meta\">" + escapeHtml(lv) + " · " + escapeHtml(rec) + "</div></div></div>" +
     (bio ? "<p class=\"bot-card-bio\">" + escapeHtml(bio) + "</p>" : "");
@@ -6021,7 +6023,7 @@ $('btn-name-edit').onclick = () => hideNameConfirm(true);
 // Nov 29, 2026: optional email sign-in (a 6-digit code, no password), one
 // permanent name, XP and levels. Guests keep playing exactly as before.
 const AUTH_ERRORS = {
-  'bad-email': 'authBadEmail', 'rate-limited': 'authWait', 'mail-failed': 'authMailFailed',
+  'bad-email': 'authBadEmail', 'unknown-handle': 'authUnknownHandle', 'rate-limited': 'authWait', 'mail-failed': 'authMailFailed',
   'expired': 'authExpired', 'no-code': 'authNoCode', 'too-many-tries': 'authNoCode',
   'name-taken': 'authNameTaken', 'name-short': 'authNameShort', 'name-long': 'authNameLong',
   'name-chars': 'authNameChars', 'name-reserved': 'authNameReserved', 'name-bot': 'nameIsBot',
@@ -7137,7 +7139,7 @@ async function authSend() {
   $('btn-auth-send').disabled = false;
   if (!res || !res.ok) { $('auth-msg').textContent = authErrorText(res); return; }
   authState.email = email;
-  $('auth-code-email').textContent = email;
+  $('auth-code-email').textContent = res.maskedEmail || email;
   $('auth-code-input').value = '';
   authStep('auth-code');
 }
@@ -7450,7 +7452,7 @@ function seatCardHtml(c) {
   const xp = typeof c.xpPct === 'number'
     ? `<span class="sc-xp" title="${escapeHtml(String(c.xp))} XP"><span class="sc-xp-fill" style="width:${Math.max(0, Math.min(100, c.xpPct))}%"></span></span>` : '';
   return `<span class="sc-dot" aria-hidden="true"></span>` +
-    `<span class="sc-main"><span class="sc-name">${c.isBot ? '🤖 ' : ''}${escapeHtml(dn(c))}</span>${level}${tags.join('')}</span>` +
+    `<span class="sc-main"><span class="sc-name">${escapeHtml(dn(c))}</span>${level}${tags.join('')}</span>` +
     xp + `<span class="sc-pop" aria-hidden="true"></span>`;
 }
 function renderSeatCards(res) {

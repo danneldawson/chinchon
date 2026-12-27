@@ -2239,7 +2239,7 @@ function serialize(room, seatId, since, clockOpts) {
               handle: mentionHandleFor(p),
               ...G(isGuestSeat(p)),
               isBot: p.isBot,
-              botEmoji: p.bot ? p.bot.emoji : (/\\.Bot$/i.test(p.name || '') ? '🤖' : ''),
+              botEmoji: p.bot ? (p.bot.emoji || '') : '',
               botColor: p.bot ? p.bot.color : (/\\.Bot$/i.test(p.name || '') ? '#7c4dff' : ''),
               level: (p.accountId && !p.isBot) ? accounts.levelOf(p.accountId) : null,
               out: false,
@@ -2342,7 +2342,7 @@ function serialize(room, seatId, since, clockOpts) {
     handle: mentionHandleFor(p),
     ...G(isGuestSeat(p)),
     isBot: p.isBot,
-    botEmoji: p.bot ? p.bot.emoji : (/\.Bot$/i.test(p.name || '') ? '🤖' : ''),
+    botEmoji: p.bot ? (p.bot.emoji || '') : '',
     botColor: p.bot ? p.bot.color : (/\.Bot$/i.test(p.name || '') ? '#7c4dff' : ''),
     // Dec 9 (Dannel): a signed-in player's level shows under their name.
     // Dec 18 (Dannel): family bots show their level and seat card too (ChinOne never levels).
@@ -2817,11 +2817,11 @@ function handleAuth(req, res, p, method) {
     return readBody(req).then(async (body) => {
       const r = accounts.requestCode(body.email, ip);
       if (r.error === 'suspended') return sendSuspended(res, r.suspension);
-      if (r.error === 'bad-email') return sendJson(res, 400, { error: r.error });
+      if (r.error === 'bad-email' || r.error === 'unknown-handle') return sendJson(res, 400, { error: r.error });
       if (r.error) return sendJson(res, 429, { error: r.error, retryAfterMs: r.retryAfterMs || 0 });
       const sent = await mailer.send({ to: r.email, code: r.code, locale: body.locale === 'es' ? 'es' : 'en' }).catch((e) => ({ ok: false, error: e && e.message }));
       if (!sent || !sent.ok) return sendJson(res, 502, { error: 'mail-failed' });
-      return sendJson(res, 200, { ok: true, expiresInMs: r.expiresInMs });
+      return sendJson(res, 200, { ok: true, expiresInMs: r.expiresInMs, maskedEmail: r.viaHandle ? r.maskedEmail : undefined });
     });
   }
   if (method === 'POST' && p === '/api/auth/verify') {

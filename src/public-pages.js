@@ -405,8 +405,8 @@ function applyGameHead(html, lang) {
   }
   if (es) {
     out = out.replace(
-      /By continuing, you agree to our <a href="\/terms">Terms<\/a> and acknowledge our <a href="\/privacy">Privacy Policy<\/a>\. Player names are permanent; contact <a href="mailto:support@playchinchon\.com">support@playchinchon\.com<\/a> if you hit a typo\./g,
-      'Al continuar, aceptas nuestros <a href="/terms?lang=es">Términos</a> y reconoces nuestra <a href="/privacy?lang=es">Política de Privacidad</a>. Los nombres de jugador son permanentes; escríbenos a <a href="mailto:soporte@playchinchon.com">soporte@playchinchon.com</a> si cometiste un error tipográfico.'
+      /By continuing, you agree to our <a href="\/terms">Terms<\/a> and acknowledge our <a href="\/privacy">Privacy Policy<\/a>\./g,
+      'Al continuar, aceptas nuestros <a href="/terms?lang=es">Términos</a> y reconoces nuestra <a href="/privacy?lang=es">Política de Privacidad</a>.'
     );
     out = out.replace(
       /Payments, receipts, and applicable taxes are processed securely by Stripe on behalf of Play Chinchón\. Coins never expire, cannot be cashed out or transferred, and unused coin packs are refundable within 14 days\. The Premier Pass is \$8\.99 one-time · Lifetime access\./g,
