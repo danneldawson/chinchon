@@ -32,7 +32,7 @@ function api(base, method, p, body, cookie) {
   });
 }
 
-test('accounts: @handle and bare handle work for email-code and PIN sign-in', () => {
+test('accounts: @handle or email works for email-code and PIN sign-in; bare handle without @ is rejected', () => {
   let clock = 1_700_000_000_000;
   const store = accountsMod.createStore({ file: null, now: () => clock });
   const email = 'dannel@example.com';
@@ -58,9 +58,12 @@ test('accounts: @handle and bare handle work for email-code and PIN sign-in', ()
   // Unknown @handle rejected
   assert.strictEqual(store.requestCode('@nobody_here', '127.0.0.1').error, 'unknown-handle');
 
-  // PIN sign-in works with @dannel, bare dannel, and email
+  // Bare handle without @ is rejected for both email code and PIN
+  assert.strictEqual(store.requestCode('dannel', '127.0.0.1').error, 'bad-email');
+  assert.strictEqual(store.signInWithPin('Dannel', '4321', '127.0.0.1').error, 'bad-email');
+  // PIN sign-in works with @dannel (case-insensitive) and email
   assert.strictEqual(store.signInWithPin('@dannel', '4321', '127.0.0.1').account.handle, 'dannel');
-  assert.strictEqual(store.signInWithPin('Dannel', '4321', '127.0.0.1').account.handle, 'dannel');
+  assert.strictEqual(store.signInWithPin('@Dannel', '4321', '127.0.0.1').account.handle, 'dannel');
   assert.strictEqual(store.signInWithPin(email, '4321', '127.0.0.1').account.handle, 'dannel');
   assert.strictEqual(store.signInWithPin('@nobody_here', '4321', '127.0.0.1').error, 'invalid-credentials');
 });
@@ -86,9 +89,17 @@ test('HTTP: /api/auth/request and /api/auth/pin-signin accept @handle without le
     assert.strictEqual(pin1.status, 200, JSON.stringify(pin1.json));
     assert.strictEqual(pin1.json.account.handle, handle);
 
-    const pin2 = await api(base, 'POST', '/api/auth/pin-signin', { email: handle.toUpperCase(), pin: '4321' });
+    const pin2 = await api(base, 'POST', '/api/auth/pin-signin', { email: `@${handle.toUpperCase()}`, pin: '4321' });
     assert.strictEqual(pin2.status, 200, JSON.stringify(pin2.json));
     assert.strictEqual(pin2.json.account.handle, handle);
+
+    const barePin = await api(base, 'POST', '/api/auth/pin-signin', { email: handle, pin: '4321' });
+    assert.strictEqual(barePin.status, 400);
+    assert.strictEqual(barePin.json.error, 'bad-email');
+
+    const bareCode = await api(base, 'POST', '/api/auth/request', { email: handle });
+    assert.strictEqual(bareCode.status, 400);
+    assert.strictEqual(bareCode.json.error, 'bad-email');
 
     const pinBad = await api(base, 'POST', '/api/auth/pin-signin', { email: '@no_such_user_99999', pin: '4321' });
     assert.strictEqual(pinBad.status, 400);

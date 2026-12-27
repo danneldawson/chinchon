@@ -374,8 +374,8 @@ function createStore(opts = {}) {
     const email = normEmail(raw);
     if (email) return { email, viaHandle: false, maskedEmail: maskEmail(email) };
     const trimmed = String(raw == null ? '' : raw).trim();
-    if (!trimmed) return { error: 'bad-email' };
-    const stripped = handlesMod.stripAt(trimmed);
+    if (!trimmed.startsWith('@')) return { error: 'bad-email' };
+    const stripped = trimmed.slice(1);
     const key = stripped.toLowerCase();
     if (handlesMod.HANDLE_RE.test(key)) {
       const acct = idx.byHandle.get(key) || idx.byName.get(nameKey(stripped)) || null;
