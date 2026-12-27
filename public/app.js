@@ -4120,8 +4120,8 @@ if (typeof document !== "undefined") {
 function levelBadgeBand(level) {
   const n = Math.max(0, Math.floor(Number(level) || 0));
   if (n < 10) return { band: 'bastos', fill: '#025b28', stroke: '#f4f1ea', outerW: 1.8, rim: true, dbl: false, dots: false };
-  if (n < 25) return { band: 'espadas', fill: '#002e72', stroke: '#f4f1ea', outerW: 1.8, rim: false, dbl: true, dots: false };
-  if (n < 50) return { band: 'copas', fill: '#6e0006', stroke: '#f4f1ea', outerW: 1.8, rim: false, dbl: true, dots: true };
+  if (n < 25) return { band: 'copas', fill: '#6e0006', stroke: '#f4f1ea', outerW: 1.8, rim: false, dbl: true, dots: false };
+  if (n < 50) return { band: 'espadas', fill: '#002e72', stroke: '#f4f1ea', outerW: 1.8, rim: false, dbl: true, dots: true };
   if (n < 100) return { band: 'oros', fill: '#735308', stroke: '#f4f1ea', outerW: 1.8, rim: false, dbl: true, dots: true };
   return { band: 'chinchon', fill: '#1a1d24', stroke: '#ffcf4d', outerW: 2.2, rim: false, dbl: true, dots: true };
 }
