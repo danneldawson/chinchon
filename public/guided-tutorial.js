@@ -575,8 +575,11 @@
     if (finished) {
       el('gt-done-title').textContent = tr('readyTitle');
       el('gt-done-text').textContent = tr('finished');
+      const nav = window.ChinchonTutorialNav;
+      const inLobbyOrSignedIn = !!(nav && typeof nav.isInLobbyOrSignedIn === 'function' && nav.isInLobbyOrSignedIn());
       const practiceBtn = el('gt-done-practice');
       if (practiceBtn) {
+        practiceBtn.classList.toggle('hidden', !inLobbyOrSignedIn);
         practiceBtn.textContent = tr('practiceVsBot');
         practiceBtn.onclick = () => {
           exit();
@@ -585,8 +588,13 @@
       }
       const lobbyBtn = el('gt-done-btn');
       if (lobbyBtn) {
-        lobbyBtn.textContent = tr('toLobby');
-        lobbyBtn.onclick = exit;
+        lobbyBtn.textContent = inLobbyOrSignedIn ? tr('toLobby') : tr('backToStart');
+        lobbyBtn.className = inLobbyOrSignedIn ? 'small' : 'primary';
+        lobbyBtn.onclick = () => {
+          exit();
+          if (inLobbyOrSignedIn && nav && typeof nav.goToLobby === 'function') nav.goToLobby();
+          else if (!inLobbyOrSignedIn && nav && typeof nav.goToStart === 'function') nav.goToStart();
+        };
       }
       const replayBtn = el('gt-done-replay');
       const replayList = el('gt-replay-list');

@@ -18,3 +18,14 @@ test('guided tutorial hides all other section.panel views so it renders as its o
   assert.match(gt, /document\.querySelectorAll\('section\.panel'\)\.forEach\(\(p\) => p\.classList\.add\('hidden'\)\)/);
   assert.match(app, /if \(\$\('guided'\)\) \$\('guided'\)\.classList\.add\('hidden'\);/);
 });
+
+test('tutorial end screen shows Back to start page when not signed in/guest, and Take me to Lobby when signed in or guest', () => {
+  const txt = fs.readFileSync(path.join(__dirname, '..', 'public', 'guided-tutorial-text.js'), 'utf8');
+  assert.match(app, /window\.ChinchonTutorialNav\s*=\s*\{/);
+  assert.match(gt, /inLobbyOrSignedIn\s*\?\s*tr\('toLobby'\)\s*:\s*tr\('backToStart'\)/);
+  assert.match(gt, /practiceBtn\.classList\.toggle\('hidden',\s*!inLobbyOrSignedIn\)/);
+  assert.match(txt, /toLobby:\s*'Take me to Lobby'/);
+  assert.match(txt, /backToStart:\s*'Back'/);
+  assert.match(txt, /toLobby:\s*'Llevame al lobby'/);
+  assert.match(txt, /backToStart:\s*'Volver'/);
+});

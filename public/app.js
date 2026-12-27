@@ -2883,6 +2883,30 @@ window.renderCardBack = function renderCardBack() {
   el.className = 'card back';
   return el;
 };
+window.ChinchonTutorialNav = {
+  isInLobbyOrSignedIn() {
+    return !!(state.account || state.lobbyToken);
+  },
+  goToLobby() {
+    if (state.lobbyToken) {
+      show($('globby'));
+      $('lobby-enter').classList.add('hidden');
+      showLobbyMain();
+    } else if (state.account) {
+      show($('globby'));
+      enterLobby();
+    } else {
+      show($('globby'));
+      $('lobby-enter').classList.remove('hidden');
+      $('lobby-main').classList.add('hidden');
+    }
+  },
+  goToStart() {
+    show($('globby'));
+    $('lobby-enter').classList.remove('hidden');
+    $('lobby-main').classList.add('hidden');
+  },
+};
 
 // Edge-triggered animations: only fire once per meaningful state change, so the
 // 1.2s poll re-render never replays them.
