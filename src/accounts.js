@@ -385,6 +385,41 @@ function createStore(opts = {}) {
     return { error: 'bad-email' };
   }
 
+  function signupPrecheck(raw) {
+    const trimmed = String(raw == null ? '' : raw).trim();
+    if (!trimmed) return { ok: true, kind: 'empty' };
+    if (trimmed.startsWith('@')) {
+      const stripped = trimmed.slice(1).trim();
+      if (!stripped) return { ok: false, error: 'name-short' };
+      const av = nameAvailable(stripped);
+      if (!av.ok) return { ok: false, error: av.error === 'name-taken' ? 'user-exists' : av.error };
+      return { ok: true, kind: 'handle', name: av.name, handle: av.handle };
+    }
+    if (trimmed.includes('@')) {
+      const email = normEmail(trimmed);
+      if (!email) return { ok: false, error: 'bad-email' };
+      if (idx.byEmail.has(email)) return { ok: false, error: 'email-exists' };
+      return { ok: true, kind: 'email', email };
+    }
+    const av = nameAvailable(trimmed);
+    if (!av.ok) return { ok: false, error: av.error === 'name-taken' ? 'user-exists' : av.error };
+    return { ok: true, kind: 'handle', name: av.name, handle: av.handle };
+  }
+
+  function signinMethod(raw) {
+    const resolved = resolveLoginEmail(raw);
+    if (resolved.error) return { error: resolved.error };
+    const susp = suspensionOf(resolved.email);
+    if (susp) return { error: 'suspended', suspension: susp };
+    const acct = idx.byEmail.get(resolved.email) || null;
+    return {
+      ok: true,
+      hasPin: !!(acct && acct.pinHash && acct.pinSalt),
+      viaHandle: resolved.viaHandle,
+      maskedEmail: resolved.maskedEmail,
+    };
+  }
+
   function requestCode(rawEmail, ip = '') {
     const resolved = resolveLoginEmail(rawEmail);
     if (resolved.error) return { error: resolved.error };
@@ -954,7 +989,7 @@ function createStore(opts = {}) {
     suspensionForAccount, endSessionsFor, accountByEmail,
     createAccessCode, listAccessCodes, revokeAccessCode, redeemAccessCode,
     pinIsSet: (accountId) => pinIsSet(data.accounts[accountId]),
-    setPin, removePin, signInWithPin, startEmailRecovery, verifyEmailRecovery, adminResetPinLockout,
+    signinMethod, signupPrecheck, setPin, removePin, signInWithPin, startEmailRecovery, verifyEmailRecovery, adminResetPinLockout,
     signInWithVerifiedEmail,
     _data: () => data,
   };

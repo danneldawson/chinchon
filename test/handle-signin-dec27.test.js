@@ -114,3 +114,38 @@ test('sign-in input accepts @handle or email without browser email-only blocking
   assert.match(html, /id="auth-email-input" type="text"/);
   assert.match(html, /placeholder="@handle or you@example\.com"/);
 });
+
+test('HTTP: /api/auth/signin-start routes directly to PIN when set, or sends code when no PIN is set', async () => {
+  const ts = Date.now();
+  const pinEmail = `pin-start-${ts}@example.com`;
+  const pinHandle = `pinu${String(ts).slice(-4)}`;
+  const r0 = accounts.requestCode(pinEmail, '127.0.0.1');
+  const v0 = accounts.verifyCode(pinEmail, r0.code, '127.0.0.1');
+  const c0 = accounts.claimName(v0.token, pinHandle, true, { dateOfBirth: '1988-01-08' });
+  assert.strictEqual(c0.ok, true);
+  assert.strictEqual(accounts.setPin(c0.account.id, '4321', '4321').ok, true);
+
+  const codeEmail = `code-start-${ts}@example.com`;
+  const server = createServer();
+  await new Promise((r) => server.listen(0, r));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    // Account with PIN set -> method: 'pin' directly (no email sent)
+    const sPin = await api(base, 'POST', '/api/auth/signin-start', { email: `@${pinHandle}` });
+    assert.strictEqual(sPin.status, 200, JSON.stringify(sPin.json));
+    assert.strictEqual(sPin.json.method, 'pin');
+    assert.ok(sPin.json.maskedEmail && sPin.json.maskedEmail.includes('*'));
+
+    // Account without PIN -> sends 6-digit code and returns method: 'code'
+    const sCode = await api(base, 'POST', '/api/auth/signin-start', { email: codeEmail });
+    assert.strictEqual(sCode.status, 200, JSON.stringify(sCode.json));
+    assert.strictEqual(sCode.json.method, 'code');
+
+    // Unknown handle -> 400 unknown-handle
+    const sBad = await api(base, 'POST', '/api/auth/signin-start', { email: '@no_such_handle_9999' });
+    assert.strictEqual(sBad.status, 400);
+    assert.strictEqual(sBad.json.error, 'unknown-handle');
+  } finally {
+    await new Promise((r) => server.close(r));
+  }
+});

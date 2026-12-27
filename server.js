@@ -2813,6 +2813,34 @@ function handleAuth(req, res, p, method) {
     }
     return sendJson(res, 200, { signedIn: false, needsName: !!(s && s.email) });
   }
+  if (method === 'POST' && p === '/api/auth/signup-check') {
+    return readBody(req).then((body) => {
+      const raw = body.input != null ? body.input : body.email;
+      const r = accounts.signupPrecheck(raw);
+      if (!r.ok) {
+        const status = (r.error === 'email-exists' || r.error === 'user-exists') ? 409 : 400;
+        return sendJson(res, status, { ok: false, error: r.error });
+      }
+      return sendJson(res, 200, r);
+    });
+  }
+  if (method === 'POST' && p === '/api/auth/signin-start') {
+    return readBody(req).then(async (body) => {
+      const m = accounts.signinMethod(body.email);
+      if (m.error === 'suspended') return sendSuspended(res, m.suspension);
+      if (m.error) return sendJson(res, 400, { error: m.error });
+      if (m.hasPin) {
+        return sendJson(res, 200, { ok: true, method: 'pin', maskedEmail: m.viaHandle ? m.maskedEmail : undefined });
+      }
+      const r = accounts.requestCode(body.email, ip);
+      if (r.error === 'suspended') return sendSuspended(res, r.suspension);
+      if (r.error === 'bad-email' || r.error === 'unknown-handle') return sendJson(res, 400, { error: r.error });
+      if (r.error) return sendJson(res, 429, { error: r.error, retryAfterMs: r.retryAfterMs || 0 });
+      const sent = await mailer.send({ to: r.email, code: r.code, locale: body.locale === 'es' ? 'es' : 'en' }).catch((e) => ({ ok: false, error: e && e.message }));
+      if (!sent || !sent.ok) return sendJson(res, 502, { error: 'mail-failed' });
+      return sendJson(res, 200, { ok: true, method: 'code', expiresInMs: r.expiresInMs, maskedEmail: r.viaHandle ? r.maskedEmail : undefined });
+    });
+  }
   if (method === 'POST' && p === '/api/auth/request') {
     return readBody(req).then(async (body) => {
       const r = accounts.requestCode(body.email, ip);
@@ -3364,23 +3392,25 @@ function handleApi(req, res, url) {
       else body.name = member.name;
       const accountId = (me && me.id) || member.accountId || null;
       const hasAccount = !!accountId;
+      const mpOnly = !!body.multiplayerOnly;
+      const fallbackOrWait = () => (mpOnly ? sendJson(res, 200, { ok: true, waiting: true }) : sendQuickPlayBotGame(res, req, member, me, body.name));
       const allowShuffled = allowShuffledQuickPlay(accountId);
       const room = quickPlay.pickQuickPlayRoom(rooms.values(), { lobbyToken: member.token, allowShuffled, hasAccount });
       if (!room) {
-        return sendQuickPlayBotGame(res, req, member, me, body.name);
+        return fallbackOrWait();
       }
       if (room.banned.includes(member.token)) {
-        return sendQuickPlayBotGame(res, req, member, me, body.name);
+        return fallbackOrWait();
       }
       // Guests, and free accounts that already used today's Red Table seat,
       // never land on a Red Table even if a stale picker result slipped through.
       if (room.shuffledPlay && !allowShuffled) {
-        return sendQuickPlayBotGame(res, req, member, me, body.name);
+        return fallbackOrWait();
       }
       // Rematch windows use the same seat rules as /api/room/join-rematch.
       if (room.started && room.pending) {
         if (!hostLimits.roomHasSpace(room)) {
-          return sendQuickPlayBotGame(res, req, member, me, body.name);
+          return fallbackOrWait();
         }
         const id = newSeatId();
         const reclaim = newSessionToken();
@@ -3388,10 +3418,10 @@ function handleApi(req, res, url) {
         if (room.shuffledPlay) recordRedTableQuickPlay(accountId);
         lobby.rev++;
         lobbySystem(`${body.name || 'A player'} joined the rematch in room ${room.code}.`, room.code);
-        return sendJson(res, 200, { ok: true, code: room.code, seatId: id, token: reclaim, rematch: true });
+        return sendJson(res, 200, { ok: true, code: room.code, seatId: id, token: reclaim, rematch: true, multiplayer: true });
       }
       if (room.started) {
-        return sendQuickPlayBotGame(res, req, member, me, body.name);
+        return fallbackOrWait();
       }
       if (!me && body.name) {
         const bad = guestNameError(body.name);
@@ -3399,7 +3429,7 @@ function handleApi(req, res, url) {
         body.name = cleanGuestName(body.name);
       }
       if (!hostLimits.roomHasSpace(room) || quickPlay.openSeats(room) < 1) {
-        return sendQuickPlayBotGame(res, req, member, me, body.name);
+        return fallbackOrWait();
       }
       const id = newSeatId();
       const token = newSessionToken();
@@ -3407,7 +3437,7 @@ function handleApi(req, res, url) {
       if (room.shuffledPlay) recordRedTableQuickPlay(accountId);
       lobbyRoom.noteJoin(room, room.players[room.players.length - 1]);
       lobby.rev++;
-      return sendJson(res, 200, { ok: true, code: room.code, seatId: id, token });
+      return sendJson(res, 200, { ok: true, code: room.code, seatId: id, token, multiplayer: true });
     });
   }
   // Shuffled Play (Dec 20, 2026): All-access Pass members and full-access

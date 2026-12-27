@@ -3924,3 +3924,99 @@ button.primary,
     padding: 8px 8px 4px;
   }
 }
+
+/* Dec 27, 2026: 10-second logo-drawing matchmaking transition (5s x 2 cycles) */
+.guest-transition {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 50% 42%, #232732 0%, #151820 100%);
+  padding: 24px;
+}
+.guest-transition.hidden { display: none; }
+.guest-transition-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  text-align: center;
+  max-width: 320px;
+  width: 100%;
+}
+.guest-transition-svg {
+  width: 128px;
+  height: 113px;
+  overflow: visible;
+  filter: drop-shadow(0 0 18px rgba(255, 207, 77, 0.22));
+}
+.guest-transition-svg .logo-draw-stroke {
+  fill: none;
+  stroke: #ffcf4d;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+}
+.guest-transition-svg .logo-draw-bar { stroke-width: 4.2; }
+.guest-transition-svg .logo-draw-outer { stroke-width: 52; }
+.guest-transition-svg .logo-draw-inner { stroke-width: 36; }
+.guest-transition-svg .logo-draw-pip { stroke-width: 36; }
+.guest-transition.is-running .logo-draw-outer {
+  animation: chinchonLogoDraw 5s ease-in-out 2 forwards;
+}
+.guest-transition.is-running .logo-draw-inner {
+  animation: chinchonLogoDraw 5s ease-in-out 0.35s 2 forwards;
+}
+.guest-transition.is-running .logo-draw-bar {
+  animation: chinchonLogoDraw 5s ease-in-out 0.65s 2 forwards;
+}
+.guest-transition.is-running .logo-draw-pip {
+  animation: chinchonLogoDraw 5s ease-in-out 0.9s 2 forwards;
+}
+@keyframes chinchonLogoDraw {
+  0%   { stroke-dashoffset: 100; opacity: 0.25; }
+  62%  { stroke-dashoffset: 0;   opacity: 1; }
+  88%  { stroke-dashoffset: 0;   opacity: 1; }
+  100% { stroke-dashoffset: 100; opacity: 0.35; }
+}
+.guest-transition-name {
+  margin: 4px 0 0;
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: #ffcf4d;
+}
+.guest-transition-status {
+  margin: 0;
+  font-size: 0.95rem;
+  color: #e6e9f2;
+  opacity: 0.88;
+}
+.guest-transition-bar {
+  width: 200px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+  margin-top: 4px;
+}
+.guest-transition-bar-fill {
+  width: 0%;
+  height: 100%;
+  background: linear-gradient(90deg, #ffcf4d, #ffe699);
+  border-radius: 999px;
+}
+.guest-transition.is-running .guest-transition-bar-fill {
+  animation: chinchonTransitionBar 10s linear 1 forwards;
+}
+@keyframes chinchonTransitionBar {
+  from { width: 0%; }
+  to   { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .guest-transition-svg .logo-draw-stroke { stroke-dashoffset: 0; animation: none !important; }
+  .guest-transition.is-running .guest-transition-bar-fill { width: 100%; animation: none !important; }
+}
