@@ -401,7 +401,7 @@ const I18N = {
     oauthSuspended: 'This account is currently suspended.',
     oauthFailed: 'Could not complete sign-in. Please try again or use your email.',
     signInHelp: 'We email you a 6-digit code. A 4-digit PIN is optional.',
-    emailPlaceholder: 'you@example.com',
+    emailPlaceholder: '@handle or you@example.com',
     sendCode: 'Send email code',
     sendEmailCode: 'Send email code',
     signInWithPin: 'Sign in with PIN',
@@ -446,7 +446,8 @@ const I18N = {
     confirmName: 'Yes, that\'s my name',
     changeIt: 'Change it',
     back: 'Back',
-    authBadEmail: 'That email does not look right.',
+    authBadEmail: 'That @handle or email does not look right.',
+    authUnknownHandle: 'No account found with that @handle.',
     authWait: 'Please wait a moment before asking for another code.',
     authMailFailed: 'We could not send the email. Try again in a minute.',
     authWrongCode: 'That code is not right. {n} tries left.',
@@ -829,7 +830,7 @@ const I18N = {
     oauthSuspended: 'Esta cuenta esta suspendida en este momento.',
     oauthFailed: 'No se pudo completar el inicio de sesion. Intentalo de nuevo o usa tu correo.',
     signInHelp: 'Te enviamos un codigo de 6 cifras por correo. El PIN de 4 cifras es opcional.',
-    emailPlaceholder: 'tu@correo.com',
+    emailPlaceholder: '@usuario o tu@correo.com',
     sendCode: 'Enviar código por correo',
     sendEmailCode: 'Enviar código por correo',
     signInWithPin: 'Entrar con PIN',
@@ -874,7 +875,8 @@ const I18N = {
     confirmName: 'Si, ese es mi nombre',
     changeIt: 'Cambiarlo',
     back: 'Volver',
-    authBadEmail: 'Ese correo no parece correcto.',
+    authBadEmail: 'Ese @usuario o correo no parece correcto.',
+    authUnknownHandle: 'No hay ninguna cuenta con ese @usuario.',
     authWait: 'Espera un momento antes de pedir otro codigo.',
     authMailFailed: 'No pudimos enviar el correo. Intentalo en un minuto.',
     authWrongCode: 'Ese codigo no es correcto. Quedan {n} intentos.',
@@ -6021,7 +6023,7 @@ $('btn-name-edit').onclick = () => hideNameConfirm(true);
 // Nov 29, 2026: optional email sign-in (a 6-digit code, no password), one
 // permanent name, XP and levels. Guests keep playing exactly as before.
 const AUTH_ERRORS = {
-  'bad-email': 'authBadEmail', 'rate-limited': 'authWait', 'mail-failed': 'authMailFailed',
+  'bad-email': 'authBadEmail', 'unknown-handle': 'authUnknownHandle', 'rate-limited': 'authWait', 'mail-failed': 'authMailFailed',
   'expired': 'authExpired', 'no-code': 'authNoCode', 'too-many-tries': 'authNoCode',
   'name-taken': 'authNameTaken', 'name-short': 'authNameShort', 'name-long': 'authNameLong',
   'name-chars': 'authNameChars', 'name-reserved': 'authNameReserved', 'name-bot': 'nameIsBot',
@@ -7137,7 +7139,7 @@ async function authSend() {
   $('btn-auth-send').disabled = false;
   if (!res || !res.ok) { $('auth-msg').textContent = authErrorText(res); return; }
   authState.email = email;
-  $('auth-code-email').textContent = email;
+  $('auth-code-email').textContent = res.maskedEmail || email;
   $('auth-code-input').value = '';
   authStep('auth-code');
 }
