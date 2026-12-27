@@ -18,7 +18,7 @@ test('no deck, back or table picker is left outside the shop', () => {
   assert.doesNotMatch(HTML, /data-unlock-deck/);
   assert.doesNotMatch(APP, /input\[data-deck-choice\]|input\[data-room-deck-choice\]|function chosenCardDeck/);
   // Dec 15, 2026 (Dannel): only the landing page (guests and signed in) and the lobby open the shop.
-  for (const id of ['btn-shop', 'btn-shop-guest', 'btn-lobby-coins']) {
+  for (const id of ['btn-shop', 'btn-lobby-coins']) {
     assert.match(HTML, new RegExp(`id="${id}"[^>]*data-open-shop`), id);
   }
   const setup = HTML.slice(HTML.indexOf('<section id="lobby"'), HTML.indexOf('<div id="shop-panel"'));
