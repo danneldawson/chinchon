@@ -4219,12 +4219,18 @@ function renderShuffledFelt(v) {
 }
 
 // Win XP for this table, from the server award amounts (never coins).
+function isGuestSoloTable(v) {
+  if (state.account) return false;
+  if (!v) return false;
+  if (v.mode === 'solo') return true;
+  return Array.isArray(v.players) && v.players.length > 0 && v.players.filter((p) => !p.bot).length <= 1;
+}
 function renderXpToWin(v) {
   const el = $('xp-to-win');
   if (!el || !('textContent' in el)) return;
   const n = v && Number.isInteger(v.xpToWin) ? v.xpToWin : null;
   el.classList.remove('hidden');
-  if (v && v.gameMode === 'oneKillerRound') {
+  if ((v && v.gameMode === 'oneKillerRound') || isGuestSoloTable(v)) {
     el.textContent = '';
     el.classList.add('hidden');
     return;
@@ -4295,7 +4301,7 @@ function renderModeBadge(v) {
   const killer = mode === 'oneKillerRound';
   const text = killer ? (modeLabelOf(mode) + ' · ' + t('xpToWinKiller')) : '';
   const xpEl = $('xp-to-win');
-  if (xpEl) xpEl.classList.toggle('hidden', !!killer);
+  if (xpEl) xpEl.classList.toggle('hidden', !!killer || isGuestSoloTable(v));
   for (const el of [header, waiting, over]) {
     if (!el) continue;
     el.textContent = text;

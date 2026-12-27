@@ -179,3 +179,8 @@ test('Guest Sign up hyperlinks in lobby box, shop top page, and Multiplayer Crea
   assert.ok(appJs.includes('applyCreateGuestState'), 'Create room grey-out logic present');
   assert.ok(appJs.includes('openGuestSignUp'), 'Guest Sign up click handler wired');
 });
+
+test('Guest solo hides XP to win badge', () => {
+  assert.ok(appJs.includes('function isGuestSoloTable'));
+  assert.ok(appJs.includes('isGuestSoloTable(v)'));
+});
