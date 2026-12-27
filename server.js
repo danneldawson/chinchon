@@ -2239,7 +2239,7 @@ function serialize(room, seatId, since, clockOpts) {
               handle: mentionHandleFor(p),
               ...G(isGuestSeat(p)),
               isBot: p.isBot,
-              botEmoji: p.bot ? p.bot.emoji : (/\\.Bot$/i.test(p.name || '') ? '🤖' : ''),
+              botEmoji: p.bot ? (p.bot.emoji || '') : '',
               botColor: p.bot ? p.bot.color : (/\\.Bot$/i.test(p.name || '') ? '#7c4dff' : ''),
               level: (p.accountId && !p.isBot) ? accounts.levelOf(p.accountId) : null,
               out: false,
@@ -2342,7 +2342,7 @@ function serialize(room, seatId, since, clockOpts) {
     handle: mentionHandleFor(p),
     ...G(isGuestSeat(p)),
     isBot: p.isBot,
-    botEmoji: p.bot ? p.bot.emoji : (/\.Bot$/i.test(p.name || '') ? '🤖' : ''),
+    botEmoji: p.bot ? (p.bot.emoji || '') : '',
     botColor: p.bot ? p.bot.color : (/\.Bot$/i.test(p.name || '') ? '#7c4dff' : ''),
     // Dec 9 (Dannel): a signed-in player's level shows under their name.
     // Dec 18 (Dannel): family bots show their level and seat card too (ChinOne never levels).

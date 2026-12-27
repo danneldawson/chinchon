@@ -22,7 +22,7 @@
 // viewer's language. The prefix is never stored.
 
 // Browser copy of src/family-bots.js isBotName (a test checks they agree).
-const BROWSER_BOTS = ['Sunilde', 'Grisel', 'Flor', 'Clavillazo', 'Yoya', 'Ernesto', 'Barrabah', 'Tibursio', 'Chon', 'Matea', 'ChinOne', 'AnaLorena'];
+const BROWSER_BOTS = ['Sunilde', 'Grisel', 'Flor', 'Kiki', 'Yoya', 'Ernesto', 'Barrabah', 'Lety', 'Mary', 'Kika', 'Wanape', 'AnaLorena'];
 function foldName(name) {
   return String(name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
 }

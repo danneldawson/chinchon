@@ -19,7 +19,7 @@ test('AnaLorena.Bot is in FAMILY_BOTS, Lorena stays free, and Spanish bios have 
   assert.equal(isBotName('AnaLorena.Bot'), true);
   assert.equal(isBotName('AnaLorena'), true);
   assert.equal(isBotName('Lorena'), false);
-  assert.equal(isBotName('ChinOne.Bot'), true);
+  assert.equal(isBotName('Wanape.Bot'), true);
 
   for (const fb of FAMILY_BOTS) {
     assert.ok(fb.bio && fb.bio.en && fb.bio.es, `bio missing for ${fb.name}`);
@@ -117,7 +117,7 @@ test('server serializes level + botCard for family bots, null for ChinOne, and p
   const rFree = _internals.createRoom({ mode: 'solo', name: 'Dannel', bots: 1, family: false });
   const vFree = _internals.serialize(rFree, rFree.players[0].id, 0);
   const chinOpp = vFree.opponents.find((o) => o.isBot);
-  assert.equal(chinOpp.name, 'ChinOne.Bot');
+  assert.equal(chinOpp.name, 'Wanape.Bot');
   assert.equal(chinOpp.level, null);
   assert.equal(chinOpp.botCard, null);
 

@@ -72,7 +72,7 @@ test('yearly Pass opens all deck dropdowns and 1-6 solo bots, and lapsing locks 
   let stBefore = (await req('GET', `/api/state?code=${soloBefore.json.code}&seat=${soloBefore.json.seatId}`, null, cookie)).json;
   assert.strictEqual(stBefore.cardDeck, 'classic');
   assert.strictEqual(stBefore.opponents.filter((o) => o.isBot).length, 1);
-  assert.strictEqual(stBefore.opponents.find((o) => o.isBot).name, 'ChinOne.Bot');
+  assert.strictEqual(stBefore.opponents.find((o) => o.isBot).name, 'Wanape.Bot');
 
   // 2. Grant active yearly Pass: all decks + more-bots + live-host open.
   const now = Date.now();
@@ -103,7 +103,7 @@ test('yearly Pass opens all deck dropdowns and 1-6 solo bots, and lapsing locks 
   const soloState = (await req('GET', `/api/state?code=${soloOk.json.code}&seat=${soloOk.json.seatId}`, null, cookie)).json;
   assert.strictEqual(soloState.cardDeck, 'birra');
   assert.strictEqual(soloState.opponents.filter((o) => o.isBot).length, 6);
-  assert.ok(soloState.opponents.filter((o) => o.isBot).every((o) => o.name !== 'ChinOne.Bot'), 'all 6 are family bots');
+  assert.ok(soloState.opponents.filter((o) => o.isBot).every((o) => o.name !== 'Wanape.Bot'), 'all 6 are family bots');
 
   // Multiplayer room with Stained Glass deck succeeds under the Pass.
   const multiOk = await req('POST', '/api/room/new', { mode: 'multi', name, deck: 'stained-glass' }, cookie);
@@ -131,7 +131,7 @@ test('yearly Pass opens all deck dropdowns and 1-6 solo bots, and lapsing locks 
   const stAfter = (await req('GET', `/api/state?code=${soloAfter.json.code}&seat=${soloAfter.json.seatId}`, null, cookie)).json;
   assert.strictEqual(stAfter.cardDeck, 'classic');
   assert.strictEqual(stAfter.opponents.filter((o) => o.isBot).length, 1);
-  assert.strictEqual(stAfter.opponents.find((o) => o.isBot).name, 'ChinOne.Bot');
+  assert.strictEqual(stAfter.opponents.find((o) => o.isBot).name, 'Wanape.Bot');
 });
 
 test('refreshCoins updates both the solo bots dropdown and both deck dropdowns live', () => {
