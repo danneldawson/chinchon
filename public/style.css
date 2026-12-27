@@ -1670,11 +1670,11 @@ ul.seat-cards { list-style: none; padding: 0; margin: 8px 0 4px; display: grid; 
 .seat-card.enter { animation: sc-in .35s ease-out; }
 @keyframes sc-in { from { transform: translateY(6px) scale(.96); opacity: 0; } to { transform: none; opacity: 1; } }
 .seat-card .sc-dot { width: 10px; height: 10px; border-radius: 50%; background: #555b66; }
-.seat-card .sc-main { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; min-width: 0; }
+.seat-card .sc-main { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; min-width: 0; }
 .seat-card .sc-name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 .seat-card .sc-tag { font-size: .72em; color: var(--dim); }
 .seat-card .sc-tag.host { color: var(--accent); }
-.seat-card .sc-level { font-size: .72em; font-weight: 700; padding: 0 6px; border-radius: 8px; background: rgba(255,207,77,.25); }
+.seat-card .sc-level { display: inline-flex; align-items: center; padding: 0; background: none; line-height: 0; }
 .seat-card .sc-xp { grid-column: 2; height: 4px; margin-top: 4px; border-radius: 2px; background: rgba(255,255,255,.12); overflow: hidden; }
 .seat-card .sc-xp-fill { display: block; height: 100%; background: linear-gradient(90deg, #23558c, #2f6aa8); }
 .seat-card.ready { border-color: #3ecf8e; background: rgba(62,207,142,.14); box-shadow: 0 0 0 2px rgba(62,207,142,.25), 0 0 14px rgba(62,207,142,.25); }
@@ -2056,13 +2056,20 @@ button.outline:hover { background: rgba(255,207,77,.10); }
   }
 }
 
-/* Player level under the seat name (Dec 9, 2026); signed-in players only. */
+/* Player level card badge under the seat name (Dec 27, 2026, Version 2). */
 .seat-level {
-  display: inline-block; margin-top: 1px; padding: 0 6px; border-radius: 999px;
-  font-size: 0.68em; font-weight: 700; line-height: 1.35; letter-spacing: .02em;
-  color: var(--accent); background: rgba(15,17,21,.55); border: 1px solid rgba(255,207,77,.45);
+  display: inline-flex; align-items: center; justify-content: center;
+  margin-top: 2px; padding: 0; background: none; border: none; line-height: 0;
 }
-.me-seat .seat-level { margin: 0 0 0 6px; vertical-align: 1px; }
+.me-seat .seat-level { margin: 0 0 0 6px; vertical-align: middle; }
+.level-badge-svg {
+  display: block; width: 38px; height: 24px;
+  filter: drop-shadow(0 1px 2px rgba(0,0,0,.35));
+}
+.level-badge-svg.level-badge-lg {
+  width: 96px; height: 60px;
+  filter: drop-shadow(0 4px 10px rgba(0,0,0,.4));
+}
 
 /* Brand mark placements (Dec 9, 2026, Game Art Director, Dannel approved).
    Felt: a tone-on-tone print in the felt mid (#23558c) over the centre
@@ -3513,9 +3520,12 @@ html.shop-open, body.shop-open { overflow: hidden; overscroll-behavior: none; }
   color: var(--accent); font-weight: 800; letter-spacing: .04em;
 }
 .pm-level-up {
-  margin: 10px 0 0; padding: 8px 10px; border-radius: 10px;
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  margin: 10px 0 0; padding: 10px 12px; border-radius: 10px;
   background: rgba(255, 207, 77, 0.18); color: var(--accent); font-weight: 800;
 }
+.pm-level-up.hidden { display: none; }
+.pm-level-up-badge { display: inline-flex; line-height: 0; }
 .pm-card.level-up { box-shadow: 0 0 0 2px var(--accent), 0 12px 40px rgba(0,0,0,0.5); }
 #btn-pm-lobby { min-height: 48px; width: 100%; margin: 8px 0 0; font-size: 1.05em; font-weight: 800; }
 

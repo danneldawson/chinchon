@@ -4108,9 +4108,46 @@ if (typeof document !== "undefined") {
   document.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && openBotCardData) closeBotCard(); });
 }
 
+// Horizontal coloured-background level card badges (Dec 27, 2026, Dannel locked Version 2).
+// 5 bands: 0-9 Bastos, 10-24 Espadas, 25-49 Copas, 50-99 Oros, 100+ Chinchon.
+function levelBadgeBand(level) {
+  const n = Math.max(0, Math.floor(Number(level) || 0));
+  if (n < 10) return { band: 'bastos', fill: '#025b28', stroke: '#f4f1ea', outerW: 1.8, rim: true, dbl: false, dots: false };
+  if (n < 25) return { band: 'espadas', fill: '#002e72', stroke: '#f4f1ea', outerW: 1.8, rim: false, dbl: true, dots: false };
+  if (n < 50) return { band: 'copas', fill: '#6e0006', stroke: '#f4f1ea', outerW: 1.8, rim: false, dbl: true, dots: true };
+  if (n < 100) return { band: 'oros', fill: '#735308', stroke: '#f4f1ea', outerW: 1.8, rim: false, dbl: true, dots: true };
+  return { band: 'chinchon', fill: '#1a1d24', stroke: '#ffcf4d', outerW: 2.2, rim: false, dbl: true, dots: true };
+}
+function levelBadgeSvg(level, opts) {
+  const n = Math.max(0, Math.floor(Number(level) || 0));
+  const s = String(n);
+  const b = levelBadgeBand(n);
+  const large = !!(opts && opts.large);
+  const fs = s.length <= 1 ? 36 : s.length === 2 ? 34 : s.length === 3 ? 29 : 23;
+  const bg = b.rim
+    ? `<rect x="1" y="1" width="94" height="58" rx="10" fill="#f4f1ea"/><rect x="2.6" y="2.6" width="90.8" height="54.8" rx="8.6" fill="${b.fill}"/>`
+    : `<rect x="2" y="2" width="92" height="56" rx="9" fill="${b.fill}"/>`;
+  const inner = b.dbl
+    ? `<rect x="10.5" y="10.5" width="75" height="39" rx="3.5" fill="none" stroke="${b.stroke}" stroke-width="1"/>`
+    : '';
+  const dots = b.dots
+    ? `<circle cx="15.5" cy="15.5" r="1.8" fill="${b.stroke}"/><circle cx="15.5" cy="44.5" r="1.8" fill="${b.stroke}"/><circle cx="80.5" cy="15.5" r="1.8" fill="${b.stroke}"/><circle cx="80.5" cy="44.5" r="1.8" fill="${b.stroke}"/>`
+    : '';
+  const cls = `level-badge-svg level-badge-${b.band}${large ? ' level-badge-lg' : ''}`;
+  return `<svg class="${cls}" viewBox="0 0 96 60" width="${large ? 96 : 38}" height="${large ? 60 : 24}" aria-hidden="true">` +
+    bg +
+    `<rect x="7" y="7" width="82" height="46" rx="5.5" fill="none" stroke="${b.stroke}" stroke-width="${b.outerW}"/>` +
+    inner + dots +
+    `<text x="48" y="31.5" text-anchor="middle" dominant-baseline="central" fill="${b.stroke}" font-family="'Baloo 2', sans-serif" font-weight="800" font-size="${fs}">${s}</text>` +
+    `</svg>`;
+}
+function levelAriaLabel(level) {
+  return `${t('levelWord')} ${Math.max(0, Math.floor(Number(level) || 0))}`;
+}
 function seatLevelHtml(o, tag) {
   if (!o || o.level == null) return '';
-  return `<${tag} class="seat-level">${escapeHtml(t('levelTag').replace('{n}', String(o.level)))}</${tag}>`;
+  const label = escapeHtml(levelAriaLabel(o.level));
+  return `<${tag} class="seat-level" aria-label="${label}" title="${label}">${levelBadgeSvg(o.level)}</${tag}>`;
 }
 function renderFeltRules(v) {
   const el = $('felt-rules');
@@ -4304,7 +4341,20 @@ function renderTableSeats(v) {
     const nm = $('me-seat-name');
     if (nm) nm.textContent = me ? `★ ${dn(me)}` : '';
     const lv = $('me-seat-level');
-    if (lv) { lv.textContent = me && me.level != null ? t('levelTag').replace('{n}', String(me.level)) : ''; lv.classList.toggle('hidden', !(me && me.level != null)); }
+    if (lv) {
+      if (me && me.level != null) {
+        const label = levelAriaLabel(me.level);
+        lv.innerHTML = levelBadgeSvg(me.level);
+        lv.setAttribute('aria-label', label);
+        lv.setAttribute('title', label);
+        lv.classList.remove('hidden');
+      } else {
+        lv.innerHTML = '';
+        lv.removeAttribute('aria-label');
+        lv.removeAttribute('title');
+        lv.classList.add('hidden');
+      }
+    }
     const area = $('your-area');
     if (area && area.classList) area.classList.toggle('my-turn', myTurn);
   }
@@ -6187,10 +6237,11 @@ function renderPostMatchSummary() {
     }
     const up = $('pm-level-up');
     if (model.levelUp) {
-      up.textContent = t('xpLevelUp').replace('{l}', String(model.level));
+      const msg = escapeHtml(t('xpLevelUp').replace('{l}', String(model.level)));
+      up.innerHTML = `<span class="pm-level-up-badge">${levelBadgeSvg(model.level, { large: true })}</span><span class="pm-level-up-text">${msg}</span>`;
       up.classList.remove('hidden');
     } else {
-      up.textContent = '';
+      up.innerHTML = '';
       up.classList.add('hidden');
     }
   }
@@ -7395,7 +7446,7 @@ function seatCardHtml(c) {
   if (c.isHost) tags.push(`<span class="sc-tag host">👑 ${escapeHtml(t('hostTag'))}</span>`);
   if (c.isYou) tags.push(`<span class="sc-tag you">${escapeHtml(t('youTag'))}</span>`);
   const level = typeof c.level === 'number'
-    ? `<span class="sc-level">${escapeHtml(t('levelTag').replace('{n}', String(c.level)))}</span>` : '';
+    ? `<span class="sc-level" aria-label="${escapeHtml(levelAriaLabel(c.level))}" title="${escapeHtml(levelAriaLabel(c.level))}">${levelBadgeSvg(c.level)}</span>` : '';
   const xp = typeof c.xpPct === 'number'
     ? `<span class="sc-xp" title="${escapeHtml(String(c.xp))} XP"><span class="sc-xp-fill" style="width:${Math.max(0, Math.min(100, c.xpPct))}%"></span></span>` : '';
   return `<span class="sc-dot" aria-hidden="true"></span>` +
