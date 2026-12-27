@@ -2243,7 +2243,13 @@ async function poll() {
   else if (res.cardDeck !== 'hispania') state.hispaniaBack = null;
   if (res.shuffledPlay) applyShuffledLook({ deck: res.cardDeck, back: shuffledLook && shuffledLook.back, table: 'red-hot', redHot: true, botDifficulty: res.botDifficulty, hispaniaBack: res.hispaniaBack });
   else applyHispaniaTableBack();
-  if (window.ChinchonSound && window.ChinchonSound.shouldShuffle(prevView, res)) playShuffle();
+  if (window.ChinchonSound && window.ChinchonSound.shouldShuffle(prevView, res)) {
+    state.shownTable = null;
+    state.shadow = null;
+    state.watchQueue = [];
+    state.watchPlaying = false;
+    playShuffle();
+  }
   playBeatFor(prevView, res);
   if (window.ChinchonSound && window.ChinchonSound.syncRedHotWait) window.ChinchonSound.syncRedHotWait(res);
   ingestSteps(res);
