@@ -15,9 +15,14 @@
 :root {
   --bg: #0f1115;
   --panel: #1a1d24;
-  --ink: #e8e8ea;
-  --dim: #8a8f98;
-  --accent: #ffcf4d;
+  /* Spanish Oros Gold (Dec 27, 2026, Dannel Option 2). */
+  --oros-gold: #F4BE37;
+  --oros-body: #F7DC8C;
+  --oros-muted: #C9951E;
+  --oros-border: #D4A12A;
+  --ink: #F7DC8C;
+  --dim: #C9951E;
+  --accent: #F4BE37;
   /* Suit inks on the cream face (#f7f3e9). Dec 9, 2026: copas/espadas darkened (OKLCH L -0.20, hue kept, about 11.4:1 on cream); bastos one step lighter (L -0.10, 7.49:1) so it stays apart from the navy; oros unchanged at 4.5:1+. */
   --oros: #86630c;
   --copas: #6e0006;
@@ -27,7 +32,7 @@
   /* Card back (Dec 6, 2026): 228x330 WebP, same aspect as the 76x110 slot, so cover never crops; corners
      clipped by each element's border-radius. body.back-alt swaps it. */
   --card-back: url("/card-back.webp");
-  --border: #333845;
+  --border: #D4A12A;
 }
 
 * { box-sizing: border-box; }
@@ -67,7 +72,8 @@ h1 { margin: 0; letter-spacing: 2px; color: var(--accent); }
 #globby:has(> #lobby-main:not(.hidden)) #tagline { display: none; }
 #globby:has(> #lobby-main:not(.hidden)) .lobby-screen-label { display: block; }
 
-label { display: block; margin: 12px 0 6px; color: var(--dim); font-size: 0.85em; }
+label { display: block; margin: 12px 0 6px; color: var(--accent); font-size: 0.85em; }
+h2, h3 { color: var(--accent); }
 input {
   width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border);
   background: #11141a; color: var(--ink); font-size: 1em; margin-top: 4px;
@@ -79,13 +85,13 @@ button {
   cursor: pointer; border: none; border-radius: 8px; padding: 10px 16px;
   background: #2a2f3a; color: var(--ink); font-size: 1em; margin: 12px 8px 0 0;
 }
-button.primary { background: var(--accent); color: #1a1d24; font-weight: 700; }
+button.primary { background: var(--accent); color: #111317; font-weight: 700; }
 button.small { padding: 4px 10px; font-size: 0.8em; }
 button.danger { background: #c0392b; color: #fff; font-weight: 700; }
 #lobby-main .danger { margin: 0 8px 0 0; width: auto; }
 .tabs { display: flex; gap: 8px; margin-bottom: 12px; }
 .tab { background: #2a2f3a; }
-.tab.active { background: var(--accent); color: #1a1d24; font-weight: 700; }
+.tab.active { background: var(--accent); color: #111317; font-weight: 700; }
 .code { font-size: 1.6em; font-weight: 700; letter-spacing: 4px; color: var(--accent); }
 .msg { color: var(--accent); min-height: 1.2em; }
 ul#lobby-players { padding-left: 18px; color: var(--ink); }
@@ -368,7 +374,7 @@ body.table-red-hot .felt-rules { display: none; }
 .sub-tab-link { background: none; border: none; color: var(--dim); text-decoration: underline; margin-top: 10px; }
 .lang-row { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
 .lang-btn { background: #2a2f3a; color: var(--ink); padding: 4px 12px; border-radius: 14px; font-size: 0.85em; }
-.lang-btn.active { background: var(--accent); color: #1a1d24; font-weight: 700; }
+.lang-btn.active { background: var(--accent); color: #111317; font-weight: 700; }
 
 /* Lay-off board (Slice 2) */
 #layoff-area { margin-top: 8px; }
@@ -458,7 +464,7 @@ body.table-red-hot .felt-rules { display: none; }
   position: fixed; right: var(--cb-right, 12px); bottom: var(--cb-bottom, 12px); z-index: 60;
   width: 52px; height: 52px; margin: 0; padding: 0; border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
-  background: var(--accent); color: #1a1d24; border: 2px solid rgba(255,255,255,.35);
+  background: var(--accent); color: #111317; border: 2px solid rgba(255,255,255,.35);
   box-shadow: 0 4px 14px rgba(0,0,0,.45); cursor: pointer;
 }
 .chat-bubble.active { box-shadow: 0 0 0 3px rgba(255,207,77,.45), 0 4px 14px rgba(0,0,0,.45); }
@@ -644,10 +650,10 @@ button, .card, .pile, input { touch-action: manipulation; }
     max-width: 720px;
     margin: 0 auto;
     padding: 24px 20px 60px;
-    color: #f2f2f2;
+    color: var(--ink);
   }
   .gameplay-screen h1 {
-    color: #fff;
+    color: var(--accent);
     letter-spacing: 1px;
     margin: 14px 0 22px;
     text-align: center;
@@ -682,7 +688,7 @@ button, .card, .pile, input { touch-action: manipulation; }
     padding: 16px 18px;
     text-align: center;
   }
-  .close-offer-text { font-size: 1.05rem; font-weight: 600; margin-bottom: 12px; color: #fff; }
+  .close-offer-text { font-size: 1.05rem; font-weight: 600; margin-bottom: 12px; color: var(--ink); }
   .close-offer-actions { display: flex; gap: 12px; justify-content: center; }
 
   /* Flash highlight when the Close/Continue "Close" button focuses the close options. */
@@ -728,7 +734,7 @@ button, .card, .pile, input { touch-action: manipulation; }
   line-height: 1.3;
   margin: 0 0 6px;
 }
-.rule-block .rule-body { display: block; color: #e6e6e6; line-height: 1.55; margin: 0; }
+.rule-block .rule-body { display: block; color: var(--ink); line-height: 1.55; margin: 0; }
 /* The Rules overlay is its own scroll pane so a mouse wheel can move through
    the three mode cards. html/body keep overflow-x hidden and overscroll none
    for the table, and that pair otherwise swallows wheel scrolling. */
@@ -751,7 +757,7 @@ button, .card, .pile, input { touch-action: manipulation; }
 /* Gameplay overlay language toggle (EN / ES). */
 .lang-toggle { display: flex; gap: 8px; margin: 10px 0 4px; }
 .lang-btn { padding: 6px 16px; border-radius: 999px; border: 1px solid var(--accent); background: transparent; color: var(--accent); font-weight: 700; cursor: pointer; }
-.lang-btn.active { background: var(--accent); color: #14161c; }
+.lang-btn.active { background: var(--accent); color: #111317; }
 
 /* Lobby header: title left, small Rules pill right (next to Leave). */
 .lobby-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -1347,7 +1353,7 @@ button, .card, .pile, input { touch-action: manipulation; }
   padding: 10px 16px; font-size: 1em; font-weight: 800; line-height: 1.2;
 }
 #close-actions .close-plain {
-  background: #2a3342; color: #f3efe2; border: 1px solid var(--border);
+  background: #2a3342; color: var(--ink); border: 1px solid var(--border);
 }
 #close-actions .close-btn {
   background: var(--bastos); color: #fff; border: 1px solid rgba(255,255,255,.22);
@@ -2067,7 +2073,7 @@ button.outline:hover { background: rgba(255,207,77,.10); }
     url(/felt-mark.svg) 50% 50% / 46% auto no-repeat,
     radial-gradient(circle at 50% 42%, #2f6aa8 0%, #23558c 55%, #183d66 100%);
 }
-.brand-mark-line { display: block; margin: 0 auto 4px; color: #f7f3e9; opacity: .82; }
+.brand-mark-line { display: block; margin: 0 auto 4px; color: var(--accent); opacity: .82; }
 #gameover .brand-mark-line { width: 56px; height: 42px; margin-bottom: 6px; }
 
 /* ---- Header and lobby, Dec 9, 2026 (yellow mark, approved by Dannel) ----
@@ -2215,7 +2221,7 @@ body.table-rainbow-felt #game > #table::before {
 .shop-promo-row input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 #btn-shop-promo {
   width: 100%; box-sizing: border-box; margin: 0; padding: 6px 8px;
-  border-color: var(--accent); color: #14161c; background: var(--accent); font-weight: 800;
+  border-color: var(--accent); color: #111317; background: var(--accent); font-weight: 800;
 }
 #shop-promo-msg:empty { display: none; }
 .shop-test { font-size: .8rem; }
@@ -2228,7 +2234,7 @@ body.table-rainbow-felt #game > #table::before {
   background: transparent; color: var(--accent); font-weight: 800; cursor: pointer; white-space: nowrap;
 }
 .shop-tab:hover { background: rgba(255,207,77,0.12); }
-.shop-tab.active, .shop-tab[aria-selected="true"] { background: var(--accent); color: #14161c; }
+.shop-tab.active, .shop-tab[aria-selected="true"] { background: var(--accent); color: #111317; }
 .shop-tab:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .shop-tabpanel { min-height: 4em; }
 .shop-tabpanel h4 { margin-top: 8px; }
@@ -2259,7 +2265,7 @@ body.table-rainbow-felt #game > #table::before {
 .shop-back:hover, .shop-back:focus-visible { background: rgba(255,207,77,0.16); }
 .shop-level-badge {
   min-width: 52px; padding: 4px 8px 5px; border-radius: 10px;
-  background: var(--accent); color: #14161c; text-align: center; line-height: 1;
+  background: var(--accent); color: #111317; text-align: center; line-height: 1;
 }
 .shop-level-badge b { display: block; font-size: 1.35rem; font-weight: 800; }
 .shop-level-badge span { display: block; margin-top: 2px; font-size: .68rem; font-weight: 800; letter-spacing: .04em; }
@@ -2531,7 +2537,7 @@ body.shop-open { overflow: hidden; }
 #lobby-main #btn-quick-play:active,
 #lobby-main #btn-go-create:active {
   background: var(--accent);
-  color: #1a1d24;
+  color: #111317;
   border-color: var(--accent);
 }
 #lobby-main #quick-play-open { text-align: left; font-size: 0.8em; color: var(--accent); }
@@ -2892,7 +2898,7 @@ html[lang="es"] #btn-leave-lobby.lobby-exit-btn:focus-visible { width: 5.5rem; }
 .game-mode-explain {
   flex: 1 1 220px;
   min-width: min(220px, 100%);
-  color: var(--ink, #f6f3e8);
+  color: var(--ink);
   font-family: "Baloo 2", sans-serif;
   font-weight: 800;
   font-size: 0.92em;
@@ -2959,7 +2965,7 @@ html[lang="es"] #btn-leave-lobby.lobby-exit-btn:focus-visible { width: 5.5rem; }
 .bot-card-pop {
   position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
   z-index: 30; width: min(250px, 82%); padding: 12px 14px; border-radius: 12px;
-  background: rgba(18, 24, 20, .96); color: #f6f3e8;
+  background: rgba(18, 24, 20, .96); color: var(--ink);
   border: 1px solid rgba(255, 207, 77, .35); box-shadow: 0 10px 28px rgba(0, 0, 0, .5);
   text-align: left; font-size: .84rem; line-height: 1.35;
 }
@@ -3010,9 +3016,9 @@ html[lang="es"] #btn-leave-lobby.lobby-exit-btn:focus-visible { width: 5.5rem; }
   min-width: 0;
   margin: 4px 0;
   padding: 6px 10px 7px;
-  border: 1px solid var(--accent);
+  border: 1px solid var(--oros-border);
   border-radius: 12px;
-  background: rgba(255, 207, 77, 0.06);
+  background: rgba(244, 190, 55, 0.06);
 }
 #lobby-soon.hidden { display: none; }
 #lobby-soon .lobby-soon-head {
@@ -3126,7 +3132,7 @@ html[lang="es"] #btn-leave-lobby.lobby-exit-btn:focus-visible { width: 5.5rem; }
   margin: 0;
   padding: 16px 14px;
   background: var(--accent);
-  color: #1a1d24;
+  color: #111317;
   font-weight: 700;
   line-height: 1.25;
   white-space: normal;
@@ -3171,11 +3177,13 @@ html.shop-open, body.shop-open { overflow: hidden; overscroll-behavior: none; }
 .shop-modal { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 .shop-coins-label {
   font-size: 0.85rem; font-weight: 700; letter-spacing: 0.03em;
-  text-transform: uppercase; color: #c8ceda; margin-right: 2px;
+  text-transform: uppercase; color: var(--accent); margin-right: 2px;
 }
-.shop-sheet .dim, .shop-sheet .shop-includes, .shop-sheet .shop-desc,
-.shop-sheet .shop-rules, .shop-sheet .shop-billing, .shop-sheet .shop-support {
-  color: #c2c8d4;
+.shop-sheet .dim, .shop-sheet .shop-includes {
+  color: var(--dim);
+}
+.shop-sheet .shop-desc, .shop-sheet .shop-rules, .shop-sheet .shop-billing, .shop-sheet .shop-support {
+  color: var(--ink);
 }
 .shop-sheet .shop-rules { margin: 14px 0 6px; font-size: 0.82rem; line-height: 1.45; }
 .shop-sheet .shop-billing { margin: 10px 0 0; font-size: 0.8rem; line-height: 1.45; }
@@ -3185,7 +3193,7 @@ html.shop-open, body.shop-open { overflow: hidden; overscroll-behavior: none; }
   padding: 4px 11px; border-radius: 999px;
   background: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.2);
-  color: #c8ceda; font-size: 0.8rem; font-weight: 600; white-space: nowrap;
+  color: var(--dim); font-size: 0.8rem; font-weight: 600; white-space: nowrap;
 }
 @media (max-width: 640px) {
   .shop-tabs {
@@ -3210,7 +3218,7 @@ html.shop-open, body.shop-open { overflow: hidden; overscroll-behavior: none; }
 }
 .chat-empty {
   padding: 12px 6px; text-align: center; font-size: 0.86rem;
-  color: #a5acb8; font-style: italic;
+  color: var(--ink); font-style: italic;
 }
 #lobby-soon .lobby-soon-list li {
   white-space: normal;
@@ -3305,7 +3313,7 @@ html.shop-open, body.shop-open { overflow: hidden; overscroll-behavior: none; }
 #game #close-options .close-btn.lay-btn:active:not(:disabled),
 #game #close-options .close-cancel:active:not(:disabled) {
   background: var(--accent);
-  color: #1a1d24;
+  color: #111317;
   border-color: var(--accent);
 }
 #game button.danger,
@@ -3329,15 +3337,15 @@ html.shop-open, body.shop-open { overflow: hidden; overscroll-behavior: none; }
   cursor: default;
   transform: none;
   background: transparent;
-  color: #8a8f98;
-  border-color: #5a6070;
+  color: var(--dim);
+  border-color: var(--oros-border);
 }
 #game button:disabled:active,
 #game #close-actions .close-btn:disabled:active,
 #game #close-options .close-btn:disabled:active {
   background: transparent;
-  color: #8a8f98;
-  border-color: #5a6070;
+  color: var(--dim);
+  border-color: var(--oros-border);
 }
 
 /* Dec 23, 2026: General chat starts contracted. The compact bar is the
@@ -3423,7 +3431,7 @@ html.shop-open, body.shop-open { overflow: hidden; overscroll-behavior: none; }
   background: rgba(16, 28, 22, 0.97);
   border: 1px solid rgba(255, 207, 77, 0.35);
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
-  color: #f6f3e8;
+  color: var(--ink);
   cursor: pointer;
 }
 .meld-zoom-close {
@@ -3539,7 +3547,7 @@ html.shop-open, body.shop-open { overflow: hidden; overscroll-behavior: none; }
 .mention-pop.hidden { display: none; }
 .mention-opt {
   display: block; width: 100%; text-align: left; margin: 0; padding: 8px 10px;
-  background: transparent; color: #f7f3e9; border: 0; border-radius: 8px; font: inherit; cursor: pointer;
+  background: transparent; color: var(--ink); border: 0; border-radius: 8px; font: inherit; cursor: pointer;
 }
 .mention-opt.active, .mention-opt:hover, .mention-opt:focus-visible { background: rgba(255, 207, 77, 0.18); color: #ffcf4d; }
 .sc-name, .me-seat .seat-name { display: inline-flex; align-items: center; gap: 3px; max-width: 100%; overflow: hidden; }
@@ -3594,10 +3602,10 @@ html:has(#globby:not(.hidden) > #lobby-main:not(.hidden)) body {
   overflow: hidden;
 }
 #lobby-main #lobby-chat {
-  border: 1px solid var(--accent);
+  border: 1px solid var(--oros-border);
 }
 #lobby-soon {
-  border: 1px solid var(--accent);
+  border: 1px solid var(--oros-border);
 }
 #lobby-table #btn-shuffled-play {
   flex: 1 1 auto;
@@ -3708,7 +3716,7 @@ html:has(#globby:not(.hidden) > #lobby-main:not(.hidden)) body {
 #lobby-enter.is-signed-in #btn-landing-tutorial,
 #lobby-enter.is-signed-in #btn-shop {
   background: var(--accent);
-  color: #1a1d24;
+  color: #111317;
 }
 #lobby-enter.is-signed-in #btn-shop { order: 5; }
 #lobby-enter.is-signed-in #landing-preview { order: 6; margin: 8px 0 2px; }
@@ -3736,3 +3744,54 @@ html:has(#globby:not(.hidden) > #lobby-main:not(.hidden)) body {
   color: #fff;
 }
 #lobby-enter.is-signed-in #lobby-msg { order: 9; margin: 0; }
+
+/* Spanish Oros Gold application (Dec 27, 2026).
+   Exceptions: The Red Table button, dark text on solid gold fills,
+   playing-card faces, and cream lettering on the felt. */
+input::placeholder,
+textarea::placeholder {
+  color: var(--oros-muted);
+  opacity: 0.92;
+}
+select, option {
+  color: var(--ink);
+  background: #11141a;
+}
+input:focus,
+select:focus,
+textarea:focus,
+.room-deck-select:focus {
+  border-color: var(--accent);
+  outline-color: var(--accent);
+}
+#lobby-soon .lobby-soon-list li,
+#lobby-chat-label,
+#btn-lobby-chat-toggle,
+#lobby-chat-input,
+#btn-lobby-chat-send,
+#btn-back-lobby,
+#solo-h, #create-h, #join-h {
+  color: var(--ink);
+}
+#lobby-soon h3,
+#lobby-chat-label,
+#solo-h, #create-h, #join-h,
+#btn-back-lobby {
+  color: var(--accent);
+}
+#lobby-table #btn-shuffled-play,
+#lobby-table #btn-shuffled-info {
+  color: #ff8a78;
+}
+#lobby-table #btn-shuffled-play:active,
+#lobby-table #btn-shuffled-info:active {
+  color: #fff6ee;
+}
+#lobby-table #shuffled-play-explain { color: #fff6ee; }
+button.primary,
+.tab.active,
+.lang-btn.active,
+.shop-tab.active,
+.shop-tab[aria-selected="true"] {
+  color: #111317;
+}

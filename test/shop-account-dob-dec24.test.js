@@ -155,7 +155,7 @@ test('the redesigned shop header has a back arrow, level badge, giant coin and u
   assert.match(CSS, /#btn-shop-promo \{[^}]*width:\s*100%/);
   assert.match(CSS, /\.shop-back \{[^}]*color:\s*var\(--accent\)/);
   assert.match(CSS, /\.shop-level-badge \{[^}]*background:\s*var\(--accent\)/);
-  assert.match(CSS, /\.shop-level-badge \{[^}]*color:\s*#14161c/);
+  assert.match(CSS, /\.shop-level-badge \{[^}]*color:\s*#111317/);
   assert.match(CSS, /\.shop-giant-coin:hover \.shop-coin-face/);
   assert.match(CSS, /rotateY/);
   assert.match(APP, /id=\"shop-account-link\"|\$\('shop-account-link'\)/);

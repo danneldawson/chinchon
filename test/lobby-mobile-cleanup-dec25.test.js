@@ -13,8 +13,8 @@ const APP = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf
 const HTML = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
 
 test('Lobby Coming Soon and General chat use the yellow/gold outline', () => {
-  assert.match(CSS, /#lobby-soon \{[^}]*border:\s*1px solid var\(--accent\)/);
-  assert.match(CSS, /#lobby-main #lobby-chat \{[^}]*border:\s*1px solid var\(--accent\)/);
+  assert.match(CSS, /#lobby-soon \{[^}]*border:\s*1px solid var\(--oros-border\)/);
+  assert.match(CSS, /#lobby-main #lobby-chat \{[^}]*border:\s*1px solid var\(--oros-border\)/);
   assert.match(HTML, /id="lobby-soon"/);
   assert.match(HTML, /id="lobby-chat"/);
 });
