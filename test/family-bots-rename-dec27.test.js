@@ -5,7 +5,7 @@ const { FAMILY_BOTS, CHIN_ONE, isBotName, createBotRecords } = require('../src/f
 
 test('Dec 27 bot renames and emoji removal apply cleanly', () => {
   const names = FAMILY_BOTS.map((b) => b.name);
-  for (const expected of ['Kika.Bot', 'Mary.Bot', 'Lety.Bot', 'Kiki.Bot']) {
+  for (const expected of ['Kika.Bot', 'Mary.Bot', 'Lety.Bot', 'Kiki.Bot', 'MariaGoya.Bot']) {
     assert.ok(names.includes(expected), `${expected} is in FAMILY_BOTS`);
     assert.strictEqual(isBotName(expected), true);
   }

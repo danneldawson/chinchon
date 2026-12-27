@@ -50,6 +50,10 @@ const FAMILY_BOTS = [
     name: 'AnaLorena.Bot', role: 'kid', persona: 'lost-kid', skill: 'lost', color: '#E88AC4', emoji: '', quirk: 'plays like a lost kid', lostKid: true,
     bio: { en: 'Plays like a lost kid — completely unpredictable, mostly by accident.', es: 'Juega como niña perdida, impredecible casi sin querer.' },
   },
+  {
+    name: 'MariaGoya.Bot', role: 'aunt', persona: 'dramatic-witty', skill: 'balanced', color: '#C85A8E', emoji: '', quirk: 'comments on every close with flair',
+    bio: { en: 'Witty aunt who plays with flair and keeps everyone guessing.', es: 'Tia ingeniosa que juega con chispa y despista a todos.' },
+  },
 ];
 
 // Dec 16, 2026 (Dannel): ChinOne.Bot is the one free solo bot for everyone. It

@@ -12,7 +12,7 @@ const { createServer, rooms, _internals } = require('../server');
 const APP = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
 
 test('the reserved list is every bot the server seats (10 family bots, Grisel included)', () => {
-  assert.deepStrictEqual([...BOT_BASE_NAMES], ['Sunilde', 'Grisel', 'Flor', 'Kiki', 'Yoya', 'Ernesto', 'Barrabah', 'Lety', 'Mary', 'Kika', 'AnaLorena', 'Wanape']);
+  assert.deepStrictEqual([...BOT_BASE_NAMES], ['Sunilde', 'Grisel', 'Flor', 'Kiki', 'Yoya', 'Ernesto', 'Barrabah', 'Lety', 'Mary', 'Kika', 'AnaLorena', 'MariaGoya', 'Wanape']);
   assert.strictEqual(_internals.FAMILY_BOTS, FAMILY_BOTS, 'server and name check share one roster');
   for (const b of FAMILY_BOTS) assert.match(b.name, /^[A-Za-z]+\.Bot$/);
 });
