@@ -30,7 +30,7 @@
 .gt-l1-card p { margin: 0 0 8px; font-size: 0.86rem; line-height: 1.4; color: #f4f7f5; }
 .gt-l1-full { grid-column: 1 / -1; }
 .gt-l1-mini-cards { display: flex; gap: 6px; flex-wrap: wrap; }
-.gt-l1-mini-cards .card { --card-w: 52px; width: 52px; height: 78px; cursor: default; }
+.gt-l1-mini-cards .card { --face-w: 52px; width: 52px; height: 75px; cursor: default; }
 .gt-l1-meta { display: flex; flex-direction: column; gap: 8px; font-size: 0.84rem; color: #f4f7f5; }
 .gt-l1-meta strong { display: inline; margin-bottom: 0; }
 .gt-l1-colors { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -41,7 +41,8 @@
 .gt-bot-name { font-weight: 700; color: var(--text); }
 .gt-bot-note { color: var(--gold); min-height: 1.1em; }
 .gt-bot-cards { display: flex; gap: 4px; }
-.gt-bot-cards .card { --card-w: 36px; width: 36px; height: 54px; cursor: default; }
+.gt-bot-cards .card { --face-w: 36px; width: 36px; height: 52px; cursor: default; }
+#guided .card.back { background: #f7f3e9 var(--card-back) center/cover no-repeat; border: 1px solid #d8cfb8; }
 
 /* Centre piles */
 .gt-center { display: flex; gap: 28px; align-items: flex-start; justify-content: center; padding: 4px 0 8px; }
@@ -59,7 +60,7 @@
 .gt-meld { display: flex; gap: 4px; padding: 6px 8px; border-radius: 10px; background: rgba(0, 0, 0, 0.24); border: 1px solid rgba(255, 255, 255, 0.14); }
 .gt-meld.undo { cursor: pointer; }
 .gt-meld.undo:hover { border-color: var(--gold); }
-.gt-meld .card { --card-w: 58px; width: 58px; height: 87px; }
+.gt-meld .card { --face-w: 58px; width: 58px; height: 84px; }
 .gt-result { padding: 6px 14px; border-radius: 999px; background: var(--gold); color: #1a1400; font-weight: 800; font-size: 0.92rem; }
 .gt-result-chinchon { background: linear-gradient(135deg, #ffe066, #f5b700); box-shadow: 0 0 18px rgba(245, 198, 72, 0.65); }
 
@@ -68,7 +69,7 @@
 .gt-layoff-card { background: rgba(0, 0, 0, 0.26); border: 1px solid rgba(245, 198, 72, 0.35); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
 .gt-layoff-copy { margin: 0; font-size: 0.88rem; line-height: 1.4; color: #f6f8f7; }
 .gt-layoff-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center; }
-.gt-layoff-row .card { --card-w: 54px; width: 54px; height: 81px; cursor: default; }
+.gt-layoff-row .card { --face-w: 54px; width: 54px; height: 78px; cursor: default; }
 .gt-layoff-plus { font-size: 1.2rem; font-weight: 800; color: var(--gold); padding: 0 4px; }
 .gt-layoff-added { box-shadow: 0 0 0 2px #52c47c, 0 0 14px rgba(82, 196, 124, 0.55); }
 .gt-scoreboard { padding: 6px 14px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.16); font-size: 0.86rem; font-weight: 700; color: var(--gold); }
@@ -134,6 +135,6 @@
 
 @media (max-width: 600px) {
   .gt-l1-grid { grid-template-columns: 1fr; }
-  .gt-hand .card { --card-w: 62px; width: 62px; height: 93px; }
+  .gt-hand .card { --face-w: 62px; width: 62px; height: 90px; }
   .gt-center { gap: 18px; }
 }
