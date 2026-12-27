@@ -41,9 +41,18 @@ test('Sign up has dedicated 2-step form (email, year of birth, country -> code c
   // Username field hidden when already entered on first page
   assert.match(app, /auth-signup-name-wrap'\)\.classList\.toggle\('hidden', hasName\)/);
   // Once confirmed -> straight to Lobby
-  assert.match(app, /async function authSignupVerify\(\)[\s\S]*?await refreshAccount\(\);\s*await enterLobby\(\);/);
+  assert.match(app, /async function authSignupVerify\(\)[\s\S]*?await goStraightToLobbyAfterAuth\(\);/);
 });
 
 test('4-digit PIN remains available inside Account', () => {
   assert.match(html, /id="account-pin-row"/);
+});
+
+test('Sign-in skips the signed-in landing page straight to Lobby and formats signed-in users as @user', () => {
+  assert.match(app, /async function goStraightToLobbyAfterAuth\(\)\s*\{[\s\S]*?await enterLobby\(\);/);
+  assert.match(app, /async function finishSignedInAuth\(\)\s*\{[\s\S]*?goStraightToLobbyAfterAuth\(\)/);
+  assert.match(app, /const atName = '@' \+ String\(a\.name\)\.replace\(\/\^@\/, ''\);/);
+  assert.match(app, /nameInput\.value = atName;/);
+  assert.match(app, /\$\('account-name'\)\.textContent = atName;/);
+  assert.match(app, /refreshAccount\(\)\.then\(\(me\) => \{[\s\S]*?enterLobby\(\);/);
 });
