@@ -4881,7 +4881,8 @@ function showLobbyMain() {
 async function enterLobby() {
   if (enteringLobby) return;
   enteringLobby = true;
-  const name = $('lobby-name').value.trim();
+  const rawName = state.account ? String(state.account.name || '') : $('lobby-name').value.trim();
+  const name = rawName.replace(/^@/, '').trim();
   if (!name) { $('lobby-name').focus(); enteringLobby = false; return; }
   $('btn-lobby-enter').disabled = true;
   // This device's earlier entry, if any, so the server replaces it (no "Dannel2").
@@ -4902,14 +4903,14 @@ async function enterLobby() {
     const code = state.linkRoom;
     state.linkRoom = null;
     $('lobby-enter').classList.add('hidden');
-    $('lobby-name').value = res.name;
+    $('lobby-name').value = state.account ? ('@' + String(res.name).replace(/^@/, '')) : res.name;
     joinByCode(code);
     return;
   }
   $('lobby-enter').classList.add('hidden');
   showLobbyMain();
   applyLang(); // translate the lobby strings to the chosen language
-  $('lobby-name').value = res.name;
+  $('lobby-name').value = state.account ? ('@' + String(res.name).replace(/^@/, '')) : res.name;
   lobbyChatSeen = 0;
   lobbyChatUnread = 0;
   lobbyChatPrimed = false;
@@ -6329,12 +6330,13 @@ function renderAccount(me) {
   }
   const nameInput = $('lobby-name');
   if (a) {
-    $('account-name').textContent = a.name;
+    const atName = '@' + String(a.name).replace(/^@/, '');
+    $('account-name').textContent = atName;
     $('account-level').textContent = String(a.level);
     $('account-xp').textContent = a.xp.toLocaleString();
     $('account-next').textContent = t('xpToNext').replace('{n}', (a.nextLevelAt - a.xp).toLocaleString()).replace('{l}', String(a.level + 1));
     $('account-xp-fill').style.width = `${Math.round((a.intoLevel / a.perLevel) * 100)}%`;
-    nameInput.value = a.name;
+    nameInput.value = atName;
     nameInput.readOnly = true;
     nameInput.disabled = true;
     if (me.unlockedDecks) noteUnlockedDecks(me.unlockedDecks);
@@ -7413,13 +7415,25 @@ async function applyPendingPromoAfterSignIn() {
   await finishSignedInAuth();
 }
 
-async function finishSignedInAuth() {
-  signedInNameConfirmed = true;
-  if ($('btn-auth-back')) $('btn-auth-back').classList.remove('hidden');
-  closeAuth();
+async function goStraightToLobbyAfterAuth() {
+  $('auth-box').classList.add('hidden');
   await refreshAccount();
   if (pendingPromoNotice && $('lobby-msg')) $('lobby-msg').textContent = pendingPromoNotice;
   pendingPromoNotice = '';
+  if (state.account) {
+    await enterLobby();
+    if (!state.lobbyToken && $('lobby-main').classList.contains('hidden')) {
+      $('lobby-enter').classList.remove('hidden');
+    }
+  } else {
+    $('lobby-enter').classList.remove('hidden');
+  }
+}
+
+async function finishSignedInAuth() {
+  signedInNameConfirmed = true;
+  if ($('btn-auth-back')) $('btn-auth-back').classList.remove('hidden');
+  await goStraightToLobbyAfterAuth();
 }
 
 function showExistingAppear() {
@@ -7438,11 +7452,8 @@ function updateAuthAppear() {
 async function authAppearContinue() {
   signedInNameConfirmed = true;
   $('btn-auth-back').classList.remove('hidden');
-  closeAuth();
-  await refreshAccount();
   updateNamePreview();
-  if (pendingPromoNotice && $('lobby-msg')) $('lobby-msg').textContent = pendingPromoNotice;
-  pendingPromoNotice = '';
+  await goStraightToLobbyAfterAuth();
 }
 async function authCheckName() {
   const name = $('auth-name-input').value.trim();
@@ -7488,16 +7499,15 @@ async function authConfirmName() {
     return;
   }
   reportAdsConversion('AW-18651385490/ABpvCJKK-dMdEJKd1r1F');
-  closeAuth();
   signedInNameConfirmed = true; // the new name was just confirmed on the appear step
-  await refreshAccount();
   if (res.promo && res.promo.ok) {
     rememberPromo('');
     if ($('auth-promo-input')) $('auth-promo-input').value = '';
-    $('lobby-msg').textContent = promoSuccessText(res.promo);
+    pendingPromoNotice = promoSuccessText(res.promo);
   } else if (res.promo && !res.promo.ok) {
-    $('lobby-msg').textContent = t(promoErrorKey(res.promo));
+    pendingPromoNotice = t(promoErrorKey(res.promo));
   }
+  await goStraightToLobbyAfterAuth();
 }
 async function landingSignUp() {
   const raw = String(($('lobby-name') && $('lobby-name').value) || '').trim();
@@ -7627,9 +7637,7 @@ async function authSignupVerify() {
   }
   authState.pendingSignupName = '';
   signedInNameConfirmed = true;
-  closeAuth();
-  await refreshAccount();
-  await enterLobby();
+  await goStraightToLobbyAfterAuth();
 }
 async function authSignupResend() {
   const res = await postJson('/api/auth/request', { email: authState.email, locale: lang }).then((r) => r.json()).catch(() => null);
@@ -8067,7 +8075,11 @@ function paintLandingPreview() {
   $('lobby-name').value = '';
   paintLandingPreview();
   capturePromoFromUrl();
-  refreshAccount().catch(() => null);
+  refreshAccount().then((me) => {
+    if (me && me.signedIn && !me.needsName && !state.code && $('auth-box').classList.contains('hidden') && !$('lobby-enter').classList.contains('hidden')) {
+      enterLobby();
+    }
+  }).catch(() => null);
   // Room link: read ?room=CODE once and drop it from the address bar, so a
   // refresh does not join again.
   const linkRoom = window.__roomFromSearch(location.search);
