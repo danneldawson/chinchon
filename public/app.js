@@ -402,7 +402,7 @@ const I18N = {
     confirmEmailTitle: 'Check your inbox',
     confirmEmailHelp: 'Check your inbox and enter code in the box to confirm your email',
     enterBtn: 'Enter',
-    didntReceiveCode: "Didn't receive code",
+    didntReceiveCode: 'Didn\'t receive code',
     yearInvalid: 'Enter a 4-digit year of birth.',
     oauthGoogle: 'Continue with Google',
     oauthApple: 'Continue with Apple',
