@@ -2261,7 +2261,8 @@ async function poll() {
 // Dannel's beats (Dec 14, 2026): a chin as a table's first hand is dealt,
 // a game over when someone goes above 101. Since Dec 15 a chin plays at
 // every shuffle; each hand's chin plays once per tab (sessionStorage), so a
-// refresh mid-hand does not replay it; a rematch plays a new one.
+// refresh mid-hand does not replay it; a rematch plays a new one. A close
+// plays when someone closes a hand, unless that close also ends the match.
 function playBeatFor(prev, v) {
   const S = window.ChinchonSound;
   if (!S || !S.beatForView) return;
