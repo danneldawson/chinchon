@@ -4038,3 +4038,7 @@ button.primary,
 
 .guest-host-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 14px; margin: 0 0 12px; border-radius: 10px; background: rgba(245, 198, 72, 0.12); border: 1px solid rgba(245, 198, 72, 0.45); color: #fff6d6; font-size: 0.92rem; font-weight: 600; }
 #create-choices.guest-disabled { opacity: 0.42; pointer-events: none; filter: grayscale(0.4); }
+
+/* Dec 27, 2026: OAuth fast sign-up lives on the first landing page only (guests). */
+#lobby-enter.is-signed-in #auth-oauth { display: none; }
+#auth-signup-name-wrap.hidden { display: none; }
