@@ -34,7 +34,7 @@ test('locked decks are shown in the shop, where they can be bought', () => {
   const card = src('function shopItemCard(');
   assert.match(card, /buyForCoins/, 'a locked item shows its price with Buy');
   const locked = shop.itemsOfKind('deck').filter((d) => d.price > 0).map((d) => d.id);
-  assert.deepStrictEqual(locked, ['stained-glass', 'birra', 'hispania']);
+  assert.deepStrictEqual(locked, ['stained-glass', 'birra', 'hispania', 'americana']);
 });
 
 test('no deck list outside the shop: solo and waiting room show the deck name only', () => {

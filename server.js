@@ -776,7 +776,7 @@ function pickFamilyBots(n) {
 // that one deck. Unlock checks apply only when the host picks; guests never
 // have their own unlocks consulted for rendering. At open, only the classic
 // (first) deck is unlocked.
-const CARD_DECKS = ['classic', 'stained-glass', 'birra', 'hispania'];
+const CARD_DECKS = ['classic', 'stained-glass', 'birra', 'hispania', 'americana'];
 const DEFAULT_UNLOCKED_DECKS = shop.freeItems('deck');
 // Hispania table backs: 20 Spanish regional flags. One slug is shared by every
 // player at the table and rotates on each deal and each mid-hand stock reshuffle.

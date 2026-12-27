@@ -97,9 +97,9 @@ test('every catalog card back and felt has a real swatch and EN/ES description',
 test('All-access pass comparison uses the real catalog coin total, never a made-up number', () => {
   const paid = paidPassItems();
   const coins = paid.reduce((s, it) => s + it.price, 0);
-  assert.strictEqual(coins, 1800, 'decks 600 + backs 300 + felts 100 + unlocks 800');
+  assert.strictEqual(coins, 2000, 'decks 800 + backs 300 + felts 100 + unlocks 800');
   assert.deepStrictEqual(paid.map((it) => it.id), [
-    'stained-glass', 'birra', 'hispania', 'horizonte', 'negro', 'rosa',
+    'stained-glass', 'birra', 'hispania', 'americana', 'horizonte', 'negro', 'rosa',
     'green-felt', 'rainbow-felt', 'bigger-rooms', 'more-bots', 'game-modes',
   ]);
   const compare = src(APP, 'function passBuySeparately(');
