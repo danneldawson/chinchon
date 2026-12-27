@@ -6267,12 +6267,14 @@ if ($('create-guest-signup')) $('create-guest-signup').onclick = openGuestSignUp
 function openAuth(step, mode) {
   $('lobby-enter').classList.add('hidden');
   $('auth-box').classList.remove('hidden');
+  const isSignUp = mode === 'signup';
   const titleEl = $('auth-email-title');
   if (titleEl) {
-    const key = mode === 'signup' ? 'signUpTitle' : 'signInTitle';
+    const key = isSignUp ? 'signUpTitle' : 'signInTitle';
     titleEl.dataset.i18n = key;
     titleEl.textContent = t(key);
   }
+  if ($('btn-auth-lost-email')) $('btn-auth-lost-email').classList.toggle('hidden', isSignUp);
   authStep(step || 'auth-email');
   if (!oauthProvidersState) refreshOAuthProviders();
 }
