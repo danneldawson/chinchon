@@ -70,6 +70,8 @@
   function sfx(name) {
     if (window.ChinchonAudio && typeof window.ChinchonAudio[name] === 'function') {
       try { window.ChinchonAudio[name](); } catch {}
+    } else if (window.ChinchonSound && typeof window.ChinchonSound.play === 'function') {
+      try { window.ChinchonSound.play(name); } catch {}
     }
   }
 

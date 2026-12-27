@@ -2876,6 +2876,12 @@ function renderCardEl(c, { clickable, onClick, reorderable } = {}) {
   if (reorderable) el.classList.add('reorderable');
   return el;
 }
+window.renderCard = renderCardEl;
+window.renderCardBack = function renderCardBack() {
+  const el = document.createElement('div');
+  el.className = 'card back';
+  return el;
+};
 
 // Edge-triggered animations: only fire once per meaningful state change, so the
 // 1.2s poll re-render never replays them.
