@@ -7310,7 +7310,33 @@ async function authConfirmName() {
   }
 }
 $('btn-signin').onclick = () => openAuth('auth-email', 'signup');
-if ($('btn-signin-returning')) $('btn-signin-returning').onclick = () => openAuth('auth-email', 'signin');
+async function landingSignIn() {
+  const raw = ($('lobby-name') && $('lobby-name').value.trim()) || '';
+  if (!raw || (!raw.startsWith('@') && !raw.includes('@'))) {
+    openAuth('auth-email', 'signin');
+    return;
+  }
+  const btn = $('btn-signin-returning');
+  if (btn) btn.disabled = true;
+  $('lobby-msg').textContent = '';
+  const res = await postJson('/api/auth/signin-start', { email: raw, locale: lang }).then((r) => r.json()).catch(() => null);
+  if (btn) btn.disabled = false;
+  if (!res || !res.ok) {
+    $('lobby-msg').textContent = authErrorText(res);
+    return;
+  }
+  if ($('auth-email-input')) $('auth-email-input').value = raw;
+  authState.email = raw;
+  if (res.method === 'pin') {
+    if ($('auth-pin-input')) $('auth-pin-input').value = '';
+    openAuth('auth-pin', 'signin');
+    return;
+  }
+  if ($('auth-code-email')) $('auth-code-email').textContent = res.maskedEmail || raw;
+  if ($('auth-code-input')) $('auth-code-input').value = '';
+  openAuth('auth-code', 'signin');
+}
+if ($('btn-signin-returning')) $('btn-signin-returning').onclick = landingSignIn;
 $('btn-auth-send').onclick = authSend;
 if ($('btn-auth-pin')) $('btn-auth-pin').onclick = authOpenPin;
 if ($('btn-auth-pin-verify')) $('btn-auth-pin-verify').onclick = authPinSignIn;

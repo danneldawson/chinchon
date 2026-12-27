@@ -385,6 +385,20 @@ function createStore(opts = {}) {
     return { error: 'bad-email' };
   }
 
+  function signinMethod(raw) {
+    const resolved = resolveLoginEmail(raw);
+    if (resolved.error) return { error: resolved.error };
+    const susp = suspensionOf(resolved.email);
+    if (susp) return { error: 'suspended', suspension: susp };
+    const acct = idx.byEmail.get(resolved.email) || null;
+    return {
+      ok: true,
+      hasPin: !!(acct && acct.pinHash && acct.pinSalt),
+      viaHandle: resolved.viaHandle,
+      maskedEmail: resolved.maskedEmail,
+    };
+  }
+
   function requestCode(rawEmail, ip = '') {
     const resolved = resolveLoginEmail(rawEmail);
     if (resolved.error) return { error: resolved.error };
@@ -954,7 +968,7 @@ function createStore(opts = {}) {
     suspensionForAccount, endSessionsFor, accountByEmail,
     createAccessCode, listAccessCodes, revokeAccessCode, redeemAccessCode,
     pinIsSet: (accountId) => pinIsSet(data.accounts[accountId]),
-    setPin, removePin, signInWithPin, startEmailRecovery, verifyEmailRecovery, adminResetPinLockout,
+    signinMethod, setPin, removePin, signInWithPin, startEmailRecovery, verifyEmailRecovery, adminResetPinLockout,
     signInWithVerifiedEmail,
     _data: () => data,
   };
