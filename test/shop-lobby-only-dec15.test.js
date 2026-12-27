@@ -16,7 +16,7 @@ test('shop buttons live only on the landing page and in the lobby', () => {
 });
 
 test('landing sign-in offers 200 free coins and XP, in EN and ES without accents', () => {
-  assert.match(HTML, /id="btn-signin"[^>]*data-i18n="signInForXp">Sign up and get 200 free coins, then earn XP as you play</);
+  assert.match(HTML, /id="btn-signin"[^>]*data-i18n="signUpToEarnXp">Sign up to earn XP</);
   assert.match(APP, /signInForXp: 'Sign up and get 200 free coins, then earn XP as you play'/);
   assert.match(HTML, /id="btn-signin-returning"[^>]*data-i18n="signInTitle">Sign in</);
   assert.match(APP, /alreadyHaveAccount: 'Already have an account\?'/);

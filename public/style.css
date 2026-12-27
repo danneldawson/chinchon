@@ -2862,10 +2862,38 @@ html[lang="es"] #btn-leave-lobby.lobby-exit-btn:focus-visible { width: 5.5rem; }
 .landing-card .rank { font-size: 1.15em; }
 .landing-card .emblem-wrap, .landing-card .emblem { width: 16px; height: 16px; }
 .landing-card .marca-mark { width: 18px; height: 18px; }
-.landing-card:nth-child(1) { transform: rotate(-12deg); }
-.landing-card:nth-child(3) { transform: rotate(12deg); }
+.landing-card.card.is-art { padding: 0; overflow: hidden; background: transparent; border: none; }
+.landing-card-art { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: inherit; }
+.landing-card:nth-child(1) { transform: rotate(-14deg) translateY(4px); }
+.landing-card:nth-child(2) { transform: rotate(-5deg); }
+.landing-card:nth-child(3) { transform: rotate(5deg); }
+.landing-card:nth-child(4) { transform: rotate(14deg) translateY(4px); }
 .landing-links { margin: 6px 0 0; text-align: center; }
-.landing-rules-link { color: var(--accent); font-weight: 700; text-decoration: underline; }
+.landing-rules-link {
+  box-sizing: border-box;
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  border: 1.5px solid var(--accent);
+  background: rgba(20, 22, 28, 0.55);
+  color: var(--accent);
+  font-weight: 800;
+  font-size: 0.98rem;
+  line-height: 1;
+  text-decoration: none;
+  transition: background .15s ease, transform .15s ease;
+}
+.landing-rules-link:hover,
+.landing-rules-link:focus-visible {
+  background: rgba(255, 207, 77, 0.14);
+}
+.landing-rules-link:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
 @media (max-width: 420px) {
   .landing-felt { height: 84px; }
   .landing-card.card { width: 38px; height: 56px; --face-w: 38px; }
@@ -3107,9 +3135,12 @@ html[lang="es"] #btn-leave-lobby.lobby-exit-btn:focus-visible { width: 5.5rem; }
 .lobby-enter .lang-row { justify-content: center; }
 .lobby-enter #lobby-name { max-width: none; width: 100%; }
 .lobby-enter .landing-buttons { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+.lobby-enter #btn-signin-returning,
+.lobby-enter #btn-signin,
 .lobby-enter #btn-play-guest,
-.lobby-enter #btn-go-lobby { width: 100%; margin: 0; }
-.lobby-enter #btn-play-guest {
+.lobby-enter #btn-go-lobby {
+  width: 100%;
+  margin: 0;
   padding: 12px 16px;
   font-size: 1.05rem;
   line-height: 1.25;

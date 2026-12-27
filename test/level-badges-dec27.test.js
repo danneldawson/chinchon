@@ -32,10 +32,10 @@ test('levelBadgeBand maps all 5 locked bands with exact Version 2 hexes', () => 
     [
       ['bastos', '#025b28', '#f4f1ea', true, false, false],
       ['bastos', '#025b28', '#f4f1ea', true, false, false],
-      ['espadas', '#002e72', '#f4f1ea', false, true, false],
-      ['espadas', '#002e72', '#f4f1ea', false, true, false],
-      ['copas', '#6e0006', '#f4f1ea', false, true, true],
-      ['copas', '#6e0006', '#f4f1ea', false, true, true],
+      ['copas', '#6e0006', '#f4f1ea', false, true, false],
+      ['copas', '#6e0006', '#f4f1ea', false, true, false],
+      ['espadas', '#002e72', '#f4f1ea', false, true, true],
+      ['espadas', '#002e72', '#f4f1ea', false, true, true],
       ['oros', '#735308', '#f4f1ea', false, true, true],
       ['oros', '#735308', '#f4f1ea', false, true, true],
       ['chinchon', '#1a1d24', '#ffcf4d', false, true, true],
@@ -61,7 +61,7 @@ test('levelBadgeSvg renders horizontal 96x60 viewBox at 38x24 and 96x60 with dyn
 
   const seat = seatLevelHtml({ level: 37 }, 'div');
   assert.match(seat, /^<div class="seat-level" aria-label="Level 37" title="Level 37"><svg /);
-  assert.match(seat, /fill="#6e0006"/);
+  assert.match(seat, /fill="#002e72"/);
   assert.match(seat, />37<\/text>/);
   assert.strictEqual(seatLevelHtml({ level: null }, 'div'), '');
 });

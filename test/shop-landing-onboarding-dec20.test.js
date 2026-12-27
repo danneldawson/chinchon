@@ -133,7 +133,7 @@ test('tutorial start holds the empty coach pill and unlabeled Skip until the les
 
 test('landing page has a Rules link and a Spanish card preview, without touching the phone table', () => {
   const landing = HTML.slice(HTML.indexOf('id="lobby-enter"'), HTML.indexOf('id="lobby-main"'));
-  assert.match(landing, /id="btn-landing-rules"[^>]*href="\/rules"[^>]*data-i18n="rules"/);
+  assert.match(landing, /id="btn-landing-rules"[^>]*href="\/rules"[^>]*aria-label="Rules"/);
   assert.match(landing, /id="landing-preview"/);
   assert.match(landing, /id="landing-cards"/);
   assert.doesNotMatch(landing, /id="table"/, 'landing preview is not the phone card table');

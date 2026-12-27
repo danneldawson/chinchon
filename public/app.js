@@ -382,6 +382,7 @@ const I18N = {
     passCompareRedHot: 'Host the Red Hot Table',
     passCompareUsername: 'Change your @username once every 365 days (keep your XP)',
     landingPreviewLabel: 'A Spanish deck on the table',
+    signUpToEarnXp: 'Sign up to earn XP',
     signInForXp: 'Sign up and get 200 free coins, then earn XP as you play',
     alreadyHaveAccount: 'Already have an account?',
     signInXpOnly: 'Sign in and earn XP as you play',
@@ -811,6 +812,7 @@ const I18N = {
     passCompareRedHot: 'Crear la mesa Al rojo vivo',
     passCompareUsername: 'Cambia tu @usuario una vez cada 365 dias (conserva tu XP)',
     landingPreviewLabel: 'Una baraja española en la mesa',
+    signUpToEarnXp: 'Registrate para ganar XP',
     signInForXp: 'Entra y recibe 200 monedas gratis, y gana XP al jugar',
     alreadyHaveAccount: 'Ya tienes cuenta?',
     signInXpOnly: 'Entra y gana XP al jugar',
@@ -1483,8 +1485,7 @@ function showJoinPane() {
 // (midnight Pacific); keep equal to WELCOME_UNTIL in src/coins.js.
 var WELCOME_UNTIL = Date.parse('2027-01-31T08:00:00Z'); // var: applyLang may run before this line
 function applyLang() {
-  const signInBtn = document.getElementById('btn-signin');
-  if (signInBtn && Date.now() >= WELCOME_UNTIL) signInBtn.dataset.i18n = 'signInXpOnly';
+
   document.documentElement.lang = lang;
   $('title').textContent = t('title');
   if (window.ChinchonLegal) window.ChinchonLegal.renderChrome(lang);
@@ -1499,7 +1500,11 @@ function applyLang() {
   if (accountIsOpen()) renderAccountModal();
   if (typeof paintLandingPreview === 'function') paintLandingPreview();
   const landingRules = document.getElementById('btn-landing-rules');
-  if (landingRules) landingRules.setAttribute('href', lang === 'es' ? '/rules?lang=es' : '/rules');
+  if (landingRules) {
+    landingRules.setAttribute('href', lang === 'es' ? '/rules?lang=es' : '/rules');
+    landingRules.setAttribute('aria-label', t('rules'));
+    landingRules.setAttribute('title', t('rules'));
+  }
   const lobbyRules = document.getElementById('btn-rules-top');
   if (lobbyRules) lobbyRules.setAttribute('aria-label', t('rules'));
   const lobbyExit = document.getElementById('btn-leave-lobby');
@@ -4115,8 +4120,8 @@ if (typeof document !== "undefined") {
 function levelBadgeBand(level) {
   const n = Math.max(0, Math.floor(Number(level) || 0));
   if (n < 10) return { band: 'bastos', fill: '#025b28', stroke: '#f4f1ea', outerW: 1.8, rim: true, dbl: false, dots: false };
-  if (n < 25) return { band: 'espadas', fill: '#002e72', stroke: '#f4f1ea', outerW: 1.8, rim: false, dbl: true, dots: false };
-  if (n < 50) return { band: 'copas', fill: '#6e0006', stroke: '#f4f1ea', outerW: 1.8, rim: false, dbl: true, dots: true };
+  if (n < 25) return { band: 'copas', fill: '#6e0006', stroke: '#f4f1ea', outerW: 1.8, rim: false, dbl: true, dots: false };
+  if (n < 50) return { band: 'espadas', fill: '#002e72', stroke: '#f4f1ea', outerW: 1.8, rim: false, dbl: true, dots: true };
   if (n < 100) return { band: 'oros', fill: '#735308', stroke: '#f4f1ea', outerW: 1.8, rim: false, dbl: true, dots: true };
   return { band: 'chinchon', fill: '#1a1d24', stroke: '#ffcf4d', outerW: 2.2, rim: false, dbl: true, dots: true };
 }
@@ -5956,10 +5961,15 @@ function defaultGuestPlayName() {
   return t('player');
 }
 function renderGuestPlayButton() {
+  const hideGuest = !!state.account || nameConfirming;
+  ['btn-signin-returning', 'btn-signin', 'btn-play-guest'].forEach((id) => {
+    const el = $(id);
+    if (el) el.classList.toggle('hidden', hideGuest);
+  });
+  const goBtn = $('btn-go-lobby');
+  if (goBtn) goBtn.classList.toggle('hidden', !state.account || nameConfirming);
   const btn = $('btn-play-guest');
   if (!btn) return;
-  const hide = !!state.account || nameConfirming;
-  btn.classList.toggle('hidden', hide);
   if (state.account && $('guest-choice')) $('guest-choice').classList.add('hidden');
 }
 function showGuestChoice() {
@@ -6131,13 +6141,13 @@ function renderAccount(me) {
   if (!a) state.coins = state.coins && { ...state.coins, balance: 0, owned: [], equipped: null, history: [] };
   applyCardBack(savedBack());
   applyTable(savedTable());
-  $('account-guest').classList.toggle('hidden', !!a);
+  if ($('account-guest')) $('account-guest').classList.add('hidden');
   $('account-in').classList.toggle('hidden', !a);
   renderGuestPlayButton();
   if ($('lobby-enter')) $('lobby-enter').classList.toggle('is-signed-in', !!a);
   const goBtn = $('btn-go-lobby');
   if (goBtn) {
-    const key = a ? 'goToLobby' : 'joinLobby';
+    const key = 'goToLobby';
     goBtn.dataset.i18n = key;
     goBtn.textContent = t(key);
   }
@@ -7669,20 +7679,19 @@ function paintLandingPreview() {
   const wrap = document.getElementById('landing-preview');
   if (!box || typeof suitEmblem !== 'function') return;
   if (wrap) wrap.setAttribute('aria-label', t('landingPreviewLabel'));
-  const cards = state.account
-    ? [{ rank: 1, suit: 'Oros' }]
-    : [
-      { rank: 1, suit: 'Oros' },
-      { rank: 7, suit: 'Copas' },
-      { rank: 12, suit: 'Espadas' },
-    ];
-  box.innerHTML = cards.map((c) => {
-    const wild = c.rank === 1 && c.suit === 'Oros';
-    const face = wild
-      ? marcaFaceHtml()
-      : `<span class="rank">${c.rank}</span><span class="emblem-wrap">${suitEmblem(c.suit)}</span>`;
-    return `<span class="landing-card card ${c.suit.toLowerCase()}${wild ? ' has-wild' : ''}">${face}</span>`;
-  }).join('');
+  if (state.account) {
+    box.innerHTML = `<span class="landing-card card oros has-wild">${marcaFaceHtml()}</span>`;
+    return;
+  }
+  const cards = [
+    { rank: 7, suit: 'Bastos', src: '/decks/stained-glass/07-bastos.webp' },
+    { rank: 10, suit: 'Espadas', src: '/decks/stained-glass/10-espadas.webp' },
+    { rank: 11, suit: 'Copas', src: '/decks/stained-glass/11-copas.webp' },
+    { rank: 12, suit: 'Oros', src: '/decks/stained-glass/12-oros.webp' },
+  ];
+  box.innerHTML = cards.map((c) => (
+    `<span class="landing-card card is-art ${c.suit.toLowerCase()}"><img class="landing-card-art" src="${c.src}" alt="" /></span>`
+  )).join('');
 }
 
 (function boot() {

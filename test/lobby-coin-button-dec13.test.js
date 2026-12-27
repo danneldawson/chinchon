@@ -129,7 +129,7 @@ test('the old lobby coin line and its Shop buttons are gone; no Get more coins i
   // The lobby shop openers are the flipping coin and the player card.
   assert.strictEqual((lobbyMain.match(/data-open-shop/g) || []).length, 2);
   // Landing page keeps its coin line, Shop, Get more coins and guest Open shop.
-  for (const id of ['coin-line', 'coin-balance', 'btn-shop', 'btn-shop-guest']) assert.match(HTML, new RegExp('id="' + id + '"'), id);
+  for (const id of ['coin-line', 'coin-balance', 'btn-shop']) assert.match(HTML, new RegExp('id="' + id + '"'), id);
 });
 
 test('signed in: coin icon and the live balance; guests: Shop / Tienda; both open the shop', () => {

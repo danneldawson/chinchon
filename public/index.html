@@ -60,8 +60,10 @@
                   <button id="btn-name-edit" class="small" type="button" data-i18n="editBtn">Edit</button>
                 </div>
                 <div class="landing-buttons">
+                  <button id="btn-signin-returning" class="primary" type="button" data-i18n="signInTitle">Sign in</button>
+                  <button id="btn-signin" class="primary" type="button" data-i18n="signUpToEarnXp">Sign up to earn XP</button>
                   <button id="btn-play-guest" class="primary" type="button" data-i18n="playNowGuest">Play Now as a Guest</button>
-                  <button id="btn-go-lobby" class="primary" data-i18n="joinLobby">Join lobby</button>
+                  <button id="btn-go-lobby" class="primary hidden" data-i18n="goToLobby">Go to Lobby</button>
                 </div>
                 <p id="lobby-msg" class="msg"></p>
                 <!-- First-visit preview: a tiny Spanish table so the landing page
@@ -72,7 +74,7 @@
                   </div>
                 </div>
                 <p class="landing-links">
-                  <a id="btn-landing-rules" class="landing-rules-link" href="/rules" data-i18n="rules">Rules</a>
+                  <a id="btn-landing-rules" class="landing-rules-link" href="/rules" aria-label="Rules" title="Rules"><span class="landing-rules-icon" aria-hidden="true">i</span></a>
                 </p>
                 <!-- Guided tutorial on the landing page (Dec 13, 2026, Dannel): the same
                      three lessons as the Rules screen's tutorial button. -->
@@ -81,12 +83,7 @@
                 </div>
                 <!-- Accounts (Nov 29, 2026): optional email sign-in for XP. Guests play as before. -->
                 <div id="account-bar" class="account-bar">
-                  <div id="account-guest">
-                    <button id="btn-signin" class="link-btn" type="button" data-i18n="signInForXp">Sign up and get 200 free coins, then earn XP as you play</button>
-                    <p class="dim account-signin-row"><span data-i18n="alreadyHaveAccount">Already have an account?</span> <button id="btn-signin-returning" class="link-btn" type="button" data-i18n="signInTitle">Sign in</button></p>
-                    <p class="dim" data-i18n="guestsNoXp">Guests can play without XP.</p>
-                    <button id="btn-shop-guest" class="link-btn hidden" type="button" data-open-shop data-i18n="openShop">Open shop</button>
-                  </div>
+                  <div id="account-guest" class="hidden"></div>
                   <div id="account-in" class="hidden">
                     <p class="account-line"><span data-i18n="signedInAs">Signed in as</span> <b id="account-name"></b> · <span data-i18n="levelWord">Level</span> <b id="account-level">0</b></p>
                     <div class="xp-bar" aria-hidden="true"><div id="account-xp-fill" class="xp-fill"></div></div>
