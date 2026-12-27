@@ -45,14 +45,13 @@ test('the table keeps the wide column and the right strip is a fixed slim width'
   assert.ok(!/#game > #table \{/.test(block), 'the table box itself is not resized, only the columns');
 });
 
-test('the hand and the lay-off hand wrap into rows of four big cards', () => {
+test('the hand stays one aligned 7-card row with the 8th card on top', () => {
   const rule = block.slice(block.indexOf('#hand, #layoff-hand {'));
   const body = rule.slice(0, rule.indexOf('}'));
-  assert.match(body, /flex-wrap:\s*wrap/);
-  assert.match(body, /justify-content:\s*center/);
-  assert.match(body, /--hc-w:\s*clamp\(62px, calc\(\(100cqw - 3 \* var\(--hgap\) - 10px\) \/ 4\), 100px\)/, 'four cards per row, 62 to 100px wide');
-  assert.match(body, /overflow:\s*visible/, 'no sideways swipe in the grid');
-  assert.match(block, /#hand \{ min-height: calc\(var\(--hc-w\) \* 2\.9091/, 'two rows are reserved so the hand never jumps');
+  assert.match(body, /flex-wrap:\s*nowrap/);
+  assert.match(body, /--hc-k:\s*1\.5/);
+  assert.match(body, /overflow:\s*visible/, 'drawn card sitting on top is never clipped');
+  assert.match(block, /#hand \{ min-height: calc\(var\(--hc-w\) \* 1\.4545/, 'one row height is reserved');
   assert.match(block, /#hand \.hand-sep \{ display: none; \}/, 'the arrow is dropped; the dashed outline still marks the drawn card');
 });
 

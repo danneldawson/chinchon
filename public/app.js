@@ -395,6 +395,15 @@ const I18N = {
     signOut: 'Sign out',
     signInTitle: 'Sign in',
     signUpTitle: 'Sign up',
+    signupEmailPlaceholder: 'Email',
+    yearOfBirthLabel: 'Year of birth',
+    yearOfBirthPlaceholder: 'YYYY',
+    completeSignUpBtn: 'Complete sign up',
+    confirmEmailTitle: 'Check your inbox',
+    confirmEmailHelp: 'Check your inbox and enter code in the box to confirm your email',
+    enterBtn: 'Enter',
+    didntReceiveCode: 'Didn\'t receive code',
+    yearInvalid: 'Enter a 4-digit year of birth.',
     oauthGoogle: 'Continue with Google',
     oauthApple: 'Continue with Apple',
     oauthFacebook: 'Continue with Facebook',
@@ -831,6 +840,15 @@ const I18N = {
     signOut: 'Cerrar sesion',
     signInTitle: 'Entrar',
     signUpTitle: 'Crear cuenta',
+    signupEmailPlaceholder: 'Correo',
+    yearOfBirthLabel: 'Año de nacimiento',
+    yearOfBirthPlaceholder: 'AAAA',
+    completeSignUpBtn: 'Completar registro',
+    confirmEmailTitle: 'Revisa tu correo',
+    confirmEmailHelp: 'Revisa tu correo y escribe el codigo en la casilla para confirmar tu correo',
+    enterBtn: 'Entrar',
+    didntReceiveCode: 'No recibi el codigo',
+    yearInvalid: 'Escribe un año de nacimiento de 4 cifras.',
     oauthGoogle: 'Continuar con Google',
     oauthApple: 'Continuar con Apple',
     oauthFacebook: 'Continuar con Facebook',
@@ -5426,6 +5444,7 @@ function fillCountrySelect(sel, selected) {
 }
 function fillCountrySelects() {
   fillCountrySelect($('auth-country-input'), authState.country || ($('auth-country-input') && $('auth-country-input').value));
+  fillCountrySelect($('auth-signup-country'), authState.country || ($('auth-signup-country') && $('auth-signup-country').value));
   fillCountrySelect($('account-country-input'), (state.account && state.account.country) || '');
 }
 function mentionChoices(kind) {
@@ -6232,7 +6251,7 @@ function digitsOnly(el, max) {
   return next;
 }
 function authStep(id) {
-  ['auth-email', 'auth-pin', 'auth-recover', 'auth-recover-code', 'auth-code', 'auth-name', 'auth-confirm', 'auth-appear-step'].forEach((x) => { if ($(x)) $(x).classList.toggle('hidden', x !== id); });
+  ['auth-signup', 'auth-signup-code', 'auth-email', 'auth-pin', 'auth-recover', 'auth-recover-code', 'auth-code', 'auth-name', 'auth-confirm', 'auth-appear-step'].forEach((x) => { if ($(x)) $(x).classList.toggle('hidden', x !== id); });
   $('auth-msg').textContent = '';
   const promoBox = $('auth-promo');
   if (promoBox) promoBox.classList.toggle('hidden', id === 'auth-appear-step' || id === 'auth-pin' || id === 'auth-recover' || id === 'auth-recover-code');
@@ -6254,11 +6273,15 @@ async function refreshOAuthProviders() {
 }
 function openGuestSignUp(e) {
   if (e && e.preventDefault) e.preventDefault();
+  if (e && e.stopPropagation) e.stopPropagation();
   if ($('shop-panel')) $('shop-panel').classList.add('hidden');
   if ($('account-panel')) $('account-panel').classList.add('hidden');
   clearInterval(lobbyTimer);
+  authState.pendingSignupName = '';
+  if ($('auth-signup-name')) $('auth-signup-name').value = '';
+  if ($('auth-signup-email')) $('auth-signup-email').value = '';
   show($('globby'));
-  openAuth('auth-email', 'signup');
+  openAuth('auth-signup', 'signup');
 }
 if ($('lobby-guest-signup')) $('lobby-guest-signup').onclick = openGuestSignUp;
 if ($('shop-guest-signup')) $('shop-guest-signup').onclick = openGuestSignUp;
@@ -6266,13 +6289,21 @@ if ($('create-guest-signup')) $('create-guest-signup').onclick = openGuestSignUp
 function openAuth(step, mode) {
   $('lobby-enter').classList.add('hidden');
   $('auth-box').classList.remove('hidden');
+  const isSignUp = mode === 'signup' || step === 'auth-signup';
   const titleEl = $('auth-email-title');
   if (titleEl) {
-    const key = mode === 'signup' ? 'signUpTitle' : 'signInTitle';
+    const key = isSignUp ? 'signUpTitle' : 'signInTitle';
     titleEl.dataset.i18n = key;
     titleEl.textContent = t(key);
   }
-  authStep(step || 'auth-email');
+  if ($('btn-auth-lost-email')) $('btn-auth-lost-email').classList.toggle('hidden', isSignUp);
+  if (isSignUp) {
+    const hasName = !!authState.pendingSignupName;
+    if ($('auth-signup-name')) $('auth-signup-name').value = authState.pendingSignupName || '';
+    if ($('auth-signup-name-wrap')) $('auth-signup-name-wrap').classList.toggle('hidden', hasName);
+    fillCountrySelect($('auth-signup-country'), authState.country || ($('auth-signup-country') && $('auth-signup-country').value));
+  }
+  authStep(step || (isSignUp ? 'auth-signup' : 'auth-email'));
   if (!oauthProvidersState) refreshOAuthProviders();
 }
 function closeAuth() {
@@ -6456,7 +6487,10 @@ function renderCoins() {
       $('lobby-player-handle').textContent = '';
       $('lobby-player-handle').classList.add('hidden');
     }
-    if ($('lobby-player-level')) $('lobby-player-level').textContent = levelText;
+    if ($('lobby-player-level')) {
+      $('lobby-player-level').textContent = signed ? levelText : '';
+      $('lobby-player-level').classList.toggle('hidden', !signed);
+    }
     if ($('lobby-guest-signup')) {
       $('lobby-guest-signup').textContent = t('signUpLink');
       $('lobby-guest-signup').classList.toggle('hidden', !on || signed);
@@ -7439,11 +7473,14 @@ function reportAdsConversion(sendTo, params) {
     return false;
   }
 }
+async function claimAccountName(promo) {
+  return postJson('/api/auth/name', { name: authState.name, confirm: true, promo: promo || undefined, dateOfBirth: authState.dateOfBirth, country: authState.country || undefined }).then((r) => r.json()).catch(() => null);
+}
 async function authConfirmName() {
   $('btn-auth-confirm').disabled = true;
   const promo = currentPromoValue();
   if (promo) rememberPromo(promo);
-  const res = await postJson('/api/auth/name', { name: authState.name, confirm: true, promo: promo || undefined, dateOfBirth: authState.dateOfBirth, country: authState.country || undefined }).then((r) => r.json()).catch(() => null);
+  const res = await claimAccountName(promo, { dateOfBirth: authState.dateOfBirth });
   $('btn-auth-confirm').disabled = false;
   if (!res || !res.ok) {
     authStep('auth-name');
@@ -7467,8 +7504,8 @@ async function landingSignUp() {
   authState.pendingSignupName = '';
   $('lobby-msg').textContent = '';
   if (!raw) {
-    if ($('auth-email-input')) $('auth-email-input').value = '';
-    openAuth('auth-email', 'signup');
+    if ($('auth-signup-email')) $('auth-signup-email').value = '';
+    openAuth('auth-signup', 'signup');
     return;
   }
   const btn = $('btn-signin');
@@ -7480,12 +7517,123 @@ async function landingSignUp() {
     return;
   }
   if (res.kind === 'email') {
-    if ($('auth-email-input')) $('auth-email-input').value = res.email;
+    if ($('auth-signup-email')) $('auth-signup-email').value = res.email;
   } else {
-    if ($('auth-email-input')) $('auth-email-input').value = '';
+    if ($('auth-signup-email')) $('auth-signup-email').value = '';
     if (res.kind === 'handle' && res.name) authState.pendingSignupName = res.name;
   }
-  openAuth('auth-email', 'signup');
+  openAuth('auth-signup', 'signup');
+}
+async function authSignupSubmit() {
+  const name = String(authState.pendingSignupName || ($('auth-signup-name') && $('auth-signup-name').value) || '').trim();
+  const email = String(($('auth-signup-email') && $('auth-signup-email').value) || '').trim();
+  const yearStr = digitsOnly($('auth-signup-year'), 4);
+  const country = $('auth-signup-country') ? $('auth-signup-country').value : '';
+  $('auth-msg').textContent = '';
+  if (!name) {
+    if ($('auth-signup-name-wrap')) $('auth-signup-name-wrap').classList.remove('hidden');
+    $('auth-msg').textContent = authErrorText({ error: 'name-invalid' });
+    if ($('auth-signup-name')) $('auth-signup-name').focus();
+    return;
+  }
+  const H = handlesApi();
+  if (H) {
+    const checked = H.checkHandle(name);
+    if (checked.error) {
+      if ($('auth-signup-name-wrap')) $('auth-signup-name-wrap').classList.remove('hidden');
+      $('auth-msg').textContent = authErrorText(checked);
+      if ($('auth-signup-name')) $('auth-signup-name').focus();
+      return;
+    }
+  }
+  if (!email || !email.includes('@')) {
+    $('auth-msg').textContent = authErrorText({ error: 'bad-email' });
+    if ($('auth-signup-email')) $('auth-signup-email').focus();
+    return;
+  }
+  if (yearStr.length !== 4) {
+    $('auth-msg').textContent = t('yearInvalid');
+    if ($('auth-signup-year')) $('auth-signup-year').focus();
+    return;
+  }
+  const dobCheck = checkDobClient(yearStr + '-01-01');
+  if (dobCheck.error) {
+    $('auth-msg').textContent = authErrorText(dobCheck);
+    if ($('auth-signup-year')) $('auth-signup-year').focus();
+    return;
+  }
+  const btn = $('btn-auth-signup-submit');
+  if (btn) btn.disabled = true;
+  const emailCheck = await postJson('/api/auth/signup-check', { input: email }).then((r) => r.json()).catch(() => null);
+  if (!emailCheck || !emailCheck.ok) {
+    if (btn) btn.disabled = false;
+    $('auth-msg').textContent = authErrorText(emailCheck);
+    if ($('auth-signup-email')) $('auth-signup-email').focus();
+    return;
+  }
+  const nameCheck = await postJson('/api/auth/name-check', { name }).then((r) => r.json()).catch(() => null);
+  if (!nameCheck || !nameCheck.ok) {
+    if (btn) btn.disabled = false;
+    authState.pendingSignupName = '';
+    if ($('auth-signup-name-wrap')) $('auth-signup-name-wrap').classList.remove('hidden');
+    $('auth-msg').textContent = authErrorText(nameCheck);
+    if ($('auth-signup-name')) $('auth-signup-name').focus();
+    return;
+  }
+  const reqRes = await postJson('/api/auth/request', { email, locale: lang }).then((r) => r.json()).catch(() => null);
+  if (btn) btn.disabled = false;
+  if (!reqRes || !reqRes.ok) {
+    $('auth-msg').textContent = authErrorText(reqRes);
+    return;
+  }
+  authState.email = email;
+  authState.name = nameCheck.name;
+  authState.dateOfBirth = dobCheck.dateOfBirth;
+  authState.country = country;
+  if ($('auth-signup-code-email')) $('auth-signup-code-email').textContent = reqRes.maskedEmail || email;
+  if ($('auth-signup-code-input')) $('auth-signup-code-input').value = '';
+  authStep('auth-signup-code');
+}
+async function authSignupVerify() {
+  const code = digitsOnly($('auth-signup-code-input'), 6);
+  if (code.length !== 6) { if ($('auth-signup-code-input')) $('auth-signup-code-input').focus(); return; }
+  const btn = $('btn-auth-signup-enter');
+  if (btn) btn.disabled = true;
+  const vRes = await postJson('/api/auth/verify', { email: authState.email, code }).then((r) => r.json()).catch(() => null);
+  if (!vRes || !vRes.ok) {
+    if (btn) btn.disabled = false;
+    $('auth-msg').textContent = authErrorText(vRes);
+    return;
+  }
+  if (vRes.needsName) {
+    const promo = currentPromoValue();
+    if (promo) rememberPromo(promo);
+    const nRes = await claimAccountName(promo);
+    if (btn) btn.disabled = false;
+    if (!nRes || !nRes.ok) {
+      authState.pendingSignupName = '';
+      if ($('auth-signup-name-wrap')) $('auth-signup-name-wrap').classList.remove('hidden');
+      authStep('auth-signup');
+      $('auth-msg').textContent = authErrorText(nRes);
+      return;
+    }
+    reportAdsConversion('AW-18651385490/ABpvCJKK-dMdEJKd1r1F');
+    if (nRes.promo && nRes.promo.ok) {
+      rememberPromo('');
+      if ($('auth-promo-input')) $('auth-promo-input').value = '';
+    }
+  } else if (btn) {
+    btn.disabled = false;
+  }
+  authState.pendingSignupName = '';
+  signedInNameConfirmed = true;
+  closeAuth();
+  await refreshAccount();
+  await enterLobby();
+}
+async function authSignupResend() {
+  const res = await postJson('/api/auth/request', { email: authState.email, locale: lang }).then((r) => r.json()).catch(() => null);
+  $('auth-msg').textContent = res && res.ok ? t('codeExpires') : authErrorText(res);
 }
 $('btn-signin').onclick = landingSignUp;
 async function landingSignIn() {
@@ -7528,11 +7676,25 @@ $('btn-auth-name').onclick = authCheckName;
 $('btn-auth-confirm').onclick = authConfirmName;
 $('btn-auth-rename').onclick = () => authStep('auth-name');
 $('btn-auth-appear-continue').onclick = authAppearContinue;
+if ($('btn-auth-signup-submit')) $('btn-auth-signup-submit').onclick = authSignupSubmit;
+if ($('btn-auth-signup-enter')) $('btn-auth-signup-enter').onclick = authSignupVerify;
+if ($('btn-auth-signup-resend')) $('btn-auth-signup-resend').onclick = authSignupResend;
+if ($('auth-signup-year')) {
+  $('auth-signup-year').addEventListener('input', () => digitsOnly($('auth-signup-year'), 4));
+  $('auth-signup-year').addEventListener('keydown', (e) => { if (e.key === 'Enter') authSignupSubmit(); });
+}
+if ($('auth-signup-email')) $('auth-signup-email').addEventListener('keydown', (e) => { if (e.key === 'Enter') authSignupSubmit(); });
+if ($('auth-signup-code-input')) {
+  $('auth-signup-code-input').addEventListener('input', () => digitsOnly($('auth-signup-code-input'), 6));
+  $('auth-signup-code-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') authSignupVerify(); });
+}
 $('btn-auth-back').onclick = () => {
+  if ($('auth-signup-code') && !$('auth-signup-code').classList.contains('hidden')) { authStep('auth-signup'); return; }
   const pinOrRecover = ['auth-pin', 'auth-recover', 'auth-recover-code', 'auth-code'].some((id) => $(id) && !$(id).classList.contains('hidden'));
   if (pinOrRecover) { authStep('auth-email'); return; }
   closeAuth();
 };
+refreshOAuthProviders();
 if ($('auth-promo-input')) {
   $('auth-promo-input').addEventListener('input', () => rememberPromo($('auth-promo-input').value));
 }

@@ -2394,17 +2394,24 @@ body.shop-open { overflow: hidden; }
     grid-template-columns: minmax(0, 1fr) clamp(330px, 32vw, 440px);
     column-gap: 14px;
   }
-  /* The hand and the lay-off hand wrap into rows of four. */
+  /* Dec 27, 2026 (Dannel): 7 cards aligned in one row, 8th card sits on top
+     just like phone portrait. */
   #hand, #layoff-hand {
-    --hgap: 8px;
-    --hc-w: clamp(62px, calc((100cqw - 3 * var(--hgap) - 10px) / 4), 100px);
-    flex-wrap: wrap; justify-content: center; align-content: flex-start;
+    --hgap: clamp(3px, 1cqw, 10px);
+    --hc-k: 1.5; --hc-o: 0.25;
+    --hc-w: clamp(36px, calc((100cqw - 8 * var(--hgap) - 10px) / 8.4 * var(--hc-k)), calc(76px * var(--hc-k)));
+    flex-wrap: nowrap;
     overflow: visible; gap: var(--hgap);
-    padding: 14px 6px 8px;
+    padding: 10px 2px 6px;
   }
-  #hand { min-height: calc(var(--hc-w) * 2.9091 + var(--hgap) + 22px); }
+  #hand:has(> :nth-child(8)), #layoff-hand:has(> :nth-child(8)) { --hc-k: 1.25; --hc-o: 0.3; }
+  #hand:has(> .drawn-locked) { --hc-k: 1.5; --hc-o: 0.25; }
+  #hand .card + .card, #layoff-hand .card + .card { margin-left: calc(var(--hc-w) * var(--hc-o) * -1); }
+  #hand { min-height: calc(var(--hc-w) * 1.4545 + 16px); }
   #layoff-hand { min-height: 0; }
-  #hand > :first-child, #hand > :last-child { margin-left: 0; margin-right: 0; }
+  #action-slot {
+    padding-right: calc(clamp(36px, calc((100cqw - 8 * clamp(3px, 1cqw, 10px) - 10px) / 8.4 * 1.5), 114px) + 14px);
+  }
   /* Bigger piles to match the bigger felt (they were capped at 124px). */
   #center { --pc-h: clamp(50px, min(30cqh, 28cqw), 144px); }
   /* The drawn-card arrow has no room in a wrapped grid; the dashed outline on
@@ -2429,7 +2436,7 @@ body.shop-open { overflow: hidden; }
     top: max(9.75rem, calc(50% - 16rem));
     transform: none;
     max-height: calc(100dvh - 10.5rem);
-    overflow-y: auto;
+    overflow: visible;
   }
   #turn-marker { margin: 4px auto 4px; }
 }
@@ -2968,30 +2975,33 @@ html[lang="es"] #btn-leave-lobby.lobby-exit-btn:focus-visible { width: 5.5rem; }
 .seat.exposed .fm-card { width: 18px; height: 26px; font-size: 9px; }
 .board-top-row > .sound-toggle.off { opacity: .45; }
 
-/* Drawn-card slot on phones (Dec 15, 2026, Dannel: "put the 8th card on the
-   corner above all the cards", "a card rectangular drawing"): in portrait the
-   just-drawn card leaves the row and sits in a dashed card-shaped slot at the
-   tray's top-right corner, so the seven cards keep their 50% size. Same DOM
-   and handlers as before; only its place on screen changes. Close and
-   arrange modes keep the flat row of eight above. */
+/* Drawn-card slot across all layouts (Dec 27, 2026, Dannel: "Have the 7 cards
+   aligned and have the extra card to sit on top of the 7 like we have it for
+   phones lay out", "Make it like that across"): the 7 cards stay aligned in
+   one row and the just-drawn 8th card leaves the row to sit in the top-right
+   slot directly above the 7. Close and arrange modes keep the flat row of 8. */
+#hand { position: relative; overflow: visible; }
+#hand::after {
+  content: ""; position: absolute; right: 8px; bottom: calc(100% + 6px);
+  width: var(--hc-w); height: calc(var(--hc-w) * 1.4545); box-sizing: border-box;
+  border: 2px dashed rgba(255, 207, 77, .45); border-radius: 8px; pointer-events: none;
+}
+#hand.close-mode::after,
+#your-area:not(.my-turn) #hand::after,
+#hand:not(:has(> .drawn-locked))::after { display: none; }
+#action-slot {
+  padding-right: calc(clamp(36px, calc((100cqw - 8 * clamp(3px, 1cqw, 10px) - 10px) / 8.4), 96px) + 16px);
+}
+#hand > :has(+ .hand-sep) { margin-right: auto; }
+#hand:has(> .drawn-locked) .hand-sep { display: none; }
+#hand > .card.drawn-locked {
+  position: absolute; right: 8px; bottom: calc(100% + 6px); margin: 0; z-index: 2;
+}
 @media (max-width: 640px) and (orientation: portrait) {
-  #hand { position: relative; overflow: visible; }
-  #hand::after {
-    content: ""; position: absolute; right: 8px; bottom: calc(100% + 6px);
-    width: var(--hc-w); height: calc(var(--hc-w) * 1.4545); box-sizing: border-box;
-    border: 2px dashed rgba(255, 207, 77, .45); border-radius: 8px; pointer-events: none;
-  }
-  #hand.close-mode::after, #your-area:not(.my-turn) #hand::after { display: none; }
-  /* The close buttons sit at the right of the action row, under the slot, so
-     the row keeps a slot's width (the same size sum as #hand) free there. */
   #action-slot {
     padding-right: calc(clamp(36px, calc((100cqw - 8 * clamp(3px, 1cqw, 10px) - 10px) / 8.4 * 1.5), 114px) + 14px);
   }
   #hand:has(> .drawn-locked) { --hc-k: 1.5; --hc-o: 0.25; }
-  #hand:has(> .drawn-locked) .hand-sep { display: none; }
-  #hand > .card.drawn-locked {
-    position: absolute; right: 8px; bottom: calc(100% + 6px); margin: 0; z-index: 2;
-  }
 }
 
 /* Family bot description card (Dec 18, 2026): floats over the felt so the
@@ -4028,3 +4038,7 @@ button.primary,
 
 .guest-host-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 14px; margin: 0 0 12px; border-radius: 10px; background: rgba(245, 198, 72, 0.12); border: 1px solid rgba(245, 198, 72, 0.45); color: #fff6d6; font-size: 0.92rem; font-weight: 600; }
 #create-choices.guest-disabled { opacity: 0.42; pointer-events: none; filter: grayscale(0.4); }
+
+/* Dec 27, 2026: OAuth fast sign-up lives on the first landing page only (guests). */
+#lobby-enter.is-signed-in #auth-oauth { display: none; }
+#auth-signup-name-wrap.hidden { display: none; }
