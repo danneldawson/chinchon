@@ -990,6 +990,7 @@ function clearTurnClock(room) {
   room.turnDeadline = null;
   room.turnClockKey = null;
   room.turnClockRemainingMs = null;
+  room.turnClockHoldUntil = null;
 }
 
 function turnClockKeyOf(room) {
@@ -1019,7 +1020,23 @@ function freezeTurnClock(room, now = Date.now()) {
   }
 }
 
-function syncTurnClock(room, now = Date.now()) {
+function actingSeatId(room) {
+  const seat = room && room.state && room.state.turn;
+  const p = room && room.players && room.players[seat];
+  return p && p.id ? p.id : null;
+}
+
+function armTurnClock(room, now = Date.now()) {
+  if (!room || !humanTurnClockActive(room)) return false;
+  if (typeof room.turnDeadline === 'number' && room.turnDeadline > 0) return false;
+  const remain = Number.isFinite(room.turnClockRemainingMs) ? room.turnClockRemainingMs : gameModes.TURN_CLOCK_MS;
+  room.turnDeadline = now + remain;
+  room.turnClockRemainingMs = null;
+  room.turnClockHoldUntil = null;
+  return true;
+}
+
+function syncTurnClock(room, now = Date.now(), opts = {}) {
   if (!humanTurnClockActive(room)) {
     clearTurnClock(room);
     return;
@@ -1031,12 +1048,18 @@ function syncTurnClock(room, now = Date.now()) {
     return;
   }
   const key = turnClockKeyOf(room);
-  if (room.turnClockKey !== key || typeof room.turnDeadline !== 'number' || room.turnDeadline <= 0) {
-    const remain = Number.isFinite(room.turnClockRemainingMs) ? room.turnClockRemainingMs : gameModes.TURN_CLOCK_MS;
+  if (room.turnClockKey !== key) {
+    // New human draw/discard: hold the 30s clock until this player can act
+    // (client finished bot replay / deal / shuffle) or the hold fallback ends.
     room.turnClockKey = key;
-    room.turnDeadline = now + remain;
+    room.turnDeadline = null;
     room.turnClockRemainingMs = null;
+    room.turnClockHoldUntil = now + gameModes.TURN_CLOCK_HOLD_MS;
   }
+  if (typeof room.turnDeadline === 'number' && room.turnDeadline > 0) return;
+  const ready = !!(opts && opts.clockReady && opts.seatId && opts.seatId === actingSeatId(room));
+  const holdOver = typeof room.turnClockHoldUntil === 'number' && now >= room.turnClockHoldUntil;
+  if (ready || holdOver) armTurnClock(room, now);
 }
 
 function autoPlayTurnTimeout(room) {
@@ -1070,18 +1093,21 @@ function autoPlayTurnTimeout(room) {
   return false;
 }
 
-function expireTurnClock(room, now = Date.now()) {
+function expireTurnClock(room, now = Date.now(), opts = {}) {
   if (!room) return false;
   if (soloPauseActive(room, now)) {
-    syncTurnClock(room, now);
+    syncTurnClock(room, now, opts);
     return false;
   }
-  syncTurnClock(room, now);
+  syncTurnClock(room, now, opts);
   if (!humanTurnClockActive(room)) return false;
   if (!(typeof room.turnDeadline === 'number' && now >= room.turnDeadline)) return false;
+  const seat = room.state.turn;
   const played = autoPlayTurnTimeout(room);
-  if (played) runBotTurns(room);
-  else syncTurnClock(room, Date.now());
+  if (played) {
+    room.lastTurnTimeout = { seat, at: now, key: `${seat}:${now}:${room.turnClockKey || ''}` };
+    runBotTurns(room);
+  } else syncTurnClock(room, Date.now(), opts);
   return played;
 }
 
@@ -1089,17 +1115,21 @@ function sweepTurnClocks(now = Date.now()) {
   for (const room of rooms.values()) expireTurnClock(room, now);
 }
 
-function turnClockView(room, now = Date.now()) {
+function turnClockView(room, now = Date.now(), opts = {}) {
   if (!room || !gameModes.hasTurnClock(roomGameMode(room))) {
-    return { turnDeadline: null, turnSeconds: null };
+    return { turnDeadline: null, turnSeconds: null, lastTurnTimeout: null };
   }
-  expireTurnClock(room, now);
+  expireTurnClock(room, now, opts);
   let deadline = typeof room.turnDeadline === 'number' ? room.turnDeadline : null;
   if (soloPauseActive(room, now) && Number.isFinite(room.turnClockRemainingMs)) {
     deadline = now + room.turnClockRemainingMs;
   }
   if (!humanTurnClockActive(room) && !soloPauseActive(room, now)) deadline = null;
-  return { turnDeadline: deadline, turnSeconds: gameModes.TURN_SECONDS };
+  return {
+    turnDeadline: deadline,
+    turnSeconds: gameModes.TURN_SECONDS,
+    lastTurnTimeout: room.lastTurnTimeout || null,
+  };
 }
 
 function createRoom({ mode, name, bots, lobbyToken, visibility, countdownMs, deck, maxPlayers, family, gameMode }) {
@@ -1491,14 +1521,14 @@ function promoteHost(room) {
   room.waiting = null;
 }
 // Called on every poll/action: update waiting state, host grace, rejoins.
-function evaluateWaiting(room, now = Date.now()) {
+function evaluateWaiting(room, now = Date.now(), opts = {}) {
   if (!room.started || !room.state) return;
   // A paused solo game freezes stand-in, away-end and host-grace clocks.
   if (soloPauseActive(room, now)) {
-    syncTurnClock(room, now);
+    syncTurnClock(room, now, opts);
     return;
   }
-  expireTurnClock(room, now);
+  expireTurnClock(room, now, opts);
   evaluateStandIn(room, now);
   const phase = room.state.phase;
   if (phase !== 'draw' && phase !== 'discard') { room.waiting = null; }
@@ -1775,6 +1805,7 @@ function loadRooms(file = STATE_FILE, now = Date.now()) {
     shiftTime(room, 'gameOverAt', gap);
     shiftTime(room, 'pausedAt', gap);
     shiftTime(room, 'turnDeadline', gap);
+    shiftTime(room, 'turnClockHoldUntil', gap);
     shiftTime(room.waiting, 'holdUntil', gap);
     if (Array.isArray(room.backNotices)) room.backNotices.forEach((n) => shiftTime(n, 'at', gap));
     for (const p of room.players) { shiftTime(p, 'lastSeen', gap); shiftTime(p, 'lastActive', gap); shiftTime(p, 'standInSince', gap); }
@@ -2181,7 +2212,7 @@ function assetVersion() {
   } catch { return '1'; }
 }
 
-function serialize(room, seatId, since) {
+function serialize(room, seatId, since, clockOpts) {
   // Auto-start a pending room once its window elapses (no hold). Handles both
   // rematch pending and a freshly created room's countdown.
   // MUST run before reading room.state — otherwise the first poll after the
@@ -2271,7 +2302,7 @@ function serialize(room, seatId, since) {
         voiceLink: room.voiceLink || null,
         waiting: waitingView(room),
         ...pauseView(room),
-        ...turnClockView(room),
+        ...turnClockView(room, Date.now(), clockOpts),
         phase: null,
         turnSeat: null,
         isYourTurn: false,
@@ -2410,7 +2441,7 @@ function serialize(room, seatId, since) {
     canContinueRound: state.phase === 'roundEnd' && !!viewer && roundEndHumans(room).includes(viewer.seat) && !soloPauseActive(room),
     waiting: waitingView(room),
     ...pauseView(room),
-    ...turnClockView(room),
+    ...turnClockView(room, Date.now(), clockOpts),
     phase: state.phase,
     turnSeat: state.turn,
     isYourTurn: !soloPauseActive(room) && (state.turn === viewerSeat && (state.phase === 'draw' || state.phase === 'discard' || state.phase === 'arrange') || layoffYourTurn),
@@ -3513,8 +3544,9 @@ function handleApi(req, res, url) {
     if (sus) return sendJson(res, sus.status, sus.body);
     if (seat) stampSeen(room, seat, url.searchParams.get('act') === '1');
     if (seat) linkSignedInSeat(req, room, seat);
-    evaluateWaiting(room);
-    const out = serialize(room, seat, url.searchParams.get('since'));
+    const clockOpts = { clockReady: url.searchParams.get('clockReady') === '1', seatId: seat };
+    evaluateWaiting(room, Date.now(), clockOpts);
+    const out = serialize(room, seat, url.searchParams.get('since'), clockOpts);
     if (out && out.gone) return sendJson(res, 410, { error: 'room expired', gone: true, code });
     return sendJson(res, 200, out);
   }
@@ -4729,4 +4761,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { createServer, rooms, _internals: { guidedSessions, guidedSweep, GUIDED_TTL_MS, continueRound, finishLayoff, beginLayoffForRoom, seatHandCount, roomChatEnabled, createRoom, runBotTurns, maybeRedeal, serialize, sweepRooms, sweepLobby, sweepLobbyChat, runCleanup, CLEANUP, SOLO_PAUSE_MS, soloPauseActive, pausedSoloFor, humanSeats, verifySeatClaim, applySeatClaim, evaluateStandIn, evaluateWaiting, DROPPED_MS, STANDIN_WAIT_MS, lobbyRef: lobby, lobbyTable, quickPlay, shuffledPlay, pruneTable, saveRooms, loadRooms, snapshot, activitySummary, visitors, cardDeckOf, isCardDeck, unlockedDecksFor, requestedDeckForNewHost, CARD_DECKS, DEFAULT_UNLOCKED_DECKS, HISPANIA_BACKS, hispaniaBackOf, nextHispaniaBack, hispaniaBackView, ensureHispaniaBack, rotateHispaniaBack, accounts, suspensions, announcements, promoCodes, translate: translateMod, setTranslateFetch: (fn) => { translateFetch = typeof fn === 'function' ? fn : ((...args) => globalThis.fetch(...args)); }, setQuickPlayNow, isOwnerAccount, enforceSuspension, suspensionRoutes, coinsRef: () => coins, coinsEnabled, canHostBigFor, canHostSmokingBreak, expireTurnClock, sweepTurnClocks, syncTurnClock, turnClockView, hostLimits, buyEnabled, coinRoutes, mailer, awardMatchXp, STANDIN_XP_ROUNDS, countStandInRounds, lostXpToStandIn, startStandIn, SESSION_COOKIE, isReservedName, FAMILY_BOTS, botRecords } };
+module.exports = { createServer, rooms, _internals: { guidedSessions, guidedSweep, GUIDED_TTL_MS, continueRound, finishLayoff, beginLayoffForRoom, seatHandCount, roomChatEnabled, createRoom, runBotTurns, maybeRedeal, serialize, sweepRooms, sweepLobby, sweepLobbyChat, runCleanup, CLEANUP, SOLO_PAUSE_MS, soloPauseActive, pausedSoloFor, humanSeats, verifySeatClaim, applySeatClaim, evaluateStandIn, evaluateWaiting, DROPPED_MS, STANDIN_WAIT_MS, lobbyRef: lobby, lobbyTable, quickPlay, shuffledPlay, pruneTable, saveRooms, loadRooms, snapshot, activitySummary, visitors, cardDeckOf, isCardDeck, unlockedDecksFor, requestedDeckForNewHost, CARD_DECKS, DEFAULT_UNLOCKED_DECKS, HISPANIA_BACKS, hispaniaBackOf, nextHispaniaBack, hispaniaBackView, ensureHispaniaBack, rotateHispaniaBack, accounts, suspensions, announcements, promoCodes, translate: translateMod, setTranslateFetch: (fn) => { translateFetch = typeof fn === 'function' ? fn : ((...args) => globalThis.fetch(...args)); }, setQuickPlayNow, isOwnerAccount, enforceSuspension, suspensionRoutes, coinsRef: () => coins, coinsEnabled, canHostBigFor, canHostSmokingBreak, expireTurnClock, sweepTurnClocks, syncTurnClock, armTurnClock, turnClockView, hostLimits, buyEnabled, coinRoutes, mailer, awardMatchXp, STANDIN_XP_ROUNDS, countStandInRounds, lostXpToStandIn, startStandIn, SESSION_COOKIE, isReservedName, FAMILY_BOTS, botRecords } };

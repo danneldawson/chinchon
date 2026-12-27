@@ -1,7 +1,7 @@
 'use strict';
 
 // Smoking Break HTTP: Premier Pass host gate, open join / Quick Play,
-// 15-second turn clock auto-play, Classic scoring preserved.
+// 30-second turn clock auto-play, Classic scoring preserved.
 
 delete process.env.CHINCHON_COINS;
 
@@ -57,7 +57,7 @@ test('non-Pass hosts cannot create Smoking Break; Pass and full access can', () 
   const view = await H.api(base, 'GET', `/api/state?code=${solo.json.code}&seat=${solo.json.seatId}`);
   assert.strictEqual(view.json.gameMode, 'smokingBreak');
   assert.strictEqual(view.json.eliminationScore, 51);
-  assert.strictEqual(view.json.turnSeconds, 15);
+  assert.strictEqual(view.json.turnSeconds, 30);
 
   const owner = await signedIn(base, 'sb-dannel@x.co', 'Dannel');
   assert.strictEqual(_internals.accounts.hasFullAccess(owner.id), true);
@@ -129,19 +129,21 @@ async function twoHumanSmokingBreak(base) {
   return { code: created.json.code, a: created.json.seatId, b: guest.json.seatId };
 }
 
-test('15-second clock auto-plays a timed-out draw and a timed-out discard', () => H.withServer(createServer, async (base) => {
+test('30-second clock auto-plays a timed-out draw and a timed-out discard', () => H.withServer(createServer, async (base) => {
   rooms.clear();
   const g = await twoHumanSmokingBreak(base);
   const room = rooms.get(g.code);
-  const stateOf = async (seat) => (await H.api(base, 'GET', `/api/state?code=${g.code}&seat=${seat}`)).json;
+  const stateOf = async (seat, ready) => (await H.api(base, 'GET', `/api/state?code=${g.code}&seat=${seat}${ready ? '&clockReady=1' : ''}`)).json;
 
   let view = await stateOf(g.a);
   if (!view.isYourTurn) view = await stateOf(g.b);
   const seat = view.turnSeat === 0 ? g.a : g.b;
   const other = seat === g.a ? g.b : g.a;
+  view = await stateOf(seat, true);
   assert.strictEqual(view.phase, 'draw');
-  assert.strictEqual(view.turnSeconds, 15);
+  assert.strictEqual(view.turnSeconds, 30);
   assert.ok(view.turnDeadline > Date.now());
+  assert.ok(view.turnDeadline - Date.now() <= 30000 + 50);
   assert.strictEqual(view.yourHand.length, 7);
 
   room.turnDeadline = Date.now() - 1;
@@ -158,6 +160,7 @@ test('15-second clock auto-plays a timed-out draw and a timed-out discard', () =
   assert.strictEqual(drawn.status, 200, JSON.stringify(drawn.json));
   assert.strictEqual(drawn.json.phase, 'discard');
   assert.strictEqual(drawn.json.yourHand.length, 8);
+  await stateOf(other, true);
   room.turnDeadline = Date.now() - 1;
   const afterDiscardTimeout = await stateOf(other);
   const nowSeat = afterDiscardTimeout.turnSeat === 0 ? g.a : g.b;
@@ -176,13 +179,13 @@ test('solo pause freezes the Smoking Break clock and resume restores remaining t
   }, host.cookie);
   assert.strictEqual(solo.status, 200, JSON.stringify(solo.json));
   const room = rooms.get(solo.json.code);
-  let view = (await H.api(base, 'GET', `/api/state?code=${solo.json.code}&seat=${solo.json.seatId}`)).json;
+  let view = (await H.api(base, 'GET', `/api/state?code=${solo.json.code}&seat=${solo.json.seatId}&clockReady=1`)).json;
   if (view.phase === 'draw' && !view.isYourTurn) {
-    view = (await H.api(base, 'GET', `/api/state?code=${solo.json.code}&seat=${solo.json.seatId}`)).json;
+    view = (await H.api(base, 'GET', `/api/state?code=${solo.json.code}&seat=${solo.json.seatId}&clockReady=1`)).json;
   }
   if (!(view.isYourTurn && (view.phase === 'draw' || view.phase === 'discard'))) {
     // Bot may still be leading; force a human turn by expiring is not needed if we wait a poll after bots.
-    view = (await H.api(base, 'GET', `/api/state?code=${solo.json.code}&seat=${solo.json.seatId}`)).json;
+    view = (await H.api(base, 'GET', `/api/state?code=${solo.json.code}&seat=${solo.json.seatId}&clockReady=1`)).json;
   }
   assert.ok(view.turnDeadline, 'clock is running on the human turn');
   const paused = await H.api(base, 'POST', '/api/room/pause', { code: solo.json.code, seat: solo.json.seatId }, host.cookie);

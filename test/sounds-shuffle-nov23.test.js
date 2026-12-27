@@ -28,7 +28,7 @@ test('each action maps to its own sound; the three pick-up/drop sounds differ', 
   assert.strictEqual(S.soundForStep(null), null);
   const three = new Set(['swish', 'flick', 'land']);
   assert.strictEqual(three.size, 3);
-  for (const n of ['swish', 'flick', 'land', 'meld', 'tap', 'spread', 'shuffle']) assert.ok(S.NAMES.includes(n), n);
+  for (const n of ['swish', 'flick', 'land', 'meld', 'tap', 'spread', 'shuffle', 'timeup']) assert.ok(S.NAMES.includes(n), n);
 });
 
 test('a real step log sounds exactly once per action, a hidden stock draw included', () => {

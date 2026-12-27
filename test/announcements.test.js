@@ -315,13 +315,17 @@ test('offline translation still saves and reports translated:false', () => H.wit
   assert.strictEqual(add.json.item.es, 'Coming soon');
 }));
 
-test('lobby markup and copy: Coming Soon board, Spanish accents, compact phone rules', () => {
+test('lobby markup and copy: Board / Cartelera, Spanish accents, compact phone rules', () => {
   assert.match(HTML, /id="lobby-soon"/);
   assert.match(HTML, /id="btn-soon-edit"/);
   assert.match(HTML, /id="soon-editor"/);
   assert.match(HTML, /id="lobby-soon"[\s\S]*id="lobby-chat"/);
-  assert.match(APP, /comingSoon: 'Coming Soon'/);
-  assert.match(APP, /comingSoon: 'Próximamente'/);
+  assert.match(HTML, /id="lobby-soon-title"[^>]*>Board</);
+  assert.match(APP, /comingSoon: 'Board'/);
+  assert.match(APP, /comingSoon: 'Cartelera'/);
+  assert.doesNotMatch(APP, /comingSoon: 'Coming Soon'/);
+  assert.doesNotMatch(APP, /comingSoon: 'Próximamente'/);
+  assert.doesNotMatch(APP, /comingSoon: 'Tablón'/);
   assert.match(APP, /editBoard: 'Editar tablero'/);
   assert.match(APP, /addNotice: 'Añadir aviso'/);
   assert.match(APP, /autoTranslate: 'Traducción automática'/);

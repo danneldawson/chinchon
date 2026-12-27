@@ -58,10 +58,10 @@ const I18N = {
     modeExplainMinus10: 'Clean −10 closes only, out at 51, reach −50 to win; bad close exposes your hand.',
     modeExplainChinchon: '7-card Chinchón closes only (scores 0, no lay-offs), out at 76; bad close exposes your hand.',
     modeExplainOneKillerRound: '1 round. Only a 7-card Chinchón closes. Winner takes 250 XP; everyone else gets 0. Premier Pass to host; anyone can join by invite or Quick Play.',
-    modeExplainSmokingBreak: 'Classic rules with a 15-second turn clock, out at 51 — fast 3-minute matches.',
+    modeExplainSmokingBreak: 'Classic rules with a 30-second turn clock that starts on your turn, out at 51 — fast 3-minute matches.',
     smokingBreakLocked: 'Premier Pass members only',
-    smokingBreakBanner: 'Smoking Break · Out at 51 · 15s turns',
-    feltRulesSmokingBreak: 'SMOKING BREAK · Classic rules · Out at 51 · 15s turns',
+    smokingBreakBanner: 'Smoking Break · Out at 51 · 30s turns',
+    feltRulesSmokingBreak: 'SMOKING BREAK · Classic rules · Out at 51 · 30s turns',
     feltRulesMinus10: 'MINUS 10 · Close -10 only · Lay off on melds (not -10) · Win -50 · Out +51 · False close exposes hand',
     feltRulesChinchon: 'CHINCHON · Close with Chinchon only (0 pts) · No lay-offs · Out +76 · False close exposes hand',
     feltRulesKiller: 'ONE KILLER ROUND · Close with Chinchon only · 1 round · Winner takes 250 XP',
@@ -188,7 +188,7 @@ const I18N = {
     lobbyTitle: 'Lobby',
     generalChat: 'General chat',
     noMessagesYet: 'No messages yet',
-    comingSoon: 'Coming Soon',
+    comingSoon: 'Board',
     editBoard: 'Edit board',
     addSoon: 'Add',
     addNotice: 'Add notice',
@@ -617,7 +617,7 @@ const I18N = {
     lobbyTitle: 'Sala',
     generalChat: 'Chat general',
     noMessagesYet: 'Sin mensajes todavia',
-    comingSoon: 'Próximamente',
+    comingSoon: 'Cartelera',
     editBoard: 'Editar tablero',
     addSoon: 'Añadir',
     addNotice: 'Añadir aviso',
@@ -924,10 +924,10 @@ const I18N = {
     modeExplainMinus10: 'Solo cierres limpios −10, fuera a 51, llega a −50 para ganar; un cierre malo muestra tu mano.',
     modeExplainChinchon: 'Solo cierres de Chinchon de 7 cartas (suma 0, sin pegar cartas), fuera a 76; un cierre malo muestra tu mano.',
     modeExplainOneKillerRound: '1 ronda. Solo cierra un Chinchon de 7 cartas. Quien gana se lleva 250 XP; el resto 0. Hace falta el Pase Premier para organizar; cualquiera puede unirse por invitacion o Partida rapida.',
-    modeExplainSmokingBreak: 'Reglas clasicas con reloj de 15 segundos por turno, fuera a 51 — partidas rapidas de 3 minutos.',
+    modeExplainSmokingBreak: 'Reglas clasicas con reloj de 30 segundos por turno que empieza en tu turno, fuera a 51 — partidas rapidas de 3 minutos.',
     smokingBreakLocked: 'Solo para miembros del Pase Premier',
-    smokingBreakBanner: 'Pausa de Cigarro · Fuera a 51 · 15s',
-    feltRulesSmokingBreak: 'PAUSA DE CIGARRO · Reglas clasicas · Fuera a 51 · 15s',
+    smokingBreakBanner: 'Pausa de Cigarro · Fuera a 51 · 30s',
+    feltRulesSmokingBreak: 'PAUSA DE CIGARRO · Reglas clasicas · Fuera a 51 · 30s',
     feltRulesMinus10: 'MENOS 10 · Solo cierra -10 · Pega en juegos (no en -10) · Gana -50 · Sale +51 · Cierre falso muestra cartas',
     feltRulesChinchon: 'CHINCHON · Solo cierra Chinchon (0 pts) · Sin pegar cartas · Sale +76 · Cierre falso muestra cartas',
     feltRulesKiller: 'RONDA MORTAL · Solo cierra Chinchon · 1 ronda · Quien gana se lleva 250 XP',
@@ -1108,7 +1108,7 @@ const RULES_EN = [
     id: 'smokingBreak',
     mode: 'Smoking Break Mode',
     sections: [
-      { title: 'Rules', body: 'Smoking Break uses Classic rules with a 15-second turn clock (auto-plays on timeout), out at 51 — fast 3-minute matches. Premier Pass to host; anyone can join by invite or Quick Play.' },
+      { title: 'Rules', body: 'Smoking Break uses Classic rules with a 30-second turn clock that starts when it is your turn (auto-plays on timeout), out at 51 — fast 3-minute matches. Premier Pass to host; anyone can join by invite or Quick Play.' },
     ],
   },
 ];
@@ -1155,7 +1155,7 @@ const RULES_ES = [
     id: 'smokingBreak',
     mode: 'Modo Pausa de Cigarro:',
     sections: [
-      { title: 'Reglas:', body: 'Pausa de Cigarro usa las reglas clasicas, con un reloj de 15 segundos por turno (juega solo al acabarse el tiempo), y quedas fuera a 51 — partidas rapidas de 3 minutos. Hace falta el Pase Premier para organizar; cualquiera puede unirse por invitacion o Partida rapida.' },
+      { title: 'Reglas:', body: 'Pausa de Cigarro usa las reglas clasicas, con un reloj de 30 segundos por turno que empieza cuando es tu turno (juega solo al acabarse el tiempo), y quedas fuera a 51 — partidas rapidas de 3 minutos. Hace falta el Pase Premier para organizar; cualquiera puede unirse por invitacion o Partida rapida.' },
     ],
   },
 ];
@@ -1977,6 +1977,24 @@ function shownView(live) {
 // waits until the watched replay has finished, so it never shows while a bot is
 // still visibly moving. Controls still follow the server (§6a), only the words wait.
 window.__yourTurnShown = (live, replaying) => !!(live && live.isYourTurn) && !replaying;
+// Smoking Break: the 30s clock starts only when YOUR TURN is actually showing
+// (bots finished replaying, deal/shuffle done). busy = replay/deal/shuffle.
+window.__turnClockClientReady = (live, busy) => {
+  if (!live || live.gameMode !== 'smokingBreak' || live.gameOver || live.roundEnd || live.paused) return false;
+  if (!live.started) return false;
+  if (!live.isYourTurn) return false;
+  if (live.phase !== 'draw' && live.phase !== 'discard') return false;
+  if (busy) return false;
+  return true;
+};
+window.__turnClockShouldShow = (live, busy) => {
+  if (!live || live.gameMode !== 'smokingBreak' || !Number.isFinite(live.turnDeadline)) return false;
+  if (live.gameOver || live.roundEnd) return false;
+  if (live.phase !== 'draw' && live.phase !== 'discard') return false;
+  if (busy) return false;
+  if (live.isYourTurn) return !!(live.started && (live.phase === 'draw' || live.phase === 'discard'));
+  return true;
+};
 // Dec 15, 2026 (Dannel): while a watched turn replays, the lay-off board (which
 // replaces your hand) waits for the replayed close to reach the table.
 window.__layoffShown = (live, shown, replaying) => [live, replaying ? shown : live].every((x) => !!(x && x.layoff && (x.layoff.phase === 'layoff' || x.layoff.done)));
@@ -2144,6 +2162,7 @@ async function playWatch() {
       state.shadow = null;
       state.watchPlaying = false;
       render();
+      maybeArmTurnClock();
     } else {
       state.watchPlaying = false;
     }
@@ -2209,7 +2228,8 @@ async function poll() {
   if (!state.code) return;
   const since = stepCursor();
   const sinceQ = since == null ? '' : `&since=${encodeURIComponent(since)}`;
-  const res = await fetch(`/api/state?code=${state.code}&seat=${state.seatId}${sinceQ}${actQ('game')}`).then((r) => r.json());
+  const clockReadyQ = turnClockClientReady(state.view) ? '&clockReady=1' : '';
+  const res = await fetch(`/api/state?code=${state.code}&seat=${state.seatId}${sinceQ}${actQ('game')}${clockReadyQ}`).then((r) => r.json());
   // If this seat is no longer in the room (kicked, or left), drop back to lobby.
   // Match on the player id the server returns in scoreboard entries — not on
   // p.seat, which the server never sends (the old code assumed it did).
@@ -2251,9 +2271,11 @@ async function poll() {
     playShuffle();
   }
   playBeatFor(prevView, res);
+  playTimeUpChime(prevView, res);
   if (window.ChinchonSound && window.ChinchonSound.syncRedHotWait) window.ChinchonSound.syncRedHotWait(res);
   ingestSteps(res);
   render();
+  maybeArmTurnClock();
   showBackNotices(res);
   showFalseCloseToast(res);
 }
@@ -2337,6 +2359,23 @@ function showBackNotices(v) {
 function playSound(name) {
   if (name && window.ChinchonSound) window.ChinchonSound.play(name);
 }
+function timeUpSeenKey() { return 'chinchon-timeup:' + (state.code || ''); }
+function playTimeUpChime(prev, next) {
+  const S = window.ChinchonSound;
+  if (!S || !S.shouldTimeUpChime) return;
+  let seen = null;
+  try { seen = sessionStorage.getItem(timeUpSeenKey()); } catch (_) { /* private mode */ }
+  const snap = !prev || !!(next && next.snap);
+  const my = next && next.opponents && next.opponents.find((o) => o.isYou);
+  if (!S.shouldTimeUpChime(prev, next, { snap, mySeat: my ? my.seat : mySeat(), seenKey: seen })) {
+    if (next && next.lastTurnTimeout && next.lastTurnTimeout.key) {
+      try { sessionStorage.setItem(timeUpSeenKey(), next.lastTurnTimeout.key); } catch (_) { /* private mode */ }
+    }
+    return;
+  }
+  try { sessionStorage.setItem(timeUpSeenKey(), next.lastTurnTimeout.key); } catch (_) { /* private mode */ }
+  playSound('timeup');
+}
 const SHUFFLE_MS = 1500;
 // A new deal: the cards gather into a deck, split in two, riffle together,
 // spring into a bridge, square up and deal out to the seats. Purely visual:
@@ -2349,7 +2388,7 @@ function playShuffle() {
   if (!table || !table.getBoundingClientRect || (document.hidden)) return;
   const reduced = reducedMotion();
   const ms = reduced ? 300 : SHUFFLE_MS;
-  state.shuffleGate = new Promise((r) => setTimeout(r, ms)).then(() => { state.shuffleGate = null; });
+  state.shuffleGate = new Promise((r) => setTimeout(r, ms)).then(() => { state.shuffleGate = null; maybeArmTurnClock(); });
   if (reduced) return; // no motion: the sound alone marks the new deal
   const old = document.getElementById('shuffle-fx');
   if (old) old.remove();
@@ -4143,11 +4182,23 @@ function turnClockSecondsLeft(v) {
   if (v.paused) return Math.max(0, Math.ceil((v.turnDeadline - Date.now()) / 1000));
   return Math.max(0, Math.ceil((v.turnDeadline - Date.now()) / 1000));
 }
+function tableBusyAnimating() {
+  if (state.shadow || state.watchPlaying || state.shuffleGate) return true;
+  if (typeof document === 'undefined') return false;
+  const table = document.getElementById('table');
+  if (table && table.classList && table.classList.contains('dealing')) return true;
+  const hand = document.getElementById('hand');
+  if (hand && hand.classList && hand.classList.contains('deal-anim')) return true;
+  return false;
+}
+function turnClockClientReady(live) {
+  return window.__turnClockClientReady(live || state.view, tableBusyAnimating());
+}
 function renderTurnClock(v) {
   const el = $('turn-clock');
   if (!el) return;
   const live = v || state.view;
-  const show = !!(live && live.gameMode === 'smokingBreak' && Number.isFinite(live.turnDeadline) && !live.gameOver && !live.roundEnd && (live.phase === 'draw' || live.phase === 'discard'));
+  const show = window.__turnClockShouldShow(live, tableBusyAnimating());
   el.classList.toggle('hidden', !show);
   if (!show) {
     el.textContent = '';
@@ -4159,9 +4210,20 @@ function renderTurnClock(v) {
   el.classList.toggle('warn', left <= 5 && left > 2);
   el.classList.toggle('hot', left <= 2);
 }
+function maybeArmTurnClock() {
+  if (!turnClockClientReady(state.view)) return;
+  if (state.view && Number.isFinite(state.view.turnDeadline)) return;
+  if (state.turnClockArming) return;
+  state.turnClockArming = true;
+  Promise.resolve(poll()).finally(() => { state.turnClockArming = false; });
+}
 function startTurnClockTicker() {
   if (state.turnClockTimer) return;
-  state.turnClockTimer = setInterval(() => { if (state.view) renderTurnClock(state.view); }, 250);
+  state.turnClockTimer = setInterval(() => {
+    if (!state.view) return;
+    renderTurnClock(state.view);
+    maybeArmTurnClock();
+  }, 250);
 }
 
 function renderModeBadge(v) {

@@ -609,3 +609,6 @@ that **have not been made yet** (see "Pending code changes" in `../README.md`).
 
 ### Fri Dec 25, 2026: Premier Pass is a one-time $8.99 lifetime payment
 - **D:** "The coins can always be minted if revenue is needed." Premier Pass / Pase Premier switches from a $6.99 yearly subscription to a **$8.99 one-time lifetime payment**. Stripe Checkout uses `mode: 'payment'` and inline `unit_amount: 899`. A paid session grants permanent access. Player-facing yearly / annual / subscription copy is removed in EN and ES. Status: in code on branch, not merged, not deployed. Tests: test/pass-lifetime-dec25.test.js, test/pass-price-dec23.test.js, test/pass-r59-dec13.test.js.
+
+### Sun Dec 27, 2026: Smoking Break 30-second turns, clock starts on your turn
+- **D:** "Make the game mode smoking break to be 30 seconds turns and make the timer begin when it's actually my turn, I noticed it started running and the bots were playing, also make a chime sounds when my time is over, no need to chime for me when other people's time is over." Smoking Break / Pausa de Cigarro turn clock is **30 seconds** (was 15). The clock starts when it is that player's turn to act, after bot replay, deal/shuffle, and the pre-start countdown. Time-up chime plays only for the local player's own timeout. Tests: `test/smoking-break-clock-dec27.test.js`.

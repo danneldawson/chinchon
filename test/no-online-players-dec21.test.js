@@ -54,6 +54,6 @@ test('lobby play actions, chat, Coming Soon, room seating, and /api/activity sta
   assert.match(APP, /res\.youIn === undefined \? res\.members\.some/);
   assert.match(SERVER, /function activitySummary/);
   assert.match(SERVER, /p === '\/api\/activity'/);
-  assert.strictEqual(table('es').get('comingSoon'), 'Próximamente');
+  assert.strictEqual(table('es').get('comingSoon'), 'Cartelera');
   assert.strictEqual(table('es').get('quickPlay'), 'Partida rápida');
 });
