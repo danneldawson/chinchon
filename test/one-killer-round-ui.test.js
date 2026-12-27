@@ -16,8 +16,11 @@ test('Solo and Create room offer One Killer Round with a Premier lock cue', () =
   const solo = HTML.slice(HTML.indexOf('id="solo-pane"'), HTML.indexOf('id="join-pane"'));
   assert.match(create, /value="oneKillerRound"/);
   assert.match(solo, /value="oneKillerRound"/);
-  assert.match(create, /id="create-killer-shop"/);
-  assert.match(solo, /id="solo-killer-shop"/);
+  assert.match(create, /id="create-modes-shop"/);
+  assert.match(solo, /id="solo-modes-shop"/);
+  assert.doesNotMatch(HTML, /id="create-killer-shop"|id="solo-killer-shop"|id="create-smoking-lock"|id="solo-smoking-lock"/);
+  assert.doesNotMatch(APP, /modeOneKillerRoundLocked/);
+  assert.doesNotMatch(HTML, /One Killer Round \(Premier Pass\)/);
   assert.ok(HTML.includes('id="waiting-mode-badge"'));
   assert.ok(HTML.includes('id="mode-badge"'));
   assert.ok(HTML.includes('id="go-mode"'));
@@ -25,7 +28,7 @@ test('Solo and Create room offer One Killer Round with a Premier lock cue', () =
 
 test('One Killer Round labels and 250 XP copy exist in English and Spanish', () => {
   const block = (lang) => APP.slice(APP.indexOf(`  ${lang}: {`), APP.indexOf('\n  },', APP.indexOf(`  ${lang}: {`)));
-  for (const key of ['modeOneKillerRound', 'modeOneKillerRoundLocked', 'killerLockedPass', 'killerModeHint', 'feltRulesKiller', 'xpToWinKiller']) {
+  for (const key of ['modeOneKillerRound', 'killerModeHint', 'feltRulesKiller', 'xpToWinKiller']) {
     assert.match(block('en'), new RegExp(`\\b${key}:`), `en.${key}`);
     assert.match(block('es'), new RegExp(`\\b${key}:`), `es.${key}`);
   }

@@ -37,7 +37,8 @@ test('Play solo, Rules, shop, lobby chat and board use the Oros Gold roles', () 
   assert.match(CSS, /input::placeholder[\s\S]*color:\s*var\(--oros-muted\)/);
   assert.match(CSS, /#lobby-soon \{[^}]*border:\s*1px solid var\(--oros-border\)/);
   assert.match(CSS, /#lobby-main #lobby-chat \{[^}]*border:\s*1px solid var\(--oros-border\)/);
-  assert.match(CSS, /input:focus,[\s\S]*border-color:\s*var\(--accent\)/);
+  assert.match(CSS, /input:focus,[\s\S]*border-color:\s*#F4BE37/);
+  assert.match(CSS, /\.room-deck-select:focus,[\s\S]*outline:\s*2px solid #F4BE37/);
 });
 
 test('exceptions stay readable: Red Table red, dark text on gold, felt cream', () => {

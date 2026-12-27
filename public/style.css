@@ -3760,10 +3760,14 @@ select, option {
 input:focus,
 select:focus,
 textarea:focus,
-.room-deck-select:focus {
-  border-color: var(--accent);
-  outline-color: var(--accent);
+.room-deck-select:focus,
+.room-deck-select:focus-visible {
+  border-color: #F4BE37;
+  outline: 2px solid #F4BE37;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px #F4BE37;
 }
+.room-deck-select { accent-color: #F4BE37; }
 #lobby-soon .lobby-soon-list li,
 #lobby-chat-label,
 #btn-lobby-chat-toggle,

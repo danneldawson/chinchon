@@ -50,8 +50,6 @@ const I18N = {
     modeMinus10: 'Minus 10',
     modeChinchon: 'Chinchon',
     modeOneKillerRound: 'One Killer Round',
-    modeOneKillerRoundLocked: 'One Killer Round (Premier Pass)',
-    killerLockedPass: 'One Killer Round needs Premier Pass',
     killerModeHint: '1 round. Only a 7-card Chinchon closes. Winner takes 250 XP; everyone else gets 0.',
     modeSmokingBreak: 'Smoking Break',
     modeExplainClassic: 'Standard family rules — close at leftover ≤ 5, clean close −10, Chinchón wins the match, out at 101.',
@@ -59,7 +57,6 @@ const I18N = {
     modeExplainChinchon: '7-card Chinchón closes only (scores 0, no lay-offs), out at 76; bad close exposes your hand.',
     modeExplainOneKillerRound: '1 round. Only a 7-card Chinchón closes. Winner takes 250 XP; everyone else gets 0. Premier Pass to host; anyone can join by invite or Quick Play.',
     modeExplainSmokingBreak: 'Classic rules with a 30-second turn clock that starts on your turn, out at 51 — fast 3-minute matches.',
-    smokingBreakLocked: 'Premier Pass members only',
     smokingBreakBanner: 'Smoking Break · Out at 51 · 30s turns',
     feltRulesSmokingBreak: 'SMOKING BREAK · Classic rules · Out at 51 · 30s turns',
     feltRulesMinus10: 'MINUS 10 · Close -10 only · Lay off on melds (not -10) · Win -50 · Out +51 · False close exposes hand',
@@ -916,8 +913,6 @@ const I18N = {
     modeMinus10: 'Menos 10',
     modeChinchon: 'Chinchon',
     modeOneKillerRound: 'Ronda Mortal',
-    modeOneKillerRoundLocked: 'Ronda Mortal (Pase Premier)',
-    killerLockedPass: 'Ronda Mortal necesita Pase Premier',
     killerModeHint: '1 ronda. Solo cierra un Chinchon de 7 cartas. Quien gana se lleva 250 XP; el resto 0.',
     modeSmokingBreak: 'Pausa de Cigarro',
     modeExplainClassic: 'Reglas familiares estandar: cierra con sobrante ≤ 5, cierre limpio −10, el Chinchon gana la partida, fuera a 101.',
@@ -925,7 +920,6 @@ const I18N = {
     modeExplainChinchon: 'Solo cierres de Chinchon de 7 cartas (suma 0, sin pegar cartas), fuera a 76; un cierre malo muestra tu mano.',
     modeExplainOneKillerRound: '1 ronda. Solo cierra un Chinchon de 7 cartas. Quien gana se lleva 250 XP; el resto 0. Hace falta el Pase Premier para organizar; cualquiera puede unirse por invitacion o Partida rapida.',
     modeExplainSmokingBreak: 'Reglas clasicas con reloj de 30 segundos por turno que empieza en tu turno, fuera a 51 — partidas rapidas de 3 minutos.',
-    smokingBreakLocked: 'Solo para miembros del Pase Premier',
     smokingBreakBanner: 'Pausa de Cigarro · Fuera a 51 · 30s',
     feltRulesSmokingBreak: 'PAUSA DE CIGARRO · Reglas clasicas · Fuera a 51 · 30s',
     feltRulesMinus10: 'MENOS 10 · Solo cierra -10 · Pega en juegos (no en -10) · Gana -50 · Sale +51 · Cierre falso muestra cartas',
@@ -1414,7 +1408,7 @@ function fillGameModes() {
       if (opt.value === 'smokingBreak') opt.disabled = !passOpen;
       if (opt.value === 'oneKillerRound') {
         opt.disabled = !killerOpen;
-        opt.textContent = killerOpen ? t('modeOneKillerRound') : t('modeOneKillerRoundLocked');
+        opt.textContent = t('modeOneKillerRound');
         opt.title = t('killerModeHint');
       }
     }
@@ -1426,18 +1420,14 @@ function fillGameModes() {
       sel._modeExplainBound = true;
     }
   }
+  // One shop line covers every locked extra mode. Pass or the Extra Game
+  // Modes pack opens Minus 10 and Chinchon; Pass opens One Killer Round
+  // and Smoking Break. Joiners never need either.
+  const extraLocked = !open || !passOpen || !killerOpen;
   const soloHint = $('solo-modes-shop');
   const createHint = $('create-modes-shop');
-  if (soloHint) soloHint.classList.toggle('hidden', open);
-  if (createHint) createHint.classList.toggle('hidden', open);
-  const soloLock = $('solo-smoking-lock');
-  const createLock = $('create-smoking-lock');
-  if (soloLock) soloLock.classList.toggle('hidden', passOpen);
-  if (createLock) createLock.classList.toggle('hidden', passOpen);
-  const soloKiller = $('solo-killer-shop');
-  const createKiller = $('create-killer-shop');
-  if (soloKiller) soloKiller.classList.toggle('hidden', killerOpen);
-  if (createKiller) createKiller.classList.toggle('hidden', killerOpen);
+  if (soloHint) soloHint.classList.toggle('hidden', !extraLocked);
+  if (createHint) createHint.classList.toggle('hidden', !extraLocked);
   renderModeExplains();
 }
 function fillSoloBots() {
