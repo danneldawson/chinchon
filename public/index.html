@@ -249,6 +249,7 @@
                 <span id="lobby-player-level" class="lobby-player-level"></span>
               </span>
             </button>
+            <a href="#" id="lobby-guest-signup" class="guest-signup-link hidden" data-i18n="signUpLink">Sign up</a>
           </div>
         </div>
 
@@ -339,6 +340,10 @@
       <div id="create-pane" class="pane">
         <h3 id="create-h" data-i18n="createRoom">Create a room</h3>
 
+        <p id="create-guest-banner" class="guest-host-banner hidden">
+          <span id="create-guest-msg" data-i18n="guestHostLiveMsg">Sign up to host Live multiplayer tables</span>
+          <a href="#" id="create-guest-signup" class="guest-signup-link" data-i18n="signUpLink">Sign up</a>
+        </p>
         <div id="create-choices">
           <!-- Dec 16, 2026 (Dannel): the host picks the deck here, from decks they
                own (shown only with 2 or more). No prices or buying. -->
@@ -732,6 +737,7 @@
         </span>
       </button>
       <a href="#" id="shop-account-link" class="shop-account-link"></a>
+      <a href="#" id="shop-guest-signup" class="guest-signup-link hidden" data-i18n="signUpLink">Sign up</a>
     </div>
     <!-- Dec 22, 2026 (#11): plain Coins label beside the pack buttons so it never reads as a tab. -->
     <div id="shop-coin-row" class="shop-coin-row hidden">
@@ -806,58 +812,80 @@
 </div>
   <!-- GUIDED TUTORIAL (Dec 13, 2026): three scripted lessons, solo and private.
        Drawn by guided-tutorial.js; opened from the Rules screen's tutorial button. -->
-  <section id="guided" class="hidden" aria-live="polite">
-    <div class="gt-wrap">
+  <section id="guided" class="panel hidden" aria-label="Guided tutorial">
       <div class="gt-top">
-        <div class="gt-progress" id="gt-progress"></div>
-        <div class="lang-toggle">
-          <button class="lang-btn active" data-lang="en">English</button>
-          <button class="lang-btn" data-lang="es">Español</button>
+        <div class="gt-progress">
+          <div id="gt-dots" class="gt-dots" aria-hidden="true"></div>
+          <span id="gt-title" class="gt-title"></span>
         </div>
-        <button id="gt-exit" type="button"></button>
-      </div>
-      <h2 id="gt-title"></h2>
-      <div class="gt-play">
-        <div id="gt-bot" class="gt-bot">
-          <span class="gt-bot-face" aria-hidden="true">👓</span>
-          <b id="gt-bot-name" class="gt-bot-name">Grisel</b>
-          <div id="gt-bot-fan" class="seat-fan"></div>
-          <span id="gt-bot-status" class="gt-bot-status"></span>
-        </div>
-      </div>
-      <div class="gt-table gt-play">
-        <div id="gt-stock" class="pile pile-stock">
-          <div class="stock-stack">
-            <div class="card-back"></div>
-            <div class="card-back"></div>
-            <div class="card-back"></div>
-            <div class="card-back top"></div>
+        <div class="gt-top-right">
+          <div class="lang-switch" role="group" aria-label="Language">
+            <button type="button" class="lang-btn" data-lang="en">English</button>
+            <button type="button" class="lang-btn" data-lang="es">Español</button>
           </div>
-          <span id="gt-stock-label" class="pile-label">Stock</span>
-        </div>
-        <div id="gt-discard" class="pile">
-          <div id="gt-discard-card" class="gt-discard-slot"></div>
-          <span id="gt-discard-label" class="pile-label">Discard pile</span>
+          <button id="gt-exit" type="button" class="small gt-exit">Skip tutorial</button>
         </div>
       </div>
-      <div id="gt-melds" class="gt-melds gt-play hidden"></div>
-      <div id="gt-coach" class="gt-coach hidden"></div>
-      <div id="gt-status" class="gt-status gt-play">
-        <div id="gt-deadwood" class="gt-deadwood"></div>
-        <div id="gt-legend" class="gt-legend" aria-hidden="true"></div>
+
+      <div id="gt-loading" class="gt-loading hidden" role="status" aria-live="polite">
+        <div class="gt-spinner" aria-hidden="true"></div>
+        <p id="gt-loading-text" class="gt-loading-text">Loading tutorial…</p>
       </div>
+
+      <div id="gt-table" class="gt-table">
+        <div id="gt-bot" class="gt-bot">
+          <div class="gt-bot-head">
+            <span id="gt-bot-name" class="gt-bot-name">Grisel.Bot</span>
+            <span id="gt-bot-note" class="gt-bot-note"></span>
+          </div>
+          <div id="gt-bot-cards" class="gt-bot-cards" aria-hidden="true"></div>
+        </div>
+
+        <div id="gt-visual" class="gt-visual hidden"></div>
+
+        <div class="gt-center">
+          <div id="gt-stock" class="gt-pile">
+            <span class="gt-pile-label" data-gt="stock">Stock</span>
+            <div id="gt-stock-card" class="gt-pile-card"></div>
+            <span id="gt-stock-count" class="gt-pile-count"></span>
+          </div>
+          <div id="gt-discard" class="gt-pile">
+            <span class="gt-pile-label" data-gt="discardPile">Discard pile</span>
+            <div id="gt-discard-card" class="gt-pile-card"></div>
+          </div>
+        </div>
+
+        <div id="gt-melds-wrap" class="gt-melds-wrap hidden">
+          <div id="gt-melds-title" class="gt-melds-title">Table melds</div>
+          <div id="gt-melds" class="gt-melds"></div>
+        </div>
+
+        <div id="gt-layoff" class="gt-layoff hidden"></div>
+
+        <div id="gt-coach" class="gt-coach" role="status" aria-live="polite"></div>
+
+        <div id="gt-status" class="gt-status hidden">
+          <span id="gt-deadwood" class="gt-deadwood"></span>
+        </div>
+
+        <div class="gt-hand-wrap">
+          <div id="gt-hand-label" class="gt-hand-label">You</div>
+          <div id="gt-hand" class="gt-hand"></div>
+        </div>
+
+        <div id="gt-actions" class="gt-actions"></div>
+      </div>
+
       <div id="gt-done" class="gt-done hidden">
-        <h2 id="gt-done-title"></h2>
+        <h2 id="gt-done-title">You're ready!</h2>
         <p id="gt-done-text"></p>
-        <button id="gt-done-btn" class="primary" type="button">Back to lobby</button>
-        <p id="gt-done-soon" class="dim"></p>
+        <div class="gt-done-actions">
+          <button id="gt-done-practice" type="button" class="primary">Play a practice round vs. Bot</button>
+          <button id="gt-done-btn" type="button" class="small">Back to lobby</button>
+        </div>
+        <button id="gt-done-replay" type="button" class="gt-link-btn">Replay a lesson</button>
+        <div id="gt-replay-list" class="gt-replay-list hidden"></div>
       </div>
-      <div class="gt-play">
-        <div id="gt-hand" class="gt-hand"></div>
-        <div id="gt-hand-label" class="gt-hand-label"></div>
-      </div>
-      <div id="gt-actions" class="gt-actions gt-play"></div>
-    </div>
     </section>
 
     <!-- Post-match XP and Level (Dec 24, 2026): shown only after Leave on Match Over. -->

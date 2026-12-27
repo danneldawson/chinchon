@@ -1,54 +1,52 @@
 'use strict';
 
-// Guided tutorial (Dec 13, 2026, Dannel): three short scripted lessons instead
-// of a whole practice game.
-//   1. Win with a Chinchon: build one 7-card run as the cards come in.
-//   2. Close for -10: two melds (4 + 3) that use all 7 cards.
-//   3. Close with a leftover: two melds of 3 plus one card worth 5 or less
-//      (house rule R19: MAX_LEFTOVER_TO_CLOSE in src/scoring.js).
+// Guided tutorial (Dec 27, 2026, Dannel): 5-lesson learn-by-doing curriculum
+// (~3-4 minutes total) that teaches fundamentals before special hands,
+// includes real unguided choices with gentle coaching nudges, and fixes
+// misleading deadwood states while holding 8 cards.
 //
-// Each lesson deals a fixed, pre-arranged deck so the right cards come, and the
-// one opponent (Grisel, the teacher grandma) plays a harmless scripted move:
-// she draws the top of the stock and throws that same card. Melds, the close
-// and its score are judged by the real engine (isValidMeld and
-// validateDeclaredClose), so the tutorial teaches the real rules. Wrong moves
-// are never failures: they come back as a hint key and nothing changes.
+//   1. The Goal, the Spanish Deck & Melds (visual + 1-tap check on 6-7-10)
+//   2. Your Turn & Your First Real Choice (1 guided turn + 1 unguided turn)
+//   3. Normal Close (<= 5 pts), Laying Off & Match Scoring (101)
+//   4. Closing for -10 (4 + 3 melds, 0 leftover)
+//   5. Chinchon (The Finale) & Wild Card (1 de Oros)
 //
-// Solo and private: no room, no lobby entry, no XP and no coins. This module
-// only knows cards; it never touches accounts.
-//
-// Text lives in public/guided-tutorial-text.js (EN + ES), keyed by the coach
-// and hint keys produced here.
+// Solo and private: no room, no lobby entry, no XP and no coins.
+// Melds, closes and scores are judged by the real engine.
 
 const { buildDeck, cardValue, rankIndex } = require('./cards');
 const { isValidMeld } = require('./melds');
-const { validateDeclaredClose, HAND_SIZE, MAX_LEFTOVER_TO_CLOSE } = require('./scoring');
+const { bestSplit, validateDeclaredClose, HAND_SIZE, MAX_LEFTOVER_TO_CLOSE } = require('./scoring');
 const hints = require('./guided-hints');
 
 const BOT_NAME = 'Grisel.Bot';
 
-// Cards are written "rank-Suit"; the deck copy is picked when the deck is built.
 const LESSONS = [
   {
-    id: 'chinchon',
-    goal: 'chinchon',
-    hand: ['3-Copas', '4-Copas', '5-Copas', '6-Copas', '12-Espadas', '11-Bastos', '7-Espadas'],
-    discardTop: '7-Copas',
-    // Stock from the top. Grisel draws (and throws) the 1st and 3rd cards.
-    stock: ['12-Oros', '10-Copas', '5-Bastos', '2-Copas'],
-    botHand: ['2-Bastos', '6-Oros', '11-Espadas', '4-Bastos', '12-Copas', '3-Oros', '7-Bastos'],
-    turns: [{ draw: 'discard' }, { draw: 'stock' }, { draw: 'stock', close: true }],
-    targetMelds: [['2-Copas', '3-Copas', '4-Copas', '5-Copas', '6-Copas', '7-Copas', '10-Copas']],
+    id: 'basics',
+    goal: 'quiz',
+    hand: ['3-Bastos', '3-Oros', '3-Espadas', '6-Copas', '7-Copas', '10-Copas', '12-Espadas'],
+    discardTop: '4-Oros',
+    stock: ['5-Oros', '2-Bastos', '11-Oros'],
+    botHand: ['2-Bastos', '6-Oros', '11-Espadas', '4-Bastos', '12-Copas', '3-Copas', '7-Bastos'],
+    turns: [],
+    quizAnswer: '10-Copas',
+    targetMelds: [['3-Bastos', '3-Oros', '3-Espadas'], ['6-Copas', '7-Copas', '10-Copas']],
   },
   {
-    id: 'clean',
-    goal: 'clean',
-    hand: ['10-Espadas', '10-Bastos', '4-Bastos', '5-Bastos', '6-Bastos', '12-Oros', '2-Espadas'],
-    discardTop: '10-Copas',
-    stock: ['11-Oros', '7-Bastos', '3-Copas', '6-Espadas'],
-    botHand: ['2-Copas', '5-Oros', '11-Espadas', '7-Copas', '12-Bastos', '4-Espadas', '6-Oros'],
-    turns: [{ draw: 'discard' }, { draw: 'stock', close: true }],
-    targetMelds: [['4-Bastos', '5-Bastos', '6-Bastos', '7-Bastos'], ['10-Espadas', '10-Bastos', '10-Copas']],
+    id: 'turn',
+    goal: 'turnChoice',
+    hand: ['4-Oros', '5-Oros', '7-Bastos', '7-Espadas', '7-Copas', '12-Espadas', '2-Bastos'],
+    discardTop: '6-Oros',
+    // Stock top: Grisel throws 12-Copas (useless) after Turn 1; then player draws 11-Bastos from stock.
+    stock: ['12-Copas', '11-Bastos', '5-Bastos', '3-Copas'],
+    botHand: ['2-Copas', '5-Oros', '11-Espadas', '4-Espadas', '12-Bastos', '6-Espadas', '10-Bastos'],
+    turns: [
+      { draw: 'discard', guided: true },
+      { draw: 'stock', unguided: true, completeOnDiscard: '11-Bastos' },
+    ],
+    targetMelds: [['4-Oros', '5-Oros', '6-Oros'], ['7-Bastos', '7-Espadas', '7-Copas']],
+    leftover: '2-Bastos',
   },
   {
     id: 'leftover',
@@ -56,10 +54,40 @@ const LESSONS = [
     hand: ['7-Copas', '7-Espadas', '7-Bastos', '3-Espadas', '4-Espadas', '12-Bastos', '11-Copas'],
     discardTop: '5-Espadas',
     stock: ['10-Oros', '2-Copas', '6-Bastos', '12-Espadas'],
-    botHand: ['2-Bastos', '5-Oros', '11-Espadas', '4-Copas', '12-Copas', '6-Oros', '10-Bastos'],
+    botHand: ['2-Bastos', '5-Oros', '11-Espadas', '4-Copas', '12-Copas', '6-Espadas', '10-Bastos'],
     turns: [{ draw: 'discard' }, { draw: 'stock', close: true }],
     targetMelds: [['7-Copas', '7-Espadas', '7-Bastos'], ['3-Espadas', '4-Espadas', '5-Espadas']],
     leftover: '2-Copas',
+    hintArrange: true,
+    layoffDemo: {
+      botCard: '6-Espadas',
+      ontoMeld: ['3-Espadas', '4-Espadas', '5-Espadas'],
+      youPts: 2,
+      botPts: 14,
+      outAt: 101,
+    },
+  },
+  {
+    id: 'clean',
+    goal: 'clean',
+    hand: ['10-Espadas', '10-Bastos', '10-Copas', '4-Bastos', '5-Bastos', '6-Bastos', '12-Oros'],
+    discardTop: '7-Bastos',
+    stock: ['11-Oros', '3-Copas', '6-Espadas', '2-Espadas'],
+    botHand: ['2-Copas', '5-Oros', '11-Espadas', '7-Copas', '12-Bastos', '4-Espadas', '6-Oros'],
+    turns: [{ draw: 'discard', close: true }],
+    targetMelds: [['4-Bastos', '5-Bastos', '6-Bastos', '7-Bastos'], ['10-Espadas', '10-Bastos', '10-Copas']],
+    hintArrange: true,
+  },
+  {
+    id: 'chinchon',
+    goal: 'chinchon',
+    hand: ['2-Copas', '3-Copas', '4-Copas', '5-Copas', '7-Copas', '10-Copas', '12-Espadas'],
+    discardTop: '11-Bastos',
+    stock: ['1-Oros', '12-Oros', '5-Bastos', '6-Oros'],
+    botHand: ['2-Bastos', '6-Oros', '11-Espadas', '4-Bastos', '12-Copas', '3-Oros', '7-Bastos'],
+    turns: [{ draw: 'stock', close: true }],
+    targetMelds: [['2-Copas', '3-Copas', '4-Copas', '5-Copas', '1-Oros', '7-Copas', '10-Copas']],
+    hintArrange: true,
   },
 ];
 
@@ -70,8 +98,6 @@ function parseKey(key) {
   return { rank: Number(r), suit };
 }
 
-// Build the lesson's deck: all 80 real cards, scripted ones placed, the rest
-// left in plain deck order under the scripted stock (never reached).
 function dealLesson(spec) {
   const pool = buildDeck();
   const take = (key) => {
@@ -108,8 +134,6 @@ function createLesson(index = 0) {
 const specOf = (st) => LESSONS[st.lesson];
 const targetKeys = (spec) => new Set(spec.targetMelds.flat().concat(spec.leftover ? [spec.leftover] : []));
 
-// Hand order: the target melds first (in meld order), then the rest, so each
-// new card slides into its place next to the cards it goes with.
 function sortedHand(st) {
   const spec = specOf(st);
   const order = spec.targetMelds.flat();
@@ -122,15 +146,26 @@ function sortedHand(st) {
   return [...st.hand].sort((a, b) => rankOf(a) - rankOf(b));
 }
 
-// Cards that don't help this lesson, highest value first: the one the coach
-// points at is the first.
 function junk(st) {
   const keep = targetKeys(specOf(st));
   return st.hand.filter((c) => !keep.has(keyOf(c))).sort((a, b) => cardValue(b) - cardValue(a) || rankIndex(b.rank) - rankIndex(a.rank));
 }
 
+// Minimum deadwood remaining after discarding one card from an 8-card hand.
+function bestDeadwoodAfterDiscard(hand) {
+  if (!Array.isArray(hand) || hand.length <= HAND_SIZE) {
+    return bestSplit(hand || []).deadwood;
+  }
+  let best = Infinity;
+  for (let i = 0; i < hand.length; i++) {
+    const sub = hand.filter((_, idx) => idx !== i);
+    const dw = bestSplit(sub).deadwood;
+    if (dw < best) best = dw;
+  }
+  return Number.isFinite(best) ? best : 0;
+}
+
 function botPlays(st) {
-  // Harmless scripted move: draw the top of the stock, throw that same card.
   const card = st.stock.shift();
   st.discard.push(card);
   st.lastBotMove = { drew: 'stock', discarded: card };
@@ -146,17 +181,41 @@ function act(st, action) {
   switch (a.type) {
     case 'begin':
       if (st.phase !== 'intro') return hint('notNow');
-      st.phase = 'draw';
+      st.phase = spec.goal === 'quiz' ? 'quiz' : 'draw';
       return done();
+
+    case 'quizPick': {
+      if (st.phase !== 'quiz') return hint('notNow');
+      const card = st.hand.find((c) => c.id === a.cardId);
+      if (!card) return hint('notNow');
+      if (keyOf(card) !== spec.quizAnswer) {
+        return hint('quizWrongNo89', { card: keyOf(card) });
+      }
+      st.phase = 'won';
+      st.result = {
+        kind: 'quiz',
+        score: 0,
+        melds: spec.targetMelds.map((m) => m.map((k) => st.hand.find((c) => keyOf(c) === k).id)),
+        leftover: [],
+      };
+      return done({ result: st.result });
+    }
 
     case 'draw': {
       if (st.phase !== 'draw') return hint(st.phase === 'discard' ? 'discardFirst' : 'notNow');
-      const want = spec.turns[st.turn].draw;
-      if (a.from !== want) return hint(want === 'discard' ? 'useDiscard' : 'useStock');
+      const turnSpec = spec.turns[st.turn];
+      const want = turnSpec.draw;
+      if (a.from !== want) {
+        if (turnSpec.unguided && want === 'stock') {
+          const top = st.discard[st.discard.length - 1];
+          return hint('nudgeUselessDiscard', { card: top ? keyOf(top) : '' });
+        }
+        return hint(want === 'discard' ? 'useDiscard' : 'useStock');
+      }
       const card = want === 'discard' ? st.discard.pop() : st.stock.shift();
       st.hand.push(card);
       st.newId = card.id;
-      st.phase = spec.turns[st.turn].close ? 'canClose' : 'discard';
+      st.phase = turnSpec.close ? 'canClose' : 'discard';
       return done();
     }
 
@@ -165,6 +224,23 @@ function act(st, action) {
       if (st.phase !== 'discard') return hint(st.phase === 'draw' ? 'drawFirst' : 'notNow');
       const card = st.hand.find((c) => c.id === a.cardId);
       if (!card) return hint('notNow');
+      const turnSpec = spec.turns[st.turn];
+      if (turnSpec && turnSpec.completeOnDiscard) {
+        if (keyOf(card) !== turnSpec.completeOnDiscard) {
+          return hint('nudgeThrowHigh', { card: keyOf(card), suggest: turnSpec.completeOnDiscard });
+        }
+        st.hand = st.hand.filter((c) => c !== card);
+        st.discard.push(card);
+        st.newId = null;
+        st.phase = 'won';
+        st.result = {
+          kind: 'turnChoice',
+          score: 2,
+          melds: spec.targetMelds.map((m) => m.map((k) => st.hand.find((c) => keyOf(c) === k).id)),
+          leftover: [st.hand.find((c) => keyOf(c) === spec.leftover).id],
+        };
+        return done({ result: st.result });
+      }
       if (targetKeys(spec).has(keyOf(card))) return hint('keepIt', { card: keyOf(card), suggest: keyOf(junk(st)[0]) });
       st.hand = st.hand.filter((c) => c !== card);
       st.discard.push(card);
@@ -222,7 +298,6 @@ function act(st, action) {
         return hint('notMeld');
       }
       if (verdict.kind !== spec.goal) {
-        // A real, legal close, but not the one this lesson teaches.
         st.groups = [];
         return hint('wrongKind_' + spec.goal, { kind: verdict.kind, score: verdict.score });
       }
@@ -251,23 +326,42 @@ function act(st, action) {
       return done();
     }
 
+    case 'jump': {
+      const idx = Math.max(0, Math.min(LESSONS.length - 1, Number(a.lesson) || 0));
+      const fresh = createLesson(idx);
+      for (const k of Object.keys(st)) delete st[k];
+      Object.assign(st, fresh);
+      return done();
+    }
+
     default:
       return hint('notNow');
   }
 }
 
-// What the coach says now, and which thing on screen to light up.
-// target: 'discard' | 'stock' | 'close' | 'lay' | 'confirm' | 'next' | 'begin' | { cards: [ids] }
 function coach(st) {
   const spec = specOf(st);
   const L = 'L' + (st.lesson + 1);
   const byKey = (k) => st.hand.find((c) => keyOf(c) === k);
+  const turnSpec = spec.turns[st.turn] || null;
   switch (st.phase) {
     case 'intro': return { key: L + '.intro', target: 'begin' };
-    case 'draw': return { key: L + '.t' + (st.turn + 1) + '.draw', target: spec.turns[st.turn].draw };
+    case 'quiz': return { key: L + '.quiz', target: null, unguided: true };
+    case 'draw':
+      return {
+        key: L + '.t' + (st.turn + 1) + '.draw',
+        target: turnSpec && turnSpec.unguided ? null : turnSpec.draw,
+        unguided: !!(turnSpec && turnSpec.unguided),
+      };
     case 'discard': {
       const j = junk(st)[0];
-      return { key: L + '.t' + (st.turn + 1) + '.discard', target: { cards: [j.id] }, vars: { card: keyOf(j) } };
+      const unguided = !!(turnSpec && turnSpec.unguided);
+      return {
+        key: L + '.t' + (st.turn + 1) + '.discard',
+        target: unguided ? null : { cards: [j.id] },
+        vars: { card: keyOf(j) },
+        unguided,
+      };
     }
     case 'canClose': return { key: L + '.close', target: 'close' };
     case 'arrange': {
@@ -275,13 +369,23 @@ function coach(st) {
       const nextMeld = spec.targetMelds.find((m) => m.every((k) => byKey(k)) && !m.some((k) => used.has(byKey(k).id)));
       if (nextMeld && st.groups.length < spec.targetMelds.length) {
         const ids = nextMeld.map((k) => byKey(k).id);
-        return { key: L + '.arrange' + (st.groups.length + 1), target: { cards: ids }, vars: { count: ids.length } };
+        return {
+          key: L + '.arrange' + (st.groups.length + 1),
+          target: spec.hintArrange ? null : { cards: ids },
+          hintCards: ids,
+          vars: { count: ids.length },
+        };
       }
       const loose = st.hand.filter((c) => !used.has(c.id));
       const keepK = spec.leftover;
       const throwable = loose.filter((c) => keyOf(c) !== keepK).sort((a, b) => cardValue(b) - cardValue(a));
       const t = throwable[0] || loose[0];
-      return { key: L + '.throw', target: { cards: t ? [t.id] : [] }, vars: { card: t ? keyOf(t) : '' } };
+      return {
+        key: L + '.throw',
+        target: spec.hintArrange ? null : { cards: t ? [t.id] : [] },
+        hintCards: t ? [t.id] : [],
+        vars: { card: t ? keyOf(t) : '' },
+      };
     }
     case 'won': {
       const last = st.lesson + 1 >= LESSONS.length;
@@ -292,13 +396,16 @@ function coach(st) {
   }
 }
 
-// What the player may see: never Grisel's cards or the stock order.
 function view(st) {
+  const spec = specOf(st);
   const hand = sortedHand(st);
   const discardTop = st.discard[st.discard.length - 1] || null;
   const classified = hints.classifyHand(hand);
-  const closeIsReady = st.phase === 'canClose' || hints.closeReady(hand);
-  const recommend = hints.recommendMove({
+  const holdingEight = hand.length > HAND_SIZE;
+  const deadwoodAfterDiscard = holdingEight ? bestDeadwoodAfterDiscard(hand) : classified.deadwood;
+  const closeIsReady = st.phase === 'canClose' || (holdingEight && hints.closeReady(hand));
+  const c = coach(st);
+  const recommend = c.unguided ? { kind: 'none' } : hints.recommendMove({
     phase: st.phase,
     hand,
     discardTop,
@@ -307,8 +414,8 @@ function view(st) {
   return {
     lesson: st.lesson,
     lessonCount: LESSONS.length,
-    lessonId: specOf(st).id,
-    goal: specOf(st).goal,
+    lessonId: spec.id,
+    goal: spec.goal,
     phase: st.phase,
     turn: st.turn,
     hand,
@@ -318,35 +425,48 @@ function view(st) {
     stockCount: st.stock.length,
     bot: { name: BOT_NAME, cardCount: st.botHand.length },
     result: st.result,
-    coach: coach(st),
+    layoffDemo: spec.layoffDemo || null,
+    coach: c,
     maxLeftover: MAX_LEFTOVER_TO_CLOSE,
     cardRoles: classified.roles,
     deadwood: classified.deadwood,
+    deadwoodAfterDiscard,
+    holdingEight,
     closeReady: closeIsReady,
     recommend,
   };
 }
 
-// Every key the text table must cover (EN and ES), for the i18n test.
 function textKeys() {
-  const keys = new Set(['finished', 'notNow', 'discardFirst', 'drawFirst', 'useDiscard', 'useStock', 'keepIt', 'closeNow',
+  const keys = new Set([
+    'finished', 'notNow', 'discardFirst', 'drawFirst', 'useDiscard', 'useStock', 'keepIt', 'closeNow',
     'needThree', 'notMeld', 'layFirst', 'pickThrow', 'throwInMeld', 'tooManyLeft', 'leftoverTooHigh',
-    'hintDrawDiscard', 'hintDrawStock', 'hintDiscardDeadwood', 'hintDiscard', 'hintCloseReady', 'hintCloseChinchon']);
+    'quizWrongNo89', 'nudgeUselessDiscard', 'nudgeThrowHigh',
+  ]);
   LESSONS.forEach((spec, i) => {
     const L = 'L' + (i + 1);
     keys.add(L + '.title');
     keys.add(L + '.intro');
-    keys.add(L + '.close');
-    keys.add(L + '.throw');
     keys.add(L + '.won');
-    keys.add('wrongKind_' + spec.goal);
-    spec.turns.forEach((t, j) => {
-      keys.add(L + '.t' + (j + 1) + '.draw');
-      if (!t.close) keys.add(L + '.t' + (j + 1) + '.discard');
-    });
-    spec.targetMelds.forEach((_, j) => keys.add(L + '.arrange' + (j + 1)));
+    if (spec.goal === 'quiz') {
+      keys.add(L + '.quiz');
+    } else if (spec.goal === 'turnChoice') {
+      spec.turns.forEach((_, j) => {
+        keys.add(L + '.t' + (j + 1) + '.draw');
+        keys.add(L + '.t' + (j + 1) + '.discard');
+      });
+    } else {
+      keys.add(L + '.close');
+      keys.add(L + '.throw');
+      keys.add('wrongKind_' + spec.goal);
+      spec.turns.forEach((t, j) => {
+        keys.add(L + '.t' + (j + 1) + '.draw');
+        if (!t.close) keys.add(L + '.t' + (j + 1) + '.discard');
+      });
+      spec.targetMelds.forEach((_, j) => keys.add(L + '.arrange' + (j + 1)));
+    }
   });
   return [...keys];
 }
 
-module.exports = { LESSONS, BOT_NAME, HAND_SIZE, createLesson, dealLesson, act, view, coach, textKeys, keyOf, hints };
+module.exports = { LESSONS, BOT_NAME, HAND_SIZE, createLesson, dealLesson, act, view, coach, textKeys, keyOf, hints, bestDeadwoodAfterDiscard };

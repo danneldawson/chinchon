@@ -4020,3 +4020,11 @@ button.primary,
   .guest-transition-svg .logo-draw-stroke { stroke-dashoffset: 0; animation: none !important; }
   .guest-transition.is-running .guest-transition-bar-fill { width: 100%; animation: none !important; }
 }
+
+/* Dec 27, 2026 (Dannel): Guest Sign up hyperlink in lobby user box & top of shop */
+.lobby-top-bar .header-actions { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.guest-signup-link { color: var(--gold); font-size: 0.82rem; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.guest-signup-link:hover { color: #fff3b0; }
+
+.guest-host-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 14px; margin: 0 0 12px; border-radius: 10px; background: rgba(245, 198, 72, 0.12); border: 1px solid rgba(245, 198, 72, 0.45); color: #fff6d6; font-size: 0.92rem; font-weight: 600; }
+#create-choices.guest-disabled { opacity: 0.42; pointer-events: none; filter: grayscale(0.4); }
