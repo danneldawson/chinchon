@@ -3840,3 +3840,87 @@ button.primary,
 .shop-tab[aria-selected="true"] {
   color: #111317;
 }
+
+/* Desktop landing page fit (Dec 27, 2026, Dannel):
+   Keep the entire landing screen (brand, buttons, oval table, circular Rules i,
+   Start tutorial, and footer) inside a single PC viewport without scrolling. */
+@media (min-width: 700px) {
+  #app:has(> #globby:not(.hidden) > #lobby-enter:not(.hidden)) {
+    padding-top: 8px;
+    padding-bottom: 6px;
+  }
+  #globby:has(> #lobby-enter:not(.hidden)) {
+    margin-top: 0;
+    padding-top: 10px;
+    padding-bottom: 8px;
+  }
+  #globby:has(> #lobby-enter:not(.hidden)) #title,
+  #globby:has(> #lobby-enter:not(.hidden)) .brand-mark-yellow {
+    font-size: clamp(36px, 6.4vh, 52px);
+  }
+  #globby:has(> #lobby-enter:not(.hidden)) .tagline {
+    margin: 0 0 6px;
+    font-size: 0.92em;
+  }
+  #globby:has(> #lobby-enter:not(.hidden)) .lobby-enter {
+    margin: 6px auto 4px;
+    gap: 6px;
+  }
+  #globby:has(> #lobby-enter:not(.hidden)) .lang-row {
+    margin-bottom: 4px;
+  }
+  #globby:has(> #lobby-enter:not(.hidden)) #lobby-name {
+    padding: 8px 12px;
+  }
+  #globby:has(> #lobby-enter:not(.hidden)) .landing-buttons {
+    gap: 6px;
+    margin-top: 0;
+  }
+  #globby:has(> #lobby-enter:not(.hidden)) .landing-buttons button {
+    padding: 9px 14px;
+    font-size: 0.98rem;
+  }
+  #globby:has(> #lobby-enter:not(.hidden)) #lobby-msg:empty {
+    display: none;
+  }
+  #globby:has(> #lobby-enter:not(.hidden)) .landing-preview {
+    margin: 4px 0 0;
+  }
+  #globby:has(> #lobby-enter:not(.hidden)) .landing-felt {
+    height: 82px;
+  }
+  #globby:has(> #lobby-enter:not(.hidden)) .landing-cards {
+    height: 64px;
+  }
+  #globby:has(> #lobby-enter:not(.hidden)) .landing-card.card {
+    width: 38px;
+    height: 56px;
+    --face-w: 38px;
+  }
+  #globby:has(> #lobby-enter:not(.hidden)) .landing-links {
+    margin: 4px 0 0;
+  }
+  #globby:has(> #lobby-enter:not(.hidden)) .landing-tutorial {
+    margin-top: 4px;
+  }
+  #globby:has(> #lobby-enter:not(.hidden)) .landing-tutorial-btn {
+    padding: 7px 16px;
+  }
+  #globby:has(> #lobby-enter:not(.hidden)) #lobby-enter.is-signed-in #btn-go-lobby,
+  #globby:has(> #lobby-enter:not(.hidden)) #lobby-enter.is-signed-in #btn-landing-tutorial,
+  #globby:has(> #lobby-enter:not(.hidden)) #lobby-enter.is-signed-in #btn-shop,
+  #globby:has(> #lobby-enter:not(.hidden)) #lobby-enter.is-signed-in #btn-signout {
+    min-height: 40px;
+    padding: 9px 14px;
+    font-size: 0.96rem;
+  }
+  #globby:has(> #lobby-enter:not(.hidden)) #lobby-enter.is-signed-in .landing-card.card {
+    width: 54px;
+    height: 88px;
+    --face-w: 54px;
+  }
+  #app:has(> #globby:not(.hidden) > #lobby-enter:not(.hidden)) .site-footer {
+    margin: 8px 0 0;
+    padding: 8px 8px 4px;
+  }
+}

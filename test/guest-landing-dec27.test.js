@@ -53,3 +53,8 @@ test('guest oval table preview renders Stained Glass 7 Bastos, 10 Espadas, 11 Co
     assert.ok(fs.existsSync(path.join(__dirname, '..', 'public', src.slice(1))), `expected file public${src}`);
   }
 });
+
+test('desktop landing page compacts vertical spacing to fit a PC viewport without scrolling', () => {
+  assert.match(CSS, /@media \(min-width: 700px\) \{[\s\S]*#globby:has\(> #lobby-enter:not\(\.hidden\)\)/);
+  assert.match(CSS, /#lobby-msg:empty\s*\{\s*display:\s*none;/);
+});
