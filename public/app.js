@@ -234,6 +234,8 @@ const I18N = {
     shopBalanceLine: 'You have {n} coins',
     shopSummaryLine: 'Level {level} · You have {n} coins',
     guestWord: 'Guest',
+    signUpLink: 'Sign up',
+    guestHostLiveMsg: 'Sign up to host Live multiplayer tables',
     lobbyPlayerOpenShop: '{name}, {level}, {coins}, open shop',
     shopTabCoins: 'Coins',
     shopNeedMore: 'You need {n} more coins',
@@ -668,6 +670,8 @@ const I18N = {
     shopBalanceLine: 'Tienes {n} monedas',
     shopSummaryLine: 'Nivel {level} · Tienes {n} monedas',
     guestWord: 'Invitado',
+    signUpLink: 'Crear cuenta',
+    guestHostLiveMsg: 'Crea una cuenta para organizar mesas multijugador en vivo',
     lobbyPlayerOpenShop: '{name}, {level}, {coins}, abrir tienda',
     shopTabCoins: 'Monedas',
     shopNeedMore: 'Te faltan {n} monedas',
@@ -1338,6 +1342,20 @@ function show(panel) {
 }
 
 // Lobby room-setup panes (create vs join). Replaces the old multi/solo tabs.
+function applyCreateGuestState() {
+  const isGuest = !state.account;
+  const banner = $('create-guest-banner');
+  const choices = $('create-choices');
+  if (banner) {
+    banner.classList.toggle('hidden', !isGuest);
+    if ($('create-guest-msg')) $('create-guest-msg').textContent = t('guestHostLiveMsg');
+    if ($('create-guest-signup')) $('create-guest-signup').textContent = t('signUpLink');
+  }
+  if (choices) {
+    choices.classList.toggle('guest-disabled', isGuest);
+    choices.querySelectorAll('button, select, input').forEach((el) => { el.disabled = isGuest; });
+  }
+}
 function showCreatePane() {
   $('create-pane').classList.remove('hidden');
   $('join-pane').classList.add('hidden');
@@ -1346,6 +1364,7 @@ function showCreatePane() {
   $('create-choices').classList.remove('hidden');
   updateDeckLines();
   fillGameModes();
+  applyCreateGuestState();
   $('room-info').classList.add('hidden');
   $('room-waiting').textContent = '';
   // Drop any pending learning-session intent when returning to a normal create.
@@ -5810,6 +5829,18 @@ $('btn-gameplay').onclick = () => {
   show($('lobby'));
   showSoloPane();
 };
+window.startPracticeVsBot = () => {
+  if (!state.name) {
+    state.name = 'Guest' + String(Math.floor(100 + Math.random() * 900));
+    if ($('name-input')) $('name-input').value = state.name;
+  }
+  if (creatingRoom) return;
+  creatingRoom = true;
+  const deck = applyDeckChoice(soloDeckChoice(), true);
+  createRoom('private', 1, 'solo', deck).finally(() => {
+    creatingRoom = false;
+  });
+};
 $('btn-solo-start').onclick = () => {
   if (creatingRoom) return;
   creatingRoom = true;
@@ -6009,6 +6040,7 @@ function hideNameConfirm(edit) {
   $('name-confirm').classList.add('hidden');
   $('btn-go-lobby').classList.remove('hidden');
   renderGuestPlayButton();
+  applyCreateGuestState();
   if (!state.account) $('lobby-name').readOnly = false;
   if (edit && !state.account) { $('lobby-name').focus(); }
 }
@@ -6214,6 +6246,17 @@ async function refreshOAuthProviders() {
   if ($('btn-oauth-facebook')) $('btn-oauth-facebook').classList.toggle('hidden', !p.facebook);
   return p;
 }
+function openGuestSignUp(e) {
+  if (e && e.preventDefault) e.preventDefault();
+  if ($('shop-panel')) $('shop-panel').classList.add('hidden');
+  if ($('account-panel')) $('account-panel').classList.add('hidden');
+  clearInterval(lobbyTimer);
+  show($('globby'));
+  openAuth('auth-email', 'signup');
+}
+if ($('lobby-guest-signup')) $('lobby-guest-signup').onclick = openGuestSignUp;
+if ($('shop-guest-signup')) $('shop-guest-signup').onclick = openGuestSignUp;
+if ($('create-guest-signup')) $('create-guest-signup').onclick = openGuestSignUp;
 function openAuth(step, mode) {
   $('lobby-enter').classList.add('hidden');
   $('auth-box').classList.remove('hidden');
@@ -6408,6 +6451,10 @@ function renderCoins() {
       $('lobby-player-handle').classList.add('hidden');
     }
     if ($('lobby-player-level')) $('lobby-player-level').textContent = levelText;
+    if ($('lobby-guest-signup')) {
+      $('lobby-guest-signup').textContent = t('signUpLink');
+      $('lobby-guest-signup').classList.toggle('hidden', !on || signed);
+    }
     cb.setAttribute('aria-label', t('lobbyPlayerOpenShop')
       .replace('{name}', shownName)
       .replace('{level}', levelText)
@@ -6552,6 +6599,10 @@ function renderShopHeader(c) {
       : (typeof dn === 'function' && state.lobbyName ? dn({ name: state.lobbyName, guest: true }) : (state.lobbyName || t('guestWord')));
     link.textContent = name;
     link.setAttribute('aria-label', `${t('accountOpen')}: ${name}`);
+  }
+  if ($('shop-guest-signup')) {
+    $('shop-guest-signup').textContent = t('signUpLink');
+    $('shop-guest-signup').classList.toggle('hidden', signed);
   }
   const bal = $('shop-balance');
   if (bal) bal.classList.remove('hidden');
