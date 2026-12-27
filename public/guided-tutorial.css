@@ -2,10 +2,10 @@
    melds tray, generous breathing room, Lesson 1 visual guide, Lesson 3
    laying-off reveal, and immediate loading state. */
 
-#guided { max-width: 780px; margin: 0 auto; }
+#guided { max-width: 780px; margin: 0 auto; padding: 16px 14px 28px; box-sizing: border-box; }
 
 .gt-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
-.gt-top-right { display: flex; align-items: center; gap: 10px; }
+.gt-top-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .gt-progress { display: flex; align-items: center; gap: 10px; }
 .gt-dots { display: flex; gap: 6px; }
 .gt-dot { width: 9px; height: 9px; border-radius: 999px; background: rgba(255, 255, 255, 0.22); transition: background 0.2s, transform 0.2s; }

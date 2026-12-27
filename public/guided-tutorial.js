@@ -70,6 +70,8 @@
   function sfx(name) {
     if (window.ChinchonAudio && typeof window.ChinchonAudio[name] === 'function') {
       try { window.ChinchonAudio[name](); } catch {}
+    } else if (window.ChinchonSound && typeof window.ChinchonSound.play === 'function') {
+      try { window.ChinchonSound.play(name); } catch {}
     }
   }
 
@@ -80,7 +82,7 @@
 
   async function start(opts) {
     clearTimers();
-    G.returnTo = (opts && opts.returnTo) || (document.querySelector('main > section.panel:not(.hidden)') || el('globby'));
+    G.returnTo = (opts && opts.returnTo) || (document.querySelector('section.panel:not(.hidden)') || el('globby'));
     G.id = null;
     G.view = null;
     G.loading = true;
@@ -92,9 +94,10 @@
     G.replayOpen = false;
 
     // Show loading state immediately (zero silent delay)
-    document.querySelectorAll('main > section.panel').forEach((p) => p.classList.add('hidden'));
+    document.querySelectorAll('section.panel').forEach((p) => p.classList.add('hidden'));
     const sec = el('guided');
     sec.classList.remove('hidden');
+    if (typeof window.scrollTo === 'function') window.scrollTo(0, 0);
     if (el('gt-loading')) {
       el('gt-loading-text').textContent = tr('loading');
       el('gt-loading').classList.remove('hidden');
@@ -572,8 +575,11 @@
     if (finished) {
       el('gt-done-title').textContent = tr('readyTitle');
       el('gt-done-text').textContent = tr('finished');
+      const nav = window.ChinchonTutorialNav;
+      const inLobbyOrSignedIn = !!(nav && typeof nav.isInLobbyOrSignedIn === 'function' && nav.isInLobbyOrSignedIn());
       const practiceBtn = el('gt-done-practice');
       if (practiceBtn) {
+        practiceBtn.classList.toggle('hidden', !inLobbyOrSignedIn);
         practiceBtn.textContent = tr('practiceVsBot');
         practiceBtn.onclick = () => {
           exit();
@@ -582,8 +588,13 @@
       }
       const lobbyBtn = el('gt-done-btn');
       if (lobbyBtn) {
-        lobbyBtn.textContent = tr('toLobby');
-        lobbyBtn.onclick = exit;
+        lobbyBtn.textContent = inLobbyOrSignedIn ? tr('toLobby') : tr('backToStart');
+        lobbyBtn.className = inLobbyOrSignedIn ? 'small' : 'primary';
+        lobbyBtn.onclick = () => {
+          exit();
+          if (inLobbyOrSignedIn && nav && typeof nav.goToLobby === 'function') nav.goToLobby();
+          else if (!inLobbyOrSignedIn && nav && typeof nav.goToStart === 'function') nav.goToStart();
+        };
       }
       const replayBtn = el('gt-done-replay');
       const replayList = el('gt-replay-list');

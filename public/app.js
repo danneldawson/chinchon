@@ -1352,6 +1352,7 @@ function show(panel) {
   $('game').classList.add('hidden');
   $('gameplay').classList.add('hidden'); // rules overlay is an overlay too
   $('postmatch-xp').classList.add('hidden');
+  if ($('guided')) $('guided').classList.add('hidden');
   if (panel && panel.id === 'displaced-panel') {
     // displaced-panel lives inside #game; hiding #game made it a black screen.
     $('game').classList.remove('hidden');
@@ -2876,6 +2877,36 @@ function renderCardEl(c, { clickable, onClick, reorderable } = {}) {
   if (reorderable) el.classList.add('reorderable');
   return el;
 }
+window.renderCard = renderCardEl;
+window.renderCardBack = function renderCardBack() {
+  const el = document.createElement('div');
+  el.className = 'card back';
+  return el;
+};
+window.ChinchonTutorialNav = {
+  isInLobbyOrSignedIn() {
+    return !!(state.account || state.lobbyToken);
+  },
+  goToLobby() {
+    if (state.lobbyToken) {
+      show($('globby'));
+      $('lobby-enter').classList.add('hidden');
+      showLobbyMain();
+    } else if (state.account) {
+      show($('globby'));
+      enterLobby();
+    } else {
+      show($('globby'));
+      $('lobby-enter').classList.remove('hidden');
+      $('lobby-main').classList.add('hidden');
+    }
+  },
+  goToStart() {
+    show($('globby'));
+    $('lobby-enter').classList.remove('hidden');
+    $('lobby-main').classList.add('hidden');
+  },
+};
 
 // Edge-triggered animations: only fire once per meaningful state change, so the
 // 1.2s poll re-render never replays them.
