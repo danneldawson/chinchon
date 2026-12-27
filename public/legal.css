@@ -1,10 +1,14 @@
 :root {
   --bg: #0f1115;
   --panel: #1a1d24;
-  --ink: #e8e8ea;
-  --dim: #8a8f98;
-  --accent: #ffcf4d;
-  --border: #333845;
+  --oros-gold: #F4BE37;
+  --oros-body: #F7DC8C;
+  --oros-muted: #C9951E;
+  --oros-border: #D4A12A;
+  --ink: #F7DC8C;
+  --dim: #C9951E;
+  --accent: #F4BE37;
+  --border: #D4A12A;
 }
 * { box-sizing: border-box; }
 @font-face {
@@ -38,7 +42,7 @@ button, input, select, option, textarea {
   padding: 6px 12px; background: #2a2f3a; color: var(--ink); font-size: 0.9em;
   font-family: inherit; font-weight: inherit;
 }
-.lang-btn.active { background: var(--accent); color: #1a1d24; font-weight: 700; }
+.lang-btn.active { background: var(--accent); color: #111317; font-weight: 700; }
 .legal-page h1 { margin: 0 0 16px; color: var(--accent); font-size: 1.6em; }
 .legal-page h2 { margin: 18px 0 6px; font-size: 1.05em; }
 .legal-page p { margin: 0 0 8px; line-height: 1.5; color: var(--ink); }

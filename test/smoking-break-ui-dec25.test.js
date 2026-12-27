@@ -32,11 +32,11 @@ test('mode picker keeps the selector in place and shows a live explanation for e
   }
 });
 
-test('Smoking Break table shows the mode banner and 15s countdown pill', () => {
+test('Smoking Break table shows the mode banner and 30s countdown pill', () => {
   assert.ok(HTML.includes('id="turn-clock"'));
   assert.ok(HTML.includes('id="mode-banner"'));
-  assert.match(APP, /smokingBreakBanner: 'Smoking Break · Out at 51 · 15s turns'/);
-  assert.match(APP, /smokingBreakBanner: 'Pausa de Cigarro · Fuera a 51 · 15s'/);
+  assert.match(APP, /smokingBreakBanner: 'Smoking Break · Out at 51 · 30s turns'/);
+  assert.match(APP, /smokingBreakBanner: 'Pausa de Cigarro · Fuera a 51 · 30s'/);
   assert.match(APP, /⏱ /);
   assert.match(CSS, /\.turn-clock\.warn/);
   assert.match(CSS, /\.turn-clock\.hot/);
@@ -50,7 +50,7 @@ test('Rules keep Classic copy and add a Smoking Break card under the other modes
   assert.match(en, /mode: 'One Killer Round'/);
   assert.match(en, /1 round\. Only a 7-card Chinchón closes/);
   assert.match(en, /mode: 'Smoking Break Mode'/);
-  assert.match(en, /15-second turn clock \(auto-plays on timeout\)/);
+  assert.match(en, /30-second turn clock that starts when it is your turn \(auto-plays on timeout\)/);
   assert.match(es, /mode: 'Modo Clasico:'/);
   assert.match(es, /mode: 'Modo Ronda Mortal:'/);
   assert.match(es, /mode: 'Modo Pausa de Cigarro:'/);

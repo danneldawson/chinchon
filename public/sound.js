@@ -21,6 +21,22 @@
     }
   }
 
+  // Smoking Break time-up: chime only when THIS seat's clock expired. Never
+  // for another player or a bot, never on a fresh tab / reconnect snap, and
+  // never twice for the same timeout event.
+  function shouldTimeUpChime(prev, next, opts = {}) {
+    if (!next || next.gameMode !== 'smokingBreak') return false;
+    const ev = next.lastTurnTimeout;
+    if (!ev || ev.seat == null || !ev.key) return false;
+    if (opts.snap || !prev) return false;
+    if (prev.code && next.code && prev.code !== next.code) return false;
+    if (opts.mySeat == null || ev.seat !== opts.mySeat) return false;
+    const prevKey = prev.lastTurnTimeout && prev.lastTurnTimeout.key;
+    if (prevKey && prevKey === ev.key) return false;
+    if (opts.seenKey && opts.seenKey === ev.key) return false;
+    return true;
+  }
+
   // A new deal in the same room: the round-over pause (roundEnd) gave way to
   // a live round, or a rematch dealt after a game over. Never on the first
   // view (a fresh tab or a reconnect), so joining late or refreshing does not
@@ -144,6 +160,15 @@
       thump(ctx, out, t, { f0: 784, f1: 780, dur: 0.12, gain: 0.08 });
       thump(ctx, out, t + 0.09, { f0: 988, f1: 980, dur: 0.16, gain: 0.07 });
       return 0.26;
+    },
+    // Smoking Break: your own turn clock ran out. Three clean descending
+    // notes, distinct from the waiting-room join chime. Mute and Safari
+    // unlock are handled by play() like every other synthesised sound.
+    timeup(ctx, out, t) {
+      thump(ctx, out, t, { f0: 988, f1: 980, dur: 0.14, gain: 0.14 });
+      thump(ctx, out, t + 0.12, { f0: 784, f1: 776, dur: 0.16, gain: 0.13 });
+      thump(ctx, out, t + 0.26, { f0: 587, f1: 580, dur: 0.28, gain: 0.12 });
+      return 0.56;
     },
     // Between rounds, timed to the 1.5 s animation: gather, a cut (tap),
     // the riffle (a fast run of card flaps over a soft bed), the bridge
@@ -769,7 +794,7 @@
   }
   if (root.document && root.document.addEventListener) root.document.addEventListener('visibilitychange', onVisibility);
 
-  const api = { soundForStep, shouldShuffle, schedule, play, isMuted, setMuted, unlock, NAMES, MUTE_KEY,
+  const api = { soundForStep, shouldShuffle, shouldTimeUpChime, schedule, play, isMuted, setMuted, unlock, NAMES, MUTE_KEY,
     setAmbienceWanted, isAmbienceOff, isAmbiencePlaying, setAmbienceOff, ambSync, AMB_KEY, AMB_GAIN, AMB_GAP_MS, AMB_URL,
     BEATS, beatForView, nextBeat, playBeat,
     RED_HOT_WAIT_TRACKS, RED_HOT_WAIT_CUES, RED_HOT_WAIT_GAIN, RED_HOT_WAIT_FADE_MS,
