@@ -10,6 +10,7 @@
     { id: 'stained-glass', kind: 'deck', price: 200, en: 'Stained Glass', es: 'Vitral' },
     { id: 'birra', kind: 'deck', price: 200, en: 'Birra', es: 'Birra' },
     { id: 'hispania', kind: 'deck', price: 200, en: 'Hispania', es: 'Hispania' },
+    { id: 'americana', kind: 'deck', price: 200, en: 'Americana', es: 'Americana' },
     { id: 'dos-esquinas', kind: 'back', price: 0, en: 'Dos esquinas', es: 'Dos esquinas' },
     { id: 'horizonte', kind: 'back', price: 100, en: 'Horizonte Glow', es: 'Horizonte Glow' },
     // Dec 13 ruling: only Classic, Dos esquinas and the blue table are free; Negro and Rosa cost coins (backs price). Since R58 (Dec 13, 2026): every deck 200, every card back 100, every table 50.

@@ -228,6 +228,7 @@ const I18N = {
     deckStained: 'Stained Glass',
     deckBirra: 'Birra',
     deckHispania: 'Hispania',
+    deckAmericana: 'Americana',
     deckComingSoon: 'Coming soon',
     // Coins and shop (Dec 11, 2026). Coins are bought only; games give XP.
     buyForCoins: 'Buy for {n} coins',
@@ -372,6 +373,7 @@ const I18N = {
     shopDesc_green_felt: 'Green felt with a soft woven gradient.',
     shopDesc_rainbow_felt: 'Muted jewel-tone rainbow felt.',
     shopDesc_hispania: 'Spanish deck art. The 1 of Oros is the Spanish flag, and the table uses 20 rotating regional flag card backs.',
+    shopDesc_americana: 'Vintage banknote art. The 1 of Oros is the Statue of Liberty with a copper penny wild badge.',
     passCompareTitle: 'What the pass includes',
     passCompareIncludes: 'All decks, card backs, felt tables, Extra Game Modes, and the other Extras unlocks.',
     passCompareDecks: 'All Digital Decks Published',
@@ -655,6 +657,7 @@ const I18N = {
     deckStained: 'Vitral',
     deckBirra: 'Birra',
     deckHispania: 'Hispania',
+    deckAmericana: 'Americana',
     deckComingSoon: 'Proximamente',
     buyForCoins: 'Comprar por {n} monedas',
     openShop: 'Abrir tienda',
@@ -798,6 +801,7 @@ const I18N = {
     shopDesc_green_felt: 'Paño verde con un degradado suave.',
     shopDesc_rainbow_felt: 'Paño arcoíris de tonos joya apagados.',
     shopDesc_hispania: 'Arte de baraja española. El 1 de Oros es la bandera de España, y la mesa usa 20 reversos rotativos con banderas regionales españolas.',
+    shopDesc_americana: 'Arte estilo billete clasico. El 1 de Oros es la Estatua de la Libertad con insignia de centavo de cobre.',
     passCompareTitle: 'Qué incluye el pase',
     passCompareIncludes: 'Todas las barajas, reversos, paños, Modos de Juego y los demás extras.',
     passCompareDecks: 'Todas las barajas digitales publicadas',
@@ -2560,7 +2564,7 @@ if (window.ChinchonSound && window.ChinchonSound.setAmbienceWanted) {
 const SG_SUIT_FILE = { Oros: 'oros', Copas: 'copas', Espadas: 'espadas', Bastos: 'bastos' };
 const SG_RANK_OK = { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1, 10: 1, 11: 1, 12: 1 };
 // Art decks share the same file names; only the folder changes.
-const ART_DECKS = { 'stained-glass': 1, birra: 1, hispania: 1 };
+const ART_DECKS = { 'stained-glass': 1, birra: 1, hispania: 1, americana: 1 };
 function artDeckOf(deck) { return ART_DECKS[deck] ? deck : 'classic'; }
 function artDeckDir() {
   return typeof state !== 'undefined' && ART_DECKS[state.cardDeck] ? state.cardDeck : 'stained-glass';
@@ -2570,14 +2574,14 @@ const artDecksWarmed = {};
 function noteCardDeck(deck) {
   // Room deck only. Do not consult the viewer's unlocks: every player at the
   // table renders the host's chosen deck, even if they have not unlocked it.
-  state.cardDeck = deck === 'stained-glass' || deck === 'birra' || deck === 'hispania' ? deck : 'classic';
+  state.cardDeck = deck === 'stained-glass' || deck === 'birra' || deck === 'hispania' || deck === 'americana' ? deck : 'classic';
   const game = document.getElementById('game');
   if (game) game.classList.toggle('deck-stained', state.cardDeck !== 'classic');
   if (state.cardDeck !== 'classic') warmStainedGlass();
   applyHispaniaTableBack();
 }
 function usingStainedGlass() {
-  return state.cardDeck === 'stained-glass' || state.cardDeck === 'birra' || state.cardDeck === 'hispania';
+  return state.cardDeck === 'stained-glass' || state.cardDeck === 'birra' || state.cardDeck === 'hispania' || state.cardDeck === 'americana';
 }
 function stainedGlassSrc(card) {
   const suit = card && SG_SUIT_FILE[card.suit];
@@ -2622,12 +2626,13 @@ function deckNameOf(deck) {
   if (deck === 'stained-glass') return t('deckStained');
   if (deck === 'birra') return t('deckBirra');
   if (deck === 'hispania') return t('deckHispania');
+  if (deck === 'americana') return t('deckAmericana');
   return t('deckClassic');
 }
 function rememberedCardDeck() {
   try {
     const saved = localStorage.getItem(DECK_PREF_KEY);
-    return saved === 'stained-glass' || saved === 'birra' || saved === 'hispania' ? saved : 'classic';
+    return saved === 'stained-glass' || saved === 'birra' || saved === 'hispania' || saved === 'americana' ? saved : 'classic';
   } catch { return 'classic'; }
 }
 // Dec 11, 2026: the shop is the only place to choose a deck. The solo screen
@@ -7562,7 +7567,7 @@ function paintLandingPreview() {
   box.innerHTML = cards.map((c) => {
     const wild = c.rank === 1 && c.suit === 'Oros';
     const face = wild
-      ? `<span class="marca">${MARCA_SMALL}</span>`
+      ? marcaFaceHtml()
       : `<span class="rank">${c.rank}</span><span class="emblem-wrap">${suitEmblem(c.suit)}</span>`;
     return `<span class="landing-card card ${c.suit.toLowerCase()}${wild ? ' has-wild' : ''}">${face}</span>`;
   }).join('');
