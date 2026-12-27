@@ -6254,6 +6254,7 @@ async function refreshOAuthProviders() {
 }
 function openGuestSignUp(e) {
   if (e && e.preventDefault) e.preventDefault();
+  if (e && e.stopPropagation) e.stopPropagation();
   if ($('shop-panel')) $('shop-panel').classList.add('hidden');
   if ($('account-panel')) $('account-panel').classList.add('hidden');
   clearInterval(lobbyTimer);
@@ -6456,7 +6457,10 @@ function renderCoins() {
       $('lobby-player-handle').textContent = '';
       $('lobby-player-handle').classList.add('hidden');
     }
-    if ($('lobby-player-level')) $('lobby-player-level').textContent = levelText;
+    if ($('lobby-player-level')) {
+      $('lobby-player-level').textContent = signed ? levelText : '';
+      $('lobby-player-level').classList.toggle('hidden', !signed);
+    }
     if ($('lobby-guest-signup')) {
       $('lobby-guest-signup').textContent = t('signUpLink');
       $('lobby-guest-signup').classList.toggle('hidden', !on || signed);

@@ -242,14 +242,14 @@
           <div class="header-actions">
             <!-- Dec 24, 2026 (Dannel): the lobby card shows @username and Level.
                  The coin balance sits on the flipping coin; both open the shop. -->
-            <button id="btn-lobby-coins" class="lobby-coin-btn hidden" type="button" data-open-shop aria-label="Shop">
+            <div id="btn-lobby-coins" class="lobby-coin-btn hidden" role="button" tabindex="0" data-open-shop aria-label="Shop">
               <span id="lobby-player-name" class="lobby-player-name"></span>
               <span id="lobby-player-handle" class="lobby-player-handle"></span>
               <span class="lobby-player-meta">
                 <span id="lobby-player-level" class="lobby-player-level"></span>
+                <a href="#" id="lobby-guest-signup" class="guest-signup-link hidden" data-i18n="signUpLink">Sign up</a>
               </span>
-            </button>
-            <a href="#" id="lobby-guest-signup" class="guest-signup-link hidden" data-i18n="signUpLink">Sign up</a>
+            </div>
           </div>
         </div>
 
