@@ -43,7 +43,7 @@ const I18N = {
     guestGuidedHint: 'Learn as you play',
     guestRegularHand: 'Regular hand',
     guestRegularHint: 'Jump straight into a match',
-    yourName: 'Your name',
+    yourName: '@user or email',
     createRoom: 'Create room',
     gameModeLabel: 'Game mode',
     modeClassic: 'Classic',
@@ -449,6 +449,10 @@ const I18N = {
     back: 'Back',
     authBadEmail: 'That @handle or email does not look right.',
     authUnknownHandle: 'No account found with that @handle.',
+    authEmailExists: 'That email already exists — please sign in.',
+    authUserExists: 'User exists — please select another one.',
+    guestFindingTable: 'Finding a table...',
+    guestPlayerFound: 'Player found — joining table...',
     authWait: 'Please wait a moment before asking for another code.',
     authMailFailed: 'We could not send the email. Try again in a minute.',
     authWrongCode: 'That code is not right. {n} tries left.',
@@ -879,6 +883,10 @@ const I18N = {
     back: 'Volver',
     authBadEmail: 'Ese @usuario o correo no parece correcto.',
     authUnknownHandle: 'No hay ninguna cuenta con ese @usuario.',
+    authEmailExists: 'Ese correo ya existe — por favor inicia sesion.',
+    authUserExists: 'Ese usuario ya existe — por favor elige otro.',
+    guestFindingTable: 'Buscando mesa...',
+    guestPlayerFound: 'Jugador encontrado — entrando a la mesa...',
     authWait: 'Espera un momento antes de pedir otro codigo.',
     authMailFailed: 'No pudimos enviar el correo. Intentalo en un minuto.',
     authWrongCode: 'Ese codigo no es correcto. Quedan {n} intentos.',
@@ -910,7 +918,7 @@ const I18N = {
     // Additional UI strings missing from ES
     rulesTitle: 'Como jugar',
     backToCreate: '← Volver a crear',
-    yourName: 'Tu nombre',
+    yourName: '@usuario o correo',
     createRoom: 'Crear sala',
     gameModeLabel: 'Modo de juego',
     modeClassic: 'Clasico',
@@ -4903,7 +4911,30 @@ function enterQuickPlayRoom(code, seatId, token) {
   clearInterval(state.pollTimer);
   state.pollTimer = setInterval(watchRoom, 1500);
 }
-async function tapQuickPlay() {
+const MATCHMAKING_MIN_MS = 5000;
+const MATCHMAKING_MAX_MS = 10000;
+const MATCHMAKING_POLL_MS = 2000;
+function showMatchmakingTransition(displayLabel) {
+  const wrap = $('guest-transition');
+  if (!wrap) return;
+  const nameEl = $('guest-transition-name');
+  if (nameEl) nameEl.textContent = displayLabel || '';
+  const statusEl = $('guest-transition-status');
+  if (statusEl) statusEl.textContent = t('guestFindingTable');
+  wrap.classList.remove('hidden', 'is-running');
+  void wrap.offsetWidth;
+  wrap.classList.add('is-running');
+}
+function hideMatchmakingTransition() {
+  const wrap = $('guest-transition');
+  if (!wrap) return;
+  wrap.classList.remove('is-running');
+  wrap.classList.add('hidden');
+}
+function sleepMs(ms) {
+  return new Promise((resolve) => setTimeout(resolve, Math.max(0, ms)));
+}
+async function tapQuickPlay(opts) {
   if (quickPlayBusy) return;
   if (!state.lobbyToken) { $('lobby-name').focus(); return; }
   primeRedHotWaitAudio(); // Quick Play can fill a Red Table; unlock during this tap
@@ -4911,8 +4942,31 @@ async function tapQuickPlay() {
   const btn = $('btn-quick-play');
   if (btn) btn.disabled = true;
   $('quick-play-msg').textContent = '';
+  const label = (opts && opts.displayLabel) || (state.account ? state.account.name : (state.lobbyName ? ('Guest' + state.lobbyName) : ''));
+  const startedAt = (opts && opts.startedAt) || Date.now();
+  if (!(opts && opts.transitionShown)) showMatchmakingTransition(label);
   try {
+    let matched = null;
+    while (!matched) {
+      const res = await postJson('/api/lobby/quick-play', { token: state.lobbyToken, name: state.lobbyName, multiplayerOnly: true }).then((r) => r.json()).catch(() => null);
+      if (res && res.ok && res.code && res.seatId) {
+        matched = res;
+        if ($('guest-transition-status')) $('guest-transition-status').textContent = t('guestPlayerFound');
+        break;
+      }
+      const elapsed = Date.now() - startedAt;
+      if (elapsed >= MATCHMAKING_MAX_MS) break;
+      await sleepMs(Math.min(MATCHMAKING_POLL_MS, MATCHMAKING_MAX_MS - elapsed));
+    }
+    if (matched) {
+      const remainMin = MATCHMAKING_MIN_MS - (Date.now() - startedAt);
+      if (remainMin > 0) await sleepMs(remainMin);
+      hideMatchmakingTransition();
+      enterQuickPlayRoom(matched.code, matched.seatId, matched.token);
+      return;
+    }
     const res = await postJson('/api/lobby/quick-play', { token: state.lobbyToken, name: state.lobbyName }).then((r) => r.json()).catch(() => null);
+    hideMatchmakingTransition();
     if (res && res.ok && res.code && res.seatId) {
       enterQuickPlayRoom(res.code, res.seatId, res.token);
       return;
@@ -4923,6 +4977,7 @@ async function tapQuickPlay() {
     }
     $('quick-play-msg').textContent = (res && res.message && (res.message[lang] || res.message.en)) || t('quickPlayFail');
   } finally {
+    hideMatchmakingTransition();
     quickPlayBusy = false;
     if (btn) btn.disabled = false;
   }
@@ -5917,9 +5972,11 @@ function updateNamePreview() {
     return true;
   }
   const raw = input.value;
-  if (!raw.trim()) {
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.startsWith('@') || trimmed.includes('@')) {
     box.classList.add('hidden');
     box.textContent = '';
+    box.classList.remove('error');
     return false;
   }
   const pv = previewFor(raw, 'guest');
@@ -5983,8 +6040,47 @@ function hideGuestChoice() {
   $('lobby-enter').classList.remove('hidden');
   renderGuestPlayButton();
 }
+function formatGuestAtName(raw) {
+  const stripped = String(raw == null ? '' : raw).trim().replace(/^@+/, '');
+  const clean = Names.stripGuestPrefix(Names.cleanName(stripped).name);
+  if (!clean) return '';
+  return clean === clean.toLowerCase() ? (clean.charAt(0).toUpperCase() + clean.slice(1)) : clean;
+}
+async function startGuestDirectTable(raw) {
+  if (guestPlayBusy || enteringLobby || quickPlayBusy) return;
+  if (state.account) return;
+  const clean = formatGuestAtName(raw);
+  const check = Names.checkPlayerName(clean);
+  if (check.error) {
+    const msg = Names.NAME_MSGS[check.error];
+    $('lobby-msg').textContent = (msg && (msg[lang] || msg.en)) || check.error;
+    $('lobby-name').focus();
+    return;
+  }
+  guestPlayBusy = true;
+  $('lobby-msg').textContent = '';
+  const startedAt = Date.now();
+  const displayLabel = 'Guest' + check.name;
+  showMatchmakingTransition(displayLabel);
+  try {
+    $('lobby-name').value = check.name;
+    await enterLobby();
+    if (!state.lobbyToken) {
+      hideMatchmakingTransition();
+      return;
+    }
+    await tapQuickPlay({ displayLabel, startedAt, transitionShown: true });
+  } finally {
+    guestPlayBusy = false;
+  }
+}
 function tapPlayAsGuest() {
   if (state.account) return;
+  const raw = String(($('lobby-name') && $('lobby-name').value) || '').trim();
+  if (raw.startsWith('@')) {
+    startGuestDirectTable(raw);
+    return;
+  }
   showGuestChoice();
 }
 function tapGuestGuided() {
@@ -6033,7 +6129,7 @@ $('btn-name-edit').onclick = () => hideNameConfirm(true);
 // Nov 29, 2026: optional email sign-in (a 6-digit code, no password), one
 // permanent name, XP and levels. Guests keep playing exactly as before.
 const AUTH_ERRORS = {
-  'bad-email': 'authBadEmail', 'unknown-handle': 'authUnknownHandle', 'rate-limited': 'authWait', 'mail-failed': 'authMailFailed',
+  'bad-email': 'authBadEmail', 'unknown-handle': 'authUnknownHandle', 'email-exists': 'authEmailExists', 'user-exists': 'authUserExists', 'rate-limited': 'authWait', 'mail-failed': 'authMailFailed',
   'expired': 'authExpired', 'no-code': 'authNoCode', 'too-many-tries': 'authNoCode',
   'name-taken': 'authNameTaken', 'name-short': 'authNameShort', 'name-long': 'authNameLong',
   'name-chars': 'authNameChars', 'name-reserved': 'authNameReserved', 'name-bot': 'nameIsBot',
@@ -7211,7 +7307,7 @@ async function authVerify() {
   const res = await postJson('/api/auth/verify', { email: authState.email, code }).then((r) => r.json()).catch(() => null);
   $('btn-auth-verify').disabled = false;
   if (!res || !res.ok) { $('auth-msg').textContent = authErrorText(res); return; }
-  if (res.needsName) { $('auth-name-input').value = ''; authStep('auth-name'); return; }
+  if (res.needsName) { $('auth-name-input').value = authState.pendingSignupName || ''; authState.pendingSignupName = ''; authStep('auth-name'); return; }
   // R59: an existing account must see "You will appear as: <locked name>" and
   // press Continue before it can reach the lobby or a table.
   await refreshAccount();
@@ -7309,9 +7405,34 @@ async function authConfirmName() {
     $('lobby-msg').textContent = t(promoErrorKey(res.promo));
   }
 }
-$('btn-signin').onclick = () => openAuth('auth-email', 'signup');
+async function landingSignUp() {
+  const raw = String(($('lobby-name') && $('lobby-name').value) || '').trim();
+  authState.pendingSignupName = '';
+  $('lobby-msg').textContent = '';
+  if (!raw) {
+    if ($('auth-email-input')) $('auth-email-input').value = '';
+    openAuth('auth-email', 'signup');
+    return;
+  }
+  const btn = $('btn-signin');
+  if (btn) btn.disabled = true;
+  const res = await postJson('/api/auth/signup-check', { input: raw }).then((r) => r.json()).catch(() => null);
+  if (btn) btn.disabled = false;
+  if (!res || !res.ok) {
+    $('lobby-msg').textContent = authErrorText(res);
+    return;
+  }
+  if (res.kind === 'email') {
+    if ($('auth-email-input')) $('auth-email-input').value = res.email;
+  } else {
+    if ($('auth-email-input')) $('auth-email-input').value = '';
+    if (res.kind === 'handle' && res.name) authState.pendingSignupName = res.name;
+  }
+  openAuth('auth-email', 'signup');
+}
+$('btn-signin').onclick = landingSignUp;
 async function landingSignIn() {
-  const raw = ($('lobby-name') && $('lobby-name').value.trim()) || '';
+  const raw = String(($('lobby-name') && $('lobby-name').value) || '').trim();
   if (!raw || (!raw.startsWith('@') && !raw.includes('@'))) {
     openAuth('auth-email', 'signin');
     return;

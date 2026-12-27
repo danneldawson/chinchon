@@ -51,7 +51,7 @@
                   <button class="lang-btn active" data-lang="en">English</button>
                   <button class="lang-btn" data-lang="es">Español</button>
                 </div>
-                <input id="lobby-name" type="text" data-i18n-placeholder="yourName" placeholder="Your name" minlength="3" maxlength="80" autocapitalize="off" autocorrect="off" spellcheck="false" />
+                <input id="lobby-name" type="text" data-i18n-placeholder="yourName" placeholder="@user or email" minlength="3" maxlength="80" autocapitalize="off" autocorrect="off" spellcheck="false" />
                 <!-- R59 (Dec 13, 2026, Dannel): live preview of the final name and a
                      confirm step before continuing. -->
                 <p id="name-preview" class="name-preview hidden" aria-live="polite"></p>
@@ -107,6 +107,26 @@
             <span class="guest-choice-sub" data-i18n="guestRegularHint">Jump straight into a match</span>
           </button>
           <button id="btn-guest-choice-back" class="guest-choice-back" type="button" data-i18n="back">Back</button>
+        </div>
+      </div>
+
+      <!-- Dec 27, 2026: 10-second logo-drawing matchmaking transition (5s x 2)
+           for Play Now as a Guest and lobby Quick Play. -->
+      <div id="guest-transition" class="guest-transition hidden" role="status" aria-live="polite">
+        <div class="guest-transition-card">
+          <svg id="guest-transition-logo" class="guest-transition-svg" viewBox="0 0 64 56.574" width="128" height="113" aria-hidden="true">
+            <g transform="translate(0 -3.684)">
+              <line class="logo-draw-stroke logo-draw-bar" x1="0" y1="31.78" x2="64" y2="31.78" pathLength="100" />
+              <g transform="translate(-6.53 3.18) scale(0.105)">
+                <circle class="logo-draw-stroke logo-draw-outer" cx="376.2" cy="274.2" r="242.7" pathLength="100" />
+                <circle class="logo-draw-stroke logo-draw-inner" cx="409.6" cy="251.4" r="164.0" pathLength="100" />
+                <rect class="logo-draw-stroke logo-draw-pip" x="433.4" y="154.0" width="66.0" height="66.0" pathLength="100" />
+              </g>
+            </g>
+          </svg>
+          <p id="guest-transition-name" class="guest-transition-name"></p>
+          <p id="guest-transition-status" class="guest-transition-status" data-i18n="guestFindingTable">Finding a table...</p>
+          <div class="guest-transition-bar" aria-hidden="true"><div id="guest-transition-bar-fill" class="guest-transition-bar-fill"></div></div>
         </div>
       </div>
 
