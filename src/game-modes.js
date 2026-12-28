@@ -131,7 +131,8 @@ function allowLayoffs(mode) {
 // Classic, Minus 10, and Smoking Break keep two lay-off rounds so leftover
 // cards can still fit after others lay. Chinchon mode never allows lay-offs,
 // so one round is enough: lay your melds and count. One Killer Round ends
-// on the close.
+// on the close. A 2-player hand is capped at one pass in layoff-interactive
+// (Dec 28, 2026): there is no other opponent left to extend the table.
 function layoffTurns(mode) {
   return allowLayoffs(mode) ? 2 : 1;
 }

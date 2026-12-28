@@ -21,6 +21,10 @@ function without(cards, subset) {
 //   3. The closer gets a final chance to shed their own leftover card if a
 //      gap opened up while others were laying down.
 //
+// This automatic resolver is already a single pass. The interactive lay-off
+// (layoff-interactive.js) uses two passes when 3+ players are still in the
+// hand, and one pass when only 2 active players remain (Dec 28, 2026).
+//
 // Laying off is optional in the code, but every unshed card is counted, so
 // a rational player always sheds everything they can.
 
