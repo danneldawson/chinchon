@@ -35,7 +35,7 @@ window.addEventListener('error', reportClientError);
 // ----------------------------------------------------------- i18n
 const I18N = {
   en: {
-    title: 'CHINCHON',
+    title: 'Play Chinchón Online',
     joinLobby: 'Join lobby',
     goToLobby: 'Go to Lobby',
     playNowGuest: 'Play Now as a Guest',
@@ -181,7 +181,8 @@ const I18N = {
     resume: 'Resume',
     // Lobby (global landing) strings — these were previously hardcoded English.
     rules: 'Rules',
-    tagline: 'Gin Rummy\u2019s cousin',
+    tagline: 'Gin Rummy\u2019s Spanish-deck cousin — play free in your browser against bots or with friends, no download needed.',
+    howToPlayChinchon: 'How to play Chinchón',
     lobbyTitle: 'Lobby',
     generalChat: 'General chat',
     noMessagesYet: 'No messages yet',
@@ -564,7 +565,7 @@ const I18N = {
     roomSoundOff: 'Sound off (tap to unmute)',
   },
   es: {
-    title: 'CHINCHON',
+    title: 'Juega al Chinchón Online',
     joinLobby: 'Entrar a la sala',
     goToLobby: 'Ir a la sala',
     playNowGuest: 'Jugar ahora como invitado',
@@ -627,7 +628,8 @@ const I18N = {
     pausedSoloBanner: 'Tu partida en solitario esta en pausa.',
     hold: 'Pausar',
     resume: 'Reanudar',
-    tagline: 'El primo del Gin Rummy',
+    tagline: 'El primo del Gin Rummy con baraja española: juega gratis en el navegador contra bots o con amigos, sin descargar nada.',
+    howToPlayChinchon: 'Como jugar al Chinchon',
     lobbyTitle: 'Sala',
     generalChat: 'Chat general',
     noMessagesYet: 'Sin mensajes todavia',
@@ -1099,14 +1101,14 @@ const RULES_EN = [
   {
     mode: 'Classic Mode',
     sections: [
-      { title: 'How to win', body: 'You win Chinchon by getting all 7 of your cards into melds, with nothing left over — that\'s a chinchon, and you win the hand outright. If you can\'t make a perfect hand, you win by having the lowest leftover points when the match ends.' },
+      { title: 'How to win', body: 'You win a Classic match by closing with a Chinchon — all 7 cards in one single meld — which wins the entire match outright, or by being the last player remaining under 101 points. If every remaining player crosses 101 on the same hand, the lowest total score wins.' },
       { title: 'The deck', body: 'We play with 80 cards: two Spanish decks of 40. Each suit — Oros (coins), Copas (cups), Espadas (swords), Bastos (clubs) — has ranks 1 through 7, plus 10, 11, and 12. The 1 of Oros is wild: it can stand in for any card in a meld (only one wild per meld), but it can also be used as a natural 1.' },
       { title: 'Your hand', body: 'You will always hold seven cards. On your turn, draw one card from the stock or the discard pile, then discard one — so you always have seven cards in your hand.' },
       { title: 'Runs', body: 'A run is three or more cards of the same suit, in order. Because the deck skips 8 and 9, the sequence flows right from 7 to 10 — so 6-7-10 is a valid run, and 11-12-1 is also a valid run. The wild 1 of Oros can fill in anywhere a card is needed. Two limits: it cannot be used as a second wild in a chinchon win — but if two 1s of Oros are in a trio, one must be the actual 1 of Oros. Otherwise it can be any card, anywhere.' },
       { title: 'Sets', body: 'A set is three or more cards of the same rank, any suits — like three 10s.' },
-      { title: 'Closing', body: 'When your 7 cards are melds with a small leftover, you can close. A clean close is a 4-card meld plus a 3-card meld with nothing left — that scores −10. You can also close with two 3-card melds and one leftover card worth 5 or less.' },
+      { title: 'Closing', body: 'When your 7 cards are melds with a small leftover, you can close. A clean close is a 4-card meld plus a 3-card meld with nothing left — that scores −10. You can also close with two 3-card melds and one leftover card worth 5 or less. After a close that is not a Chinchon, the other active players lay down their melds and can lay off leftover cards onto table melds. A 2-player hand has 1 lay-off pass; 3 or more active players have 2 passes.' },
       { title: 'Scoring', body: 'The computer keeps the score — you never do. After everyone reveals their hands, the computer counts each player\'s leftover cards. Face cards 10, 11, 12 count as 10 each; the 1 of Oros counts as 0 (it\'s wild); other cards count their number. A clean close by the closer scores −10. The floor is −50 — but you don\'t win automatically at −50; it just means you\'re the farthest from the 101-out line.' },
-      { title: 'Out and match', body: 'Players who reach 101 or more points are out — eliminated on their own, by their own score. More than one player can be eliminated in the same round, until only one player remains standing as the winner. 2 to 7 players.' },
+      { title: 'Out and match', body: 'Players who reach 101 or more points are out. More than one player can be eliminated in the same round. The last player remaining under 101 wins, unless someone hits Chinchon first. If every remaining player crosses 101 on the same hand, the lowest total score wins. 2 to 7 players.' },
     ],
   },
   {
@@ -1146,14 +1148,14 @@ const RULES_ES = [
   {
     mode: 'Modo Clasico:',
     sections: [
-      { title: 'Como ganar:', body: 'Ganas el Chinchon dejando las 7 cartas en meles, sin nada de sobrante — eso es un chinchon, y ganas la mano directamente. Si no puedes armar la mano perfecta, ganas teniendo los puntos sobrantes mas bajos cuando termina la partida.' },
+      { title: 'Como ganar:', body: 'Ganas una partida Clasica cerrando con un Chinchon — las 7 cartas en una sola combinacion — que gana la partida entera, o siendo el ultimo jugador que sigue por debajo de 101 puntos. Si todos los jugadores que quedan cruzan 101 en la misma mano, gana el puntaje total mas bajo.' },
       { title: 'La baraja:', body: 'Jugamos con 80 cartas: dos barajas españolas de 40. Cada palo — Oros, Copas, Espadas, Bastos o equivalentes  — tiene los numeros del 1 al 7, mas el 10, el 11 y el 12. El 1 de Oros es comodin: puede ocupar el lugar de cualquier carta en un mele (solo un comodin por mele), pero tambien puede usarse como un 1 natural.' },
       { title: 'Tu mano:', body: 'Siempre tendras siete cartas. En tu turno, robas una carta del mazo o de la pila de descarte, y luego debes descartar una — asi siempre tienes siete cartas en la mano.' },
       { title: 'Escaleras:', body: 'Una escalera es tres o mas cartas del mismo palo, en orden. Como la baraja salta el 8 y el 9, la secuencia pasa del 7 al 10 — asi que 6-7-10 es una escalera valida, y tambien lo es 11-12-1. El comodin 1 de Oros puede llenar cualquier hueco. Dos limites: no puede usarse como segundo comodin en un chinchon — pero si hay dos 1 de Oros en un trio, uno debe ser el 1 de Oros real. Fuera de eso, puede ser cualquiera, en cualquier lugar.' },
       { title: 'Grupos:', body: 'Un grupo es tres o mas cartas del mismo numero, de cualquier palo — como tres 10.' },
-      { title: 'Cerrar:', body: 'Cuando tus 7 cartas forman meles con un pequeño sobrante, puedes cerrar. Un cierre limpio es un mele de 4 mas un mele de 3 sin nada de sobrante — eso suma −10. O dos meles de 3 con una carta sobrante que valga 5 o menos.' },
+      { title: 'Cerrar:', body: 'Cuando tus 7 cartas forman meles con un pequeño sobrante, puedes cerrar. Un cierre limpio es un mele de 4 mas un mele de 3 sin nada de sobrante — eso suma −10. O dos meles de 3 con una carta sobrante que valga 5 o menos. Tras un cierre que no es Chinchon, los demas jugadores activos bajan sus meles y pueden pegar cartas sobrantes. Con 2 jugadores activos hay 1 ronda para pegar; con 3 o mas hay 2.' },
       { title: 'Puntaje:', body: 'La computadora lleva el puntaje — tu nunca. Cuando todos muestran sus manos, la computadora cuenta las cartas sobrantes de cada jugador. Las figuras 10, 11, 12 valen 10 cada una; el 1 de Oros vale 0 (es comodin); las demas cartas valen su numero. Un cierre limpio del que cierra suma −10. El piso es −50 — pero no ganas automaticamente con −50; solo significa que estas mas lejos de la linea de salida en 101.' },
-      { title: 'Salida y partida:', body: 'Los jugadores que llegan a 101 puntos o mas quedan fuera — eliminados por su propia cuenta, por su propio puntaje. Mas de un jugador puede quedar fuera en la misma ronda, hasta que solo quede un jugador en pie como ganador. De 2 a 7 jugadores.' },
+      { title: 'Salida y partida:', body: 'Los jugadores que llegan a 101 puntos o mas quedan fuera. Mas de un jugador puede quedar fuera en la misma ronda. Gana el ultimo jugador que sigue por debajo de 101, salvo que alguien haga Chinchon antes. Si todos los que quedan cruzan 101 en la misma mano, gana el puntaje total mas bajo. De 2 a 7 jugadores.' },
     ],
   },
   {
@@ -1535,7 +1537,7 @@ function applyLang() {
   document.documentElement.lang = lang;
   $('title').textContent = t('title');
   if (window.ChinchonLegal) window.ChinchonLegal.renderChrome(lang);
-  else document.title = lang === 'es' ? 'Play Chinchón — Juego de Cartas Español Online' : 'Play Chinchón — Spanish Card Game Online';
+  else document.title = lang === 'es' ? 'Play Chinchón — Juego de Cartas Español Online' : 'Play Chinchón Online — Spanish Card Game in Your Browser';
   document.querySelectorAll('[data-i18n]').forEach((el) => {
     const key = el.dataset.i18n;
     if (key) el.textContent = t(key);
@@ -1547,9 +1549,9 @@ function applyLang() {
   if (typeof paintLandingPreview === 'function') paintLandingPreview();
   const landingRules = document.getElementById('btn-landing-rules');
   if (landingRules) {
-    landingRules.setAttribute('href', lang === 'es' ? '/rules?lang=es' : '/rules');
-    landingRules.setAttribute('aria-label', t('rules'));
-    landingRules.setAttribute('title', t('rules'));
+    landingRules.setAttribute('href', '#home-guide');
+    landingRules.setAttribute('aria-label', t('howToPlayChinchon'));
+    landingRules.setAttribute('title', t('howToPlayChinchon'));
   }
   const lobbyRules = document.getElementById('btn-rules-top');
   if (lobbyRules) lobbyRules.setAttribute('aria-label', t('rules'));
@@ -5958,6 +5960,16 @@ $('btn-gameplay-tutorial').onclick = () => {
 $('btn-landing-tutorial').onclick = () => {
   if (window.GuidedTutorial) window.GuidedTutorial.start('landing');
 };
+if ($('btn-guide-tutorial')) {
+  $('btn-guide-tutorial').onclick = () => {
+    if ($('btn-landing-tutorial')) $('btn-landing-tutorial').click();
+  };
+}
+if ($('btn-guide-guest')) {
+  $('btn-guide-guest').onclick = () => {
+    if ($('btn-play-guest')) $('btn-play-guest').click();
+  };
+}
 
 // Leave the global lobby entirely: drop the name + token on the server, clear
 // localStorage, stop polling, and return to the landing (name-entry) screen.

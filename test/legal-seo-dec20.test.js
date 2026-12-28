@@ -125,12 +125,12 @@ test('viewport allows pinch zoom on every public HTML page', () => {
 });
 
 test('home page has canonical host, hreflang, and a descriptive title', () => {
-  assert.match(HTML, /<title>Play Chinchón — Spanish Card Game Online<\/title>/);
+  assert.match(HTML, /<title>Play Chinchón Online — Spanish Card Game in Your Browser<\/title>/);
   assert.match(HTML, /<link rel="canonical" href="https:\/\/playchinchon.com\/"/);
   assert.match(HTML, /hreflang="en" href="https:\/\/playchinchon.com\/"/);
   assert.match(HTML, /hreflang="es" href="https:\/\/playchinchon.com\/es\/"/);
   assert.match(HTML, /hreflang="x-default" href="https:\/\/playchinchon.com\/"/);
-  assert.match(HTML, /<meta name="description" content="Play Chinchón online:/);
+  assert.match(HTML, /<meta name="description" content="Play Chinchón in your browser against bots or with friends\./);
   assert.doesNotMatch(HTML, /<title>CHINCHON<\/title>/);
   assert.doesNotMatch(HTML, /<title>Chinchon<\/title>/);
 });
@@ -144,7 +144,7 @@ test('public GET routes return 200 HTML or text, with SEO tags and accurate copy
     assert.equal(home.status, 200);
     assert.match(home.headers['content-type'], /text\/html/);
     assert.match(home.body, /<html lang="en">/);
-    assert.match(home.body, /Play Chinchón — Spanish Card Game Online/);
+    assert.match(home.body, /Play Chinchón Online — Spanish Card Game in Your Browser/);
     assert.match(home.body, /rel="canonical" href="https:\/\/playchinchon.com\/"/);
     assert.match(home.body, /href="\/rules"/);
     assert.doesNotMatch(home.body, /maximum-scale=1/);

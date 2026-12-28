@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Play Chinchón — Spanish Card Game Online</title>
+  <title>Play Chinchón Online — Spanish Card Game in Your Browser</title>
   <link rel="canonical" href="https://playchinchon.com/" />
   <link rel="alternate" hreflang="en" href="https://playchinchon.com/" />
   <link rel="alternate" hreflang="es" href="https://playchinchon.com/es/" />
@@ -12,9 +12,50 @@
   <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
   <link rel="icon" href="/favicon-16.png" sizes="16x16" type="image/png" />
   <link rel="apple-touch-icon" href="/favicon-256.png" />
-  <meta name="description" content="Play Chinchón online: the Spanish card game. Play solo against bots or with friends in a lobby or private room." />
-  <meta property="og:title" content="Play Chinchón — Spanish Card Game Online" />
-  <meta property="og:description" content="Play Chinchón online: the Spanish card game. Play solo against bots or with friends in a lobby or private room." />
+  <meta name="description" content="Play Chinchón in your browser against bots or with friends. Start as a guest with no account, or learn the Spanish card game with a guided tutorial." />
+  <meta property="og:title" content="Play Chinchón Online — Spanish Card Game in Your Browser" />
+  <meta property="og:description" content="Play Chinchón in your browser against bots or with friends. Start as a guest with no account, or learn the Spanish card game with a guided tutorial." />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "https://playchinchon.com/#website",
+        "name": "Play Chinchón",
+        "url": "https://playchinchon.com/",
+        "inLanguage": ["en", "es"],
+        "description": "Play Chinchón in your browser against bots or with friends. Start as a guest with no account, or learn the Spanish card game with a guided tutorial."
+      },
+      {
+        "@type": ["VideoGame", "WebApplication"],
+        "@id": "https://playchinchon.com/#game",
+        "name": "Play Chinchón",
+        "url": "https://playchinchon.com/",
+        "applicationCategory": "GameApplication",
+        "operatingSystem": "Any",
+        "browserRequirements": "Requires a modern web browser",
+        "genre": "Card game",
+        "gamePlatform": "Web browser",
+        "playMode": ["SinglePlayer", "MultiPlayer"],
+        "numberOfPlayers": {
+          "@type": "QuantitativeValue",
+          "minValue": 2,
+          "maxValue": 7
+        },
+        "inLanguage": ["en", "es"],
+        "isAccessibleForFree": true,
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD",
+          "availability": "https://schema.org/InStock"
+        },
+        "description": "Play Chinchón in your browser against bots or with friends. Start as a guest with no account, or learn the Spanish card game with a guided tutorial."
+      }
+    ]
+  }
+  </script>
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://playchinchon.com/" />
   <meta property="og:image" content="https://playchinchon.com/og-image.jpg" />
@@ -40,8 +81,8 @@
       <div class="brand-lockup">
         <img class="brand-mark-yellow" src="/brand-mark-yellow.svg" alt="" />
         <div>
-          <h1 id="title">CHINCHON</h1>
-          <p id="tagline" class="tagline" data-i18n="tagline">Gin Rummy&rsquo;s cousin</p>
+          <h1 id="title">Play Chinchón Online</h1>
+          <p id="tagline" class="tagline" data-i18n="tagline">Gin Rummy&rsquo;s Spanish-deck cousin — play free in your browser against bots or with friends, no download needed.</p>
           <p id="lobby-screen-label" class="tagline lobby-screen-label" data-i18n="lobbyTitle">Lobby</p>
         </div>
       </div>
@@ -89,7 +130,11 @@
             <div class="auth-oauth-divider"><span data-i18n="oauthOrEmail">or continue with email</span></div>
           </div>
                 <p class="landing-links">
-                  <a id="btn-landing-rules" class="landing-rules-link" href="/rules" aria-label="Rules" title="Rules"><span class="landing-rules-icon" aria-hidden="true">i</span></a>
+                  <a id="btn-landing-rules" class="landing-howto-link" href="#home-guide" data-i18n="howToPlayChinchon">How to play Chinchón</a>
+                </p>
+                <p class="home-lang-crawl">
+                  <a href="/es/">Español</a>
+                  <span class="home-en-back"> · <a href="/">Play in English</a></span>
                 </p>
                 <!-- Guided tutorial on the landing page (Dec 13, 2026, Dannel): the same
                      three lessons as the Rules screen's tutorial button. -->
@@ -332,6 +377,103 @@
           </div>
         </section>
       </div>
+    <!-- Crawlable newcomer guide: present in the initial HTML for search and AI
+         crawlers. Hidden only after the player enters the lobby, tutorial, rules
+         screen, a room, or a live table. -->
+    <article id="home-guide" class="home-guide">
+      <h2 id="what-is-chinchon">What is Chinchón?</h2>
+      <p>Chinchón is a Spanish rummy-family card game: draw, discard, and group seven cards into runs and sets. Play Chinchón is that game in your browser, with an 80-card double Spanish deck and 2 to 7 players, against bots or with friends.</p>
+
+      <h2 id="how-to-play-online">How to play Chinchón online on Play Chinchón</h2>
+      <p>You play Chinchón online on Play Chinchón by opening this site, starting as a guest or signing in, then choosing tutorial, solo, or a live table.</p>
+      <ol>
+        <li>Open Play Chinchón in your browser. Nothing to install.</li>
+        <li>Play Now as a Guest, or sign in to save XP, stats, Coins, and Premier Pass.</li>
+        <li>Start tutorial, or enter the lobby for Play solo, Quick Play, Multiplayer, or Join with Code.</li>
+        <li>Draw one card, discard one card, and close when your seven cards form legal melds.</li>
+      </ol>
+
+      <h3>Learn with the guided tutorial</h3>
+      <p>Start tutorial opens a private coached lesson for draws, discards, melds, and closing. Play Now as a Guest then offers Guided hand, which teaches as you play, or Regular hand, which jumps straight into a match.</p>
+
+      <h3>Play solo against bots</h3>
+      <p>Play solo lets you choose a deck and mode, then start against bots. One bot is free, including beginner Wanape.Bot. Pause a solo game and resume it within 24 hours.</p>
+
+      <h3>Play live with friends or other players</h3>
+      <p>Quick Play seats you at an open table, or starts a bot game if nobody is waiting. Multiplayer opens Create a room. Join with Code sits you at a friend’s table with their 4-letter room code.</p>
+
+      <h2 id="rules-in-brief">Chinchón rules in brief</h2>
+      <p>These notes describe Classic Mode, the free default on Play Chinchón. Full tables for every live mode are on the <a href="/rules">Rules</a> page.</p>
+
+      <h3>The 80-card deck and your hand</h3>
+      <p>Classic Mode uses two 40-card Spanish decks: 80 cards. Suits are Oros, Copas, Espadas, and Bastos, ranks 1–7 and 10–12, with no 8s or 9s. The 1 of Oros is wild and worth 0. Each player holds 7 cards. Tables seat 2–7.</p>
+
+      <h3>Runs and sets</h3>
+      <p>A run is three or more cards of the same suit in order. Because 8 and 9 are missing, 7 connects directly to 10, so 6-7-10 is a run. The wrap 11-12-1 is legal and must end at 1; 12-1-2 is not a run. A set is three or more cards of the same rank.</p>
+
+      <figure class="guide-hand" aria-labelledby="guide-hand-caption">
+        <figcaption id="guide-hand-caption">Classic 7-card hand: 6-7-10 Copas run, plus a set of 11s completed by the wild 1 of Oros.</figcaption>
+        <div class="guide-hand-groups">
+          <div class="guide-meld">
+            <p class="guide-meld-label">6-7-10 same-suit run — 7 connects directly to 10</p>
+            <div class="guide-cards">
+              <div class="card copas guide-card" aria-label="6 of Copas"><span class="rank">6</span><span class="emblem-wrap"><svg viewBox="0 0 100 100" class="emblem" fill="currentColor" aria-hidden="true"><path d="M14 6H86V28L70 44H30L14 28Z"/><path d="M50 38 64.32 57 50 76 35.68 57Z"/><path d="M45 72H55L86 94H14Z"/></svg></span></div>
+              <div class="card copas guide-card" aria-label="7 of Copas"><span class="rank">7</span><span class="emblem-wrap"><svg viewBox="0 0 100 100" class="emblem" fill="currentColor" aria-hidden="true"><path d="M14 6H86V28L70 44H30L14 28Z"/><path d="M50 38 64.32 57 50 76 35.68 57Z"/><path d="M45 72H55L86 94H14Z"/></svg></span></div>
+              <div class="card copas guide-card" aria-label="10 of Copas"><span class="rank">10</span><span class="emblem-wrap"><svg viewBox="0 0 100 100" class="emblem" fill="currentColor" aria-hidden="true"><path d="M14 6H86V28L70 44H30L14 28Z"/><path d="M50 38 64.32 57 50 76 35.68 57Z"/><path d="M45 72H55L86 94H14Z"/></svg></span></div>
+            </div>
+          </div>
+          <div class="guide-meld">
+            <p class="guide-meld-label">3-card same-rank set of 11s, completed by the wild</p>
+            <div class="guide-cards">
+              <div class="card espadas guide-card" aria-label="11 of Espadas"><span class="rank">11</span><span class="emblem-wrap"><svg viewBox="0 0 100 100" class="emblem" fill="currentColor" aria-hidden="true"><path d="M50 4 64 22V64H36V22Z"/><path d="M18 64h64v11H18Z"/><path d="M45 73h10v14H45Z"/><path d="M43 91a7 7 0 1 0 14 0a7 7 0 1 0-14 0Z"/></svg></span></div>
+              <div class="card bastos guide-card" aria-label="11 of Bastos"><span class="rank">11</span><span class="emblem-wrap"><svg viewBox="0 0 100 100" class="emblem" fill="currentColor" aria-hidden="true"><g transform="translate(50 50) rotate(38) scale(1.06) translate(-50 -50)"><path d="M32.38 9 50-4 67.62 9 69 21 61 85 59.76 91 50 104 40.24 91 39 85 31 21Z"/><path d="M17 40a11 11 0 1 0 22 0a11 11 0 1 0-22 0Z"/><path d="M61 64a11 11 0 1 0 22 0a11 11 0 1 0-22 0Z"/></g></svg></span></div>
+              <div class="card oros has-wild guide-card" aria-label="1 of Oros, wild, 0 deadwood, completes the set of 11s">
+                <span class="marca">
+                  <svg class="marca-mark marca-large" viewBox="106.8 4.8 538.8 538.8" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M106.8 274.2a269.4 269.4 0 1 0 538.8 0a269.4 269.4 0 1 0-538.8 0ZM193.6 251.6a216 216 0 1 0 432 0a216 216 0 1 0-432 0Z"/><circle cx="409.6" cy="251.4" r="164" fill="none" stroke="currentColor" stroke-width="19.8"/><rect x="443.1" y="163.7" width="46.6" height="46.6"/></svg>
+                  <svg class="marca-mark marca-small" viewBox="106.8 4.8 538.8 538.8" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M106.8 274.2a269.4 269.4 0 1 0 538.8 0a269.4 269.4 0 1 0-538.8 0ZM193.6 251.6a216 216 0 1 0 432 0a216 216 0 1 0-432 0Z"/><circle cx="409.6" cy="251.4" r="164" fill="none" stroke="currentColor" stroke-width="46.852"/><rect x="420.974" y="163.574" width="46.852" height="46.852"/></svg>
+                </span>
+                <span class="horizon" aria-hidden="true"></span>
+              </div>
+            </div>
+            <p class="guide-wild-note">Wild 1 of Oros: 0 deadwood, completes this meld.</p>
+          </div>
+        </div>
+        <div class="home-guide-cta">
+          <button id="btn-guide-tutorial" class="primary" type="button">Start tutorial</button>
+          <button id="btn-guide-guest" class="primary" type="button">Play Now as a Guest</button>
+        </div>
+      </figure>
+
+      <h3>Closing, scoring and winning</h3>
+      <p>You win a game of Chinchón on Play Chinchón by closing with a 7-card Chinchón, or by being the last player still under 101 points. In Classic Mode, a Chinchón is all 7 cards in one single meld and wins the match outright. A clean close covers all 7 cards with two melds, such as 4+3, and scores −10. You may also close with two 3-card melds plus 1 leftover card worth 5 or fewer. Face cards 10, 11, and 12 are worth 10, the 1 of Oros is 0, and pip cards keep face value.</p>
+      <p>After a non-Chinchón close, other active players lay down melds and can lay off leftovers onto table melds. Two active players get 1 lay-off pass; 3 or more get 2 passes. Players go out at 101 or more. The last player under 101 wins, unless someone hits Chinchón first. If every remaining player crosses 101 on the same hand, the lowest total score wins.</p>
+
+      <h3>Other game modes</h3>
+      <ul class="guide-modes">
+        <li><strong>Minus 10:</strong> clean closes only, each scoring −10; out at 51; reach −50 to win.</li>
+        <li><strong>Chinchón Mode:</strong> only a 7-card Chinchón closes, scores 0, and play continues; out at 76.</li>
+        <li><strong>One Killer Round:</strong> one round; only a 7-card Chinchón closes; winner takes 250 XP.</li>
+        <li><strong>Smoking Break:</strong> Classic rules, 30-second turn clock, out at 51.</li>
+        <li><strong>The Red Table:</strong> Premier Pass table that randomly rolls mode, deck, seats, outing point, and winning XP.</li>
+      </ul>
+      <p>Classic is free for everyone. Joining any hosted extra mode is free. Hosting extra modes unlocks via the lobby shop or Premier Pass.</p>
+
+      <h2 id="chinchon-faq">Chinchón questions and answers</h2>
+      <h3>Can I play Chinchón without an account?</h3>
+      <p>Yes. Guests can play the tutorial, Play solo, Quick Play, and rooms with a table name. Sign-in saves XP, stats, Coins, and Premier Pass.</p>
+      <h3>How many people can play?</h3>
+      <p>Play Chinchón tables seat 2–7 players.</p>
+      <h3>How does this differ from traditional 40-card Chinchón?</h3>
+      <p>Play Chinchón uses an 80-card double Spanish deck, seats 2–7 players, treats the wild 1 of Oros as worth 0, and allows the 11-12-1 wrap.</p>
+      <h3>Do finished matches award coins?</h3>
+      <p>Finished matches award XP, never coins. Coins come from purchases and from free or promotional bonuses such as signup or promo codes.</p>
+      <h3>What is Premier Pass?</h3>
+      <p>Premier Pass is a one-time lifetime unlock that lasts while playchinchon.com exists. It opens hosting for extra modes and The Red Table.</p>
+
+      <h2 id="more-on-play-chinchon">More on Play Chinchón</h2>
+      <p>See <a href="/rules">Rules</a>, <a href="/faq">FAQ</a>, <a href="/es/">Español</a>, and <a href="/terms">Terms</a>.</p>
+    </article>
+
       <footer id="site-footer" class="site-footer">
         <nav id="site-footer-nav" class="site-footer-nav" aria-label="Legal">
           <a href="/" data-footer="brand">Play Chinchón</a> · <a href="/rules" data-footer="rules">Rules</a> · <a href="/faq" data-footer="faq">FAQ</a> · <a href="/terms" data-footer="terms">Terms</a> · <a href="/privacy" data-footer="privacy">Privacy</a> · <a href="/refunds" data-footer="refunds">Refunds</a> · <a href="/cookies" data-footer="cookies">Cookies</a>
@@ -344,7 +486,7 @@
     <section id="gameplay" class="panel hidden">
       <div class="gameplay-screen">
         <button id="btn-gameplay-close" class="small" data-i18n="backToLobby">← Back to lobby</button>
-        <h1 id="gameplay-title" data-i18n="rulesTitle">How to play Chinchon</h1>
+        <h2 id="gameplay-title" data-i18n="rulesTitle">How to play Chinchon</h2>
         <div class="lang-toggle">
           <button id="btn-lang-en" class="lang-btn active" data-lang="en">English</button>
           <button id="btn-lang-es" class="lang-btn" data-lang="es">Español</button>

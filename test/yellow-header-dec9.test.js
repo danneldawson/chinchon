@@ -33,7 +33,7 @@ test('room buttons are yellow primaries; Quick Play sits beside Multiplayer', ()
 });
 
 test('header sizes and the shared pill', () => {
-  assert.match(css, /#title \{ font-size: min\(64px, 12vw\); \}/);
+  assert.match(css, /#title \{ font-size: clamp\(26px, 6\.4vw, 42px\); line-height: 1\.05; \}/);
   assert.match(css, /h1, h2 \{ letter-spacing: 2px; \}/);
   assert.match(css, /height: 0\.74em; width: auto; margin-top: 0\.358em;/);
   assert.match(css, /height: 35px; padding: 0 14px;/);
