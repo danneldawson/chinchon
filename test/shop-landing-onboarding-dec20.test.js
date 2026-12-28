@@ -165,7 +165,7 @@ test('HTTP: /rules is the crawlable rules page, and deck/back preview assets are
     const rules = await get('/rules');
     assert.strictEqual(rules.status, 200);
     assert.match(rules.type, /text\/html/);
-    assert.match(rules.body.toString(), /How to win/);
+    assert.match(rules.body.toString(), /How to Play Chinchón/);
     assert.match(rules.body.toString(), /rel="canonical" href="https:\/\/playchinchon.com\/rules"/);
     const home = await get('/');
     assert.match(home.body.toString(), /id="btn-landing-rules"/);

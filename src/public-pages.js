@@ -14,6 +14,7 @@ const EN_DESC = 'Play Chinchón in your browser against bots or with friends. St
 const ES_DESC = 'Juega a Play Chinchón online: el juego de cartas español. Juega solo contra bots o con amigos en el lobby o en una sala privada.';
 
 const gameModes = require('./game-modes');
+const { renderRulesPage, LAST_UPDATED } = require('./rules-page');
 
 const PUBLIC_PATHS = ['/', '/es/', '/rules', '/faq', '/privacy', '/terms', '/refunds', '/cookies'];
 
@@ -347,7 +348,7 @@ const PAGES = {
 
 function normalizePath(pathname) {
   const p = String(pathname || '/');
-  if (p === '/rules.html') return '/rules';
+  if (p === '/rules.html' || p === '/rules/') return '/rules';
   if (p === '/faq.html') return '/faq';
   if (p === '/privacy.html') return '/privacy';
   if (p === '/terms.html') return '/terms';
@@ -358,6 +359,7 @@ function normalizePath(pathname) {
 
 function renderPublicPage(pathname, lang) {
   const path = normalizePath(pathname);
+  if (path === '/rules') return renderRulesPage(lang);
   const page = PAGES[path];
   if (!page) return null;
   const l = lang === 'es' ? 'es' : 'en';
@@ -383,8 +385,15 @@ function robotsTxt() {
 }
 
 function sitemapXml() {
-  const urls = PUBLIC_PATHS.map((p) => `  <url><loc>${CANONICAL_HOST}${p === '/' ? '/' : p}</loc></url>`).join('\n');
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
+  const urls = PUBLIC_PATHS.map((p) => {
+    const loc = `${CANONICAL_HOST}${p === '/' ? '/' : p}`;
+    if (p === '/rules') {
+      return `  <url><loc>${loc}</loc><lastmod>${LAST_UPDATED}</lastmod></url>`;
+    }
+    return `  <url><loc>${loc}</loc></url>`;
+  });
+  urls.push(`  <url><loc>${CANONICAL_HOST}/rules?lang=es</loc><lastmod>${LAST_UPDATED}</lastmod></url>`);
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`;
 }
 
 function applyGameHead(html, lang) {
@@ -419,6 +428,7 @@ function applyGameHead(html, lang) {
     out = out.replace(/>Privacy<\/a>/g, '>Privacidad</a>');
     out = out.replace(/>Refunds<\/a>/g, '>Reembolsos</a>');
     out = out.replace(/href="\/rules"/g, 'href="/rules?lang=es"');
+    out = out.replace(/>How to play Chinchón<\/a>/, '>Cómo jugar al Chinchón</a>');
     out = out.replace(/href="\/faq"/g, 'href="/faq?lang=es"');
     out = out.replace(/href="\/terms"/g, 'href="/terms?lang=es"');
     out = out.replace(/href="\/privacy"/g, 'href="/privacy?lang=es"');

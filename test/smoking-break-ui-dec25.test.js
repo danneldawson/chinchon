@@ -54,10 +54,15 @@ test('Rules keep Classic copy and add a Smoking Break card under the other modes
   assert.match(es, /mode: 'Modo Clasico:'/);
   assert.match(es, /mode: 'Modo Ronda Mortal:'/);
   assert.match(es, /mode: 'Modo Pausa de Cigarro:'/);
+  const RULES_PAGE = fs.readFileSync(path.join(ROOT, 'src/rules-page.js'), 'utf8');
+  assert.match(RULES_PAGE, /Classic Mode/);
+  assert.match(RULES_PAGE, /Smoking Break/);
+  assert.match(RULES_PAGE, /Modo Pausa de Cigarro/);
+  assert.match(RULES_PAGE, /30-second/);
   assert.match(PAGES, /mode: 'Classic Mode'/);
   assert.match(PAGES, /You win a Classic match by closing with a Chinchón/);
   assert.match(PAGES, /mode: 'Smoking Break Mode'/);
   assert.match(PAGES, /Modo Pausa de Cigarro/);
   assert.match(APP, /function rulesForLang/);
-  assert.match(PAGES, /function publicRules/);
+  assert.match(PAGES, /renderRulesPage/);
 });

@@ -185,8 +185,8 @@ test('public GET routes return 200 HTML or text, with SEO tags and accurate copy
     }
 
     const rules = await get(port, '/rules');
-    assert.match(rules.body, /How to win/);
-    assert.match(rules.body, /1 of Oros is wild/);
+    assert.match(rules.body, /How to Play Chinchón/);
+    assert.match(rules.body, /1 of Oros/);
     const faq = await get(port, '/faq');
     assert.match(faq.body, /permanent/);
     assert.match(faq.body, /Stripe/);
