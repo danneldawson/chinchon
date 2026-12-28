@@ -2382,6 +2382,7 @@ function serialize(room, seatId, since, clockOpts) {
       isYourTurn: layoffYourTurn,
       yourRemaining: lo.remaining[viewerSeat] || [],
       // Dec 15, 2026: two lay-off rounds; on your last turn the button counts you.
+      // Dec 28, 2026: a 2-player hand has one pass, so the first turn is last.
       yourLastTurn: Array.isArray(lo.turns) ? (lo.turns[viewerSeat] || 0) >= layoffInteractive.layoffTurnsFor(lo) - 1 : true,
       order: lo.order,
       ready: lo.ready,

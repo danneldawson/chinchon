@@ -66,9 +66,9 @@ test('HTTP: at game over the last round\'s melds come back as finalTable', async
   assert.strictEqual((await api('POST', '/api/discard', { code, seat: me, cardId: '12-Espadas-0', close: true, melds })).status, 200);
   assert.strictEqual((await api('POST', '/api/layoff/ready', { code, seat: other })).status, 200);
   // Dec 9, 2026: a human closer with a leftover presses Ready on the wrap.
-  assert.strictEqual((await api('POST', '/api/layoff/ready', { code, seat: me })).status, 200);
-  // Dec 15, 2026: the lay-off goes round twice, so Ana has one more turn.
-  const done = await api('POST', '/api/layoff/ready', { code, seat: other });
+  // Dec 28, 2026: a 2-player hand is counted on that first Ready, so the
+  // closer's last word ends the lay-off. There is no second opponent turn.
+  const done = await api('POST', '/api/layoff/ready', { code, seat: me });
   assert.strictEqual(done.status, 200);
   const v = await state(code, other);
   assert.strictEqual(v.gameOver, true);

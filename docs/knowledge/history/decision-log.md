@@ -612,3 +612,7 @@ that **have not been made yet** (see "Pending code changes" in `../README.md`).
 
 ### Sun Dec 27, 2026: Smoking Break 30-second turns, clock starts on your turn
 - **D:** "Make the game mode smoking break to be 30 seconds turns and make the timer begin when it's actually my turn, I noticed it started running and the bots were playing, also make a chime sounds when my time is over, no need to chime for me when other people's time is over." Smoking Break / Pausa de Cigarro turn clock is **30 seconds** (was 15). The clock starts when it is that player's turn to act, after bot replay, deal/shuffle, and the pre-start countdown. Time-up chime plays only for the local player's own timeout. Tests: `test/smoking-break-clock-dec27.test.js`.
+
+### Mon Dec 28, 2026: 2-player lay-off is one pass
+- **D:** "Fix the game when 2 players the button for done wait for a second round is redundant. When 2 players only one round after closing is enough." When only 2 active players remain in the hand, the first Done counts and the lay-off ends (after the closer's last word if they hold a leftover). 3+ active players keep two rounds. Tests: `test/layoff-two-player-dec28.test.js`.
+- **D:** "Why not make this board to say everything without having to scroll." Match over on a phone grows into the spare height under the table so standings, leftover rows, XP, and eliminated fit without an inner scrollbar. Tests: `test/match-over-fit-dec28.test.js`.

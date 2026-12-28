@@ -4555,6 +4555,9 @@ function renderLayoff(lo) {
   layBtn.textContent = t('laySelected');
   // Dec 15, 2026 (Dannel): the lay-off goes round twice and "Not yet" is
   // gone. The one button ends your turn; on your last turn it counts you.
+  // Dec 28, 2026: a 2-player hand has one pass, so yourLastTurn is already
+  // true and the button is the finish label (Ready / Listo), never the
+  // redundant "Done — one more round".
   readyBtn.textContent = lo.yourLastTurn === false ? t('doneRound') : t('ready');
   passBtn.textContent = t('pass');
   // Dec 9, 2026 (Dannel): with fewer than three cards nothing can be laid as a

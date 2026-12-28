@@ -1406,6 +1406,62 @@ button, .card, .pile, input { touch-action: manipulation; }
   #table > #gameover .go-stack { gap: 6px; }
   #table > #gameover .brand-mark-line { width: 40px; height: 30px; margin-bottom: 2px; }
 }
+/* Dec 28, 2026 (Dannel): "make this board say everything without having to
+   scroll". On a phone the table box is capped near its width (~382px on a
+   390-wide screen), so the Match over card was forced to scroll while the
+   leftover-hand slot under the table sat empty. Grow the overlay into that
+   spare height; those leftover cards are already listed on the card. Inner
+   scroll stays only as a last resort on tiny viewports or 5+ seat boards. */
+@media (max-width: 640px) {
+  #game:has(#table > #gameover:not(.hidden)) > #south {
+    visibility: hidden;
+    pointer-events: none;
+  }
+  #table > #gameover:not(.hidden) {
+    inset: 0 0 auto 0;
+    height: auto;
+    min-height: calc(100% + min(240px, 30dvh));
+    max-height: calc(100dvh - 128px);
+    align-items: center;
+    justify-content: flex-start;
+    padding: 6px;
+    overflow: visible;
+  }
+  #table > #gameover .go-stack {
+    width: min(94%, 380px);
+    margin: 0 auto;
+    max-height: 100%;
+    height: auto;
+    gap: 6px;
+  }
+  #table > #gameover .go-card {
+    max-height: calc(100% - 58px);
+    overflow-y: auto;
+    padding: 8px 12px 8px;
+    flex: 0 1 auto;
+  }
+  #table > #gameover .go-card h2 { margin: 0 0 2px; font-size: 1.15em; }
+  #table > #gameover .go-winner { font-size: 1.15em; margin: 2px 0 6px; }
+  #table > #gameover .go-board { margin: 4px 0 6px; }
+  #table > #gameover .go-row { padding: 4px 8px; }
+  #table > #gameover .brand-mark-line { width: 36px; height: 27px; margin-bottom: 2px; }
+  #table > #gameover .go-xp { margin: 4px 0 2px; font-size: 0.92em; line-height: 1.25; }
+  #table > #gameover #go-eliminated { margin-bottom: 2px; }
+  #table > #gameover .re-board { gap: 4px; margin-bottom: 4px; }
+  #table > #gameover .re-cards .card { width: 26px; height: 38px; --face-w: 26px; }
+  #table > #gameover .go-actions { padding: 6px; }
+  /* Round over: let the south sheet rise over the felt so 3-4 leftover
+     rows fit without scrolling the board. */
+  #south:has(> #round-end:not(.hidden)) { overflow: visible; }
+  #south:has(> #round-end:not(.hidden)) > #round-end {
+    min-height: 100%;
+    max-height: min(70dvh, calc(100dvh - 148px));
+    height: auto;
+  }
+  #south:has(> #round-end:not(.hidden)) > #round-end .re-board {
+    overflow-y: auto;
+  }
+}
 
 /* Round-over pause (Nov 8, 2026) */
 .round-end { text-align: center; margin: 6px auto; padding: 8px 10px; max-width: 640px; }

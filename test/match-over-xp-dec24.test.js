@@ -66,6 +66,12 @@ test('Match Over card scrolls inside the stack; the action bar stays visible and
   assert.match(CSS, /#table > #gameover \.go-actions button \{[^}]*min-height:\s*44px;/);
 });
 
+test('phone Match Over overlay grows into the spare height under the table', () => {
+  assert.match(CSS, /#game:has\(#table > #gameover:not\(\.hidden\)\) > #south/);
+  assert.match(CSS, /#table > #gameover:not\(\.hidden\) \{[^}]*min-height:\s*calc\(100% \+ min\(240px, 30dvh\)\)/);
+  assert.match(CSS, /#table > #gameover:not\(\.hidden\) \{[^}]*max-height:\s*calc\(100dvh - 128px\)/);
+});
+
 test('Leave from Match Over opens the XP summary; mid-match Leave still goes to the lobby', () => {
   const leaveOver = APP.slice(APP.indexOf("$('btn-tolobby').onclick"), APP.indexOf("$('btn-tolobby').onclick") + 1600);
   assert.match(leaveOver, /state\.view\.gameOver/);

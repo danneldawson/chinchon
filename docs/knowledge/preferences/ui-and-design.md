@@ -145,6 +145,12 @@ newest winning. Status is **[live]** unless marked otherwise. Lobby flow is in
   - Everyone else is listed in elimination order.
   - Chat stays usable on top of the overlay.
   - Buttons: Rematch / Leave.
+  - **Phone fit (Dec 28, 2026, Dannel):** "Why not make this board to say
+    everything without having to scroll." On a phone the table box is capped
+    near its width, so the Match over card grows into the spare height under
+    the table. Standings, leftover rows, XP / level-up, eliminated, and
+    Play again / Leave should fit without inner scrolling for 2 players
+    (and 3–4 where possible). Inner scroll stays a last resort.
 
 ## 6. Animation rules
 

@@ -65,7 +65,7 @@ file disagree, **ask Dannel** rather than "fixing" either one quietly.
 | Can't close | leftover worth 6+, or more than one leftover |
 | Chinchon | all 7 cards in **one** meld → **wins the whole match on the spot**, no lay-off |
 | False close | nobody scores, round doesn't advance, closer's hand is exposed, play continues |
-| Lay-off | rotation that starts with the closer's melds and goes round the table **twice** (Dec 15); the next player acts first; laying the close is the closer's first turn; each player is counted when their second turn ends, at once with an empty hand; no **Not yet** button; **no timer**, nudge or timeout (R39) |
+| Lay-off | rotation that starts with the closer's melds and goes round the table **twice** when 3+ players are still in the hand (Dec 15); a **2-player hand** (including a 3- or 4-player match reduced to 2 active seats) takes **one** pass after the close (Dec 28); the next player acts first; laying the close is the closer's first turn; each player is counted when their last turn ends, at once with an empty hand; no **Not yet** button; **no timer**, nudge or timeout (R39) |
 | Elimination | **≥101 is out for good** (100 survives); no buy-back |
 | Score floor | totals never go below **−50** |
 | Winner | last player standing (or a chinchon); exactly one winner |
@@ -288,6 +288,14 @@ nothing in our hand then just counts points".
   by itself.
 - The old Not yet call (older tabs) ends the turn the same way, so it cannot
   stall the round.
+- **2-player hands (Dec 28, 2026).** Dannel: "when 2 players the button for
+  done wait for a second round is redundant. When 2 players only one round
+  after closing is enough." When only 2 active players remain in the hand
+  (a 2-seat game, or a 3- or 4-player match after the others are out), there
+  is no other opponent who can extend the table. One pass after the close is
+  enough: the finish button is **Ready — score my hand** / **Listo — contadme**,
+  and Done counts you at once. The closer still gets the last word (R29) if
+  they hold a leftover. 3+ active players keep the two-round flow.
 
 **R28 (until Dec 15, 2026). "Not yet" and "Ready".**
 - Shedding is **never automatic**. You act, then you explicitly declare **Ready**
@@ -767,7 +775,8 @@ room play free. With coins off, every mode is open.
   No lay-offs onto anyone's melds, closer or non-closer. Classic lay-off is unchanged.
 - Because nothing can be laid off, the lay-off is **one round**: lay your melds
   and count. The second-round "Done — one more round" button is not shown.
-  Classic and Minus 10 keep two lay-off rounds.
+  Classic and Minus 10 keep two lay-off rounds when 3+ players are still
+  in the hand. A 2-player hand is one pass (Dec 28, 2026, R28).
 - Play continues to the next round. At **75 or under** you stay in. At **76 or
   higher** you are out for good; no re-entry.
 - If the last two active players both go out on the same round **and are tied**
