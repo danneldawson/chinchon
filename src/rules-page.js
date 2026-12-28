@@ -175,7 +175,7 @@ const COPY_ES = {
 function bodyEn() {
   return `
     <h1>${esc(COPY_EN.h1)}</h1>
-    <p class="rules-lead">How do you play Chinchón? Play Chinchón is a Spanish rummy-style card game for 2–7 players with an 80-card double Spanish deck. Each player holds seven cards, draws and discards to build runs and sets, then closes. In Classic Mode you win as the last player under 101, or at once with a Chinchón.</p>
+    <p class="rules-lead">How do you play Chinchón? Play Chinchón is a Spanish rummy-style card game for 2–7 players with an 80-card double Spanish deck. Each player holds seven cards, draws and discards to build runs and sets, then closes. In Classic Mode you win as the last player remaining under 101, or at once with Chinchón.</p>
     ${ctaHtml('en')}
     <nav class="rules-toc" aria-label="${esc(COPY_EN.tocLabel)}">
       <p class="rules-toc-title">${esc(COPY_EN.tocLabel)}</p>
@@ -266,7 +266,7 @@ function bodyEn() {
         caption: 'Illustrated hand 7. Natural Chinchón set of seven 7s, an instant Classic match win.',
       })}
       <h3>Classic lay-offs</h3>
-      <p>Lay-offs happen only after a valid close. The closer’s melds go face up first. Then each opponent lays their own melds and may peg leftovers onto any open meld. A leftover close leaves those melds open; a clean −10 close locks them. With 2 active players there is 1 pass; with 3 or more there are 2 passes. Minus 10 locks every close. Chinchón Mode has no lay-offs onto other melds. One Killer Round ends on the Chinchón. Smoking Break follows Classic. The Red Table follows its chosen mode.</p>
+      <p>Lay-offs happen only after a valid close. The closer’s melds go face up first. Then each opponent lays their own melds and may peg leftovers onto any open meld. A leftover close leaves those melds open; a clean −10 close locks them. With 2 active players there is 1 lay-off pass; with 3 or more there are 2 passes. Minus 10 locks every close. Chinchón Mode has no lay-offs onto other melds. One Killer Round ends on the Chinchón. Smoking Break follows Classic. The Red Table follows its chosen mode.</p>
     </section>
 
     <section id="scoring">

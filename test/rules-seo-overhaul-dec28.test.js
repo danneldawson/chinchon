@@ -190,8 +190,7 @@ test('Spanish homepage rules icon label is translated in the initial HTML', asyn
   try {
     const es = await get(port, '/es/');
     const html = htmlOf(es);
-    assert.match(html, /id="btn-landing-rules"[^>]*aria-label="Cómo jugar al Chinchón"/);
-    assert.match(html, /title="Cómo jugar al Chinchón"/);
+    assert.match(html, /id="btn-landing-rules"[^>]*href="#home-guide"[^>]*>Cómo jugar al Chinchón<\/a>/);
   } finally {
     await new Promise((r) => server.close(r));
   }

@@ -55,7 +55,7 @@ test('the lobby coin balance uses the shop coin face', () => {
 // Chinchon Display.
 test('How to play / Como jugar heading uses the UI font (Baloo 2 800)', () => {
   assert.match(css, /#gameplay-title \{ font-family: "Baloo 2", sans-serif; font-weight: 800; \}/);
-  assert.match(html, /<h1 id="gameplay-title" data-i18n="rulesTitle">/);
+  assert.match(html, /<h2 id="gameplay-title" data-i18n="rulesTitle">/);
   // No later rule puts the serif display font back on the rules heading.
   const after = css.slice(css.indexOf('#gameplay-title {'));
   assert.doesNotMatch(after, /#gameplay-title[^{]*\{[^}]*Chinchon Display/);

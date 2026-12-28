@@ -44,8 +44,8 @@ test('Spanish player-hand label is Tú under the tutorial hand', () => {
   assert.match(GT, /gt-hand-label'\)\.textContent = shown\.length \? tr\('you'\)/);
 });
 
-test('landing Spanish join button is Entrar a la sala; tagline stays El primo del Gin Rummy', () => {
+test('landing Spanish join button is Entrar a la sala; tagline stays the Spanish browser-play pitch', () => {
   assert.match(APP, /joinLobby: 'Entrar a la sala'/);
   assert.doesNotMatch(APP, /joinLobby: 'Entrar al lobby'/);
-  assert.match(APP, /tagline: 'El primo del Gin Rummy'/);
+  assert.match(APP, /tagline: 'El primo del Gin Rummy con baraja española: juega gratis en el navegador contra bots o con amigos, sin descargar nada\.'/);
 });

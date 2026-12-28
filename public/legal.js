@@ -7,7 +7,7 @@
   const PAYMENT_PROCESSOR_NAME = 'Stripe';
   const SUPPORT_EN = 'support@playchinchon.com';
   const SUPPORT_ES = 'soporte@playchinchon.com';
-  const EN_TITLE = 'Play Chinchón — Spanish Card Game Online';
+  const EN_TITLE = 'Play Chinchón Online — Spanish Card Game in Your Browser';
   const ES_TITLE = 'Play Chinchón — Juego de Cartas Español Online';
 
   const COPY = {
