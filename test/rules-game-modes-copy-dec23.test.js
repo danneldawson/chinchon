@@ -83,11 +83,12 @@ test('Classic Out and match allows more than one elimination in the same round',
   const outEs = ruleBody(classicEs, 'Salida y partida');
   assert.match(outEn, /101 or more/);
   assert.match(outEn, /More than one player can be eliminated in the same round/);
-  assert.match(outEn, /only one player remains standing as the winner/);
+  assert.match(outEn, /last player remaining under 101 wins/);
+  assert.match(outEn, /lowest total score wins/);
   assert.doesNotMatch(outEn, /One player at a time/);
   assert.match(outEs, /101 puntos o mas/);
   assert.match(outEs, /Mas de un jugador puede quedar fuera en la misma ronda/);
-  assert.match(outEs, /solo quede un jugador en pie como ganador/);
+  assert.match(outEs, /ultimo jugador que sigue por debajo de 101/);
   assert.doesNotMatch(outEs, /un jugador a la vez/);
 });
 

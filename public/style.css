@@ -43,6 +43,7 @@ html, body {
   overflow-x: hidden;
   overscroll-behavior: none;
   touch-action: manipulation;
+  scroll-behavior: smooth;
 }
 html:has(#game:not(.hidden)),
 html:has(#game:not(.hidden)) body {
@@ -64,8 +65,8 @@ html:has(#game:not(.hidden)) body {
 }
 
 h1 { margin: 0; letter-spacing: 2px; color: var(--accent); }
-/* Landing title: 2x the default h1 (32px -> 64px); shrinks with the viewport on narrow phones so it never overflows. */
-#title { font-size: min(64px, 14vw); }
+/* Landing title: long SEO heading, shrinks with the viewport so it never overflows. */
+#title { font-size: clamp(26px, 6.4vw, 42px); line-height: 1.05; }
 /* Landing tagline under the CHINCHON title: same yellow, smaller. Spanish in both languages (not translated). */
 .tagline { margin: 4px 0 12px; color: var(--accent); font-size: 1em; font-weight: 600; }
 .lobby-screen-label { display: none; }
@@ -1100,7 +1101,7 @@ button, .card, .pile, input { touch-action: manipulation; }
 @media (orientation: landscape) and (max-height: 500px) {
   #app { padding-top: 6px; padding-bottom: 6px; }
   .panel { margin-top: 0; padding: 10px 14px; }
-  #title { font-size: min(64px, 14vw, 11dvh); }
+  #title { font-size: clamp(22px, 6.4vw, 36px); }
   .tagline { margin: 0 0 4px; }
   #globby:has(> #lobby-main:not(.hidden)) { flex: 1 1 auto; }
   /* Lobby: play actions on the left; header and chat on the right. */
@@ -2145,11 +2146,12 @@ button.outline:hover { background: rgba(255,207,77,.10); }
 h1, h2 { letter-spacing: 2px; }
 .brand-lockup { display: flex; align-items: flex-start; gap: 10px; }
 .brand-lockup > div { min-width: 0; }
+#title { overflow-wrap: anywhere; }
 .brand-lockup .tagline { text-align: center; }
-#title { font-size: min(64px, 12vw); }
-.brand-mark-yellow { display: block; flex-shrink: 0; font-size: min(64px, 12vw); height: 0.74em; width: auto; margin-top: 0.358em; }
+#title { font-size: clamp(26px, 6.4vw, 42px); line-height: 1.05; }
+.brand-mark-yellow { display: block; flex-shrink: 0; font-size: clamp(26px, 6.4vw, 42px); height: 0.74em; width: auto; margin-top: 0.358em; }
 @media (orientation: landscape) and (max-height: 500px) {
-  #title, .brand-mark-yellow { font-size: min(64px, 12vw, 11dvh); }
+  #title, .brand-mark-yellow { font-size: clamp(22px, 6.4vw, 36px); }
 }
 
 /* One secondary pill for Rules, Leave and Up for a game. Leave stays red. */
@@ -2932,31 +2934,23 @@ html[lang="es"] #btn-leave-lobby.lobby-exit-btn:focus-visible { width: 5.5rem; }
 .landing-card:nth-child(3) { transform: rotate(5deg); }
 .landing-card:nth-child(4) { transform: rotate(14deg) translateY(4px); }
 .landing-links { margin: 6px 0 0; text-align: center; }
-.landing-rules-link {
-  box-sizing: border-box;
-  width: 32px;
-  height: 32px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 999px;
-  border: 1.5px solid var(--accent);
-  background: rgba(20, 22, 28, 0.55);
+.landing-howto-link {
+  display: inline-block;
   color: var(--accent);
   font-weight: 800;
   font-size: 0.98rem;
-  line-height: 1;
-  text-decoration: none;
-  transition: background .15s ease, transform .15s ease;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
-.landing-rules-link:hover,
-.landing-rules-link:focus-visible {
-  background: rgba(255, 207, 77, 0.14);
-}
-.landing-rules-link:focus-visible {
+.landing-howto-link:hover,
+.landing-howto-link:focus-visible { color: var(--oros-body); }
+.landing-howto-link:focus-visible {
   outline: 2px solid #fff;
   outline-offset: 2px;
 }
+.home-lang-crawl { margin: 6px 0 0; text-align: center; font-size: 0.88rem; }
+.home-lang-crawl a { color: var(--oros-body); }
+html[lang="en"] .home-en-back { display: none; }
 @media (max-width: 420px) {
   .landing-felt { height: 84px; }
   .landing-card.card { width: 38px; height: 56px; --face-w: 38px; }
@@ -3922,7 +3916,7 @@ button.primary,
   }
   #globby:has(> #lobby-enter:not(.hidden)) #title,
   #globby:has(> #lobby-enter:not(.hidden)) .brand-mark-yellow {
-    font-size: clamp(36px, 6.4vh, 52px);
+    font-size: clamp(28px, 4.6vh, 40px);
   }
   #globby:has(> #lobby-enter:not(.hidden)) .tagline {
     margin: 0 0 6px;
@@ -4093,6 +4087,57 @@ button.primary,
 .guest-signup-link:hover { color: #fff3b0; }
 
 .guest-host-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 14px; margin: 0 0 12px; border-radius: 10px; background: rgba(245, 198, 72, 0.12); border: 1px solid rgba(245, 198, 72, 0.45); color: #fff6d6; font-size: 0.92rem; font-weight: 600; }
+
+/* Homepage SEO guide (Dec 28, 2026): crawlable on first paint; hidden in lobby,
+   tutorial, rules, rooms, and live tables so play stays distraction-free. */
+.home-guide {
+  margin: 18px 0 8px;
+  padding: 16px 4px 8px;
+  color: var(--oros-body);
+  font-family: "Baloo 2", sans-serif;
+  font-weight: 800;
+  line-height: 1.35;
+}
+.home-guide h2, .home-guide h3 { color: var(--oros-gold); margin: 1.1em 0 0.4em; letter-spacing: 0.5px; }
+.home-guide h2 { font-size: 1.28rem; }
+.home-guide h3 { font-size: 1.05rem; }
+.home-guide p, .home-guide li { color: var(--oros-body); font-weight: 800; }
+.home-guide a { color: var(--oros-gold); }
+.home-guide ol, .home-guide ul { padding-left: 1.2em; }
+.guide-hand {
+  margin: 12px 0 8px;
+  padding: 12px;
+  border: 1px solid var(--oros-border);
+  border-radius: 12px;
+  background: rgba(17, 19, 23, 0.35);
+}
+.guide-hand figcaption { color: var(--oros-gold); margin: 0 0 10px; }
+.guide-hand-groups { display: flex; flex-wrap: wrap; gap: 14px; }
+.guide-meld { flex: 1 1 220px; }
+.guide-meld-label, .guide-wild-note { margin: 0 0 8px; color: var(--oros-muted); font-size: 0.9rem; }
+.guide-cards { display: flex; flex-wrap: wrap; gap: 6px; }
+.guide-card.card {
+  width: 58px; height: 84px; --face-w: 58px;
+  pointer-events: none; cursor: default;
+}
+.guide-card .rank { font-size: 1.45em; }
+.guide-card .emblem-wrap, .guide-card .emblem { width: 22px; height: 22px; }
+.guide-card.has-wild .marca-mark { width: 34px; height: 34px; }
+.home-guide-cta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.home-guide-cta .primary { margin: 0; }
+#globby:has(> #lobby-main:not(.hidden)) > #home-guide,
+body:has(#guided:not(.hidden)) #home-guide,
+body:has(#game:not(.hidden)) #home-guide,
+body:has(#lobby:not(.hidden)) #home-guide,
+body:has(#gameplay:not(.hidden)) #home-guide,
+body:has(#postmatch-xp:not(.hidden)) #home-guide,
+body:has(#globby.hidden) #home-guide {
+  display: none;
+}
+@media (max-width: 420px) {
+  .guide-card.card { width: 48px; height: 70px; --face-w: 48px; }
+  .guide-card .emblem-wrap, .guide-card .emblem { width: 18px; height: 18px; }
+}
 #create-choices.guest-disabled { opacity: 0.42; pointer-events: none; filter: grayscale(0.4); }
 
 /* Dec 27, 2026: OAuth fast sign-up lives on the first landing page only (guests). */

@@ -33,9 +33,9 @@ test('guest landing removes 200-coin link, Already have an account, Guests can p
   assert.doesNotMatch(HTML, /Open shop/);
 });
 
-test('Rules link on landing page is a circular i hyperlink', () => {
-  assert.match(HTML, /<a id="btn-landing-rules" class="landing-rules-link" href="\/rules" aria-label="Rules" title="Rules"><span class="landing-rules-icon" aria-hidden="true">i<\/span><\/a>/);
-  assert.match(CSS, /\.landing-rules-link\s*\{[\s\S]*border-radius:\s*999px/);
+test('How to play Chinchón link on the landing page is visible text that jumps to the guide', () => {
+  assert.match(HTML, /<a id="btn-landing-rules" class="landing-howto-link" href="#home-guide" data-i18n="howToPlayChinchon">How to play Chinchón<\/a>/);
+  assert.match(CSS, /\.landing-howto-link\s*\{/);
 });
 
 test('Spanish signUpToEarnXp has no accents', () => {
