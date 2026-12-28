@@ -66,8 +66,8 @@ function headingIndex(html, tag, heading) {
 
 test('in-game Rules render separate mode cards in Classic, Minus 10, Chinchon, One Killer Round, Smoking Break order', () => {
   const { en, es } = appRules();
-  assert.deepEqual(modesOf(en), ['Classic Mode', 'Minus 10 Mode', 'Chinchon Mode', 'One Killer Round', 'Smoking Break Mode']);
-  assert.deepEqual(modesOf(es), ['Modo Clasico:', 'Modo Menos 10:', 'Modo Chinchon:', 'Modo Ronda Mortal:', 'Modo Pausa de Cigarro:']);
+  assert.deepEqual(modesOf(en), ['Classic Mode', 'Minus 10 Mode', 'Chinchon Mode', 'One Killer Round', 'Smoking Break Mode', 'Chin-Poquer']);
+  assert.deepEqual(modesOf(es), ['Modo Clasico:', 'Modo Menos 10:', 'Modo Chinchon:', 'Modo Ronda Mortal:', 'Modo Pausa de Cigarro:', 'Chin-Poquer:']);
   assert.match(INDEX, /id="gameplay-rules"/);
   assert.match(APP, /className = 'rules-mode'/);
   assert.match(CSS, /\.rules-mode \{/);
@@ -156,7 +156,8 @@ test('HTTP: /rules and /rules?lang=es show separated mode cards', async () => {
     const chinEn = headingIndex(enHtml, 'h2', 'Chinchón Mode');
     const killerEn = headingIndex(enHtml, 'h2', 'One Killer Round');
     const smokeEn = headingIndex(enHtml, 'h2', 'Smoking Break Mode');
-    assert.ok(classicEn < minusEn && minusEn < chinEn && chinEn < killerEn && killerEn < smokeEn, 'EN /rules order: Classic, Minus 10, Chinchón, One Killer Round, Smoking Break');
+    const pokerEn = headingIndex(enHtml, 'h2', 'Chin-Poquer');
+    assert.ok(classicEn < minusEn && minusEn < chinEn && chinEn < killerEn && killerEn < smokeEn && smokeEn < pokerEn, 'EN /rules order: Classic, Minus 10, Chinchón, One Killer Round, Smoking Break, Chin-Poquer');
     assert.match(enHtml, /1 round\. Only a 7-card Chinchón closes/);
     assert.match(enHtml, /class="rules-mode"/);
     assert.match(enHtml, /30-second turn clock/);
@@ -168,7 +169,8 @@ test('HTTP: /rules and /rules?lang=es show separated mode cards', async () => {
     const chinEs = headingIndex(esHtml, 'h2', 'Modo Chinchón');
     const killerEs = headingIndex(esHtml, 'h2', 'Modo Ronda Mortal');
     const smokeEs = headingIndex(esHtml, 'h2', 'Modo Pausa de Cigarro');
-    assert.ok(classicEs < minusEs && minusEs < chinEs && chinEs < killerEs && killerEs < smokeEs, 'ES /rules order: Clásico, Menos 10, Chinchón, Ronda Mortal, Pausa de Cigarro');
+    const pokerEs = headingIndex(esHtml, 'h2', 'Chin-Poquer');
+    assert.ok(classicEs < minusEs && minusEs < chinEs && chinEs < killerEs && killerEs < smokeEs && smokeEs < pokerEs, 'ES /rules order: Clásico, Menos 10, Chinchón, Ronda Mortal, Pausa de Cigarro, Chin-Poquer');
     assert.match(esHtml, /reloj de 30 segundos/);
     assert.match(esHtml, /empieza cuando es tu turno/);
     assert.match(esHtml, /1 ronda\. Solo cierra un Chinchón de 7 cartas/);

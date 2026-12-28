@@ -718,6 +718,83 @@ function createStore(opts = {}) {
     };
   }
   // Last Pacific calendar day this free account took a Red Table via Quick Play.
+  // Chin-Poquer daily tickets (Phase 1): 3 free tickets per UTC day, stored
+  // on the account and never mixed with Coins.
+  const POKER_DAILY_TICKETS = 3;
+  function utcDayStamp(ms = now()) {
+    return new Date(ms).toISOString().slice(0, 10);
+  }
+  function refreshPokerTickets(a) {
+    if (!a) return 0;
+    const day = utcDayStamp();
+    if (a.pokerTicketsDay !== day) {
+      a.pokerTicketsDay = day;
+      a.pokerTickets = POKER_DAILY_TICKETS;
+    }
+    const n = Math.max(0, Math.floor(Number(a.pokerTickets) || 0));
+    a.pokerTickets = Math.min(POKER_DAILY_TICKETS, n);
+    return a.pokerTickets;
+  }
+  function pokerStatus(accountId) {
+    const a = data.accounts[accountId];
+    if (!a) return null;
+    const tickets = refreshPokerTickets(a);
+    save();
+    return {
+      tickets,
+      ticketsMax: POKER_DAILY_TICKETS,
+      ticketsDay: a.pokerTicketsDay,
+      knockouts: Math.max(0, Math.floor(Number(a.pokerKnockouts) || 0)),
+      bestStack: Math.max(0, Math.floor(Number(a.pokerBestStack) || 0)),
+      weekBest: a.pokerWeekBest && a.pokerWeekBest.week === require('./poker').weekId(now())
+        ? Math.max(0, Math.floor(Number(a.pokerWeekBest.stack) || 0))
+        : 0,
+    };
+  }
+  function consumePokerTicket(accountId) {
+    const a = data.accounts[accountId];
+    if (!a) return { error: 'not-signed-in' };
+    const left = refreshPokerTickets(a);
+    if (left < 1) {
+      save();
+      return { error: 'no-tickets', tickets: 0, ticketsMax: POKER_DAILY_TICKETS };
+    }
+    a.pokerTickets = left - 1;
+    save();
+    return { ok: true, tickets: a.pokerTickets, ticketsMax: POKER_DAILY_TICKETS };
+  }
+  function addPokerKnockouts(accountId, n) {
+    const a = data.accounts[accountId];
+    if (!a) return null;
+    const add = Math.max(0, Math.floor(Number(n) || 0));
+    a.pokerKnockouts = Math.max(0, Math.floor(Number(a.pokerKnockouts) || 0)) + add;
+    save();
+    return a.pokerKnockouts;
+  }
+  function recordPokerFinish(accountId, stack) {
+    const a = data.accounts[accountId];
+    if (!a) return null;
+    const n = Math.max(0, Math.floor(Number(stack) || 0));
+    const best = Math.max(0, Math.floor(Number(a.pokerBestStack) || 0));
+    const week = require('./poker').weekId(now());
+    const weekBest = a.pokerWeekBest && a.pokerWeekBest.week === week
+      ? Math.max(0, Math.floor(Number(a.pokerWeekBest.stack) || 0))
+      : 0;
+    const newPersonal = n > best;
+    const newWeekly = n > weekBest;
+    if (newPersonal) a.pokerBestStack = n;
+    if (newWeekly) a.pokerWeekBest = { week, stack: n };
+    save();
+    return {
+      stack: n,
+      bestStack: Math.max(best, n),
+      weekBest: Math.max(weekBest, n),
+      newPersonal,
+      newWeekly,
+      knockouts: Math.max(0, Math.floor(Number(a.pokerKnockouts) || 0)),
+    };
+  }
+
   function lastRedTableQuickPlayDay(accountId) {
     const a = data.accounts[accountId];
     return (a && typeof a.redTableQuickPlayDay === 'string' && a.redTableQuickPlayDay) || null;
@@ -985,6 +1062,7 @@ function createStore(opts = {}) {
     file, load, save, saveRefused, corruptCopyPath, requestCode, verifyCode, sessionOf, accountForToken, claimName, signOut,
     nameAvailable, isRegisteredName, handleAvailable, setHandle, usernameChangeState, setCountry, ensureHandle, migrateAccounts, addXp, levelOf, get, hasFullAccess, publicAccount, birthYearOf, sweep,
     lastRedTableQuickPlayDay, markRedTableQuickPlayDay,
+    pokerStatus, consumePokerTicket, addPokerKnockouts, recordPokerFinish, POKER_DAILY_TICKETS,
     promoCodesOf, hasRedeemedPromo, recordPromoRedemption,
     suspensionForAccount, endSessionsFor, accountByEmail,
     createAccessCode, listAccessCodes, revokeAccessCode, redeemAccessCode,

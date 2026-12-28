@@ -378,8 +378,11 @@
               <option value="chinchon" data-i18n="modeChinchon">Chinchon</option>
               <option value="oneKillerRound" data-i18n="modeOneKillerRound">One Killer Round</option>
               <option value="smokingBreak" data-i18n="modeSmokingBreak">Smoking Break</option>
+              <option value="poker" data-i18n="modePoker">Chin-Poquer</option>
             </select>
             <span id="create-mode-explain" class="game-mode-explain"></span>
+            <span id="create-poker-tickets" class="poker-tickets dim hidden"></span>
+            <span id="create-poker-deck" class="poker-deck-note dim hidden"></span>
             <span id="create-modes-shop" class="dim modes-shop-hint hidden" data-i18n="modesLockedShop">Unlock Extra Game Modes in the lobby shop</span></p>
           <button id="btn-create-room" class="primary" data-i18n="createRoom">Create room</button>
         </div>
@@ -408,8 +411,11 @@
             <option value="chinchon" data-i18n="modeChinchon">Chinchon</option>
             <option value="oneKillerRound" data-i18n="modeOneKillerRound">One Killer Round</option>
             <option value="smokingBreak" data-i18n="modeSmokingBreak">Smoking Break</option>
+            <option value="poker" data-i18n="modePoker">Chin-Poquer</option>
           </select>
           <span id="solo-mode-explain" class="game-mode-explain"></span>
+          <span id="solo-poker-tickets" class="poker-tickets dim hidden"></span>
+          <span id="solo-poker-deck" class="poker-deck-note dim hidden"></span>
           <span id="solo-modes-shop" class="dim modes-shop-hint hidden" data-i18n="modesLockedShop">Unlock Extra Game Modes in the lobby shop</span></p>
         <button id="btn-solo-start" class="primary" data-i18n="startGameShort">Start game</button>
       </div>
@@ -510,6 +516,7 @@
           <span id="mode-badge" class="mode-badge dim hidden"></span>
           <span id="xp-to-win" class="xp-to-win dim"></span>
           <span id="mode-banner" class="mode-banner hidden"></span>
+          <span id="poker-pot" class="poker-pot hidden"></span>
           <span id="turn-clock" class="turn-clock hidden" role="timer" aria-live="polite"></span>
           <a id="btn-voice-call" class="voice-call hidden" target="_blank" rel="noopener noreferrer"></a>
           <button id="btn-pause-match" class="small hidden" type="button" data-i18n="pauseSolo">Pause</button>
@@ -596,7 +603,7 @@
           </div>
         </div>
       </div>
-      <div id="me-seat" class="seat me-seat"><span id="me-seat-name" class="seat-name"></span><span id="me-seat-level" class="seat-level hidden"></span></div>
+      <div id="me-seat" class="seat me-seat"><span id="me-seat-name" class="seat-name"></span><span id="me-seat-level" class="seat-level hidden"></span><span id="me-seat-chips" class="poker-stack hidden"></span></div>
       </div>
 
       <div id="reshuffle-note" class="banner info hidden" data-i18n="reshuffle">Stock reshuffled</div>
@@ -620,6 +627,8 @@
                resizes the felt or moves the hand. -->
           <div id="status-banner" class="hidden"></div>
           <div id="close-actions" class="close-actions hidden"></div>
+          <div id="poker-actions" class="poker-actions hidden" role="group" aria-label="Chin-Poquer"></div>
+          <div id="poker-knockout" class="poker-knockout hidden" role="status"></div>
           <div id="arrange-row">
             <div id="closing-aside" class="closing-aside hidden"></div>
             <div id="close-options"></div>

@@ -52,6 +52,33 @@ const I18N = {
     modeOneKillerRound: 'One Killer Round',
     killerModeHint: '1 round. Only a 7-card Chinchon closes. Winner takes 250 XP; everyone else gets 0.',
     modeSmokingBreak: 'Smoking Break',
+    modePoker: 'Chin-Poquer',
+    modeExplainPoker: '5-hand ticket run: 1,000 chips, ante 50, opening bets, one mid-hand raise, lowest leftover wins the pot. 3 free tickets a day.',
+    pokerTicketsLeft: '{n}/3 free tickets today',
+    pokerGuestPrompt: 'Sign up for a free account to play Chin-Poquer with free Tickets and Chips.',
+    pokerNoTickets: "Out of today's free tickets — refills tomorrow.",
+    pokerPot: 'Pot {n}',
+    pokerCheck: 'Check',
+    pokerCall: 'Call',
+    pokerRaise50: '+50',
+    pokerRaise100: '+100',
+    pokerAllIn: 'All-In',
+    pokerFold: 'Fold',
+    pokerRaise: 'Raise',
+    pokerFolded: 'Folded',
+    pokerAllInPill: 'All-In',
+    pokerKnockout: 'KNOCKOUT!',
+    pokerRunSummary: 'Chin-Poquer Run Summary',
+    pokerPlayAnother: 'Play another run',
+    pokerWeeklyBoard: 'Weekly Chin-Poquer Leaderboard',
+    pokerCareerKo: 'Career knockouts',
+    pokerHandKo: 'Knockouts this run',
+    pokerFinalStack: 'Final chip stack',
+    pokerNewBest: 'New personal best',
+    pokerNewWeekBest: 'New weekly best',
+    pokerClassicDeck: 'Card deck: Classic',
+    pokerClassicDeckNote: 'Chin-Poquer uses the Classic deck for now.',
+    pokerShowdown: 'Showdown',
     modeExplainClassic: 'Standard family rules — close at leftover ≤ 5, clean close −10, Chinchón wins the match, out at 101.',
     modeExplainMinus10: 'Clean −10 closes only, out at 51, reach −50 to win; bad close exposes your hand.',
     modeExplainChinchon: '7-card Chinchón closes only (scores 0, no lay-offs), out at 76; bad close exposes your hand.',
@@ -949,6 +976,33 @@ const I18N = {
     modeOneKillerRound: 'Ronda Mortal',
     killerModeHint: '1 ronda. Solo cierra un Chinchon de 7 cartas. Quien gana se lleva 250 XP; el resto 0.',
     modeSmokingBreak: 'Pausa de Cigarro',
+    modePoker: 'Chin-Poquer',
+    modeExplainPoker: 'Carrera de 5 manos con ticket: 1.000 fichas, ante 50, apuestas de apertura, una subida a mitad de mano, el sobrante mas bajo gana el bote. 3 tickets gratis al dia.',
+    pokerTicketsLeft: '{n}/3 tickets gratis hoy',
+    pokerGuestPrompt: 'Crea una cuenta gratis para jugar Chin-Poquer con tickets y fichas gratis.',
+    pokerNoTickets: 'Se acabaron los tickets gratis de hoy — se recargan manana.',
+    pokerPot: 'Bote {n}',
+    pokerCheck: 'Pasar',
+    pokerCall: 'Igualar',
+    pokerRaise50: '+50',
+    pokerRaise100: '+100',
+    pokerAllIn: 'All-In',
+    pokerFold: 'Retirarse',
+    pokerRaise: 'Subir',
+    pokerFolded: 'Retirado',
+    pokerAllInPill: 'All-In',
+    pokerKnockout: '¡KNOCKOUT!',
+    pokerRunSummary: 'Resumen Chin-Poquer',
+    pokerPlayAnother: 'Jugar otra carrera',
+    pokerWeeklyBoard: 'Clasificacion semanal Chin-Poquer',
+    pokerCareerKo: 'Knockouts de carrera',
+    pokerHandKo: 'Knockouts de esta carrera',
+    pokerFinalStack: 'Fichas finales',
+    pokerNewBest: 'Nuevo record personal',
+    pokerNewWeekBest: 'Nuevo record semanal',
+    pokerClassicDeck: 'Baraja: Clasica',
+    pokerClassicDeckNote: 'Chin-Poquer usa la baraja Clasica por ahora.',
+    pokerShowdown: 'Showdown',
     modeExplainClassic: 'Reglas familiares estandar: cierra con sobrante ≤ 5, cierre limpio −10, el Chinchon gana la partida, fuera a 101.',
     modeExplainMinus10: 'Solo cierres limpios −10, fuera a 51, llega a −50 para ganar; un cierre malo muestra tu mano.',
     modeExplainChinchon: 'Solo cierres de Chinchon de 7 cartas (suma 0, sin pegar cartas), fuera a 76; un cierre malo muestra tu mano.',
@@ -1139,6 +1193,13 @@ const RULES_EN = [
       { title: 'Rules', body: 'Smoking Break uses Classic rules with a 30-second turn clock that starts when it is your turn (auto-plays on timeout), out at 51 — fast 3-minute matches. Premier Pass to host; anyone can join by invite or Quick Play.' },
     ],
   },
+  {
+    id: 'poker',
+    mode: 'Chin-Poquer',
+    sections: [
+      { title: 'Rules', body: 'Chin-Poquer is a 5-hand ticket run. Every player starts with 1,000 play chips (never Coins). Each hand antes 50, then an opening bet, then normal Chinchón turns with one mid-hand raise. A legal close is a showdown: lowest leftover wins the pot; a 7-card Chinchón beats any other close. Runs may wrap 12 to 1, and the wild 1 of Oros scores 0. Free for signed-up accounts: 3 tickets a day.' },
+    ],
+  },
 ];
 
 // Spanish mirror of the locked EN rules (same order, no numbers, bold titles).
@@ -1184,6 +1245,13 @@ const RULES_ES = [
     mode: 'Modo Pausa de Cigarro:',
     sections: [
       { title: 'Reglas:', body: 'Pausa de Cigarro usa las reglas clasicas, con un reloj de 30 segundos por turno que empieza cuando es tu turno (juega solo al acabarse el tiempo), y quedas fuera a 51 — partidas rapidas de 3 minutos. Hace falta el Pase Premier para organizar; cualquiera puede unirse por invitacion o Partida rapida.' },
+    ],
+  },
+  {
+    id: 'poker',
+    mode: 'Chin-Poquer:',
+    sections: [
+      { title: 'Reglas:', body: 'Chin-Poquer es una carrera de 5 manos con ticket. Cada jugador empieza con 1.000 fichas de juego (nunca monedas). Cada mano pone un ante de 50, luego una apuesta de apertura y turnos normales de Chinchon con una subida a mitad de mano. Un cierre legal es el showdown: el sobrante mas bajo gana el bote; un Chinchon de 7 cartas gana a cualquier otro cierre. Las escaleras pueden pasar del 12 al 1, y el 1 de Oros comodin vale 0. Gratis para cuentas registradas: 3 tickets al dia.' },
     ],
   },
 ];
@@ -1426,6 +1494,7 @@ function modeLabelOf(mode) {
   if (mode === 'chinchon') return t('modeChinchon');
   if (mode === 'oneKillerRound') return t('modeOneKillerRound');
   if (mode === 'smokingBreak') return t('modeSmokingBreak');
+  if (mode === 'poker') return t('modePoker');
   return t('modeClassic');
 }
 function modeExplainText(id) {
@@ -1435,6 +1504,7 @@ function modeExplainText(id) {
     : id === 'chinchon' ? 'modeExplainChinchon'
     : id === 'oneKillerRound' ? 'modeExplainOneKillerRound'
     : id === 'smokingBreak' ? 'modeExplainSmokingBreak'
+    : id === 'poker' ? 'modeExplainPoker'
     : 'modeExplainClassic';
   return t(key);
 }
@@ -1466,7 +1536,7 @@ function fillGameModes() {
     if (!passOpen && sel.value === 'smokingBreak') sel.value = 'classic';
     if (!killerOpen && sel.value === 'oneKillerRound') sel.value = 'classic';
     if (!sel._modeExplainBound) {
-      sel.addEventListener('change', renderModeExplains);
+      sel.addEventListener('change', () => { renderModeExplains(); renderPokerTickets(); });
       sel._modeExplainBound = true;
     }
   }
@@ -1476,9 +1546,70 @@ function fillGameModes() {
   const extraLocked = !open || !passOpen || !killerOpen;
   const soloHint = $('solo-modes-shop');
   const createHint = $('create-modes-shop');
-  if (soloHint) soloHint.classList.toggle('hidden', !extraLocked);
-  if (createHint) createHint.classList.toggle('hidden', !extraLocked);
+  const pokerOn = pokerModeSelected('solo') || pokerModeSelected('create');
+  if (soloHint) soloHint.classList.toggle('hidden', !extraLocked || pokerModeSelected('solo'));
+  if (createHint) createHint.classList.toggle('hidden', !extraLocked || pokerModeSelected('create'));
+  void pokerOn;
   renderModeExplains();
+  renderPokerTickets();
+  if (($('solo-game-mode') && $('solo-game-mode').value === 'poker') || ($('create-game-mode') && $('create-game-mode').value === 'poker')) {
+    refreshPokerStatus();
+  }
+}
+function refreshPokerStatus() {
+  return fetch('/api/poker/me', { credentials: 'same-origin' }).then((r) => r.json()).then((j) => {
+    if (j && j.signedIn) state.pokerStatus = j;
+    if (j && j.leaderboard) state.pokerLeaderboard = j.leaderboard;
+    renderPokerTickets();
+  }).catch(() => null);
+}
+function pokerTicketState() {
+  if (state.pokerStatus) return state.pokerStatus;
+  if (state.account && state.poker) return state.poker;
+  return null;
+}
+function renderPokerTickets() {
+  const signedIn = !!(state.account && state.account.id);
+  for (const kind of ['solo', 'create']) {
+    const sel = $(kind + '-game-mode');
+    const out = $(kind + '-poker-tickets');
+    if (!sel || !out) continue;
+    const on = sel.value === 'poker';
+    out.classList.toggle('hidden', !on);
+    if (!on) continue;
+    if (!signedIn) {
+      out.textContent = t('pokerGuestPrompt');
+      continue;
+    }
+    const st = pokerTicketState();
+    const n = st && Number.isFinite(st.tickets) ? st.tickets : 3;
+    out.textContent = n > 0 ? t('pokerTicketsLeft').replace('{n}', String(n)) : t('pokerNoTickets');
+  }
+  renderPokerDeckLock();
+}
+function pokerModeSelected(kind) {
+  const sel = $(kind + '-game-mode');
+  return !!(sel && sel.value === 'poker');
+}
+function renderPokerDeckLock() {
+  for (const kind of ['solo', 'create']) {
+    const note = $(kind + '-poker-deck');
+    const on = pokerModeSelected(kind);
+    if (note) {
+      note.classList.toggle('hidden', !on);
+      if (on) note.textContent = t('pokerClassicDeck') + ' — ' + t('pokerClassicDeckNote');
+    }
+    const pickRow = $(kind === 'solo' ? 'solo-deck-row' : 'create-deck-row');
+    if (on && pickRow) pickRow.classList.add('hidden');
+    const shopHint = $(kind + '-modes-shop');
+    if (on && shopHint) shopHint.classList.add('hidden');
+  }
+  const soloLine = $('deck-picker-solo');
+  const soloName = $('solo-deck-name');
+  if (pokerModeSelected('solo')) {
+    if (soloLine) soloLine.classList.remove('hidden');
+    if (soloName) soloName.textContent = t('deckClassic');
+  }
 }
 function fillSoloBots() {
   const sel = $('solo-bots');
@@ -1644,18 +1775,36 @@ function selectedGameMode(roomKind) {
   if ((value === 'minus10' || value === 'chinchon') && canExtraModes()) return value;
   if (value === 'smokingBreak' && canHostSmokingBreak()) return value;
   if (value === 'oneKillerRound' && canHostKillerRound()) return value;
+  if (value === 'poker') return 'poker';
   return 'classic';
 }
 
+function pokerStartBlocked(status) {
+  if (!state.account) {
+    const msg = t('pokerGuestPrompt');
+    if (status) status.textContent = msg;
+    const soloMsg = $('solo-poker-tickets');
+    if (soloMsg) { soloMsg.classList.remove('hidden'); soloMsg.textContent = msg; }
+    return true;
+  }
+  const tickets = state.pokerStatus && Number.isFinite(state.pokerStatus.tickets) ? state.pokerStatus.tickets : 3;
+  if (tickets < 1) {
+    if (status) status.textContent = t('pokerNoTickets');
+    return true;
+  }
+  return false;
+}
 async function createRoom(visibility, bots, mode = 'multi', deck) {
   const status = $('create-status');
   const name = state.lobbyName || 'Host';
   const payload = { mode, name, visibility, bots, lobbyToken: state.lobbyToken, gameMode: selectedGameMode(mode) };
+  if (payload.gameMode === 'poker' && pokerStartBlocked(status)) return;
   // The host's deck from the Create room screen (Dec 16, 2026), or solo's
   // deck: sent only if this player owns it (the server checks too).
   if (deck && deckIsUnlocked(deck)) {
     payload.deck = deck;
   }
+  if (payload.gameMode === 'poker') payload.deck = 'classic';
   const res = await postJson('/api/room/new', payload).then((r) => r.json()).catch(() => null);
   if (!res || !res.code) {
     const msg = res && res.message && (res.message[lang] || res.message.en);
@@ -2663,6 +2812,8 @@ const artDecksWarmed = {};
 function noteCardDeck(deck) {
   // Room deck only. Do not consult the viewer's unlocks: every player at the
   // table renders the host's chosen deck, even if they have not unlocked it.
+  // Chin-Poquer always renders the Classic faces, even if another deck is equipped.
+  if (state.view && state.view.gameMode === 'poker') deck = 'classic';
   state.cardDeck = deck === 'stained-glass' || deck === 'birra' || deck === 'hispania' || deck === 'americana' ? deck : 'classic';
   const game = document.getElementById('game');
   if (game) game.classList.toggle('deck-stained', state.cardDeck !== 'classic');
@@ -2773,6 +2924,7 @@ function updateDeckLines() {
       pick.value = owned.includes(pref) ? pref : 'classic';
     }
   }
+  if (typeof renderPokerDeckLock === 'function') renderPokerDeckLock();
 }
 // The deck the host chose for a new room (only an owned one; else Classic).
 function createDeckChoice() {
@@ -2944,6 +3096,7 @@ function render() {
   // game has started the code is only the room's name, never "room code".
   $('room-code-tag').textContent = v.code ? `${t('roomNameLabel')} ${v.code}` : '';
   renderModeBadge(v);
+  renderPokerTable(v);
   renderXpToWin(v);
   renderModeBanner(v);
   renderTurnClock(live);
@@ -2970,7 +3123,7 @@ function render() {
       const dot = p.spectator ? 'red' : !p.connected ? 'red' : (p.away || p.dropped) ? 'amber' : 'green';
       const title = p.spectator ? 'disconnected' : !p.connected ? 'disconnected' : (p.away || p.dropped) ? 'idle' : 'connected';
       const dotEl = `<span class="dot dot-${dot}" title="${title}"></span>`;
-      const score = p.spectator ? '–' : p.total;
+      const score = p.spectator ? '–' : (v.gameMode === 'poker' && p.chips != null ? p.chips : p.total);
       // Kick is only offered in all-human games (no bots present), and only
       // to the host. Bots (solo/tutorial) manage themselves — no kick option.
       const anyBots = v.scoreboard.some((p) => p.isBot);
@@ -2983,7 +3136,7 @@ function render() {
 
   // Turn banner: include phase context so players know what to do next.
   if (v.gameOver) {
-    $('turn-banner').textContent = `🏆 ${winnerShown(v)} ${t('gameOver')}`;
+    $('turn-banner').textContent = v.gameMode === 'poker' ? t('pokerRunSummary') : `🏆 ${winnerShown(v)} ${t('gameOver')}`;
   } else if (v.tiebreak) {
     $('turn-banner').textContent = t('tiebreakRound');
   } else if (mineShown) {
@@ -2992,7 +3145,8 @@ function render() {
       : phase === 'discard'
         ? (lang === 'es' ? '— Descarta' : '— Discard')
         : '';
-    $('turn-banner').textContent = `${t('yourTurn')} ${phaseLabel}`.trim();
+    const pokerBet = v.gameMode === 'poker' && v.poker && v.poker.betting;
+    $('turn-banner').textContent = `${t('yourTurn')} ${pokerBet ? (lang === 'es' ? '— Apuesta' : '— Bet') : phaseLabel}`.trim();
   } else if (v.paused) {
     $('turn-banner').textContent = t('soloPausedTitle');
   } else {
@@ -3026,6 +3180,7 @@ function render() {
   if (tableEl && go && go.parentNode !== tableEl && tableEl.appendChild) tableEl.appendChild(go);
   if (v.gameOver) {
     $('btn-rematch').textContent = t('playAgain');
+    if (v.gameMode === 'poker') $('btn-rematch').textContent = t('pokerPlayAnother');
     $('btn-tolobby').textContent = t('leave');
     if (!_animState.gameover) onceAnimate(go, 'appear');
     _animState.gameover = true;
@@ -3033,6 +3188,9 @@ function render() {
     $('go-title').textContent = t('goTitle');
     renderModeBadge(v);
     renderXpGained(v.xpGained);
+    if (renderPokerSummary(v)) {
+      renderXpGained(null);
+    } else {
 
     // Leaderboard: winner first, then everyone else by ELIMINATION ORDER
     // (last eliminated just under the winner, first eliminated at the bottom).
@@ -3082,6 +3240,7 @@ function render() {
       pendingEl.classList.add('hidden');
       holdBtn.classList.add('hidden');
     }
+    }
   } else {
     go.classList.add('hidden');
     _animState.gameover = false;
@@ -3090,6 +3249,8 @@ function render() {
   // Table seats: opponents around the rim (face-down fans + name, counts only,
   // never their cards), you at the near rim. The turn ring orbits the active seat.
   renderTableSeats(v);
+  const yourArea = $('your-area');
+  if (yourArea) yourArea.classList.toggle('hidden', !!(v.gameOver && v.gameMode === 'poker'));
   renderFeltRules(v);
   renderShuffledFelt(v);
 
@@ -3366,7 +3527,27 @@ function render() {
 function renderReveal(box, reveal) {
   if (!box) return;
   box.innerHTML = '';
-  for (const r of reveal || []) {
+  if (reveal && reveal.poker) {
+    const seats = Array.isArray(reveal.seats) ? reveal.seats : [];
+    for (const r of seats) {
+      const row = document.createElement('div');
+      row.className = 're-row';
+      const name = document.createElement('span');
+      name.className = 're-name';
+      name.textContent = r.name || '';
+      const cards = document.createElement('span');
+      cards.className = 're-cards';
+      if (r.folded) cards.textContent = t('pokerFolded');
+      else for (const c of r.hand || []) cards.appendChild(renderCardEl(c));
+      const pts = document.createElement('span');
+      pts.className = 'score-badge';
+      pts.textContent = r.deadwood == null ? (r.chips == null ? '' : String(r.chips)) : String(r.deadwood);
+      row.appendChild(name); row.appendChild(cards); row.appendChild(pts);
+      box.appendChild(row);
+    }
+    return;
+  }
+  for (const r of Array.isArray(reveal) ? reveal : []) {
     if (!r.playing) continue;
     const row = document.createElement('div');
     row.className = 're-row';
@@ -3388,6 +3569,7 @@ function renderReveal(box, reveal) {
 // counted cards.
 function renderRoundEnd(v) {
   $('re-title').textContent = t('roundOverTitle');
+  if (v && v.gameMode === 'poker') $('re-title').textContent = t('pokerShowdown');
   const btn = $('btn-next-round');
   btn.textContent = t('nextRound');
   btn.classList.toggle('hidden', !v.canContinueRound);
@@ -4279,7 +4461,7 @@ function renderXpToWin(v) {
   if (!el || !('textContent' in el)) return;
   const n = v && Number.isInteger(v.xpToWin) ? v.xpToWin : null;
   el.classList.remove('hidden');
-  if ((v && v.gameMode === 'oneKillerRound') || isGuestSoloTable(v)) {
+  if ((v && (v.gameMode === 'oneKillerRound' || v.gameMode === 'poker')) || isGuestSoloTable(v)) {
     el.textContent = '';
     el.classList.add('hidden');
     return;
@@ -4342,6 +4524,99 @@ function startTurnClockTicker() {
   }, 250);
 }
 
+function pokerSeatHtml(o) {
+  if (!o || o.chips == null) return '';
+  const pills = [];
+  if (o.folded) pills.push(`<span class="poker-pill">${t('pokerFolded')}</span>`);
+  if (o.allIn) pills.push(`<span class="poker-pill allin">${t('pokerAllInPill')}</span>`);
+  return `<div class="poker-stack">${o.chips}</div>${pills.join('')}`;
+}
+function renderPokerTable(v) {
+  const pot = $('poker-pot');
+  const bar = $('poker-actions');
+  const ko = $('poker-knockout');
+  const pokerView = v && v.poker;
+  const on = !!(v && v.gameMode === 'poker' && pokerView);
+  if (pot) {
+    pot.classList.toggle('hidden', !on);
+    if (on) pot.textContent = t('pokerPot').replace('{n}', String(pokerView.pot || 0));
+  }
+  if (ko) {
+    const flash = on && Array.isArray(pokerView.knockoutFlash) && pokerView.knockoutFlash.length;
+    ko.classList.toggle('hidden', !flash);
+    if (flash) ko.textContent = t('pokerKnockout');
+  }
+  if (!bar) return;
+  const needBet = on && pokerView.yourAction;
+  const canRaise = on && pokerView.canMidRaise && v.isYourTurn && !pokerView.betting;
+  bar.classList.toggle('hidden', !(needBet || canRaise));
+  bar.innerHTML = '';
+  if (!(needBet || canRaise)) return;
+  const send = (action, size) => {
+    postJson('/api/poker/act', { code: state.code, seat: state.seatId, action, size }).then((r) => r.json()).then((j) => {
+      if (j && j.code) { state.view = j; render(); }
+    }).catch(() => null);
+  };
+  if (needBet) {
+    const legal = pokerView.legal || [];
+    const labels = { check: t('pokerCheck'), call: t('pokerCall'), raise50: t('pokerRaise50'), raise100: t('pokerRaise100'), allin: t('pokerAllIn'), fold: t('pokerFold') };
+    for (const act of ['check', 'call', 'raise50', 'raise100', 'allin', 'fold']) {
+      if (!legal.includes(act)) continue;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'primary';
+      btn.textContent = labels[act];
+      btn.onclick = () => send(act);
+      bar.appendChild(btn);
+    }
+  } else if (canRaise) {
+    const lab = document.createElement('span');
+    lab.className = 'poker-raise-label';
+    lab.textContent = t('pokerRaise');
+    bar.appendChild(lab);
+    for (const size of [50, 100, 'allin']) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'primary';
+      btn.textContent = size === 'allin' ? t('pokerAllIn') : ('+' + size);
+      btn.onclick = () => send('midraise', size);
+      bar.appendChild(btn);
+    }
+  }
+}
+function renderPokerSummary(v) {
+  if (!v || v.gameMode !== 'poker' || !v.poker) return false;
+  $('go-title').textContent = t('pokerRunSummary');
+  const me = (v.scoreboard || []).find((p) => p.id === state.seatId) || (v.scoreboard || [])[0];
+  const stack = me && me.chips != null ? me.chips : (v.poker.yourChips || 0);
+  const personal = v.poker.personal || {};
+  const bits = [
+    `${t('pokerFinalStack')}: ${stack}`,
+    personal.newPersonal ? t('pokerNewBest') : '',
+    personal.newWeekly ? t('pokerNewWeekBest') : '',
+    `${t('pokerHandKo')}: ${(v.poker.knockouts && me) ? (v.poker.knockouts[(v.opponents || []).findIndex((o) => o.isYou)] || 0) : 0}`,
+    `${t('pokerCareerKo')}: ${personal.knockouts || v.poker.careerKnockouts || 0}`,
+  ].filter(Boolean);
+  $('go-winner').textContent = bits.join(' · ');
+  const board = $('go-board');
+  board.innerHTML = '';
+  const ranked = (v.scoreboard || []).slice().sort((a, b) => (b.chips || 0) - (a.chips || 0));
+  for (const p of ranked) {
+    const row = document.createElement('div');
+    row.className = 'go-row' + ((p.chips || 0) === (ranked[0] && ranked[0].chips) ? ' winner' : '');
+    row.innerHTML = `<span class="go-name">${nameWithFlagHtml(p)}</span><span class="go-score score-badge">${p.chips || 0}</span>`;
+    board.appendChild(row);
+  }
+  const lb = (v.poker.leaderboard && v.poker.leaderboard.entries) || [];
+  const reveal = $('go-reveal');
+  if (reveal) {
+    reveal.innerHTML = `<h3>${t('pokerWeeklyBoard')}</h3>` + (lb.length
+      ? lb.map((e) => `<div class="go-row"><span>${e.rank}. ${escapeHtml(e.name)}</span><span class="score-badge">${e.stack}</span></div>`).join('')
+      : `<p class="dim">—</p>`);
+  }
+  $('go-eliminated').textContent = '';
+  return true;
+}
 function renderModeBadge(v) {
   const header = $('mode-badge');
   const waiting = $('waiting-mode-badge');
@@ -4411,6 +4686,7 @@ function renderTableSeats(v) {
       `<div class="seat-name">${avatar}${escapeHtml(dn(o))}</div>` +
       seatLevelHtml(o, 'div') +
       (o.out ? `<div class="seat-count">${t('out')}</div>` : '') +
+      pokerSeatHtml(o) +
       awayTagHtml(o);
     if (o.botCard) {
       el.classList.add("bot-clickable");
@@ -4429,6 +4705,12 @@ function renderTableSeats(v) {
     meEl.classList.toggle('mid-move', myTurn && midMove);
     const nm = $('me-seat-name');
     if (nm) nm.textContent = me ? `★ ${dn(me)}` : '';
+    const chipsEl = $('me-seat-chips');
+    if (chipsEl) {
+      const showChips = v.gameMode === 'poker' && me && me.chips != null;
+      chipsEl.classList.toggle('hidden', !showChips);
+      chipsEl.textContent = showChips ? String(me.chips) : '';
+    }
     const lv = $('me-seat-level');
     if (lv) {
       if (me && me.level != null) {
@@ -4512,7 +4794,10 @@ function renderTurnMarker(v, mineShown, replaying) {
     return;
   }
   if (mine) {
-    const ph = lo ? '' : v.phase === 'draw'
+    const pokerBet = v.gameMode === 'poker' && v.poker && v.poker.betting;
+    const ph = lo ? '' : pokerBet
+      ? (lang === 'es' ? ' — Apuesta' : ' — Bet')
+      : v.phase === 'draw'
       ? (lang === 'es' ? ' — Roba' : ' — Draw')
       : v.phase === 'discard' ? (lang === 'es' ? ' — Descarta' : ' — Discard') : '';
     el.textContent = t('yourTurn') + ph;
@@ -4712,6 +4997,17 @@ $('btn-layoff-pass').onclick = () => doLayoffAction('pass', {});
 
 // ---- Game over (Slice 3) ----
 $('btn-rematch').onclick = async () => {
+  if (state.view && state.view.gameMode === 'poker' && state.view.mode === 'solo') {
+    await refreshPokerStatus();
+    const tickets = state.pokerStatus && Number.isFinite(state.pokerStatus.tickets) ? state.pokerStatus.tickets : 0;
+    if (tickets < 1) {
+      $('status').textContent = t('pokerNoTickets');
+      return;
+    }
+    const bots = (state.view.opponents || []).filter((o) => o.isBot).length || 1;
+    await createRoom('private', bots, 'solo', soloDeckChoice());
+    return;
+  }
   await postJson('/api/room/rematch', { code: state.code, seat: state.seatId });
   state.selected.clear();
   await poll();
@@ -6345,6 +6641,8 @@ function closeAuth() {
 function renderAccount(me) {
   state.account = me && me.signedIn ? me.account : null;
   state.membership = me && me.signedIn ? (me.membership || null) : null;
+  state.pokerStatus = me && me.signedIn ? (me.poker || null) : null;
+  state.pokerLeaderboard = me && me.pokerLeaderboard ? me.pokerLeaderboard : state.pokerLeaderboard;
   const a = state.account;
   if (!a) state.coins = state.coins && { ...state.coins, balance: 0, owned: [], equipped: null, history: [] };
   applyCardBack(savedBack());
