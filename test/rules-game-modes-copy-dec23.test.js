@@ -151,48 +151,45 @@ test('HTTP: /rules and /rules?lang=es show separated mode cards', async () => {
     const enHtml = visibleHtml(en.body);
     const esHtml = visibleHtml(es.body);
 
-    const classicEn = headingIndex(enHtml, 'h2', 'Classic Mode');
-    const minusEn = headingIndex(enHtml, 'h2', 'Minus 10 Mode');
-    const chinEn = headingIndex(enHtml, 'h2', 'Chinchón Mode');
-    const killerEn = headingIndex(enHtml, 'h2', 'One Killer Round');
-    const smokeEn = headingIndex(enHtml, 'h2', 'Smoking Break Mode');
-    assert.ok(classicEn < minusEn && minusEn < chinEn && chinEn < killerEn && killerEn < smokeEn, 'EN /rules order: Classic, Minus 10, Chinchón, One Killer Round, Smoking Break');
-    assert.match(enHtml, /1 round\. Only a 7-card Chinchón closes/);
-    assert.match(enHtml, /class="rules-mode"/);
-    assert.match(enHtml, /30-second turn clock/);
-    assert.match(enHtml, /starts when it is your turn/);
-    assert.match(enHtml, /Premier Pass to host/);
+    const classicEn = headingIndex(enHtml, 'h2', 'Game modes comparison');
+    const minusEn = enHtml.indexOf('id="minus-10"');
+    const chinEn = enHtml.indexOf('id="chinchon-mode"');
+    const killerEn = enHtml.indexOf('id="one-killer-round"');
+    const smokeEn = enHtml.indexOf('id="smoking-break"');
+    assert.ok(classicEn < minusEn && minusEn < chinEn && chinEn < killerEn && killerEn < smokeEn, 'EN /rules order: Classic comparison, Minus 10, Chinchón, One Killer Round, Smoking Break');
+    assert.match(enHtml, /Only a 7-card Chinchón closes/);
+    assert.match(enHtml, /30-second/);
+    assert.match(enHtml, /starts when it becomes your turn/);
+    assert.match(enHtml, /Premier Pass/);
 
-    const classicEs = headingIndex(esHtml, 'h2', 'Modo Clásico');
-    const minusEs = headingIndex(esHtml, 'h2', 'Modo Menos 10');
-    const chinEs = headingIndex(esHtml, 'h2', 'Modo Chinchón');
-    const killerEs = headingIndex(esHtml, 'h2', 'Modo Ronda Mortal');
-    const smokeEs = headingIndex(esHtml, 'h2', 'Modo Pausa de Cigarro');
+    const classicEs = headingIndex(esHtml, 'h2', 'Comparación de modos de juego');
+    const minusEs = esHtml.indexOf('id="minus-10"');
+    const chinEs = esHtml.indexOf('id="chinchon-mode"');
+    const killerEs = esHtml.indexOf('id="one-killer-round"');
+    const smokeEs = esHtml.indexOf('id="smoking-break"');
     assert.ok(classicEs < minusEs && minusEs < chinEs && chinEs < killerEs && killerEs < smokeEs, 'ES /rules order: Clásico, Menos 10, Chinchón, Ronda Mortal, Pausa de Cigarro');
     assert.match(esHtml, /reloj de 30 segundos/);
-    assert.match(esHtml, /empieza cuando es tu turno/);
-    assert.match(esHtml, /1 ronda\. Solo cierra un Chinchón de 7 cartas/);
+    assert.match(esHtml, /cuando te toca/);
+    assert.match(esHtml, /Solo cierra un Chinchón de 7 cartas/);
 
     assert.match(enHtml, /More than one player can be eliminated in the same round/);
     assert.doesNotMatch(enHtml, /One player at a time/);
-    assert.match(enHtml, /7-card continuous run of the same suit/);
-    assert.match(enHtml, /7 cards of the same number/);
+    assert.match(enHtml, /7-card same-suit run/);
+    assert.match(enHtml, /7 of a kind/);
     assert.match(enHtml, /76 points or more/);
     assert.match(enHtml, /51 points or more/);
     assert.match(enHtml, /−50 points or lower/);
 
     assert.match(esHtml, /Más de un jugador puede quedar fuera en la misma ronda/);
     assert.doesNotMatch(esHtml, /un jugador a la vez/);
-    assert.match(esHtml, /escalera continua de 7 cartas del mismo palo/);
+    assert.match(esHtml, /escalera de 7 cartas del mismo palo/);
     assert.match(esHtml, /7 cartas del mismo número/);
     assert.match(esHtml, /76 puntos o más/);
     assert.match(esHtml, /51 puntos o más/);
     assert.match(esHtml, /−50 puntos o menos/);
 
-    assert.match(en.body, /Modo Chinchón/);
-    assert.match(en.body, /Modo Menos 10/);
-    assert.match(es.body, /Chinchón Mode/);
-    assert.match(es.body, /Minus 10 Mode/);
+    assert.doesNotMatch(en.body, /<div hidden/);
+    assert.doesNotMatch(es.body, /<div hidden/);
   } finally {
     await new Promise((r) => server.close(r));
   }

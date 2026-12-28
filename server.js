@@ -14,6 +14,7 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const zlib = require('zlib');
 const { WORDS } = require('./src/room-words');
 const { validateVoiceLink } = require('./src/voice-link');
 
@@ -2595,6 +2596,36 @@ const MIME = {
   '.xml': 'application/xml; charset=utf-8',
 };
 
+function sendHtml(req, res, status, html, extraHeaders) {
+  const headers = {
+    'Content-Type': 'text/html; charset=utf-8',
+    'Cache-Control': 'no-cache',
+    ...(extraHeaders || {}),
+  };
+  const body = Buffer.from(String(html), 'utf8');
+  const accept = String((req.headers && req.headers['accept-encoding']) || '');
+  if (req.method !== 'HEAD' && body.length > 512) {
+    try {
+      if (/\bbr\b/.test(accept)) {
+        const compressed = zlib.brotliCompressSync(body);
+        headers['Content-Encoding'] = 'br';
+        headers.Vary = 'Accept-Encoding';
+        res.writeHead(status, headers);
+        return res.end(compressed);
+      }
+      if (/\bgzip\b/.test(accept)) {
+        const compressed = zlib.gzipSync(body);
+        headers['Content-Encoding'] = 'gzip';
+        headers.Vary = 'Accept-Encoding';
+        res.writeHead(status, headers);
+        return res.end(compressed);
+      }
+    } catch (_) { /* fall through to uncompressed HTML */ }
+  }
+  res.writeHead(status, headers);
+  return res.end(req.method === 'HEAD' ? undefined : body);
+}
+
 function sendJson(res, code, obj, extraHeaders) {
   const body = JSON.stringify(obj);
   res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*', ...(extraHeaders || {}) });
@@ -4685,6 +4716,10 @@ function createServer() {
         res.writeHead(301, { Location: '/es/' + url.search, 'Cache-Control': 'no-cache' });
         return res.end();
       }
+      if (url.pathname === '/rules/') {
+        res.writeHead(301, { Location: '/rules' + url.search, 'Cache-Control': 'no-cache' });
+        return res.end();
+      }
       if (url.pathname === '/robots.txt') {
         const body = publicPages.robotsTxt();
         res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-cache' });
@@ -4698,8 +4733,7 @@ function createServer() {
       const pageLang = url.searchParams.get('lang') === 'es' ? 'es' : 'en';
       const publicHtml = publicPages.renderPublicPage(url.pathname, pageLang);
       if (publicHtml) {
-        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
-        return res.end(req.method === 'HEAD' ? undefined : publicHtml);
+        return sendHtml(req, res, 200, publicHtml);
       }
     }
     if (url.pathname.startsWith('/api/')) {
@@ -4735,8 +4769,7 @@ function createServer() {
         html = html.replace('/legal.js"', `/legal.js?v=${ver}"`);
         html = html.replace('/style.css"', `/style.css?v=${ver}"`);
         if (rel === '/index.html') html = publicPages.applyGameHead(html, spanishHome ? 'es' : 'en');
-        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
-        return res.end(html);
+        return sendHtml(req, res, 200, html);
       }
       // JS/CSS (and other assets): never let the browser cache them, so a
       // redeploy always reaches players without a manual hard-refresh.

@@ -1548,8 +1548,9 @@ function applyLang() {
   const landingRules = document.getElementById('btn-landing-rules');
   if (landingRules) {
     landingRules.setAttribute('href', lang === 'es' ? '/rules?lang=es' : '/rules');
-    landingRules.setAttribute('aria-label', t('rules'));
-    landingRules.setAttribute('title', t('rules'));
+    const rulesLabel = lang === 'es' ? 'Cómo jugar al Chinchón' : t('rules');
+    landingRules.setAttribute('aria-label', rulesLabel);
+    landingRules.setAttribute('title', rulesLabel);
   }
   const lobbyRules = document.getElementById('btn-rules-top');
   if (lobbyRules) lobbyRules.setAttribute('aria-label', t('rules'));
