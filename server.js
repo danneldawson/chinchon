@@ -1025,6 +1025,7 @@ function clearTurnClock(room) {
   room.turnClockKey = null;
   room.turnClockRemainingMs = null;
   room.turnClockHoldUntil = null;
+  room.turnClockCloseGraceUsed = false;
 }
 
 function turnClockKeyOf(room) {
@@ -1089,11 +1090,19 @@ function syncTurnClock(room, now = Date.now(), opts = {}) {
     room.turnDeadline = null;
     room.turnClockRemainingMs = null;
     room.turnClockHoldUntil = now + gameModes.TURN_CLOCK_HOLD_MS;
+    room.turnClockCloseGraceUsed = false;
   }
   if (typeof room.turnDeadline === 'number' && room.turnDeadline > 0) return;
   const ready = !!(opts && opts.clockReady && opts.seatId && opts.seatId === actingSeatId(room));
   const holdOver = typeof room.turnClockHoldUntil === 'number' && now >= room.turnClockHoldUntil;
   if (ready || holdOver) armTurnClock(room, now);
+}
+
+function arrangingClose(room) {
+  const st = room && room.state;
+  if (!st) return false;
+  if (st.phase === 'arrange' && st.closerIndex != null) return true;
+  return closingSeatOf(room) === st.turn && st.phase === 'discard';
 }
 
 function autoPlayTurnTimeout(room) {
@@ -1116,12 +1125,12 @@ function autoPlayTurnTimeout(room) {
     return true;
   }
   if (state.phase === 'discard') {
-    const card = turn.timeoutDiscardChoice(state);
-    if (!card) return false;
     syncTotals(room);
-    const res = turn.discardCard(state, card, false);
+    const res = turn.timeoutDiscardPlay(state);
     if (!res.ok) return false;
-    steps.recordDiscard(room, seat, card, res);
+    room.closing = null;
+    steps.recordDiscard(room, seat, res.card, res);
+    if (res.closed) beginLayoffForRoom(room);
     return true;
   }
   return false;
@@ -1136,6 +1145,13 @@ function expireTurnClock(room, now = Date.now(), opts = {}) {
   syncTurnClock(room, now, opts);
   if (!humanTurnClockActive(room)) return false;
   if (!(typeof room.turnDeadline === 'number' && now >= room.turnDeadline)) return false;
+  // Close/arrange in progress: one extra turn-length to finish laying the
+  // close, then timeout auto-close (if legal) or a non-wild discard.
+  if (arrangingClose(room) && !room.turnClockCloseGraceUsed) {
+    room.turnClockCloseGraceUsed = true;
+    room.turnDeadline = now + gameModes.TURN_CLOCK_MS;
+    return false;
+  }
   const seat = room.state.turn;
   const played = autoPlayTurnTimeout(room);
   if (played) {

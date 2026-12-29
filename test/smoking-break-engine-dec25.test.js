@@ -59,7 +59,7 @@ test('Smoking Break identity, out at 51, Classic close and Chinchon scoring', ()
   assert.strictEqual(match.winner, 0);
 });
 
-test('timeout discard prefers lastDrawn, otherwise the highest-value card', () => {
+test('timeout discard keeps the best leftover hand; lastDrawn is only a tie-break', () => {
   const last = c(3, 'Copas');
   const high = c(12, 'Espadas');
   const state = {
@@ -67,7 +67,8 @@ test('timeout discard prefers lastDrawn, otherwise the highest-value card', () =
     lastDrawn: last,
     hands: [[c(2, 'Bastos'), high, last]],
   };
-  assert.strictEqual(timeoutDiscardChoice(state).id, last.id);
+  // Throwing the 12 leaves leftover 5; throwing lastDrawn 3 leaves leftover 12.
+  assert.strictEqual(timeoutDiscardChoice(state).id, high.id);
   state.lastDrawn = null;
   assert.strictEqual(timeoutDiscardChoice(state).id, high.id);
   assert.strictEqual(highestValueCard(state.hands[0]).id, high.id);
