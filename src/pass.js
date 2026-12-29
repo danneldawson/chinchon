@@ -12,7 +12,7 @@ const PASS = Object.freeze({
   id: 'all-access-pass', cents: 899, currency: 'usd', lifetime: true,
   en: 'Premier Pass', es: 'Pase Premier',
   checkoutName: 'Chinchón Premier Pass',
-  checkoutDescription: 'One-time payment · Lifetime access',
+  checkoutDescription: 'Lifetime access',
 });
 
 // Features the pass never covers.

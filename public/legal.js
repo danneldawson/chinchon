@@ -23,7 +23,7 @@
       termsLink: 'Terms',
       privacyLink: 'Privacy Policy',
       signInHtml: 'By continuing, you agree to our <a href="/terms">Terms</a> and acknowledge our <a href="/privacy">Privacy Policy</a>.',
-      billing: `Payments, receipts, and applicable taxes are processed securely by ${PAYMENT_PROCESSOR_NAME} on behalf of Play Chinchón. Coins never expire, cannot be cashed out or transferred, and unused coin packs are refundable within 14 days. The Premier Pass is $8.99 one-time · Lifetime access.`,
+      billing: `Payments, receipts, and applicable taxes are processed securely by ${PAYMENT_PROCESSOR_NAME} on behalf of Play Chinchón. The Premier Pass is $8.99 · Lifetime access.`,
       docTitle: EN_TITLE,
     },
     es: {
@@ -38,7 +38,7 @@
       termsLink: 'Términos',
       privacyLink: 'Política de Privacidad',
       signInHtml: 'Al continuar, aceptas nuestros <a href="/terms?lang=es">Términos</a> y reconoces nuestra <a href="/privacy?lang=es">Política de Privacidad</a>.',
-      billing: `Los pagos, recibos e impuestos aplicables son procesados de forma segura por ${PAYMENT_PROCESSOR_NAME} en nombre de Play Chinchón. Las monedas no vencen, no son transferibles ni canjeables por efectivo, y los paquetes sin usar tienen reembolso dentro de 14 días. El Pase Premier es $8.99 pago único · Acceso de por vida.`,
+      billing: `Los pagos, recibos e impuestos aplicables son procesados de forma segura por ${PAYMENT_PROCESSOR_NAME} en nombre de Play Chinchón. El Pase Premier es $8.99 · Acceso de por vida.`,
       docTitle: ES_TITLE,
     },
   };

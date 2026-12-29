@@ -15,7 +15,7 @@ test('landing lockup uses the yellow mark and the felt band is gone', () => {
 });
 
 test('the mark is yellow and has no white tile', () => {
-  assert.match(svg, /#ffcf4d/i);
+  assert.match(svg, /#F4BE37/i);
   assert.doesNotMatch(svg, /#fdfdfd/i);
 });
 

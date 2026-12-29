@@ -25,8 +25,8 @@ test('coin-priced shop items do not render an about-$ equivalent under Buy', () 
 test('cash coin packs and the Premier Pass still show real USD prices', () => {
   assert.match(APP, /shopPackLine: '\{coins\} coins · \{price\}'/);
   assert.match(APP, /shopPackLine: '\{coins\} monedas · \{price\}'/);
-  assert.match(APP, /passPriceLine: '\{price\} one-time · Lifetime access'/);
-  assert.match(APP, /passPriceLine: '\{price\} pago único · Acceso de por vida'/);
+  assert.match(APP, /passPriceLine: '\{price\} · Lifetime access'/);
+  assert.match(APP, /passPriceLine: '\{price\} · Acceso de por vida'/);
   assert.match(APP, /t\('shopPackLine'\)\.replace\('\{coins\}'/);
   assert.match(APP, /t\('passPriceLine'\)\.replace\('\{price\}'/);
   assert.match(APP, /\$8\.99/);

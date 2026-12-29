@@ -468,7 +468,7 @@
       <h3>Do finished matches award coins?</h3>
       <p>Finished matches award XP, never coins. Coins come from purchases and from free or promotional bonuses such as signup or promo codes.</p>
       <h3>What is Premier Pass?</h3>
-      <p>Premier Pass is a one-time lifetime unlock that lasts while playchinchon.com exists. It opens hosting for extra modes and The Red Table.</p>
+      <p>Premier Pass is a lifetime unlock that lasts while playchinchon.com exists. It opens hosting for extra modes and The Red Table.</p>
 
       <h2 id="more-on-play-chinchon">More on Play Chinchón</h2>
       <p>See <a href="/rules">Rules</a>, <a href="/faq">FAQ</a>, <a href="/es/">Español</a>, and <a href="/terms">Terms</a>.</p>
@@ -902,7 +902,9 @@
       <span class="shop-coins-label" data-i18n="shopTabCoins">Coins</span>
       <div id="shop-coin-packs" class="shop-packs"></div>
     </div>
-    <!-- Promo codes: signed-in Coin Shop only, never at a game table. -->
+    <p id="shop-msg" class="msg"></p>
+    <div id="shop-body"></div>
+    <!-- Promo codes sit at the end of the store, after tab content and coin history. -->
     <div id="shop-promo" class="shop-promo hidden">
       <label for="shop-promo-input" data-i18n="haveACode">Have a code?</label>
       <div class="shop-promo-row">
@@ -911,9 +913,9 @@
       </div>
       <p id="shop-promo-msg" class="msg" aria-live="polite"></p>
     </div>
-    <p id="shop-msg" class="msg"></p>
-    <div id="shop-body"></div>
-    <p id="shop-billing" class="shop-billing">Payments, receipts, and applicable taxes are processed securely by Stripe on behalf of Play Chinchón. Coins never expire, cannot be cashed out or transferred, and unused coin packs are refundable within 14 days. The Premier Pass is $8.99 one-time · Lifetime access.</p>
+    <p id="shop-rules" class="dim shop-rules" data-i18n="shopRules">Coins are only available to buy here. They never expire and can't be cashed out or sent to other players. A coin pack can be refunded within 14 days only if none of its coins have been used. No partial refunds. Coins can't be transferred to another account.</p>
+    <p id="shop-support" class="dim shop-support"><span data-i18n="shopSupportLabel">Need help?</span> <a id="shop-support-link" class="shop-support-link" href="mailto:support@playchinchon.com">support@playchinchon.com</a></p>
+    <p id="shop-billing" class="shop-billing">Payments, receipts, and applicable taxes are processed securely by Stripe on behalf of Play Chinchón. The Premier Pass is $8.99 · Lifetime access.</p>
   </div>
 </div>
 

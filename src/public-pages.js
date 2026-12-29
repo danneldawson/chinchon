@@ -242,7 +242,7 @@ const PAGES = {
       sections: [
         { h: 'The game', p: 'Play Chinchón is a browser card game. These notes describe how the current game works. They do not list a company address.' },
         { h: 'Accounts and names', p: `Sign-in is optional and uses an emailed 6-digit code. A signed-in player name is permanent and stays with that email. If you hit a typo, write to ${SUPPORT_EN}.` },
-        { h: 'Coins and the pass', p: 'Coins never expire, cannot be cashed out or transferred, and unused coin packs are refundable within 14 days. The Premier Pass is $8.99 one-time · Lifetime access. Lifetime access to Premier Pass lasts for as long as the website playchinchon.com exists and remains in operation.' },
+        { h: 'Coins and the pass', p: 'Coins never expire, cannot be cashed out or transferred, and unused coin packs are refundable within 14 days. The Premier Pass is $8.99 · Lifetime access. Lifetime access to Premier Pass lasts for as long as the website playchinchon.com exists and remains in operation.' },
         { h: 'Free and promotional coins', p: 'Free and promotional coins (including signup and promo-code coins) have no cash value, can never be redeemed or exchanged for money, and cannot be refunded.' },
         { h: 'Payments', p: `Payments, receipts, and applicable taxes are processed securely by ${PAYMENT_PROCESSOR_NAME} on behalf of Play Chinchón.` },
         { h: 'Contact', p: `Questions about these terms: ${SUPPORT_EN}.` },
@@ -255,7 +255,7 @@ const PAGES = {
       sections: [
         { h: 'El juego', p: 'Play Chinchón es un juego de cartas en el navegador. Estas notas describen cómo funciona el juego actual. No indican una dirección de empresa.' },
         { h: 'Cuentas y nombres', p: `El inicio de sesión es opcional y usa un código de 6 cifras por correo. El nombre de un jugador con cuenta es permanente y queda unido a ese correo. Si cometiste un error tipográfico, escríbenos a ${SUPPORT_ES}.` },
-        { h: 'Monedas y el pase', p: 'Las monedas no vencen, no son transferibles ni canjeables por efectivo, y los paquetes sin usar tienen reembolso dentro de 14 días. El Pase Premier es $8.99 pago único · Acceso de por vida. El acceso de por vida al Pase Premier dura mientras el sitio web playchinchon.com exista y siga en funcionamiento.' },
+        { h: 'Monedas y el pase', p: 'Las monedas no vencen, no son transferibles ni canjeables por efectivo, y los paquetes sin usar tienen reembolso dentro de 14 días. El Pase Premier es $8.99 · Acceso de por vida. El acceso de por vida al Pase Premier dura mientras el sitio web playchinchon.com exista y siga en funcionamiento.' },
         { h: 'Monedas gratuitas y promocionales', p: 'Las monedas gratuitas y promocionales (incluidas las monedas de registro y las de código promocional) no tienen valor en efectivo, nunca pueden canjearse ni cambiarse por dinero y no pueden reembolsarse.' },
         { h: 'Pagos', p: `Los pagos, recibos e impuestos aplicables son procesados de forma segura por ${PAYMENT_PROCESSOR_NAME} en nombre de Play Chinchón.` },
         { h: 'Contacto', p: `Preguntas sobre estos términos: ${SUPPORT_ES}.` },
@@ -299,7 +299,7 @@ const PAGES = {
         { h: 'Coin packs', p: 'Coins never expire, cannot be cashed out or transferred, and unused coin packs are refundable within 14 days. A pack can be refunded only if none of its coins have been used. There are no partial refunds.' },
         { h: 'Free and promotional coins', p: 'Free and promotional coins (including signup and promo-code coins) have no cash value, can never be redeemed or exchanged for money, and cannot be refunded.' },
         { h: 'Refund amount', p: 'A refund of a wholly unused pack is the purchase price minus the payment processing fee for that purchase.' },
-        { h: 'Premier Pass', p: 'The Premier Pass is $8.99 one-time · Lifetime access. If a Premier Pass payment is refunded or disputed, pass access ends.' },
+        { h: 'Premier Pass', p: 'The Premier Pass is $8.99 · Lifetime access. If a Premier Pass payment is refunded or disputed, pass access ends.' },
         { h: 'Payments', p: `Payments, receipts, and applicable taxes are processed securely by ${PAYMENT_PROCESSOR_NAME} on behalf of Play Chinchón.` },
         { h: 'Contact', p: `Refund questions: ${SUPPORT_EN}.` },
       ],
@@ -312,7 +312,7 @@ const PAGES = {
         { h: 'Paquetes de monedas', p: 'Las monedas no vencen, no son transferibles ni canjeables por efectivo, y los paquetes sin usar tienen reembolso dentro de 14 días. Un paquete solo se reembolsa si no se ha usado ninguna de sus monedas. No hay reembolsos parciales.' },
         { h: 'Monedas gratuitas y promocionales', p: 'Las monedas gratuitas y promocionales (incluidas las monedas de registro y las de código promocional) no tienen valor en efectivo, nunca pueden canjearse ni cambiarse por dinero y no pueden reembolsarse.' },
         { h: 'Importe del reembolso', p: 'El reembolso de un paquete totalmente sin usar es el precio de compra menos la comisión de procesamiento de ese pago.' },
-        { h: 'Pase Premier', p: 'El Pase Premier es $8.99 pago único · Acceso de por vida. Si un pago del Pase Premier se reembolsa o se disputa, el acceso al pase termina.' },
+        { h: 'Pase Premier', p: 'El Pase Premier es $8.99 · Acceso de por vida. Si un pago del Pase Premier se reembolsa o se disputa, el acceso al pase termina.' },
         { h: 'Pagos', p: `Los pagos, recibos e impuestos aplicables son procesados de forma segura por ${PAYMENT_PROCESSOR_NAME} en nombre de Play Chinchón.` },
         { h: 'Contacto', p: `Preguntas de reembolso: ${SUPPORT_ES}.` },
       ],
@@ -418,8 +418,8 @@ function applyGameHead(html, lang) {
       'Al continuar, aceptas nuestros <a href="/terms?lang=es">Términos</a> y reconoces nuestra <a href="/privacy?lang=es">Política de Privacidad</a>.'
     );
     out = out.replace(
-      /Payments, receipts, and applicable taxes are processed securely by Stripe on behalf of Play Chinchón\. Coins never expire, cannot be cashed out or transferred, and unused coin packs are refundable within 14 days\. The Premier Pass is \$8\.99 one-time · Lifetime access\./g,
-      'Los pagos, recibos e impuestos aplicables son procesados de forma segura por Stripe en nombre de Play Chinchón. Las monedas no vencen, no son transferibles ni canjeables por efectivo, y los paquetes sin usar tienen reembolso dentro de 14 días. El Pase Premier es $8.99 pago único · Acceso de por vida.'
+      /Payments, receipts, and applicable taxes are processed securely by Stripe on behalf of Play Chinchón\. The Premier Pass is \$8\.99 · Lifetime access\./g,
+      'Los pagos, recibos e impuestos aplicables son procesados de forma segura por Stripe en nombre de Play Chinchón. El Pase Premier es $8.99 · Acceso de por vida.'
     );
     out = out.replace(/href="\/"([^>]*)>Play Chinchón<\/a>/g, 'href="/es/"$1>Play Chinchón</a>');
     out = out.replace(/>Rules<\/a>/g, '>Reglas</a>');

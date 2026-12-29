@@ -8,6 +8,7 @@
   --ink: #F7DC8C;
   --dim: #C9951E;
   --accent: #F4BE37;
+  --gold: #F4BE37;
   --border: #D4A12A;
 }
 * { box-sizing: border-box; }
@@ -71,7 +72,7 @@ button, input, select, option, textarea {
 .legal-page .rules-mode h2 {
   margin: 0 0 12px;
   padding: 0 0 10px;
-  border-bottom: 1px solid rgba(255, 207, 77, 0.38);
+  border-bottom: 1px solid rgba(244, 190, 55, 0.38);
   color: var(--accent);
   font-size: 1.28em;
   font-weight: 800;

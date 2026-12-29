@@ -27,7 +27,7 @@ test('R58 prices: every deck 200, every card back 100, every table cloth 50', ()
   }
   assert.deepStrictEqual(shop.itemsOfKind('deck').map((x) => x.price), [0, 0, 200, 200]);
   assert.deepStrictEqual(shop.itemsOfKind('back').map((x) => x.price), [0, 100, 100, 100]);
-  assert.deepStrictEqual(shop.itemsOfKind('table').map((x) => x.price), [0, 50, 50]); // + rainbow felt (Dec 14)
+  assert.deepStrictEqual(shop.itemsOfKind('table').map((x) => x.price), [0, 50, 50, 50]); // + rainbow felt (Dec 14), Oro felt (Dec 29)
 });
 
 test('R58: free items stay free (R53); the Live Host unlock is 200 since Dec 15 (was 500, R54)', () => {
