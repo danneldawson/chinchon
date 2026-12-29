@@ -94,7 +94,7 @@ test('Spanish waiting screen: no English left, deck label without accent (Nov 29
   for (const k of keys) {
     assert.ok(es.has(k), `es.${k} missing: the Spanish waiting screen would show "${en.get(k)}"`);
   }
-  assert.strictEqual(es.get('deckClassic'), 'Clasica');
+  assert.strictEqual(es.get('deckClassic'), 'Doce');
   assert.strictEqual(es.get('waitingForMatch'), 'Esperando a que empiece la partida…');
   assert.strictEqual(es.get('shareCodeNote'), 'Envia este codigo a los demas jugadores para que se unan.');
   // The countdown line goes through t(), never a hard-coded English string.

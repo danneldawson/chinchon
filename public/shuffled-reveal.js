@@ -7,7 +7,7 @@
   const LOCK_MS = 140;
   const SYNC_MS = 16;
   const WIN_XP = Object.freeze([500, 750, 1000, 1250, 1500]);
-  const DECKS = Object.freeze(['classic', 'stained-glass', 'birra', 'hispania', 'americana']);
+  const DECKS = Object.freeze(['stained-glass', 'classic', 'hispania', 'americana']);
   const BACKS = Object.freeze(['dos-esquinas', 'horizonte', 'negro', 'rosa']);
   const HISPANIA_BACKS = Object.freeze([
     'andalucia', 'aragon', 'asturias', 'canarias', 'cantabria',

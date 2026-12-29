@@ -248,7 +248,7 @@ test('Hispania court figures that overlapped a badge were mirror-flipped', (t) =
 test('the Coin Shop sells Hispania for 200 coins and the Premier Pass unlocks it', () => {
   assert.strictEqual(_internals.cardDeckOf('hispania'), 'hispania');
   assert.strictEqual(_internals.isCardDeck('hispania'), true);
-  assert.deepStrictEqual(_internals.CARD_DECKS, ['classic', 'stained-glass', 'birra', 'hispania', 'americana']);
+  assert.deepStrictEqual(_internals.CARD_DECKS, ['stained-glass', 'classic', 'hispania', 'americana']);
   const item = shop.item('hispania');
   assert.deepStrictEqual({ id: item.id, kind: item.kind, price: item.price, en: item.en, es: item.es }, {
     id: 'hispania', kind: 'deck', price: 200, en: 'Hispania', es: 'Hispania',
@@ -297,7 +297,7 @@ test('hispaniaBack rotation picks from all 20 slugs and never repeats the previo
   const after = rotateHispaniaBack(room, () => 0);
   assert.notStrictEqual(after, 'navarra');
   assert.strictEqual(room.hispaniaBack, after);
-  assert.strictEqual(rotateHispaniaBack({ cardDeck: 'birra', hispaniaBack: 'madrid' }), null);
+  assert.strictEqual(rotateHispaniaBack({ cardDeck: 'classic', hispaniaBack: 'madrid' }), null);
 });
 
 test('a Hispania room keeps one shared hispaniaBack across deal, reshuffle, views and reload', async () => {

@@ -16,17 +16,18 @@ auto-deploys `main`, so nothing here is live until Dannel says so.
   processing fee, and since **R57** (Dec 13, 2026) a pack is refundable only
   if it is wholly unused, with no partial refunds: the refund is the pack price
   minus Stripe's fee (2.9% + 30 cents per purchase).
-- **Shop prices (R58, Dec 13, 2026):** every deck 200, every card back 100, every
+- **Shop prices (R58, Dec 13, 2026):** paid decks 200, every card back 100, every
   table cloth 50. No bundles for now (the Birra theme pack is off sale). The Live
   Host unlock stays 500. (Before R58: backs 200, tables 200, decks 500, theme pack 800.)
-- **Free for everyone:** Classic deck, Dos esquinas back, and (defaults, see below)
-  Negro and Rosa backs and the blue table.
-- **For coins:** Stained Glass deck, Birra deck, Horizonte Glow back, green felt
-  table. Since R58 every deck, back and table except the free ones is for coins, and
-  there are no bundles; earlier buyers of the Birra theme pack keep its items.
+- **Free for everyone (Dec 28, 2026):** Stained Glass deck (the default), Doce deck
+  (internal id `classic`), Dos esquinas back, and the blue table.
+- **For coins:** Hispania deck, Americana deck, Horizonte Glow back, green felt
+  table. Earlier buyers of Stained Glass keep it; the coin ledger is not rewritten.
+  The Birra deck is no longer sold. Past Birra ledger rows stay; a buyer who wants
+  coins back needs a manual admin refund (`/api/admin/refund`).
 - **Levels are status only.** They unlock nothing.
-- **Free items (R53, Dec 13):** only the Classic deck, the Dos esquinas back and the
-  blue table. Negro and Rosa now cost 200.
+- **Free items (R53, Dec 13; decks updated Dec 28, 2026):** Stained Glass, Doce
+  (`classic`), the Dos esquinas back and the blue table. Negro and Rosa cost 100.
 - **Live Host (R54, Dec 13):** "Host live tables up to 7 players" / "Organiza mesas
   en vivo de hasta 7 jugadores", a one-time 500-coin unlock (catalog id
   `bigger-rooms`, kind `unlock`, shop tab Live Host). Free live play is 2 players:
@@ -228,8 +229,8 @@ You need Node 24, a Stripe account in **test mode**, and the Stripe CLI.
    `stripe listen` terminal shows `checkout.session.completed` answered with 200.
 9. Back in the shop, buy **Horizonte Glow** for 100 coins (R58). The balance drops to 400,
    and Horizonte shows **Use**. Tap **Use** and the card backs change.
-10. Buy the **Birra** deck if you still have the coins (buy another pack first if
-    not). It then shows **Use** in the shop's Decks tab (the shop is the only place to pick a deck).
+10. Buy the **Hispania** deck if you still have the coins (buy another pack first if
+    not). It then shows **Use** in the shop's Decks tab (the shop is the only place to pick a deck). Stained Glass and Doce are free.
 11. Checks you can try:
     - Tap the same item again: it says Owned.
     - Sign out: guests see the shop with no balance and can't buy.

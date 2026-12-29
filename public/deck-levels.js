@@ -6,14 +6,15 @@
 // (The file keeps its old name so the page and the tests load it as before.)
 (function (root) {
   const CATALOG = Object.freeze([
-    { id: 'classic', kind: 'deck', price: 0, en: 'Classic', es: 'Clasica' },
-    { id: 'stained-glass', kind: 'deck', price: 200, en: 'Stained Glass', es: 'Vitral' },
-    { id: 'birra', kind: 'deck', price: 200, en: 'Birra', es: 'Birra' },
+    // Dec 28, 2026 (Dannel): Stained Glass is free and the default deck.
+    // The original emblem deck stays free; its display name is Doce (id classic).
+    { id: 'stained-glass', kind: 'deck', price: 0, en: 'Stained Glass', es: 'Vitral' },
+    { id: 'classic', kind: 'deck', price: 0, en: 'Doce', es: 'Doce' },
     { id: 'hispania', kind: 'deck', price: 200, en: 'Hispania', es: 'Hispania' },
     { id: 'americana', kind: 'deck', price: 200, en: 'Americana', es: 'Americana' },
     { id: 'dos-esquinas', kind: 'back', price: 0, en: 'Dos esquinas', es: 'Dos esquinas' },
     { id: 'horizonte', kind: 'back', price: 100, en: 'Horizonte Glow', es: 'Horizonte Glow' },
-    // Dec 13 ruling: only Classic, Dos esquinas and the blue table are free; Negro and Rosa cost coins (backs price). Since R58 (Dec 13, 2026): every deck 200, every card back 100, every table 50.
+    // Dec 13 ruling: only Classic, Dos esquinas and the blue table were free; Negro and Rosa cost coins (backs price). Since R58 (Dec 13, 2026): paid decks 200, every card back 100, every table 50. Dec 28, 2026: Stained Glass and Doce (classic) are free.
     { id: 'negro', kind: 'back', price: 100, en: 'Negro', es: 'Negro' },
     { id: 'rosa', kind: 'back', price: 100, en: 'Rosa', es: 'Rosa' },
     { id: 'blue', kind: 'table', price: 0, en: 'Blue felt', es: 'Paño azul' },
@@ -31,6 +32,7 @@
     { id: 'game-modes', kind: 'unlock', price: 300, en: 'Extra Game Modes', es: 'Modos de Juego' },
     // R58 (Dec 13, 2026): no bundles for now. The Birra theme pack (pack-birra,
     // birra + horizonte + green-felt) is no longer sold; see RETIRED_PACKS.
+    // Dec 28, 2026: the Birra deck itself is removed. Past ledger rows stay.
   ].map((x) => Object.freeze(x)));
   const BY_ID = {};
   CATALOG.forEach((x) => { BY_ID[x.id] = x; });
@@ -38,6 +40,9 @@
   // Bundles taken off sale (R58). Buying a bundle stored its items one by one,
   // but if an account ever holds a bundle id itself, it still counts as owning
   // the bundle's items, so nobody loses anything they paid for.
+  // Birra is no longer a catalog deck (Dec 28, 2026). Pack expansion still
+  // records the old birra id so a stored pack-birra row is not rewritten;
+  // horizonte and green-felt remain usable.
   const RETIRED_PACKS = Object.freeze({ 'pack-birra': Object.freeze(['birra', 'horizonte', 'green-felt']) });
   function expandOwned(owned) {
     const out = [];
@@ -48,7 +53,7 @@
     }
     return out;
   }
-  const DEFAULTS = Object.freeze({ deck: 'classic', back: 'dos-esquinas', table: 'blue' });
+  const DEFAULTS = Object.freeze({ deck: 'stained-glass', back: 'dos-esquinas', table: 'blue' });
 
   function item(id) { return Object.prototype.hasOwnProperty.call(BY_ID, id) ? BY_ID[id] : null; }
   function itemsOfKind(kind) { return CATALOG.filter((x) => x.kind === kind); }

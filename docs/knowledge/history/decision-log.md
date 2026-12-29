@@ -616,3 +616,10 @@ that **have not been made yet** (see "Pending code changes" in `../README.md`).
 ### Mon Dec 28, 2026: 2-player lay-off is one pass
 - **D:** "Fix the game when 2 players the button for done wait for a second round is redundant. When 2 players only one round after closing is enough." When only 2 active players remain in the hand, the first Done counts and the lay-off ends (after the closer's last word if they hold a leftover). 3+ active players keep two rounds. Tests: `test/layoff-two-player-dec28.test.js`.
 - **D:** "Why not make this board to say everything without having to scroll." Match over on a phone grows into the spare height under the table so standings, leftover rows, XP, and eliminated fit without an inner scrollbar. Tests: `test/match-over-fit-dec28.test.js`.
+
+### Mon Dec 28, 2026: Stained Glass free and default; Classic deck named Doce; Birra removed
+- **D (11:54–11:55 PM PT):** "Make stained glass free and the default". "Make the Classic deck now called Doce". "Both free". "Delete Birra deck".
+- Stained Glass (`stained-glass`) is free for guests and accounts at any level, in solo and multiplayer, with no coin price, level lock, or Pass requirement. It is the default for new visitors, guests, new accounts, room creation, solo, and the server fallback when no or invalid deck is sent. A saved explicit deck choice is kept. Players who already bought Stained Glass keep it; the coin ledger is not refunded or rewritten. Buying Stained Glass is refused as a free item.
+- The original emblem deck keeps internal id `classic` so saved preferences, rooms, backups and tests stay compatible. Players see **Doce** in English and Spanish. Doce stays free. Classic Mode / Modo Clásico is unchanged.
+- Birra is removed from the shop, pickers, catalog and card art. New choices of `birra` are refused. Saved preferences, rooms, backups and requests that still say `birra` fall back to Stained Glass. Past Birra coin-ledger rows are kept; a buyer who wants coins back needs a manual admin refund.
+- Hispania and Americana stay 200 coins. Tests: `test/decks-free-doce-birra-dec28.test.js`.
