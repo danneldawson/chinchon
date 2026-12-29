@@ -56,9 +56,9 @@ const I18N = {
     modeExplainMinus10: 'Clean −10 closes only, out at 51, reach −50 to win; bad close exposes your hand.',
     modeExplainChinchon: '7-card Chinchón closes only (scores 0, no lay-offs), out at 76; bad close exposes your hand.',
     modeExplainOneKillerRound: '1 round. Only a 7-card Chinchón closes. Winner takes 250 XP; everyone else gets 0. Premier Pass to host; anyone can join by invite or Quick Play.',
-    modeExplainSmokingBreak: 'Classic rules with a 30-second turn clock that starts on your turn, out at 51 — fast 3-minute matches.',
-    smokingBreakBanner: 'Smoking Break · Out at 51 · 30s turns',
-    feltRulesSmokingBreak: 'SMOKING BREAK · Classic rules · Out at 51 · 30s turns',
+    modeExplainSmokingBreak: 'Classic rules with a 17-second turn clock that starts on your turn, out at 51 — fast 3-minute matches.',
+    smokingBreakBanner: 'Smoking Break · Out at 51 · 17s turns',
+    feltRulesSmokingBreak: 'SMOKING BREAK · Classic rules · Out at 51 · 17s turns',
     feltRulesMinus10: 'MINUS 10 · Close -10 only · Lay off on melds (not -10) · Win -50 · Out +51 · False close exposes hand',
     feltRulesChinchon: 'CHINCHON · Close with Chinchon only (0 pts) · No lay-offs · Out +76 · False close exposes hand',
     feltRulesKiller: 'ONE KILLER ROUND · Close with Chinchon only · 1 round · Winner takes 250 XP',
@@ -955,9 +955,9 @@ const I18N = {
     modeExplainMinus10: 'Solo cierres limpios −10, fuera a 51, llega a −50 para ganar; un cierre malo muestra tu mano.',
     modeExplainChinchon: 'Solo cierres de Chinchon de 7 cartas (suma 0, sin pegar cartas), fuera a 76; un cierre malo muestra tu mano.',
     modeExplainOneKillerRound: '1 ronda. Solo cierra un Chinchon de 7 cartas. Quien gana se lleva 250 XP; el resto 0. Hace falta el Pase Premier para organizar; cualquiera puede unirse por invitacion o Partida rapida.',
-    modeExplainSmokingBreak: 'Reglas clasicas con reloj de 30 segundos por turno que empieza en tu turno, fuera a 51 — partidas rapidas de 3 minutos.',
-    smokingBreakBanner: 'Pausa de Cigarro · Fuera a 51 · 30s',
-    feltRulesSmokingBreak: 'PAUSA DE CIGARRO · Reglas clasicas · Fuera a 51 · 30s',
+    modeExplainSmokingBreak: 'Reglas clasicas con reloj de 17 segundos por turno que empieza en tu turno, fuera a 51 — partidas rapidas de 3 minutos.',
+    smokingBreakBanner: 'Pausa de Cigarro · Fuera a 51 · 17s',
+    feltRulesSmokingBreak: 'PAUSA DE CIGARRO · Reglas clasicas · Fuera a 51 · 17s',
     feltRulesMinus10: 'MENOS 10 · Solo cierra -10 · Pega en juegos (no en -10) · Gana -50 · Sale +51 · Cierre falso muestra cartas',
     feltRulesChinchon: 'CHINCHON · Solo cierra Chinchon (0 pts) · Sin pegar cartas · Sale +76 · Cierre falso muestra cartas',
     feltRulesKiller: 'RONDA MORTAL · Solo cierra Chinchon · 1 ronda · Quien gana se lleva 250 XP',
@@ -1138,7 +1138,7 @@ const RULES_EN = [
     id: 'smokingBreak',
     mode: 'Smoking Break Mode',
     sections: [
-      { title: 'Rules', body: 'Smoking Break uses Classic rules with a 30-second turn clock that starts when it is your turn (auto-plays on timeout), out at 51 — fast 3-minute matches. Premier Pass to host; anyone can join by invite or Quick Play.' },
+      { title: 'Rules', body: 'Smoking Break uses Classic rules with a 17-second turn clock that starts when it is your turn (auto-plays on timeout), out at 51 — fast 3-minute matches. Premier Pass to host; anyone can join by invite or Quick Play.' },
     ],
   },
 ];
@@ -1185,7 +1185,7 @@ const RULES_ES = [
     id: 'smokingBreak',
     mode: 'Modo Pausa de Cigarro:',
     sections: [
-      { title: 'Reglas:', body: 'Pausa de Cigarro usa las reglas clasicas, con un reloj de 30 segundos por turno que empieza cuando es tu turno (juega solo al acabarse el tiempo), y quedas fuera a 51 — partidas rapidas de 3 minutos. Hace falta el Pase Premier para organizar; cualquiera puede unirse por invitacion o Partida rapida.' },
+      { title: 'Reglas:', body: 'Pausa de Cigarro usa las reglas clasicas, con un reloj de 17 segundos por turno que empieza cuando es tu turno (juega solo al acabarse el tiempo), y quedas fuera a 51 — partidas rapidas de 3 minutos. Hace falta el Pase Premier para organizar; cualquiera puede unirse por invitacion o Partida rapida.' },
     ],
   },
 ];
@@ -2022,7 +2022,7 @@ function shownView(live) {
 // waits until the watched replay has finished, so it never shows while a bot is
 // still visibly moving. Controls still follow the server (§6a), only the words wait.
 window.__yourTurnShown = (live, replaying) => !!(live && live.isYourTurn) && !replaying;
-// Smoking Break: the 30s clock starts only when YOUR TURN is actually showing
+// Smoking Break: the 17s clock starts only when YOUR TURN is actually showing
 // (bots finished replaying, deal/shuffle done). busy = replay/deal/shuffle.
 window.__turnClockClientReady = (live, busy) => {
   if (!live || live.gameMode !== 'smokingBreak' || live.gameOver || live.roundEnd || live.paused) return false;

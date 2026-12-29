@@ -616,3 +616,6 @@ that **have not been made yet** (see "Pending code changes" in `../README.md`).
 ### Mon Dec 28, 2026: 2-player lay-off is one pass
 - **D:** "Fix the game when 2 players the button for done wait for a second round is redundant. When 2 players only one round after closing is enough." When only 2 active players remain in the hand, the first Done counts and the lay-off ends (after the closer's last word if they hold a leftover). 3+ active players keep two rounds. Tests: `test/layoff-two-player-dec28.test.js`.
 - **D:** "Why not make this board to say everything without having to scroll." Match over on a phone grows into the spare height under the table so standings, leftover rows, XP, and eliminated fit without an inner scrollbar. Tests: `test/match-over-fit-dec28.test.js`.
+
+### Tue Dec 29, 2026: Smoking Break 17-second turns
+- **D:** "Change the Smoking Break to be seventeen seconds." Smoking Break / Pausa de Cigarro turn clock is **17 seconds** (was 30). Clock start, timeout auto-play, bot turns, and the time-up chime are unchanged. Source of truth: `src/game-modes.js` (`TURN_SECONDS` 17, `TURN_CLOCK_MS` 17000). *Code status:* in this change, not merged, not deployed. Tests: `test/smoking-break-17s-dec29.test.js`.

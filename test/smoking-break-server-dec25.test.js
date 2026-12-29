@@ -1,7 +1,7 @@
 'use strict';
 
 // Smoking Break HTTP: Premier Pass host gate, open join / Quick Play,
-// 30-second turn clock auto-play, Classic scoring preserved.
+// 17-second turn clock auto-play, Classic scoring preserved.
 
 delete process.env.CHINCHON_COINS;
 
@@ -57,7 +57,7 @@ test('non-Pass hosts cannot create Smoking Break; Pass and full access can', () 
   const view = await H.api(base, 'GET', `/api/state?code=${solo.json.code}&seat=${solo.json.seatId}`);
   assert.strictEqual(view.json.gameMode, 'smokingBreak');
   assert.strictEqual(view.json.eliminationScore, 51);
-  assert.strictEqual(view.json.turnSeconds, 30);
+  assert.strictEqual(view.json.turnSeconds, 17);
 
   const owner = await signedIn(base, 'sb-dannel@x.co', 'Dannel');
   assert.strictEqual(_internals.accounts.hasFullAccess(owner.id), true);
@@ -129,7 +129,7 @@ async function twoHumanSmokingBreak(base) {
   return { code: created.json.code, a: created.json.seatId, b: guest.json.seatId };
 }
 
-test('30-second clock auto-plays a timed-out draw and a timed-out discard', () => H.withServer(createServer, async (base) => {
+test('17-second clock auto-plays a timed-out draw and a timed-out discard', () => H.withServer(createServer, async (base) => {
   rooms.clear();
   const g = await twoHumanSmokingBreak(base);
   const room = rooms.get(g.code);
@@ -141,9 +141,9 @@ test('30-second clock auto-plays a timed-out draw and a timed-out discard', () =
   const other = seat === g.a ? g.b : g.a;
   view = await stateOf(seat, true);
   assert.strictEqual(view.phase, 'draw');
-  assert.strictEqual(view.turnSeconds, 30);
+  assert.strictEqual(view.turnSeconds, 17);
   assert.ok(view.turnDeadline > Date.now());
-  assert.ok(view.turnDeadline - Date.now() <= 30000 + 50);
+  assert.ok(view.turnDeadline - Date.now() <= 17000 + 50);
   assert.strictEqual(view.yourHand.length, 7);
 
   room.turnDeadline = Date.now() - 1;

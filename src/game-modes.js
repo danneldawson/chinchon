@@ -7,10 +7,10 @@
 // scores 0 and does not win the match; out at 76.
 // One Killer Round (Dec 25, 2026): one round, only a 7-card Chinchon closes,
 // and that close wins the match on the spot.
-// Smoking Break (Dec 25, 2026; 30s clock Dec 27): Classic close, Chinchon,
-// and lay-off rules, with two turbo twists: out at 51, and a 30-second clock
-// on each human draw or discard. The clock starts when it is that player's
-// turn to act.
+// Smoking Break (Dec 25, 2026; 30s clock Dec 27; 17s clock Dec 29): Classic
+// close, Chinchon, and lay-off rules, with two turbo twists: out at 51, and a
+// 17-second clock on each human draw or discard. The clock starts when it is
+// that player's turn to act.
 
 const CLASSIC = 'classic';
 const MINUS10 = 'minus10';
@@ -23,8 +23,8 @@ const MINUS10_ELIMINATION = 51;
 const CHINCHON_ELIMINATION = 76;
 const SMOKING_BREAK_ELIMINATION = 51;
 const MIN_SCORE = -50;
-const TURN_CLOCK_MS = 30000;
-const TURN_SECONDS = 30;
+const TURN_SECONDS = 17;
+const TURN_CLOCK_MS = TURN_SECONDS * 1000;
 // Hold the clock until the acting player's client is ready (bots finished
 // replaying, deal/shuffle done) or this fallback elapses, so AFK still times out.
 const TURN_CLOCK_HOLD_MS = 15000;
@@ -137,7 +137,7 @@ function layoffTurns(mode) {
   return allowLayoffs(mode) ? 2 : 1;
 }
 
-// Smoking Break: each human draw or discard has a 30-second clock that
+// Smoking Break: each human draw or discard has a 17-second clock that
 // starts when it is that player's turn.
 function hasTurnClock(mode) {
   return isSmokingBreak(mode);
@@ -188,14 +188,14 @@ const MODE_COPY = Object.freeze({
     labels: { en: 'Smoking Break', es: 'Pausa de Cigarro' },
     rulesHeadings: { en: 'Smoking Break Mode', es: 'Modo Pausa de Cigarro:', publicEn: 'Smoking Break Mode', publicEs: 'Modo Pausa de Cigarro' },
     descriptions: {
-      en: 'Classic rules with a 30-second turn clock that starts on your turn, out at 51 — fast 3-minute matches.',
-      es: 'Reglas clasicas con reloj de 30 segundos por turno que empieza en tu turno, fuera a 51 — partidas rapidas de 3 minutos.',
+      en: 'Classic rules with a 17-second turn clock that starts on your turn, out at 51 — fast 3-minute matches.',
+      es: 'Reglas clasicas con reloj de 17 segundos por turno que empieza en tu turno, fuera a 51 — partidas rapidas de 3 minutos.',
     },
     rulesSummary: {
-      en: 'Classic rules with a 30-second turn clock that starts when it is your turn (auto-plays on timeout), out at 51 — fast 3-minute matches. Premier Pass to host; anyone can join by invite or Quick Play.',
-      es: 'Reglas clasicas con reloj de 30 segundos por turno que empieza cuando es tu turno (juega solo al acabarse el tiempo), fuera a 51 — partidas rapidas de 3 minutos. Hace falta el Pase Premier para organizar; cualquiera puede unirse por invitacion o Partida rapida.',
-      publicEn: 'Classic rules with a 30-second turn clock that starts when it is your turn (auto-plays on timeout), out at 51 — fast 3-minute matches. Premier Pass to host; anyone can join by invite or Quick Play.',
-      publicEs: 'Reglas clásicas con reloj de 30 segundos por turno que empieza cuando es tu turno (juega solo al acabarse el tiempo), fuera a 51 — partidas rápidas de 3 minutos. Hace falta el Pase Premier para organizar; cualquiera puede unirse por invitación o Partida rápida.',
+      en: 'Classic rules with a 17-second turn clock that starts when it is your turn (auto-plays on timeout), out at 51 — fast 3-minute matches. Premier Pass to host; anyone can join by invite or Quick Play.',
+      es: 'Reglas clasicas con reloj de 17 segundos por turno que empieza cuando es tu turno (juega solo al acabarse el tiempo), fuera a 51 — partidas rapidas de 3 minutos. Hace falta el Pase Premier para organizar; cualquiera puede unirse por invitacion o Partida rapida.',
+      publicEn: 'Classic rules with a 17-second turn clock that starts when it is your turn (auto-plays on timeout), out at 51 — fast 3-minute matches. Premier Pass to host; anyone can join by invite or Quick Play.',
+      publicEs: 'Reglas clásicas con reloj de 17 segundos por turno que empieza cuando es tu turno (juega solo al acabarse el tiempo), fuera a 51 — partidas rápidas de 3 minutos. Hace falta el Pase Premier para organizar; cualquiera puede unirse por invitación o Partida rápida.',
     },
   },
 });
