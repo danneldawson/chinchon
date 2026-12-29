@@ -27,5 +27,5 @@ test('kill switch: no store, no shop, no checkout, no webhook, no buying', () =>
   // The game still runs, on free items.
   const solo = await H.api(base, 'POST', '/api/room/new', { mode: 'solo', name: 'x', deck: 'birra' }, u.cookie);
   assert.strictEqual(solo.status, 200);
-  assert.strictEqual(rooms.get(solo.json.code).cardDeck, 'classic');
+  assert.strictEqual(rooms.get(solo.json.code).cardDeck, 'stained-glass');
 }));

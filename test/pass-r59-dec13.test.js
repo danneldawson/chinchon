@@ -88,7 +88,10 @@ test('R59 active: the pass opens every deck, back, table and the Live Host unloc
   assert.strictEqual(c.pass.active, true);
   assert.strictEqual(c.pass.status, 'active');
   assert.ok(c.pass.renewsAt > Date.now());
-  for (const id of ['stained-glass', 'birra', 'hispania', 'horizonte', 'negro', 'rosa', 'green-felt', 'bigger-rooms']) {
+  assert.strictEqual(cat(c, 'stained-glass').open, true);
+  assert.strictEqual(cat(c, 'stained-glass').free, true, 'Stained Glass is free, not a pass unlock');
+  assert.strictEqual(cat(c, 'stained-glass').viaPass, false);
+  for (const id of ['birra', 'hispania', 'horizonte', 'negro', 'rosa', 'green-felt', 'bigger-rooms']) {
     assert.strictEqual(cat(c, id).open, true, id);
     assert.strictEqual(cat(c, id).viaPass, true, id + ' via pass');
   }
@@ -150,7 +153,7 @@ test('R59 cancelled but in period keeps access; invoice.paid renews; deleted at 
   assert.strictEqual(cat(c, 'negro').owned, true);
   for (const id of ['birra', 'horizonte', 'green-felt', 'bigger-rooms']) assert.strictEqual(cat(c, id).open, false, id + ' gone after lapse');
   assert.deepStrictEqual(c.owned, ['negro']);
-  assert.strictEqual(c.equipped.deck, 'classic');
+  assert.strictEqual(c.equipped.deck, 'stained-glass');
 }));
 
 test('R59 subscription events for unknown subscriptions or other apps are ignored; bad signature refused', () => H.withServer(createServer, async (base) => {

@@ -18,14 +18,14 @@ const APP = fs.readFileSync(path.join(ROOT, 'public/app.js'), 'utf8');
 
 test('one catalog: classic free, the art decks 200 coins (R58)', () => {
   const decks = shop.itemsOfKind('deck').map((d) => [d.id, d.price]);
-  assert.deepStrictEqual(decks, [['classic', 0], ['stained-glass', 200], ['birra', 200], ['hispania', 200], ['americana', 200]]);
-  assert.deepStrictEqual(_internals.DEFAULT_UNLOCKED_DECKS, ['classic']);
+  assert.deepStrictEqual(decks, [['classic', 0], ['stained-glass', 0], ['birra', 200], ['hispania', 200], ['americana', 200]]);
+  assert.deepStrictEqual(_internals.DEFAULT_UNLOCKED_DECKS, ['classic', 'stained-glass']);
   assert.strictEqual(_internals.DECK_UNLOCK_LEVELS, undefined, 'the level table is gone');
 });
 
-test('unlockedDecksFor: classic only, whatever the level', () => {
+test('unlockedDecksFor: free decks only, whatever the level', () => {
   const { unlockedDecksFor } = _internals;
-  for (const level of [0, 1, 3, 12, 99, -4, 'x']) assert.deepStrictEqual(unlockedDecksFor({ level }), ['classic'], String(level));
+  for (const level of [0, 1, 3, 12, 99, -4, 'x']) assert.deepStrictEqual(unlockedDecksFor({ level }), ['classic', 'stained-glass'], String(level));
 });
 
 test('locked decks say "Buy for {n} coins" / "Comprar por 500 monedas" in the shop, no level text', () => {

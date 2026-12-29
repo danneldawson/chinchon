@@ -68,7 +68,7 @@ test('HTTP sign-in: code by email (never in the response), HttpOnly cookie, name
   assert.strictEqual((await api(base, 'POST', '/api/auth/name', { name: 'Ana' }, cookie)).json.error, 'confirm-required');
   const named = await api(base, 'POST', '/api/auth/name', { name: 'Ana', confirm: true, dateOfBirth: '1990-01-15' }, cookie);
   assert.strictEqual(named.status, 200);
-  assert.deepStrictEqual(named.json.unlockedDecks, ['classic']);
+  assert.deepStrictEqual(named.json.unlockedDecks, ['classic', 'stained-glass']);
   const me = (await api(base, 'GET', '/api/auth/me', null, cookie)).json;
   assert.strictEqual(me.signedIn, true);
   assert.strictEqual(me.account.name, 'Ana');
@@ -92,10 +92,9 @@ test('signed-in host plays as the account name; levels no longer unlock decks (D
   assert.ok(host.accountId);
   rooms.get(code).pending && (rooms.get(code).pending.hold = true);
   const deck = (d) => api(base, 'POST', '/api/room/deck', { code, seat: host.id, deck: d });
-  assert.strictEqual((await deck('stained-glass')).json.error, 'deck not unlocked');
+  assert.strictEqual((await deck('stained-glass')).status, 200, 'Stained Glass is free at level 0');
   accounts.addXp(host.accountId, 9000, 't1');
-  assert.strictEqual((await deck('stained-glass')).json.error, 'deck not unlocked', 'level 9 opens nothing');
-  assert.strictEqual((await deck('birra')).json.error, 'deck not unlocked');
+  assert.strictEqual((await deck('birra')).json.error, 'deck not unlocked', 'level 9 opens nothing');
   // Only a full-access account (the owner) can pick a locked deck.
   rooms.get(code).players[0].unlockedDecks = ['classic', 'birra'];
   assert.strictEqual((await deck('birra')).status, 200, 'an explicit seat grant still works');
@@ -103,7 +102,7 @@ test('signed-in host plays as the account name; levels no longer unlock decks (D
   const g = await api(base, 'POST', '/api/room/join', { code, name: 'Guesty' });
   const view = (await api(base, 'GET', `/api/state?code=${code}&seat=${g.json.seatId}`)).json;
   assert.strictEqual(view.cardDeck, 'birra');
-  assert.deepStrictEqual(view.unlockedDecks, ['classic']);
+  assert.deepStrictEqual(view.unlockedDecks, ['classic', 'stained-glass']);
 }));
 
 test('guests still play, but cannot take a registered name', () => withServer(async (base) => {
