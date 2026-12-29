@@ -286,20 +286,30 @@
   const AMB_GAIN = 0.125; // Dec 16: Dannel asked for half the loudness (was 0.25)
   const AMB_GAP_MS = 20000; // Dec 18: 20 s of silence between each repeat
   const AMB_URL = 'ambience.m4a';
+  // Dec 29, 2026 (Dannel): two Morning Meditation takes alternate by round. One take
+  // repeats for the whole round after the intro beat; the next round switches to the other.
+  const AMB_URLS = [AMB_URL, 'ambience-2.m4a'];
+  let ambIdx = 0;
+  let ambRounds = 0;
+  function ambNextRound() {
+    if (ambRounds++ > 0) ambIdx = (ambIdx + 1) % AMB_URLS.length;
+    if (ctx) loadAmb(ctx);
+    return ambIdx;
+  }
+  const ambBufs = {};
+  const ambLoads = {};
   let ambOff = false;
   try { ambOff = root.localStorage && root.localStorage.getItem(AMB_KEY) === '1'; } catch (_) { /* private mode */ }
   let ambWanted = () => false;
   let amb = null;      // { bus, src, timer }
-  let ambBuf = null;
-  let ambLoading = null;
-
-  function loadAmb(c) {
-    if (ambBuf || ambLoading || !root.fetch) return ambLoading;
-    ambLoading = root.fetch(AMB_URL).then((r) => r.arrayBuffer())
+  function loadAmb(c, i = ambIdx) {
+    const url = AMB_URLS[i];
+    if (ambBufs[url] || ambLoads[url] || !root.fetch) return ambLoads[url];
+    ambLoads[url] = root.fetch(url).then((r) => r.arrayBuffer())
       .then((b) => new Promise((ok, no) => c.decodeAudioData(b, ok, no)))
-      .then((buf) => { ambBuf = buf; })
-      .catch(() => { ambLoading = null; }); // offline: try again next time
-    return ambLoading;
+      .then((buf) => { ambBufs[url] = buf; })
+      .catch(() => { ambLoads[url] = null; }); // offline: try again next time
+    return ambLoads[url];
   }
   function ambStart() {
     if (amb || !ctx) return;
@@ -317,6 +327,8 @@
     if (!amb || !ctx) return;
     if (!ambWanted()) { ambStop(); return; }
     if (amb.gapTimer) return;
+    const ambBuf = ambBufs[AMB_URLS[ambIdx]];
+    if (!ambBuf) loadAmb(ctx);
     if (amb.src || !ambBuf || beatBusy()) return;
     const myAmb = amb;
     const src = ctx.createBufferSource();
@@ -440,6 +452,7 @@
     return 'chin';
   }
   function playBeat(kind) {
+    if (kind === 'chin') ambNextRound();
     if (muted || !ctx || !BEATS[kind]) return false;
     if (root.document && root.document.hidden) return false;
     ambStop();
@@ -795,7 +808,7 @@
   if (root.document && root.document.addEventListener) root.document.addEventListener('visibilitychange', onVisibility);
 
   const api = { soundForStep, shouldShuffle, shouldTimeUpChime, schedule, play, isMuted, setMuted, unlock, NAMES, MUTE_KEY,
-    setAmbienceWanted, isAmbienceOff, isAmbiencePlaying, setAmbienceOff, ambSync, AMB_KEY, AMB_GAIN, AMB_GAP_MS, AMB_URL,
+    setAmbienceWanted, isAmbienceOff, isAmbiencePlaying, setAmbienceOff, ambSync, AMB_KEY, AMB_GAIN, AMB_GAP_MS, AMB_URL, AMB_URLS, ambNextRound, AMB_URLS,
     BEATS, beatForView, nextBeat, playBeat,
     RED_HOT_WAIT_TRACKS, RED_HOT_WAIT_CUES, RED_HOT_WAIT_GAIN, RED_HOT_WAIT_FADE_MS,
     isRedHotWaitingView, pickRedHotWaitTrack, cuesForRedHotWaitTrack, syncRedHotWait, stopRedHotWait,
