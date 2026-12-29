@@ -6,7 +6,9 @@
 // (turn.js, scoring.js, match.js, bot.js, layoff-interactive.js, cards.js).
 //
 // RULES ENFORCED HERE (from docs/knowledge/history/BROWSER-PLAN.md):
-//   - MULTI mode: 2-7 humans, bots ALWAYS 0 (rejected at the API).
+//   - MULTI mode: 2-7 humans. A second human joining keeps the table humans-only.
+//     If the R40 countdown ends with only the host seated, one default bot
+//     (Wanape.Bot) is added and the match starts (R65, Dec 28, 2026).
 //   - SOLO mode: 1 human + bots (1-6). Bots auto-play their turns. Chinchon
 //     needs at least 2 players, so a solo game is forced to have >= 1 bot.
 //   - bot.js is only ever called for seats flagged isBot === true.
@@ -632,6 +634,18 @@ function applyShuffledWaitingRoll(room, roll) {
   rollRoomBotMoods(room);
 }
 
+// Seat the free Play solo default bot (Wanape.Bot) in a waiting multi room.
+function addWaitingFillBot(room) {
+  if (!room || room.players.some((p) => p.isBot)) return false;
+  const fb = CHIN_ONE;
+  room.players.push({
+    id: newSeatId(), name: fb.name, seat: room.players.length, isBot: true,
+    connected: true, lastSeen: Date.now(), lobbyToken: null, bot: fb,
+    botMood: rollBotMood(fb), sessionToken: null,
+  });
+  return true;
+}
+
 function startFreshMatch(room) {
   const humans = humanSeats(room);
   // Shuffled Play never starts with only one live human. Keep the waiting
@@ -641,9 +655,16 @@ function startFreshMatch(room) {
     return true;
   }
   if (room.shuffledPlay) fillShuffledBots(room, { finishing: true });
-  // Multi mode requires at least 2 humans and no bots.
-  if (room.mode === 'multi' && humans.length < 2) {
-    // Not enough humans for a multi player game. Delete the room.
+  // R65 (Dec 28, 2026): a lone host at countdown expiry gets one default bot
+  // (Wanape.Bot, the free Play solo bot) and the match starts in the room's
+  // chosen mode and deck. A second human joining before expiry still plays
+  // humans-only. Host Start still needs 2 humans (R48). Red Table keeps
+  // waiting for another live player (handled above).
+  if (room.mode === 'multi' && humans.length === 1 && !room.shuffledPlay) {
+    addWaitingFillBot(room);
+  }
+  // No human left: delete the room. After the fill above a lone host has 2 seats.
+  if (room.mode === 'multi' && (humanSeats(room).length < 1 || room.players.length < 2)) {
     room.gone = true;
     rooms.delete(room.code);
     return false;
@@ -665,7 +686,14 @@ function startFreshMatch(room) {
 function startPendingMatch(room) {
   // A suspended player's seat never carries into a rematch (Dec 13, 2026).
   for (const s of room.players.filter((pl) => pl.suspended)) removePlayer(room, s.id);
-  if (room.mode === 'multi' && humanSeats(room).length < 2) { room.gone = true; rooms.delete(room.code); return; }
+  // Rematch: keep a bot-filled table (1 human + bot). A humans-only room that
+  // dropped below 2 humans still closes, as before.
+  if (room.mode === 'multi' && humanSeats(room).length < 1) { room.gone = true; rooms.delete(room.code); return; }
+  if (room.mode === 'multi' && humanSeats(room).length < 2 && !room.players.some((p) => p.isBot)) {
+    room.gone = true;
+    rooms.delete(room.code);
+    return;
+  }
   room.match = matchMod.createMatch(room.players.map((pl) => pl.name), roomGameMode(room), roomEliminationScore(room));
   room.state = turn.startRound(room.players.length, dealRng);
   stampGameMode(room);
@@ -1162,7 +1190,8 @@ function createRoom({ mode, name, bots, lobbyToken, visibility, countdownMs, dec
     return room;
   }
 
-  // Multi: host only, waits for countdown. Bots are never auto-added here.
+  // Multi: host only, waits for countdown. Bots are not added at create time;
+  // a lone host at countdown expiry gets one default bot (R65).
   const host = { id: newSeatId(), name: name || 'Host', seat: 0, isBot: false, connected: true, lastSeen: Date.now(), lastActive: Date.now(), lobbyToken: lobbyToken || null, sessionToken: newSessionToken() };
   players.push(host);
 
@@ -2231,7 +2260,7 @@ function serialize(room, seatId, since, clockOpts) {
   if (room.pending && !room.pending.hold && Date.now() >= room.pending.until) {
     if (room.pending.type === 'fresh') {
       const ok = startFreshMatch(room);
-      if (!ok) return { gone: true, code: room.code }; // room deleted (private, no humans)
+      if (!ok) return { gone: true, code: room.code }; // room deleted (no human left)
     } else {
       startPendingMatch(room);
     }

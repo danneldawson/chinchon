@@ -79,12 +79,18 @@ test('two humans can start, and still get no bots', async () => {
   assert.ok(room.players.every((p) => !p.isBot));
 });
 
-test('countdown running out with a lone host closes the room and never fills bots', async () => {
+test('countdown running out with a lone host adds one bot and starts (R65)', async () => {
   const r = (await api('POST', '/api/room/new', { mode: 'multi', name: 'Waiter', countdownMs: 30 })).json;
   await new Promise((res) => setTimeout(res, 80));
   const st = await api('GET', `/api/state?code=${r.code}&seat=${r.seatId}`);
-  assert.strictEqual(st.status, 410);
-  assert.strictEqual(rooms.has(r.code), false);
+  assert.strictEqual(st.status, 200);
+  assert.ok(!st.json.gone, 'no return-to-lobby gone flag');
+  assert.strictEqual(st.json.started, true);
+  const room = rooms.get(r.code);
+  assert.ok(room, 'the room stays open');
+  assert.strictEqual(room.started, true);
+  assert.strictEqual(room.players.filter((p) => p.isBot).length, 1);
+  assert.strictEqual(room.players.find((p) => p.isBot).name, 'Wanape.Bot');
 });
 
 test('Play solo: one human and one family bot (Dec 14, 2026), started at once', async () => {

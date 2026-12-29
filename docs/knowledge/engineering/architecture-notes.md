@@ -71,11 +71,13 @@ create ──► pending (countdown; code shown in lobby if public) ──► st
   ruling is **60s** (house rule R40), so the server still needs changing. (The 90s
   rematch window above is a separate timer and isn't affected.)
 
-**Lone human in a multi room.** Settled by R48 (Dec 4, 2026): no bots, a lone host cannot
-start (the history below is kept for context); see the lobby doc, section 3b.
+**Lone human in a multi room.** R48 (Dec 4, 2026): host Start still needs two humans.
+**R65 (Dec 28, 2026):** if the R40 countdown ends with only the host seated,
+`startFreshMatch` adds one Wanape.Bot and starts the match. A human joining before
+expiry still plays humans-only. The host is not returned to the lobby.
 - The Sep 11 code gave a lone host 2 bots.
 - The Sep 14 audit made `startFreshMatch` delete multi rooms that have fewer than 2
-  humans.
+  humans. R65 replaces that delete-on-expiry path for a seated lone host.
 
 ## 4. Turn engine and closing
 
