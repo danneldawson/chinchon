@@ -304,7 +304,7 @@ function bodyEn() {
           ['Lay-offs', '1 pass with 2 players; 2 with 3+', 'Same as Classic; −10 melds locked', 'None onto other melds', 'None', 'Same as Classic'],
           ['Elimination score', '101+', '51+', '76+', 'One round', '51+'],
           ['Match win', 'Last standing or Chinchón', '−50 or last standing', 'Last standing; sudden death on a tie', 'First Chinchón', 'Last standing or Chinchón'],
-          ['Timer', 'None', 'None', 'None', 'None', '30 seconds per turn'],
+          ['Timer', 'None', 'None', 'None', 'None', '17 seconds per turn'],
           ['Access', 'Free', 'Extra Game Modes to host', 'Extra Game Modes to host', 'Premier Pass to host', 'Premier Pass to host'],
         ]
       )}
@@ -315,7 +315,7 @@ function bodyEn() {
       <h3 id="one-killer-round">One Killer Round</h3>
       <p>One round, 2–7 players, the same 80-card deck. Only a 7-card Chinchón closes and wins. Stock reshuffles continue until someone closes. The winner takes 250 XP; everyone else takes 0.</p>
       <h3 id="smoking-break">Smoking Break</h3>
-      <p>Classic rules, out at 51, with a 30-second clock that starts when it becomes your turn. Timeout auto-plays. “3 minutes” is a pace estimate, not a hard match cap.</p>
+      <p>Classic rules, out at 51, with a 17-second clock that starts when it becomes your turn. Timeout auto-plays.</p>
       <h3 id="red-table">The Red Table</h3>
       <p>The Red Table is a Premier Pass table. It randomly chooses Classic Mode, Minus 10 Mode or Chinchón Mode, plus deck, card back and seats. Elimination is rolled from 45 to 126. Winning pays 500–1,500 XP.</p>
     </section>
@@ -466,7 +466,7 @@ function bodyEs() {
           ['Pegar cartas', '1 pase con 2 jugadores; 2 con 3+', 'Igual que Clásico; el −10 queda bloqueado', 'No en otras combinaciones', 'No hay', 'Igual que Clásico'],
           ['Eliminación', '101+', '51+', '76+', 'Una ronda', '51+'],
           ['Victoria', 'Último en pie o Chinchón', '−50 o último en pie', 'Último en pie; muerte súbita si empatan', 'El primer Chinchón', 'Último en pie o Chinchón'],
-          ['Reloj', 'Ninguno', 'Ninguno', 'Ninguno', 'Ninguno', '30 segundos por turno'],
+          ['Reloj', 'Ninguno', 'Ninguno', 'Ninguno', 'Ninguno', '17 segundos por turno'],
           ['Acceso', 'Gratis', 'Modos de Juego para organizar', 'Modos de Juego para organizar', 'Pase Premier para organizar', 'Pase Premier para organizar'],
         ]
       )}
@@ -477,7 +477,7 @@ function bodyEs() {
       <h3 id="one-killer-round">Modo Ronda Mortal</h3>
       <p>Una ronda, de 2 a 7 jugadores, la misma baraja de 80 cartas. Solo cierra y gana un Chinchón de 7 cartas. Los rebarajes siguen hasta que alguien cierra. Quien gana se lleva 250 XP; el resto, 0.</p>
       <h3 id="smoking-break">Modo Pausa de Cigarro</h3>
-      <p>Reglas clásicas, fuera a 51, con un reloj de 30 segundos que empieza cuando te toca. Si se acaba el tiempo, el juego actúa solo. “3 minutos” es un cálculo de ritmo, no un límite duro.</p>
+      <p>Reglas clásicas, fuera a 51, con un reloj de 17 segundos que empieza cuando te toca. Si se acaba el tiempo, el juego actúa solo.</p>
       <h3 id="red-table">La Mesa Roja</h3>
       <p>La Mesa Roja es una mesa de Pase Premier. Elige al azar Modo Clásico, Modo Menos 10 o Modo Chinchón, además de baraja, reverso y asientos. La eliminación se sortea entre 45 y 126. Ganar da 500–1.500 XP.</p>
     </section>

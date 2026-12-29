@@ -1083,7 +1083,7 @@ function syncTurnClock(room, now = Date.now(), opts = {}) {
   }
   const key = turnClockKeyOf(room);
   if (room.turnClockKey !== key) {
-    // New human draw/discard: hold the 30s clock until this player can act
+    // New human draw/discard: hold the 17s clock until this player can act
     // (client finished bot replay / deal / shuffle) or the hold fallback ends.
     room.turnClockKey = key;
     room.turnDeadline = null;
