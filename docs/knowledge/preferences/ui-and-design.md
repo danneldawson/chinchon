@@ -128,6 +128,10 @@ newest winning. Status is **[live]** unless marked otherwise. Lobby flow is in
     it (runs in rank order); the cards shrink to fit, so nothing scrolls.
   - Actions: select 3+ cards and **Lay selected**; **attach** by selecting one card and
     tapping a meld on the felt; **Not yet** (pass); **Ready** (lock in your score).
+  - **Meld inspect (Dec 29, 2026):** double-tap (or press-and-hold) a table meld to
+    zoom it; a single tap lays off the selected card. A single tap with nothing
+    selected, or when lay-offs are not allowed, does not zoom and does not send a
+    lay-off.
   - **Suggest and Auto were removed** (buttons and their API routes). Bots still play
     their lay-off automatically on the server.
   - The marker shows whose lay-off turn it is.

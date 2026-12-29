@@ -147,6 +147,8 @@ const I18N = {
     falseClose: 'False close',
     handShown: 'hand shown to everyone',
     attachHelp: 'Select one card, then tap a meld on the table to attach it',
+    meldTapHint: 'Select a card, then tap a meld. Double tap to zoom',
+    meldZoomHint: 'Double tap to zoom',
     meldLocked: 'Closed for −10: no cards can be added here',
     meldZoomClose: 'Close',
     meldZoomLocked: 'Locked',
@@ -597,6 +599,8 @@ const I18N = {
     falseClose: 'Cierre falso',
     handShown: 'mano a la vista de todos',
     attachHelp: 'Para añadir: selecciona una carta y toca una jugada de la mesa',
+    meldTapHint: 'Selecciona una carta y toca una jugada. Doble toque para ampliar',
+    meldZoomHint: 'Doble toque para ampliar',
     meldLocked: 'Cierre de −10: aquí no se pueden añadir cartas',
     meldZoomClose: 'Cerrar',
     meldZoomLocked: 'Cerrada',
@@ -3680,17 +3684,48 @@ function feltCard(c) {
   return `<span class="fm-card ${faceClass(c)}">` + cardFaceHtml(c, { compact: true }) + '</span>';
 }
 
-// Table-meld zoom: tap with no selected card (or when you cannot attach) opens
-// a large overlay; a selected-card tap still attaches; press-and-hold peeks.
+// Table-meld gestures (Dec 29, 2026): double-tap or press-and-hold zooms;
+// a single tap lays off the selected card. A lone tap with nothing selected
+// (or when lay-offs are not allowed) only shows a short hint.
 const MELD_ZOOM_HOLD_MS = 350;
-const meldZoom = { open: false, index: null, armed: false, pointerDown: false, groups: null, view: null };
+const MELD_DOUBLE_TAP_MS = 280;
+const meldZoom = { open: false, index: null, armed: false, pointerDown: false, groups: null, view: null, pendingTap: null };
 
-function meldPointerIntent({ inspectable, canAttach, selectedCount, longPress }) {
-  if (longPress) return (inspectable || canAttach) ? 'zoom' : 'none';
+function meldPointerIntent({ inspectable, canAttach, selectedCount, longPress, doubleTap }) {
+  if (longPress || doubleTap) return (inspectable || canAttach) ? 'zoom' : 'none';
   if (canAttach && selectedCount === 1) return 'attach';
   if (canAttach && selectedCount > 1) return 'help';
-  if (inspectable) return 'zoom';
+  if (inspectable) return 'hint';
   return 'none';
+}
+
+function clearMeldPendingTap() {
+  const pending = meldZoom.pendingTap;
+  if (pending && pending.timer) clearTimeout(pending.timer);
+  meldZoom.pendingTap = null;
+}
+
+function meldTapIsDouble(meldIndex) {
+  const pending = meldZoom.pendingTap;
+  return !!(pending && pending.index === meldIndex && (Date.now() - pending.at) <= MELD_DOUBLE_TAP_MS);
+}
+
+function noteMeldTap(meldIndex, onSingle) {
+  clearMeldPendingTap();
+  const pending = { index: meldIndex, at: Date.now(), timer: null };
+  pending.timer = setTimeout(() => {
+    if (meldZoom.pendingTap !== pending) return;
+    meldZoom.pendingTap = null;
+    onSingle();
+  }, MELD_DOUBLE_TAP_MS);
+  meldZoom.pendingTap = pending;
+}
+
+function showMeldTapHint(group) {
+  const canAttach = !!(group && group.canAttach);
+  const text = (canAttach && state.selected.size === 0) ? t('meldTapHint') : t('meldZoomHint');
+  state.layoffMsg = { text, until: Date.now() + 4000 };
+  $('layoff-status').textContent = text;
 }
 
 function meldZoomShouldDismiss({ roomOpen, showingTable, meldIndex, meldCount }) {
@@ -3708,6 +3743,7 @@ function closeMeldZoom() {
   meldZoom.open = false;
   meldZoom.index = null;
   meldZoom.armed = false;
+  clearMeldPendingTap();
   const el = document.getElementById('meld-zoom');
   if (el) el.classList.add('hidden');
 }
@@ -3756,6 +3792,7 @@ function paintMeldZoom() {
 function openMeldZoom(meldIndex) {
   const groups = meldZoom.groups;
   if (!groups || !groups[meldIndex]) return;
+  clearMeldPendingTap();
   meldZoom.open = true;
   meldZoom.index = meldIndex;
   meldZoom.armed = false;
@@ -3786,21 +3823,34 @@ function bindMeldInspect(el, meldIndex, group) {
   let held = false;
   let startX = 0;
   let startY = 0;
+  let secondTap = false;
   const clearHold = () => { if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; } };
-  const intentNow = (longPress) => meldPointerIntent({
+  const intentNow = ({ longPress = false, doubleTap = false } = {}) => meldPointerIntent({
     inspectable: true,
     canAttach: !!group.canAttach,
     selectedCount: state.selected.size,
     longPress,
+    doubleTap,
   });
   const runIntent = (intent) => {
     if (intent === 'attach' || intent === 'help') attachTo(meldIndex);
     else if (intent === 'zoom') openMeldZoom(meldIndex);
+    else if (intent === 'hint') showMeldTapHint(group);
+  };
+  const finishTap = (asDouble) => {
+    if (asDouble) {
+      clearMeldPendingTap();
+      runIntent(intentNow({ doubleTap: true }));
+      return;
+    }
+    noteMeldTap(meldIndex, () => runIntent(intentNow()));
   };
   el.addEventListener('pointerdown', (e) => {
     if (e.button != null && e.button !== 0) return;
     meldZoom.pointerDown = true;
     held = false;
+    secondTap = meldTapIsDouble(meldIndex);
+    if (secondTap) clearMeldPendingTap();
     startX = e.clientX;
     startY = e.clientY;
     try { el.setPointerCapture(e.pointerId); } catch (_) { /* older browsers */ }
@@ -3808,7 +3858,8 @@ function bindMeldInspect(el, meldIndex, group) {
     holdTimer = setTimeout(() => {
       holdTimer = null;
       held = true;
-      runIntent(intentNow(true));
+      secondTap = false;
+      runIntent(intentNow({ longPress: true }));
     }, MELD_ZOOM_HOLD_MS);
   });
   el.addEventListener('pointermove', (e) => {
@@ -3818,21 +3869,22 @@ function bindMeldInspect(el, meldIndex, group) {
   const endPointer = (e, cancelled) => {
     meldZoom.pointerDown = false;
     const wasHeld = held;
+    const wasSecond = secondTap;
     clearHold();
     held = false;
-    if (cancelled || wasHeld) {
-      if (e) { e.preventDefault(); e.stopPropagation(); }
-      return;
-    }
-    runIntent(intentNow(false));
+    secondTap = false;
+    if (e) { e.preventDefault(); e.stopPropagation(); }
+    if (cancelled || wasHeld) return;
+    finishTap(wasSecond);
   };
   el.addEventListener('pointerup', (e) => endPointer(e, false));
   el.addEventListener('pointercancel', (e) => endPointer(e, true));
   el.addEventListener('contextmenu', (e) => e.preventDefault());
+  el.addEventListener('dblclick', (e) => { e.preventDefault(); e.stopPropagation(); });
   el.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' && e.key !== ' ') return;
     e.preventDefault();
-    runIntent(intentNow(false));
+    finishTap(meldTapIsDouble(meldIndex));
   });
 }
 
@@ -4546,7 +4598,7 @@ function renderLayoff(lo) {
   $('layoff-cards-label').textContent = t('yourCards');
 
   // The table melds are drawn face up on the felt (renderFelt); tap one to
-  // attach the selected card, or to zoom it when nothing is selected.
+  // attach the selected card, or double-tap to zoom.
 
   // Your remaining cards (only shown while it's your turn; otherwise hide).
   const handWrap = $('layoff-hand');
