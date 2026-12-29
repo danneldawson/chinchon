@@ -59,7 +59,7 @@ const RULES_EN = [
     id: 'smokingBreak',
     mode: 'Smoking Break Mode',
     sections: [
-      { title: 'Rules', body: 'Smoking Break uses Classic rules with a 30-second turn clock that starts when it is your turn (auto-plays on timeout), out at 51 — fast 3-minute matches. Premier Pass to host; anyone can join by invite or Quick Play.' },
+      { title: 'Rules', body: 'Smoking Break uses Classic rules with a 17-second turn clock that starts when it is your turn (auto-plays on timeout), out at 51 — fast 3-minute matches. Premier Pass to host; anyone can join by invite or Quick Play.' },
     ],
   },
 ];
@@ -105,7 +105,7 @@ const RULES_ES = [
     id: 'smokingBreak',
     mode: 'Modo Pausa de Cigarro',
     sections: [
-      { title: 'Reglas', body: 'Pausa de Cigarro usa las reglas clásicas, con un reloj de 30 segundos por turno que empieza cuando es tu turno (juega solo al acabarse el tiempo), y quedas fuera a 51 — partidas rápidas de 3 minutos. Hace falta el Pase Premier para organizar; cualquiera puede unirse por invitación o Partida rápida.' },
+      { title: 'Reglas', body: 'Pausa de Cigarro usa las reglas clásicas, con un reloj de 17 segundos por turno que empieza cuando es tu turno (juega solo al acabarse el tiempo), y quedas fuera a 51 — partidas rápidas de 3 minutos. Hace falta el Pase Premier para organizar; cualquiera puede unirse por invitación o Partida rápida.' },
     ],
   },
 ];

@@ -103,7 +103,7 @@ test('Chinchon Mode and One Killer Round: only a 7-card Chinchon close is legal'
   }
 });
 
-test('Smoking Break uses Classic closes, and the 30s clock stays on human turns', () => {
+test('Smoking Break uses Classic closes, and the 17s clock stays on human turns', () => {
   const leftover = discardState(leftoverHand(), c(2, 'Espadas'), 'smokingBreak');
   const aggressive = assertLegalClose(leftover, 'aggressive', { rng: () => 0.5 });
   assert.strictEqual(aggressive.close, true, 'Smoking Break still allows a leftover close');

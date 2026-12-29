@@ -1,6 +1,6 @@
 'use strict';
 
-// Smoking Break (Dec 27, 2026): 30-second turn clock, clock starts only when
+// Smoking Break (Dec 27, 2026; 17s clock Dec 29): turn clock starts only when
 // it is actually the player's turn, self-only time-up chime.
 
 delete process.env.CHINCHON_COINS;
@@ -55,12 +55,12 @@ function clientFn(name) {
   return new Function(`return (${APP.slice(i, end)});`)();
 }
 
-test('Smoking Break mode config uses a 30-second turn clock', () => {
-  assert.strictEqual(modes.TURN_CLOCK_MS, 30000);
-  assert.strictEqual(modes.TURN_SECONDS, 30);
+test('Smoking Break mode config uses a 17-second turn clock', () => {
+  assert.strictEqual(modes.TURN_CLOCK_MS, 17000);
+  assert.strictEqual(modes.TURN_SECONDS, 17);
   assert.strictEqual(modes.hasTurnClock('smokingBreak'), true);
   const row = modes.catalog().find((m) => m.id === 'smokingBreak');
-  assert.strictEqual(row.turnSeconds, 30);
+  assert.strictEqual(row.turnSeconds, 17);
 });
 
 test('clock stays held during deal/bot lead-in and starts only when the acting player is ready', () => H.withServer(createServer, async (base) => {
@@ -73,13 +73,13 @@ test('clock stays held during deal/bot lead-in and starts only when the acting p
   assert.strictEqual(solo.status, 200, JSON.stringify(solo.json));
   const room = rooms.get(solo.json.code);
   const held = (await H.api(base, 'GET', `/api/state?code=${solo.json.code}&seat=${solo.json.seatId}`)).json;
-  assert.strictEqual(held.turnSeconds, 30);
+  assert.strictEqual(held.turnSeconds, 17);
   if (held.isYourTurn && (held.phase === 'draw' || held.phase === 'discard')) {
     assert.strictEqual(held.turnDeadline, null, 'clock does not start until the player is ready');
     const otherReady = (await H.api(base, 'GET', `/api/state?code=${solo.json.code}&seat=${solo.json.seatId}&clockReady=1`)).json;
     assert.ok(otherReady.turnDeadline > Date.now());
     const left = otherReady.turnDeadline - Date.now();
-    assert.ok(left > 29000 && left <= 30000 + 50, `full 30s after ready, got ${left}`);
+    assert.ok(left > 16000 && left <= 17000 + 50, `full 17s after ready, got ${left}`);
   } else {
     assert.strictEqual(held.turnDeadline, null, 'no clock while a bot is on turn');
   }
@@ -109,7 +109,7 @@ test('unstarted Smoking Break room has no turn deadline during the pre-start cou
   assert.strictEqual(view.turnDeadline, null);
 }));
 
-test('hold fallback starts the 30s clock if the client never signals ready', () => H.withServer(createServer, async (base) => {
+test('hold fallback starts the 17s clock if the client never signals ready', () => H.withServer(createServer, async (base) => {
   rooms.clear();
   const host = await signedIn(base, 'sb30-fb@x.co', 'Fallsb');
   grantPass(host.id);
@@ -126,13 +126,13 @@ test('hold fallback starts the 30s clock if the client never signals ready', () 
   const later = Date.now() + modes.TURN_CLOCK_HOLD_MS + 5;
   _internals.expireTurnClock(room, later);
   assert.ok(room.turnDeadline > later);
-  assert.ok(room.turnDeadline - later <= 30000 + 5);
+  assert.ok(room.turnDeadline - later <= 17000 + 5);
 }));
 
 test('client clock helpers hide the timer while bots replay or it is not your turn', () => {
   const ready = clientFn('__turnClockClientReady');
   const show = clientFn('__turnClockShouldShow');
-  const mine = { gameMode: 'smokingBreak', started: true, isYourTurn: true, phase: 'draw', turnDeadline: Date.now() + 30000 };
+  const mine = { gameMode: 'smokingBreak', started: true, isYourTurn: true, phase: 'draw', turnDeadline: Date.now() + 17000 };
   assert.strictEqual(ready(mine, false), true);
   assert.strictEqual(ready(mine, true), false, 'bot replay / deal still running');
   assert.strictEqual(ready({ ...mine, isYourTurn: false }, false), false);
