@@ -49,6 +49,6 @@ test('turn ring orbits (CSS animation) and respects prefers-reduced-motion', () 
   assert.match(css, /@keyframes seatOrbit/);
   assert.match(css, /\.seat\.turn\.mid-move \{ animation: seatPulse/);
   const reduced = css.split('@media (prefers-reduced-motion: reduce)').slice(1).join('');
-  assert.match(reduced, /\.seat\.turn::before \{ background: #ffcf4d; animation: none !important; \}/);
+  assert.match(reduced, /\.seat\.turn::before \{ background: var\(--oros-gold\); animation: none !important; \}/);
   assert.match(js, /el\.className = 'seat opp' \+ \(turn \? ' turn active' : ''\) \+ \(turn && midMove \? ' mid-move' : ''\)/);
 });

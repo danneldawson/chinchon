@@ -114,8 +114,8 @@ test('tab labels exist in English and Spanish, Spanish without accents', () => {
     assert.deepStrictEqual(hits, [en, es], k);
     assert.doesNotMatch(es, /[áéíóúÁÉÍÓÚü]/, `${k} Spanish has accents`);
   }
-  // Rules and balance stay above the tabs.
+  // Rules sit after the tab content; balance stays above the tabs.
   const render = src('function renderShop(');
-  assert.ok(render.indexOf("t('shopRules')") > render.indexOf("'tablist'"));
+  assert.ok(render.indexOf('renderShopFootnotes()') > render.indexOf("'tablist'"));
   assert.ok(render.indexOf("$('shop-balance')") < render.indexOf("'tablist'"));
 });

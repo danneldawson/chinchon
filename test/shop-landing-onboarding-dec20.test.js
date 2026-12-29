@@ -72,7 +72,7 @@ test('every catalog card back and felt has a real swatch and EN/ES description',
     assert.match(CSS, new RegExp('\\.shop-back-' + id + ' \\{ background-image: url\\("' + file.replace('.', '\\.') + '"\\)'));
     assert.ok(fs.existsSync(path.join(ROOT, 'public', file.slice(1))), file);
   }
-  for (const id of ['blue', 'green-felt', 'rainbow-felt']) {
+  for (const id of ['blue', 'green-felt', 'rainbow-felt', 'oro-felt']) {
     assert.ok(shop.item(id), id);
     assert.match(CSS, new RegExp('\\.shop-felt-' + id + ' \\{'));
   }
@@ -82,7 +82,7 @@ test('every catalog card back and felt has a real swatch and EN/ES description',
   assert.match(CSS, /\.shop-felt-rainbow-felt \{[\s\S]*?linear-gradient\(115deg/);
   const descKeys = [
     'shopDesc_dos_esquinas', 'shopDesc_horizonte', 'shopDesc_negro', 'shopDesc_rosa',
-    'shopDesc_blue', 'shopDesc_green_felt', 'shopDesc_rainbow_felt',
+    'shopDesc_blue', 'shopDesc_green_felt', 'shopDesc_rainbow_felt', 'shopDesc_oro_felt',
   ];
   for (const k of descKeys) {
     const hits = [...APP.matchAll(new RegExp(k + ": '([^']*)'", 'g'))].map((m) => m[1]);
@@ -97,10 +97,10 @@ test('every catalog card back and felt has a real swatch and EN/ES description',
 test('All-access pass comparison uses the real catalog coin total, never a made-up number', () => {
   const paid = paidPassItems();
   const coins = paid.reduce((s, it) => s + it.price, 0);
-  assert.strictEqual(coins, 1600, 'decks 400 + backs 300 + felts 100 + unlocks 800');
+  assert.strictEqual(coins, 1650, 'decks 400 + backs 300 + felts 150 + unlocks 800');
   assert.deepStrictEqual(paid.map((it) => it.id), [
     'hispania', 'americana', 'horizonte', 'negro', 'rosa',
-    'green-felt', 'rainbow-felt', 'bigger-rooms', 'more-bots', 'game-modes',
+    'green-felt', 'rainbow-felt', 'oro-felt', 'bigger-rooms', 'more-bots', 'game-modes',
   ]);
   const compare = src(APP, 'function passBuySeparately(');
   assert.match(compare, /PASS_COVERED_KINDS/);
@@ -113,7 +113,8 @@ test('All-access pass comparison uses the real catalog coin total, never a made-
   assert.match(src(APP, 'function renderPassTab('), /renderPassCompare\(c\)/);
   assert.doesNotMatch(APP, /passCompareSave/);
   assert.doesNotMatch(src(APP, 'function renderPassCompare('), /pass-compare-save/);
-  assert.match(APP, /passCompareIncludes: 'All decks, card backs, felt tables, Extra Game Modes/);
+  assert.doesNotMatch(APP, /passCompareIncludes/);
+  assert.match(APP, /passCompareRedHot: 'Host The Red Table'/);
   assert.match(CSS, /\.pass-compare \{/);
   assert.strictEqual(pass.PASS.cents, 899);
 });

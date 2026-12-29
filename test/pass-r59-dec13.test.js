@@ -171,6 +171,7 @@ test('R59 page: Pass tab first (Dec 16, Dannel), hidden with coins off; status t
   assert.match(app, /shopTabPass: 'Pass'/);
   assert.match(app, /shopTabPass: 'Pase'/);
   const es = app.slice(app.indexOf("passTitle: 'Pase"), app.indexOf("passIncluded: 'Incluido") + 40);
-  assert.match(es, /pago único · Acceso de por vida/);
+  assert.match(es, /Acceso de por vida/);
+  assert.doesNotMatch(es, /pago único · Acceso de por vida/);
   assert.doesNotMatch(es, /al ano|cada ano|renueva|suscrip/i);
 });

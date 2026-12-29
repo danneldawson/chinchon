@@ -307,7 +307,7 @@ const I18N = {
     modesLockedShop: 'Unlock Extra Game Modes in the lobby shop',
     shopTabPass: 'Pass',
     passTitle: 'Premier Pass',
-    passPriceLine: '{price} one-time · Lifetime access',
+    passPriceLine: '{price} · Lifetime access',
     passGet: 'Get the pass',
     passActiveLifetime: 'Your Premier Pass is active. Lifetime access.',
     passActiveRenews: 'Your Premier Pass is active.',
@@ -318,7 +318,6 @@ const I18N = {
     passSignIn: 'Sign in with email to get the pass.',
     passBuyOff: 'The pass is not on sale right now.',
     passIncluded: 'Included in your pass',
-    passShuffledPerk: 'Includes exclusive Shuffled Play',
     shopUnlockNote: 'One-time unlock. Host private rooms of 5 to 7 players and sit at the 7, 6 and 5 seat tables. Free for everyone: rooms of 2 to 4 and the 2, 3 and 4 seat tables.',
     tableLockedNote: 'Needs "Host live tables of 5 to 7 players".',
     tableUnlock: 'Unlock in the shop (200 coins)',
@@ -338,7 +337,7 @@ const I18N = {
     shopTestMode: 'Test mode: no real money is taken (card 4242 4242 4242 4242).',
     shopError: 'Something went wrong. Please try again.',
     shopHistory: 'Recent coin activity',
-    shopRules: "Coins are bought only, never expire and cannot be cashed out or sent to other players. A coin pack can be refunded within 14 days only if none of its coins have been used. No partial refunds. Coins can't be transferred to another account.",
+    shopRules: 'Coins are only available to buy here. They never expire and can\'t be cashed out or sent to other players. A coin pack can be refunded within 14 days only if none of its coins have been used. No partial refunds. Coins can\'t be transferred to another account.',
     shopSupportLabel: 'Need help?',
     shopSupportEmail: 'support@playchinchon.com',
     promoCode: 'Promo code',
@@ -373,18 +372,19 @@ const I18N = {
     shopDesc_blue: 'The original blue table felt.',
     shopDesc_green_felt: 'Green felt with a soft woven gradient.',
     shopDesc_rainbow_felt: 'Muted jewel-tone rainbow felt.',
+    shopDesc_oro_felt: 'Oros Gold felt with a woven grain and a warm edge.',
     shopDesc_hispania: 'Spanish deck art. The 1 of Oros is the Spanish flag, and the table uses 20 rotating regional flag card backs.',
     shopDesc_americana: 'Vintage banknote art. The 1 of Oros is the Statue of Liberty with a copper penny wild badge.',
     passCompareTitle: 'What the pass includes',
-    passCompareIncludes: 'All decks, card backs, felt tables, Extra Game Modes, and the other Extras unlocks.',
-    passCompareDecks: 'All Digital Decks Published',
-    passCompareBacks: 'All Cardbacks Published',
-    passCompareFelts: 'All Tables Available',
-    passCompareModes: 'Access to Game Modes',
-    passCompareExtras: 'Host Live Tables 5+ players',
-    passCompareBots: 'Unlock The Unpredictable Family Advanced Bots',
-    passCompareRedHot: 'Host the Red Hot Table',
-    passCompareUsername: 'Change your @username once every 365 days (keep your XP)',
+    passCompareDecks: 'All digital decks',
+    passCompareBacks: 'All card backs',
+    passCompareFelts: 'All tables',
+    passCompareModes: 'Extra Game Modes',
+    passCompareExtras: 'Host live tables of 5 to 7 players',
+    passCompareBots: 'The Unpredictable Family advanced bots',
+    passCompareRedHot: 'Host The Red Table',
+    passCompareUsername: 'Change your @username once every 365 days and keep your XP',
+    passCompareLifetime: 'Lifetime access while playchinchon.com exists',
     landingPreviewLabel: 'A Spanish deck on the table',
     signUpToEarnXp: 'Sign up to earn XP',
     signInForXp: 'Sign up and get 200 free coins, then earn XP as you play',
@@ -754,7 +754,7 @@ const I18N = {
     modesLockedShop: 'Desbloquea Modos de Juego en la tienda del lobby',
     shopTabPass: 'Pase',
     passTitle: 'Pase Premier',
-    passPriceLine: '{price} pago único · Acceso de por vida',
+    passPriceLine: '{price} · Acceso de por vida',
     passGet: 'Obtener el pase',
     passActiveLifetime: 'Tu Pase Premier esta activo. Acceso de por vida.',
     passActiveRenews: 'Tu Pase Premier esta activo.',
@@ -765,7 +765,6 @@ const I18N = {
     passSignIn: 'Inicia sesion con tu correo para obtener el pase.',
     passBuyOff: 'El pase no esta a la venta ahora.',
     passIncluded: 'Incluido en tu pase',
-    passShuffledPerk: 'Incluye Partida aleatoria exclusiva',
     shopUnlockNote: 'Se desbloquea una vez. Organiza salas privadas de 5 a 7 jugadores y sientate en las mesas de 7, 6 y 5. Gratis para todos: salas de 2 a 4 y las mesas de 2, 3 y 4.',
     tableLockedNote: 'Necesita "Organiza mesas en vivo de 5 a 7 jugadores".',
     tableUnlock: 'Desbloquear en la tienda (200 monedas)',
@@ -785,7 +784,7 @@ const I18N = {
     shopTestMode: 'Modo de prueba: no se cobra dinero real (tarjeta 4242 4242 4242 4242).',
     shopError: 'Algo salio mal. Intentalo de nuevo.',
     shopHistory: 'Movimientos recientes',
-    shopRules: 'Las monedas solo se compran, no caducan y no se pueden cobrar ni enviar a otros jugadores. Un paquete de monedas se puede reembolsar dentro de 14 dias solo si no se ha usado ninguna moneda. No hay reembolsos parciales. Las monedas no se pueden transferir a otra cuenta.',
+    shopRules: 'Las monedas solo se pueden comprar aquí. No caducan y no se pueden canjear por efectivo ni enviar a otros jugadores. Un paquete de monedas se puede reembolsar dentro de 14 días solo si no se ha usado ninguna de sus monedas. No hay reembolsos parciales. Las monedas no se pueden transferir a otra cuenta.',
     shopSupportLabel: 'Ayuda:',
     shopSupportEmail: 'soporte@playchinchon.com',
     promoCode: 'Código promocional',
@@ -820,18 +819,19 @@ const I18N = {
     shopDesc_blue: 'Paño azul de la mesa, el aspecto original.',
     shopDesc_green_felt: 'Paño verde con un degradado suave.',
     shopDesc_rainbow_felt: 'Paño arcoíris de tonos joya apagados.',
+    shopDesc_oro_felt: 'Paño Oro con grano tejido y un borde cálido.',
     shopDesc_hispania: 'Arte de baraja española. El 1 de Oros es la bandera de España, y la mesa usa 20 reversos rotativos con banderas regionales españolas.',
     shopDesc_americana: 'Arte estilo billete clasico. El 1 de Oros es la Estatua de la Libertad con insignia de centavo de cobre.',
     passCompareTitle: 'Qué incluye el pase',
-    passCompareIncludes: 'Todas las barajas, reversos, paños, Modos de Juego y los demás extras.',
-    passCompareDecks: 'Todas las barajas digitales publicadas',
-    passCompareBacks: 'Todos los reversos publicados',
-    passCompareFelts: 'Todas las mesas disponibles',
-    passCompareModes: 'Acceso a modos de juego',
-    passCompareExtras: 'Crear mesas en vivo de 5+ jugadores',
-    passCompareBots: 'Desbloquea los bots avanzados de La Familia Impredecible',
-    passCompareRedHot: 'Crear la mesa Al rojo vivo',
-    passCompareUsername: 'Cambia tu @usuario una vez cada 365 dias (conserva tu XP)',
+    passCompareDecks: 'Todas las barajas digitales',
+    passCompareBacks: 'Todos los reversos',
+    passCompareFelts: 'Todas las mesas',
+    passCompareModes: 'Modos de juego extra',
+    passCompareExtras: 'Organiza mesas en vivo de 5 a 7 jugadores',
+    passCompareBots: 'Bots avanzados de La Familia Impredecible',
+    passCompareRedHot: 'Organiza La Mesa Roja',
+    passCompareUsername: 'Cambia tu @usuario una vez cada 365 días y conserva tu XP',
+    passCompareLifetime: 'Acceso de por vida mientras playchinchon.com exista',
     landingPreviewLabel: 'Una baraja española en la mesa',
     signUpToEarnXp: 'Registrate para ganar XP',
     signInForXp: 'Entra y recibe 200 monedas gratis, y gana XP al jugar',
@@ -1580,6 +1580,7 @@ function applyLang() {
   renderAnnouncements();
   fillPromoInputs();
   renderShopPromo();
+  renderShopFootnotes();
   // Re-render game if we're already in it (so labels update live).
   if (state.view) render();
   if (postMatchSummary && $('postmatch-xp') && !$('postmatch-xp').classList.contains('hidden')) {
@@ -2590,7 +2591,7 @@ let shuffledLook = null;
 function applyTable(saved) {
   if (shuffledLook && shuffledLook.redHot) {
     document.body.classList.add('table-red-hot');
-    document.body.classList.remove('table-green-felt', 'table-rainbow-felt');
+    document.body.classList.remove('table-green-felt', 'table-rainbow-felt', 'table-oro-felt');
     return;
   }
   document.body.classList.remove('table-red-hot');
@@ -2598,6 +2599,7 @@ function applyTable(saved) {
   const id = window.ChinchonShop.resolveTable(saved, open);
   document.body.classList.toggle('table-green-felt', id === 'green-felt');
   document.body.classList.toggle('table-rainbow-felt', id === 'rainbow-felt');
+  document.body.classList.toggle('table-oro-felt', id === 'oro-felt');
 }
 // Save a choice: on the server when signed in (it checks ownership), and on
 // this device as the guest fallback (free items only).
@@ -2627,7 +2629,7 @@ function renderSoundToggle() {
   applyCardBack(shuffledLook && shuffledLook.back ? shuffledLook.back : savedBack());
   if (shuffledLook && shuffledLook.redHot) {
     document.body.classList.add('table-red-hot');
-    document.body.classList.remove('table-green-felt', 'table-rainbow-felt');
+    document.body.classList.remove('table-green-felt', 'table-rainbow-felt', 'table-oro-felt');
   } else {
     applyTable(savedTable());
   }
@@ -4290,7 +4292,7 @@ function levelBadgeBand(level) {
   if (n < 25) return { band: 'copas', fill: '#6e0006', stroke: '#f4f1ea', outerW: 1.8, rim: false, dbl: true, dots: false };
   if (n < 50) return { band: 'espadas', fill: '#002e72', stroke: '#f4f1ea', outerW: 1.8, rim: false, dbl: true, dots: true };
   if (n < 100) return { band: 'oros', fill: '#735308', stroke: '#f4f1ea', outerW: 1.8, rim: false, dbl: true, dots: true };
-  return { band: 'chinchon', fill: '#1a1d24', stroke: '#ffcf4d', outerW: 2.2, rim: false, dbl: true, dots: true };
+  return { band: 'chinchon', fill: '#1a1d24', stroke: '#F4BE37', outerW: 2.2, rim: false, dbl: true, dots: true };
 }
 function levelBadgeSvg(level, opts) {
   const n = Math.max(0, Math.floor(Number(level) || 0));
@@ -5217,7 +5219,7 @@ function applyShuffledLook(roll) {
   if (roll.back) applyCardBack(roll.back);
   else applyHispaniaTableBack();
   document.body.classList.add('table-red-hot');
-  document.body.classList.remove('table-green-felt', 'table-rainbow-felt');
+  document.body.classList.remove('table-green-felt', 'table-rainbow-felt', 'table-oro-felt');
 }
 function clearShuffledLook() {
   shuffledLook = null;
@@ -7014,7 +7016,9 @@ function renderShop() {
     }
     box.appendChild(ul);
   }
-  if (c.signedIn && !c.fullAccess) {
+  // The Have a code bar already redeems promo and full-access codes, so the
+  // older access-code toggle stays hidden whenever that bar is on the sheet.
+  if (c.signedIn && !c.fullAccess && !$('shop-promo')) {
     const codeWrap = shopEl('div', 'shop-code-wrap');
     const toggle = shopEl('button', 'link-btn dim-link shop-code-toggle', t('shopHaveCode'));
     toggle.type = 'button';
@@ -7051,13 +7055,19 @@ function renderShop() {
     }
     box.appendChild(codeWrap);
   }
-  box.appendChild(shopEl('p', 'dim shop-rules', t('shopRules')));
-  const sup = shopEl('p', 'dim shop-support', `${t('shopSupportLabel')} `);
-  const supLink = shopEl('a', 'shop-support-link', t('shopSupportEmail'));
-  supLink.href = `mailto:${t('shopSupportEmail')}`;
-  sup.appendChild(supLink);
-  box.appendChild(sup);
+  renderShopFootnotes();
   if (focused) { const f = document.getElementById(focused); if (f) f.focus(); }
+}
+function renderShopFootnotes() {
+  const rules = $('shop-rules');
+  if (rules) rules.textContent = t('shopRules');
+  const label = document.querySelector('#shop-support [data-i18n="shopSupportLabel"]');
+  if (label) label.textContent = t('shopSupportLabel');
+  const supLink = $('shop-support-link');
+  if (supLink) {
+    supLink.textContent = t('shopSupportEmail');
+    supLink.href = `mailto:${t('shopSupportEmail')}`;
+  }
 }
 // R55 (Dec 13, 2026, Dannel): shop deck preview. Four cards in the deck's own
 // art: the joker (the wild, 1 de Oros; this game has no separate joker card),
@@ -7135,7 +7145,7 @@ function passBuySeparately(catalog) {
   return { paid, coins, byKind, dollars };
 }
 function shopItemCard(it, c, eq) {
-  const card = shopEl('div', `shop-item shop-${it.kind}${it.owned || it.open ? ' owned' : ''}`);
+  const card = shopEl('div', `shop-item shop-kind-${it.kind}${it.owned || it.open ? ' owned' : ''}`);
   card.dataset.item = it.id;
   // Deck art is fetched only now, when the shop is open (never on page load).
   if (it.kind === 'deck') {
@@ -7233,9 +7243,8 @@ function renderPassCompare(c) {
   const box = shopEl('div', 'pass-compare');
   box.id = 'pass-compare';
   box.appendChild(shopEl('h4', 'pass-compare-title', t('passCompareTitle')));
-  box.appendChild(shopEl('p', 'dim', t('passCompareIncludes')));
   const ul = shopEl('ul', 'pass-compare-list');
-  for (const key of ['passCompareDecks', 'passCompareBacks', 'passCompareFelts', 'passCompareModes', 'passCompareExtras', 'passCompareBots', 'passCompareRedHot', 'passCompareUsername']) {
+  for (const key of ['passCompareDecks', 'passCompareBacks', 'passCompareFelts', 'passCompareModes', 'passCompareExtras', 'passCompareBots', 'passCompareRedHot', 'passCompareUsername', 'passCompareLifetime']) {
     ul.appendChild(shopEl('li', '', t(key)));
   }
   box.appendChild(ul);
@@ -7272,7 +7281,6 @@ function renderPassTab(panel, c) {
   if (!c.signedIn) panel.appendChild(shopEl('p', 'dim pass-note', t('passSignIn')));
   else if (!ps.active && !ps.buyEnabled) panel.appendChild(shopEl('p', 'dim pass-note', t('passBuyOff')));
   else if (c.testMode && !ps.active) panel.appendChild(shopEl('p', 'dim shop-test pass-note', t('shopTestMode')));
-  panel.appendChild(shopEl('p', 'pass-shuffled-perk', t('passShuffledPerk')));
   panel.appendChild(renderPassCompare(c));
 }
 async function passGo(url, btn) {

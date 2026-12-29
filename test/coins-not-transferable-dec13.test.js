@@ -40,8 +40,10 @@ test('source check: no code path moves coins, lots or owned items between accoun
   assert.doesNotMatch(routes, /\.adjust\(/, 'no admin route grants coins');
 });
 
-test('shop refund rules text says coins cannot be transferred (EN/ES, no accents)', () => {
+test('shop refund rules text says coins cannot be transferred (EN/ES)', () => {
   const app = fs.readFileSync(path.join(__dirname, '..', 'public/app.js'), 'utf8');
   assert.ok(app.includes("No partial refunds. Coins can't be transferred to another account.") || app.includes('No partial refunds. Coins can' + String.fromCharCode(92) + "'t be transferred to another account.'"));
   assert.ok(app.includes('No hay reembolsos parciales. Las monedas no se pueden transferir a otra cuenta.'));
+  assert.ok(app.includes('Coins are only available to buy here.'));
+  assert.ok(app.includes('Las monedas solo se pueden comprar aquí.'));
 });
