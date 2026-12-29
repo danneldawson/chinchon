@@ -40,12 +40,13 @@ function strings(lang) {
 function fakeDom() {
   const els = {};
   const el = (id) => (els[id] ||= {
-    id, textContent: '', hidden: false, classes: new Set(), attrs: {},
+    id, textContent: '', innerHTML: '', hidden: false, classes: new Set(), attrs: {},
     classList: {
       toggle(cls, force) { const on = force === undefined ? !els[id].classes.has(cls) : !!force; if (on) els[id].classes.add(cls); else els[id].classes.delete(cls); if (cls === 'hidden') els[id].hidden = on; },
       contains: (c) => els[id].classes.has(c),
     },
     setAttribute(k, v) { els[id].attrs[k] = v; },
+    removeAttribute(k) { delete els[id].attrs[k]; },
   });
   for (const id of ['coin-line', 'coin-balance', 'btn-shop-guest', 'btn-lobby-coins', 'btn-lobby-coin-flip', 'lobby-coin-amount', 'lobby-player-name', 'lobby-player-level']) el(id);
   return { els, $: (id) => els[id] || null };
@@ -61,7 +62,9 @@ function runRender({ coins, account, lang = 'en' }) {
     applyTable: () => {}, savedTable: () => null, applyDeckChoice: () => {},
     currentDeckPref: () => null, shopIsOpen: () => false, renderShop: () => {},
   };
-  new Function('ctx', 'with (ctx) { ' + fnSource('renderCoins') + '; return renderCoins; }')(ctx)();
+  const badgeStart = APP.indexOf('function levelBadgeBand(level)');
+  const badgeEnd = APP.indexOf('function renderFeltRules(v)');
+  new Function('ctx', 'with (ctx) { ' + APP.slice(badgeStart, badgeEnd) + '; ' + fnSource('renderCoins') + '; return renderCoins; }')(ctx)();
   return dom.els;
 }
 
@@ -138,7 +141,8 @@ test('signed in: coin icon and the live balance; guests: Shop / Tienda; both ope
   assert.strictEqual(signed['btn-lobby-coins'].classList.contains('guest'), false);
   assert.strictEqual(signed['lobby-coin-amount'].textContent, '500');
   assert.strictEqual(signed['lobby-player-name'].textContent, '@Dannel');
-  assert.strictEqual(signed['lobby-player-level'].textContent, 'Level 20');
+  assert.match(signed['lobby-player-level'].innerHTML, /level-badge-svg/);
+  assert.match(signed['lobby-player-level'].innerHTML, />20<\/text>/);
   assert.strictEqual(signed['btn-lobby-coins'].attrs['aria-label'], '@Dannel, Level 20, 500 coins, open shop');
 
   const guest = runRender({ coins: { enabled: true, balance: 0 }, account: null });
@@ -176,7 +180,8 @@ test('the balance updates live: every balance change goes through renderCoins, w
   assert.strictEqual(els['coin-balance'].textContent, '0 coins');
   els = runRender({ coins: { enabled: true, balance: 1500 }, account: { id: 'a1', name: 'Dannel', level: 20 }, lang: 'es' });
   assert.strictEqual(els['lobby-coin-amount'].textContent, '1,500');
-  assert.strictEqual(els['lobby-player-level'].textContent, 'Nivel 20');
+  assert.match(els['lobby-player-level'].innerHTML, /level-badge-svg/);
+  assert.match(els['lobby-player-level'].innerHTML, />20<\/text>/);
   assert.strictEqual(els['btn-lobby-coins'].attrs['aria-label'], '@Dannel, Nivel 20, 1,500 monedas, abrir tienda');
   // Buying and spending refresh the coins state, which renders again.
   assert.match(fnSource('buyItem'), /state\.coins = res;[\s\S]*renderCoins\(\);/);

@@ -2819,7 +2819,11 @@ html[lang="es"] #btn-leave-lobby.lobby-exit-btn:focus-visible { width: 5.5rem; }
   display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 4px;
   min-width: 0; width: 100%; font-size: 0.68em; line-height: 1.05;
 }
-#lobby-main .lobby-header .lobby-player-level { flex: 1 0 100%; white-space: nowrap; text-align: center; }
+#lobby-main .lobby-header .lobby-player-level {
+  flex: 1 0 100%; white-space: nowrap; text-align: center;
+  display: inline-flex; align-items: center; justify-content: center; line-height: 0;
+}
+#lobby-main .lobby-header .lobby-player-level .level-badge-svg { margin: 1px auto 0; }
 #lobby-main .lobby-header .lobby-player-sep { display: none; }
 #lobby-main .lobby-header .lobby-coin-flip { --coin-size: 48px; }
 #lobby-main .lobby-header .lobby-coin-flip.hidden { display: none; }

@@ -13,6 +13,7 @@ const { detectLanguage, translateNotice } = require('../src/translate');
 const { createServer, _internals } = require('../server');
 const http = require('http');
 const H = require('./coins-helpers');
+const { adoptAdminAccountId } = require('./admin-account-helpers');
 
 // Node 24 rejects a DELETE with a chunked body (HPE_INVALID_METHOD). Browsers
 // send Content-Length; the shared test helper does not, so DELETE goes through
@@ -205,8 +206,11 @@ async function signedIn(base, email, name) {
 
 let dannelAccount = null;
 async function asDannel(base) {
-  if (!dannelAccount) dannelAccount = await signedIn(base, 'dannel-soon@x.co', 'Dannel');
-  const entered = await H.api(base, 'POST', '/api/lobby/enter', { name: 'Dannel' }, dannelAccount.cookie);
+  if (!dannelAccount) {
+    dannelAccount = await signedIn(base, 'dannel-soon@x.co', 'Dan');
+    adoptAdminAccountId(_internals.accounts, dannelAccount);
+  }
+  const entered = await H.api(base, 'POST', '/api/lobby/enter', { name: 'Dan' }, dannelAccount.cookie);
   assert.strictEqual(entered.status, 200, JSON.stringify(entered.json));
   dannelAccount.token = entered.json.token;
   return dannelAccount;

@@ -18,6 +18,7 @@ const { createStore, promoCodesFileFromEnv, normCode, DEFAULT_CODE, DEFAULT_COIN
 const { createStore: createAccounts } = require('../src/accounts');
 const { createCoinStore } = require('../src/coins');
 const { createServer, _internals } = require('../server');
+const { adoptAdminAccountId } = require('./admin-account-helpers');
 const H = require('./coins-helpers');
 
 const PUB = path.join(__dirname, '..', 'public');
@@ -78,7 +79,10 @@ async function signedIn(base, email, name) {
 
 let dannelAccount = null;
 async function asDannel(base) {
-  if (!dannelAccount) dannelAccount = await signedIn(base, 'dannel-promo@example.com', 'Dannel');
+  if (!dannelAccount) {
+    dannelAccount = await signedIn(base, 'dannel-promo@example.com', 'Dan');
+    adoptAdminAccountId(_internals.accounts, dannelAccount);
+  }
   return dannelAccount;
 }
 

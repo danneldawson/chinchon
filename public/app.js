@@ -258,6 +258,7 @@ const I18N = {
     accountNotProvided: 'Not provided',
     accountFree: 'Free account',
     accountMember: 'Premier Pass',
+    accountAdmin: 'Admin',
     accountItems: 'Assets',
     accountNoItems: 'None yet',
     accountItemCount: '{n} items',
@@ -705,6 +706,7 @@ const I18N = {
     accountNotProvided: 'No indicado',
     accountFree: 'Cuenta gratuita',
     accountMember: 'Pase Premier',
+    accountAdmin: 'Administrador',
     accountItems: 'Artículos',
     accountNoItems: 'Ninguno aún',
     accountItemCount: '{n} artículos',
@@ -6644,8 +6646,20 @@ function renderCoins() {
       $('lobby-player-handle').classList.add('hidden');
     }
     if ($('lobby-player-level')) {
-      $('lobby-player-level').textContent = signed ? levelText : '';
-      $('lobby-player-level').classList.toggle('hidden', !signed);
+      const lv = $('lobby-player-level');
+      if (signed) {
+        const n = Number(state.account.level) || 0;
+        lv.innerHTML = levelBadgeSvg(n);
+        const label = levelAriaLabel(n);
+        lv.setAttribute('aria-label', label);
+        lv.setAttribute('title', label);
+      } else {
+        lv.innerHTML = '';
+        lv.textContent = '';
+        lv.removeAttribute('aria-label');
+        lv.removeAttribute('title');
+      }
+      lv.classList.toggle('hidden', !signed);
     }
     if ($('lobby-guest-signup')) {
       $('lobby-guest-signup').textContent = t('signUpLink');
@@ -6804,6 +6818,7 @@ function renderShopHeader(c) {
   if (bal) bal.classList.remove('hidden');
 }
 function membershipLine() {
+  if (state.account && state.account.admin) return t('accountAdmin');
   const m = state.membership || (state.coins && state.coins.pass) || {};
   if (m.active) return t('accountMember');
   return t('accountFree');

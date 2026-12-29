@@ -9,6 +9,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { createServer, rooms, _internals } = require('../server');
 const H = require('./coins-helpers');
+const { adoptAdminAccountId } = require('./admin-account-helpers');
 
 function grantPass(accountId) {
   _internals.coinsRef().savePass({
@@ -60,6 +61,7 @@ test('non-Pass hosts cannot create Smoking Break; Pass and full access can', () 
   assert.strictEqual(view.json.turnSeconds, 17);
 
   const owner = await signedIn(base, 'sb-dannel@x.co', 'Dannel');
+  adoptAdminAccountId(_internals.accounts, owner);
   assert.strictEqual(_internals.accounts.hasFullAccess(owner.id), true);
   const fa = await H.api(base, 'POST', '/api/room/new', {
     mode: 'solo', name: 'Dannel', lobbyToken: owner.token, gameMode: 'smokingBreak',

@@ -59,8 +59,7 @@ promoCodes.load();
 const mailer = mailerMod.createMailer();
 let translateFetch = (...args) => globalThis.fetch(...args);
 function isOwnerAccount(accountId) {
-  const a = accountId && accounts.get(accountId);
-  return !!(a && accountsMod.nameKey(a.name) === 'dannel');
+  return !!(accountId && accounts.isAdminAccount(accountId));
 }
 const SESSION_COOKIE = 'chinchon_sid';
 
@@ -2971,7 +2970,7 @@ function handleAuth(req, res, p, method) {
     return readBody(req).then((body) => {
       const me = requestAccount(req);
       if (!me) return sendJson(res, 401, { error: 'not-signed-in' });
-      const passActive = passActiveOf(me.id) || accounts.hasFullAccess(me.id);
+      const passActive = passActiveOf(me.id) || accounts.hasFullAccess(me.id) || accounts.isAdminAccount(me.id);
       const r = accounts.setHandle(me.id, body.handle != null ? body.handle : body.name, { passActive });
       if (r.error) {
         const status = r.status || 400;
@@ -4648,7 +4647,7 @@ function announcementOwner(req, res) {
     sendJson(res, 401, { error: 'sign in required', code: 'auth' });
     return null;
   }
-  if (accountsMod.nameKey(me.name) !== 'dannel') {
+  if (!accounts.isAdminAccount(me.id)) {
     sendJson(res, 403, { error: 'forbidden', code: 'owner-only' });
     return null;
   }
