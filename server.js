@@ -95,7 +95,10 @@ const dealRng = Math.random;
 // (The Active matches feed was removed on Nov 29, 2026.)
 
 const LOBBY_CHAT_CAP = 25;
-const REMATCH_COUNTDOWN_MS = 90000;
+// Rematch / play-again window after a match ends: 15s (R65, Dec 29, 2026).
+// Was 90s. Solo and multi rooms share this timer. The client countdown uses
+// pending.secondsLeft from the server, so it follows this constant.
+const REMATCH_COUNTDOWN_MS = 15000;
 // Pre-start countdown for a new multi room: 60s (house rule R40, Oct 2, 2026).
 // The rematch window above is a separate timer.
 const MULTI_COUNTDOWN_MS = 60000;
@@ -3879,7 +3882,7 @@ function handleApi(req, res, url) {
       if (!viewer || viewer.isBot) return sendJson(res, 403, { error: 'only a player can rematch' });
       if (room.players.length < 2) return sendJson(res, 400, { error: 'need 2+ players to rematch' });
       if (!room.match || !room.match.gameOver) return sendJson(res, 400, { error: 'match is not over' });
-      // Enter a 90s pending window (others in the lobby may join the rematch).
+      // Enter a 15s pending window (others in the lobby may join the rematch).
       room.pending = { until: Date.now() + REMATCH_COUNTDOWN_MS, hold: false, hostName: viewer.name, startedBy: viewer.id };
       lobbySystem(`A new game in room ${room.code} starts in ${Math.round(REMATCH_COUNTDOWN_MS / 1000)}s — join the rematch!`, room.code);
       return sendJson(res, 200, { ok: true, pending: room.pending });
@@ -3911,8 +3914,8 @@ function handleApi(req, res, url) {
     });
   }
 
-  // Host toggles the rematch hold. Hold pauses the 90s countdown indefinitely;
-  // tapping again resumes it (resets the 90s window from now). There is NO
+  // Host toggles the rematch hold. Hold pauses the 15s countdown indefinitely;
+  // tapping again resumes it (resets the 15s window from now). There is NO
   // immediate-start button — the match auto-starts when the countdown hits 0.
   if (method === 'POST' && p === '/api/room/rematch/hold') {
     return readBody(req).then((body) => {
@@ -3922,7 +3925,7 @@ function handleApi(req, res, url) {
       if (sus) return sendJson(res, sus.status, sus.body);
       if (body.seat !== room.pending.startedBy) return sendJson(res, 403, { error: 'only the rematch starter can hold' });
       if (room.pending.hold) {
-        // Resume: restart the 90s window.
+        // Resume: restart the 15s window.
         room.pending.hold = false;
         room.pending.until = Date.now() + REMATCH_COUNTDOWN_MS;
         lobbySystem(`Rematch in room ${room.code} resumes — starts in ${Math.round(REMATCH_COUNTDOWN_MS / 1000)}s.`, room.code);

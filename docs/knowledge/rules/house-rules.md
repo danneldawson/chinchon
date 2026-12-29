@@ -28,6 +28,7 @@ test that asserted the wrong behaviour.
 - Dannel's sign-up ruling of Dec 13, 2026 (R60, 200 welcome coins for every new account, not for tournaments).
 - Dannel's ruling of Dec 13, 2026 (R61, coins are not transferable; after 14 days non-refundable).
 - Dannel's game-mode ruling of Dec 19, 2026 (R64, Classic and Minus 10).
+- Dannel's rematch-wait ruling of Dec 29, 2026 (R65, 15 seconds).
 
 **When sources disagree,** the newest statement from Dannel wins, and the disagreement
 is listed under [Open questions & resolved conflicts](#open-questions--resolved-conflicts).
@@ -378,7 +379,7 @@ ruling. *Code status:* matches current behaviour.
 **60s**. Dannel's ruling (it restates the Aug 18 decision). Details of the room flow
 are in `lobby-and-session.md` §3. *Code status:* implemented in `6ef221e`
 (`PUBLIC_COUNTDOWN_MS` / `PRIVATE_HUMAN_COUNTDOWN_MS` = 60s in `server.js`; the
-separate rematch window, `REMATCH_COUNTDOWN_MS`, is still 90s).
+separate rematch window, `REMATCH_COUNTDOWN_MS`, is 15s as of R65, Dec 29, 2026).
 
 ### I. Ruling confirmed by Dannel on Oct 29, 2026
 
@@ -798,7 +799,20 @@ discard has a **30-second** clock that **starts when it is that player's turn**
 (after bots, deal/shuffle, and the pre-start countdown). Timeout auto-plays.
 Premier Pass to host; anyone can join by invite or Quick Play.
 
-**Total: 63 numbered house rules (R1–R61, R63 and R64; R62, guest names, is recorded in `../history/decision-log.md` and `lobby-and-session.md`).** Presentation rules (suit emblems, colours, Presentation rules (suit emblems, colours,
+**R65. Rematch wait is 15 seconds (Dec 29, 2026).** Dannel: "when the game ends to
+play another round, it waits for 90 seconds. That's a long wait. Make it like 15
+seconds." After a match ends, Play again / rematch opens a **15-second** pending
+window (`REMATCH_COUNTDOWN_MS` in `server.js`). Solo and multi rooms share this
+timer. The client countdown (`pending.secondsLeft`) follows the server. Hold still
+pauses the window; resume starts a fresh 15s. There is still no start-now button.
+Leave, lobby join during the window, crash-rejoin, and bots are unchanged. Scores,
+coins, and XP still settle when the match ends, before this countdown. The R40
+pre-start countdown stays **60s**. Between hands inside a match, the table still
+pauses on **Next round** until a player taps it (R45); that pause is not this timer.
+*Code status:* in code on this branch, not merged, not deployed. Test:
+`test/countdown.test.js`.
+
+**Total: 64 numbered house rules (R1–R61 and R63–R65; R62, guest names, is recorded in `../history/decision-log.md` and `lobby-and-session.md`).** Presentation rules (suit emblems, colours, Presentation rules (suit emblems, colours,
 card faces) aren't game rules and live in `../preferences/ui-and-design.md`. Lobby,
 room and session behaviour is in `lobby-and-session.md`.
 

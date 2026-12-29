@@ -57,7 +57,7 @@ create ──► pending (countdown; code shown in lobby if public) ──► st
    │            │  host Start / timer expiry / (solo: immediate)        │
    │            └─ every start path: room.pending = null; room.started = true
    ▼                                                                    ▼
- solo: 2 random family bots, starts immediately            game over ──► Rematch (90 s pending, Hold)
+ solo: 2 random family bots, starts immediately            game over ──► Rematch (15 s pending, Hold)
 ```
 
 **Countdown without a scheduler.**
@@ -65,11 +65,11 @@ create ──► pending (countdown; code shown in lobby if public) ──► st
 - On each `serialize`, if `!hold && now >= until`, it calls
   `startFreshMatch`/`startPendingMatch`, then destructures `room.state`. The order
   matters, because the reverse gives a black screen.
-- Hold sets `hold=true`. Resume sets `until = now + 90s`. There is intentionally **no
+- Hold sets `hold=true`. Resume sets `until = now + 15s` (R65, Dec 29, 2026). There is intentionally **no
   start-now endpoint** for a rematch.
 - **Pre-start countdown length:** the Sep code runs about 90s. Dannel's Oct 2, 2026
-  ruling is **60s** (house rule R40), so the server still needs changing. (The 90s
-  rematch window above is a separate timer and isn't affected.)
+  ruling is **60s** (house rule R40), so the server still needs changing. (The
+  rematch window above is a separate timer: 15s as of R65, Dec 29, 2026.)
 
 **Lone human in a multi room.** Settled by R48 (Dec 4, 2026): no bots, a lone host cannot
 start (the history below is kept for context); see the lobby doc, section 3b.

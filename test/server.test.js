@@ -189,7 +189,7 @@ test('solo with bots:0 does not crash — falls back to 1 family bot (Dec 14, 20
   assert.equal(lobby.players.filter((p) => p.isBot).length, 1, 'one bot for solo');
 });
 
-test('rematch enters a 90s pending window; host can hold (toggle), no start-now', async () => {
+test('rematch enters a 15s pending window; host can hold (toggle), no start-now', async () => {
   const { json: created } = await api('POST', '/api/room/new', { mode: 'solo', name: 'You', bots: 2 });
   const code = created.code;
   const { json: v0 } = await api('GET', `/api/state?code=${code}&seat=${created.seatId}`);
