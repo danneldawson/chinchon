@@ -82,6 +82,8 @@ test('AnaLorena.Bot (lostKid) makes erratic draws/discards but still closes on c
   const hand = [c(1, 'oros'), c(2, 'oros'), c(3, 'oros'), c(5, 'copas'), c(6, 'copas'), c(7, 'copas'), c(12, 'espadas')];
   const state = { turn: 0, hands: [hand], discard: [c(11, 'bastos')], stock: [c(4, 'bastos')] };
   assert.equal(bot.chooseDraw(state, 'lost', { lostKid: true, rng: () => 0.1 }), 'discard');
+  assert.equal(bot.chooseDraw(state, 'lost', { lostKid: true, rng: () => 0.49 }), 'discard');
+  assert.equal(bot.chooseDraw(state, 'lost', { lostKid: true, rng: () => 0.5 }), 'stock');
   assert.equal(bot.chooseDraw(state, 'lost', { lostKid: true, rng: () => 0.9 }), 'stock');
 
   // Clean -10 close still taken
