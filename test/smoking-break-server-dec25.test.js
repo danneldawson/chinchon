@@ -160,6 +160,20 @@ test('17-second clock auto-plays a timed-out draw and a timed-out discard', () =
   assert.strictEqual(drawn.status, 200, JSON.stringify(drawn.json));
   assert.strictEqual(drawn.json.phase, 'discard');
   assert.strictEqual(drawn.json.yourHand.length, 8);
+  // Rig a hand that cannot close so this clock test still checks a plain discard.
+  const otherSeat = room.players.findIndex((p) => p.id === other);
+  const hopeless = [
+    { rank: 12, suit: 'Espadas', deckId: 0, id: '12-Espadas-0' },
+    { rank: 11, suit: 'Copas', deckId: 0, id: '11-Copas-0' },
+    { rank: 10, suit: 'Bastos', deckId: 0, id: '10-Bastos-0' },
+    { rank: 6, suit: 'Oros', deckId: 0, id: '6-Oros-0' },
+    { rank: 5, suit: 'Espadas', deckId: 0, id: '5-Espadas-0' },
+    { rank: 4, suit: 'Copas', deckId: 0, id: '4-Copas-0' },
+    { rank: 3, suit: 'Bastos', deckId: 0, id: '3-Bastos-0' },
+    { rank: 2, suit: 'Espadas', deckId: 1, id: '2-Espadas-1' },
+  ];
+  room.state.hands[otherSeat] = hopeless;
+  room.state.lastDrawn = hopeless[0];
   await stateOf(other, true);
   room.turnDeadline = Date.now() - 1;
   const afterDiscardTimeout = await stateOf(other);

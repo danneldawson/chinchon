@@ -840,7 +840,24 @@ pauses on **Next round** until a player taps it (R45); that pause is not this ti
 *Code status:* in code on this branch, not merged, not deployed. Test:
 `test/countdown.test.js`.
 
-**Total: 65 numbered house rules (R1–R61 and R63–R66; R62, guest names, is recorded in `../history/decision-log.md` and `lobby-and-session.md`).** Presentation rules (suit emblems, colours, Presentation rules (suit emblems, colours,
+**R67. Smoking Break timeout keeps a wild and auto-closes a legal hand (Dec 29, 2026).**
+Room PUMP: a player drew the wild 1 de Oros and was arranging a close when the
+discard clock threw `lastDrawn` (the wild). Timeout discard never
+throws a wild unless every card in hand is wild. It prefers the discard that
+leaves the lowest leftover on the kept seven; ties go to the last-drawn
+non-wild card, then the highest-value card. If the 8-card hand can legally
+close under the room's mode (Classic / Smoking Break leftover or clean close,
+Minus 10 clean only, Chinchon / One Killer Round only a 7-card Chinchon; R47
+still ignores score), timeout auto-closes with the engine's best legal close
+and never declares a false close. If the player has already entered close mode
+(`Closing…`) when the discard clock expires, they get one extra turn-length to
+finish; arrange after Discard & close is already off the clock. Draw-phase
+timeout is unchanged: draw from stock and throw that drawn card. Modes without
+a turn clock are unaffected.
+*Code status:* in code on branch `cursor/smoking-break-timeout-close-2858`, not
+merged, not deployed. Tests: `test/smoking-break-timeout-close-dec29.test.js`.
+
+**Total: 66 numbered house rules (R1–R61 and R63–R67; R62, guest names, is recorded in `../history/decision-log.md` and `lobby-and-session.md`).** Presentation rules (suit emblems, colours, Presentation rules (suit emblems, colours,
 card faces) aren't game rules and live in `../preferences/ui-and-design.md`. Lobby,
 room and session behaviour is in `lobby-and-session.md`.
 
