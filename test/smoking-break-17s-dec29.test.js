@@ -68,6 +68,10 @@ test('player-facing copy shows 17-second Smoking Break turns and no three-minute
   assert.match(catalog, /17-second turn clock/);
   assert.match(modes.descriptions('smokingBreak').en, /17-second/);
   assert.match(modes.descriptions('smokingBreak').es, /17 segundos/);
+  assert.match(modes.descriptions('smokingBreak').es, /turnos de ritmo rápido/);
+  assert.match(app, /turnos de ritmo rápido/);
+  assert.doesNotMatch(app, /turnos de ritmo rapido/);
+  assert.doesNotMatch(catalog, /turnos de ritmo rapido/);
   assert.doesNotMatch(modes.descriptions('smokingBreak').en, /3-minute|3 minutes/);
   assert.doesNotMatch(modes.descriptions('smokingBreak').es, /3 minutos/);
 });

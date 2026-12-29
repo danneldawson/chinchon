@@ -953,9 +953,9 @@ const I18N = {
     modeExplainMinus10: 'Solo cierres limpios −10, fuera a 51, llega a −50 para ganar; un cierre malo muestra tu mano.',
     modeExplainChinchon: 'Solo cierres de Chinchon de 7 cartas (suma 0, sin pegar cartas), fuera a 76; un cierre malo muestra tu mano.',
     modeExplainOneKillerRound: '1 ronda. Solo cierra un Chinchon de 7 cartas. Quien gana se lleva 250 XP; el resto 0. Hace falta el Pase Premier para organizar; cualquiera puede unirse por invitacion o Partida rapida.',
-    modeExplainSmokingBreak: 'Reglas clasicas con reloj de 17 segundos por turno que empieza en tu turno, fuera a 51 — turnos de ritmo rapido.',
+    modeExplainSmokingBreak: 'Reglas clásicas con reloj de 17 segundos por turno que empieza en tu turno, fuera a 51 — turnos de ritmo rápido.',
     smokingBreakBanner: 'Pausa de Cigarro · Fuera a 51 · 17s',
-    feltRulesSmokingBreak: 'PAUSA DE CIGARRO · Reglas clasicas · Fuera a 51 · 17s',
+    feltRulesSmokingBreak: 'PAUSA DE CIGARRO · Reglas clásicas · Fuera a 51 · 17s',
     feltRulesMinus10: 'MENOS 10 · Solo cierra -10 · Pega en juegos (no en -10) · Gana -50 · Sale +51 · Cierre falso muestra cartas',
     feltRulesChinchon: 'CHINCHON · Solo cierra Chinchon (0 pts) · Sin pegar cartas · Sale +76 · Cierre falso muestra cartas',
     feltRulesKiller: 'RONDA MORTAL · Solo cierra Chinchon · 1 ronda · Quien gana se lleva 250 XP',
@@ -1183,7 +1183,7 @@ const RULES_ES = [
     id: 'smokingBreak',
     mode: 'Modo Pausa de Cigarro:',
     sections: [
-      { title: 'Reglas:', body: 'Pausa de Cigarro usa las reglas clasicas, con un reloj de 17 segundos por turno que empieza cuando es tu turno (juega solo al acabarse el tiempo), y quedas fuera a 51 — turnos de ritmo rapido. Hace falta el Pase Premier para organizar; cualquiera puede unirse por invitacion o Partida rapida.' },
+      { title: 'Reglas:', body: 'Pausa de Cigarro usa las reglas clásicas, con un reloj de 17 segundos por turno que empieza cuando es tu turno (juega solo al acabarse el tiempo), y quedas fuera a 51 — turnos de ritmo rápido. Hace falta el Pase Premier para organizar; cualquiera puede unirse por invitación o Partida rápida.' },
     ],
   },
 ];
