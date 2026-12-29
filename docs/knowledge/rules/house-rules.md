@@ -28,6 +28,7 @@ test that asserted the wrong behaviour.
 - Dannel's sign-up ruling of Dec 13, 2026 (R60, 200 welcome coins for every new account, not for tournaments).
 - Dannel's ruling of Dec 13, 2026 (R61, coins are not transferable; after 14 days non-refundable).
 - Dannel's game-mode ruling of Dec 19, 2026 (R64, Classic and Minus 10).
+- Dannel's Smoking Break clock ruling of Dec 29, 2026 (17-second turns).
 
 **When sources disagree,** the newest statement from Dannel wins, and the disagreement
 is listed under [Open questions & resolved conflicts](#open-questions--resolved-conflicts).
@@ -70,7 +71,7 @@ file disagree, **ask Dannel** rather than "fixing" either one quietly.
 | Score floor | totals never go below **−50** |
 | Winner | last player standing (or a chinchon); exactly one winner |
 | Pre-start countdown | **60 s** before a game starts (R40) |
-| Game modes | **Classic** (default), **Minus 10**, and **Chinchon** (R64). Public lobby tables stay Classic. **Smoking Break** / **Pausa de Cigarro**: Classic rules, out at 51, **30-second** turn clock that starts when it is your turn |
+| Game modes | **Classic** (default), **Minus 10**, and **Chinchon** (R64). Public lobby tables stay Classic. **Smoking Break** / **Pausa de Cigarro**: Classic rules, out at 51, **17-second** turn clock that starts when it is your turn |
 
 ---
 
@@ -792,11 +793,15 @@ the room; `room.mode` stays solo/multi), Solo and Create room selectors. Tests:
 `test/game-modes-minus10.test.js`, `test/game-modes-server-dec19.test.js`,
 `test/game-modes-ui-dec19.test.js`.
 
-**Smoking Break / Pausa de Cigarro (Dec 25, 2026; clock updated Dec 27, 2026).**
+**Smoking Break / Pausa de Cigarro (Dec 25, 2026; clock updated Dec 27, 2026 and Dec 29, 2026).**
 Classic close, Chinchon, and lay-off rules, out at **51**. Each human draw or
-discard has a **30-second** clock that **starts when it is that player's turn**
+discard has a **17-second** clock that **starts when it is that player's turn**
 (after bots, deal/shuffle, and the pre-start countdown). Timeout auto-plays.
 Premier Pass to host; anyone can join by invite or Quick Play.
+*Code status (Dec 29, 2026):* in code. Source of truth is `TURN_CLOCK_MS = 17000`
+and `TURN_SECONDS = 17` in `src/game-modes.js`; the server arms that limit and
+the client countdown follows `turnDeadline` / `turnSeconds`. Other modes keep
+no turn clock.
 
 **Total: 63 numbered house rules (R1–R61, R63 and R64; R62, guest names, is recorded in `../history/decision-log.md` and `lobby-and-session.md`).** Presentation rules (suit emblems, colours, Presentation rules (suit emblems, colours,
 card faces) aren't game rules and live in `../preferences/ui-and-design.md`. Lobby,
