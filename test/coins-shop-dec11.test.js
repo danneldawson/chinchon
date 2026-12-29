@@ -130,6 +130,7 @@ test('equip: free or owned only, saved on the account per kind', () => H.withSer
 
 test('the full-access owner accounts still open every item without buying', () => H.withServer(createServer, async (base) => {
   const u = await H.signUp(base, mailer, 'owner@x.co', 'Dannel');
+  require('../server')._internals.accounts.get(u.id).fullAccess = true;
   const c = (await H.api(base, 'GET', '/api/coins', null, u.cookie)).json;
   assert.ok(c.catalog.filter((x) => x.kind !== 'pack').every((x) => x.open));
   assert.strictEqual((await H.api(base, 'POST', '/api/shop/equip', { kind: 'back', item: 'horizonte' }, u.cookie)).status, 200);

@@ -36,7 +36,7 @@ function strings(lang) {
 function fakeDom(ids) {
   const els = {};
   const el = (id) => (els[id] ||= {
-    id, textContent: '', hidden: false, classes: new Set(), attrs: {},
+    id, textContent: '', innerHTML: '', hidden: false, classes: new Set(), attrs: {},
     classList: {
       toggle(cls, force) { const on = force === undefined ? !els[id].classes.has(cls) : !!force; if (on) els[id].classes.add(cls); else els[id].classes.delete(cls); if (cls === 'hidden') els[id].hidden = on; },
       contains: (c) => els[id].classes.has(c),
@@ -44,6 +44,7 @@ function fakeDom(ids) {
     },
     setAttribute(k, v) { els[id].attrs[k] = v; },
     getAttribute(k) { return els[id].attrs[k]; },
+    removeAttribute(k) { delete els[id].attrs[k]; },
   });
   for (const id of ids) el(id);
   return { els, $: (id) => els[id] || null };
@@ -62,7 +63,9 @@ function runRender({ coins, account, lobbyName = 'Ana', lang = 'en' }) {
     currentDeckPref: () => null, shopIsOpen: () => false, renderShop: () => {},
     dn: (o) => (o && o.guest ? (lang === 'es' ? 'Invitado ' : 'Guest ') + o.name : String((o && o.name) || '')),
   };
-  new Function('ctx', 'with (ctx) { ' + fnSource('renderCoins') + '; return renderCoins; }')(ctx)();
+  const badgeStart = APP.indexOf('function levelBadgeBand(level)');
+  const badgeEnd = APP.indexOf('function renderFeltRules(v)');
+  new Function('ctx', 'with (ctx) { ' + APP.slice(badgeStart, badgeEnd) + '; ' + fnSource('renderCoins') + '; return renderCoins; }')(ctx)();
   return dom.els;
 }
 
@@ -125,7 +128,9 @@ test('signed in: the lobby card shows name and level, and the coin shows the bal
   assert.strictEqual(els['btn-lobby-coins'].hidden, false);
   assert.strictEqual(els['btn-lobby-coin-flip'].hidden, false);
   assert.strictEqual(els['lobby-player-name'].textContent, '@Dannel');
-  assert.strictEqual(els['lobby-player-level'].textContent, 'Level 20');
+  assert.match(els['lobby-player-level'].innerHTML, /level-badge-svg/);
+  assert.match(els['lobby-player-level'].innerHTML, />20<\/text>/);
+  assert.strictEqual(els['lobby-player-level'].attrs['aria-label'], 'Level 20');
   assert.strictEqual(els['lobby-coin-amount'].textContent, '1,250');
   assert.strictEqual(els['btn-lobby-coins'].attrs['aria-label'], '@Dannel, Level 20, 1,250 coins, open shop');
 });
@@ -136,7 +141,8 @@ test('zero coins still show a count; guests get a name and Guest label', () => {
     account: { id: 'a1', name: 'Dannel', level: 3 },
   });
   assert.strictEqual(zero['lobby-coin-amount'].textContent, '0');
-  assert.strictEqual(zero['lobby-player-level'].textContent, 'Level 3');
+  assert.match(zero['lobby-player-level'].innerHTML, /level-badge-svg/);
+  assert.match(zero['lobby-player-level'].innerHTML, />3<\/text>/);
 
   const guest = runRender({ coins: { enabled: true, balance: 0 }, account: null, lobbyName: 'Ana' });
   assert.strictEqual(guest['btn-lobby-coins'].classList.contains('guest'), true);

@@ -1,10 +1,11 @@
 'use strict';
 // Dec 10, 2026 (Dannel): his own account always has every deck and back open,
-// because he tests the game. Checked on the server by the claimed name.
+// because he tests the game. Dec 29, 2026: matched by account id, not name.
 const test = require('node:test');
 const assert = require('node:assert');
 const { _internals } = require('../server');
 const { accounts, unlockedDecksFor } = _internals;
+const { ADMIN_ACCOUNT_ID } = require('../src/accounts');
 
 function add(id, name) {
   accounts._data().accounts[id] = { id, name, email: id + '@x.co', xp: 0, createdAt: 0, awarded: [] };
@@ -12,8 +13,8 @@ function add(id, name) {
 }
 
 test('the Dannel account has every deck and is flagged fullAccess; others are not', () => {
-  const me = add('fa-dannel', 'Dannel');
-  const other = add('fa-other', 'Dannel3');
+  const me = add(ADMIN_ACCOUNT_ID, 'Dan');
+  const other = add('fa-other', 'Dannel');
   const high = add('fa-high', 'Veterana');
   accounts._data().accounts[high].xp = 50000;
   try {
