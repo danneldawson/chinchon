@@ -45,7 +45,7 @@ test('a close triggers the close beat, unless the close also ends the match', ()
   assert.strictEqual(S.beatForView(v({ phase: 'discard' }), v({ phase: 'roundEnd', roundEnd: true, roundHistory: [{}], steps: [{ type: 'close', seat: 0 }] })), 'close');
   assert.strictEqual(S.beatForView(v({ phase: 'layoff', layoff }), v({ phase: 'layoff', layoff })), null); // later lay-off poll
   assert.strictEqual(S.beatForView(null, v({ phase: 'layoff', layoff, roundHistory: [{}] })), null); // refresh mid lay-off
-  assert.strictEqual(S.beatForView(v({ phase: 'discard' }), v({ phase: 'discard', steps: [{ type: 'falseClose', seat: 0 }] })), null);
+  assert.strictEqual(S.beatForView(v({ phase: 'discard' }), v({ phase: 'discard', steps: [{ type: 'falseClose', seat: 0 }] })), 'falseClose'); // Dec 29: Dannel's own false-close beat
   const opps = (mine) => [0, 1, 2].map((seat) => ({ seat, name: 'P' + seat, isYou: seat === mine }));
   const overClose = { gameOver: true, winner: 'P0', winnerSeat: 0, scoreboard: sb([0, 0, 0]), steps: [{ type: 'close', seat: 0 }], opponents: opps(0) };
   assert.strictEqual(S.beatForView(v({ opponents: opps(0) }), v(overClose)), 'win', 'winning close plays win, not close');

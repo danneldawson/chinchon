@@ -3936,10 +3936,30 @@ function attachTo(meldIndex) {
   doLayoffAction('attach', { cardId: [...state.selected][0], meldIndex });
 }
 
+// Dec 29, 2026 (Dannel): a false-close hand stays face up for the whole false-close
+// beat (beats/false-close-01.m4a, 11.5 s), even if the table moves on sooner.
+const FALSE_CLOSE_SHOW_MS = 11500;
+function falseCloseShown(v) {
+  const now = Date.now();
+  if (v.falseClose) {
+    const key = (state.code || '') + '|' + v.falseClose.seat + '|' + (v.falseClose.hand || []).map((c) => c.id).join(',');
+    if (!state.fcHold || state.fcHold.key !== key) state.fcHold = { key, code: state.code, fc: v.falseClose, until: now + FALSE_CLOSE_SHOW_MS };
+    return v.falseClose;
+  }
+  const h = state.fcHold;
+  if (!h || h.code !== state.code || now >= h.until || v.roundEnd || v.gameOver || v.phase === 'layoff') {
+    state.fcHold = null;
+    return null;
+  }
+  clearTimeout(state.fcHoldTimer);
+  state.fcHoldTimer = setTimeout(() => { if (state.view) renderFalseClose(state.view); }, h.until - now + 50);
+  return h.fc;
+}
+
 function renderFalseClose(v) {
   const el = $('false-close');
   if (!el || !('innerHTML' in el)) return;
-  const fc = v.falseClose;
+  const fc = falseCloseShown(v);
   el.classList.toggle('hidden', !fc);
   if (!fc) { el.innerHTML = ''; el.dataset.key = ''; return; }
   const key = lang + '|' + fc.seat + '|' + fc.hand.map((c) => c.id).join(',');
