@@ -189,11 +189,11 @@ const MODE_COPY = Object.freeze({
     rulesHeadings: { en: 'Smoking Break Mode', es: 'Modo Pausa de Cigarro:', publicEn: 'Smoking Break Mode', publicEs: 'Modo Pausa de Cigarro' },
     descriptions: {
       en: 'Classic rules with a 17-second turn clock that starts on your turn, out at 51 — fast-paced turns.',
-      es: 'Reglas clasicas con reloj de 17 segundos por turno que empieza en tu turno, fuera a 51 — turnos de ritmo rapido.',
+      es: 'Reglas clásicas con reloj de 17 segundos por turno que empieza en tu turno, fuera a 51 — turnos de ritmo rápido.',
     },
     rulesSummary: {
       en: 'Classic rules with a 17-second turn clock that starts when it is your turn (auto-plays on timeout), out at 51 — fast-paced turns. Premier Pass to host; anyone can join by invite or Quick Play.',
-      es: 'Reglas clasicas con reloj de 17 segundos por turno que empieza cuando es tu turno (juega solo al acabarse el tiempo), fuera a 51 — turnos de ritmo rapido. Hace falta el Pase Premier para organizar; cualquiera puede unirse por invitacion o Partida rapida.',
+      es: 'Reglas clásicas con reloj de 17 segundos por turno que empieza cuando es tu turno (juega solo al acabarse el tiempo), fuera a 51 — turnos de ritmo rápido. Hace falta el Pase Premier para organizar; cualquiera puede unirse por invitación o Partida rápida.',
       publicEn: 'Classic rules with a 17-second turn clock that starts when it is your turn (auto-plays on timeout), out at 51 — fast-paced turns. Premier Pass to host; anyone can join by invite or Quick Play.',
       publicEs: 'Reglas clásicas con reloj de 17 segundos por turno que empieza cuando es tu turno (juega solo al acabarse el tiempo), fuera a 51 — turnos de ritmo rápido. Hace falta el Pase Premier para organizar; cualquiera puede unirse por invitación o Partida rápida.',
     },
