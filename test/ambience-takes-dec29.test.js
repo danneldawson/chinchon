@@ -21,3 +21,19 @@ test('the take alternates each round and repeats within a round', () => {
   assert.match(src, /if \(kind === 'chin'\) ambNextRound\(\);/);
   assert.doesNotMatch(src, /onended[^}]*ambIdx = /);
 });
+
+test('a false close by anyone at the table plays its own beat, not the close beat', () => {
+  assert.deepStrictEqual([...S.BEATS.falseClose], ['beats/false-close-01.m4a']);
+  assert.ok(fs.existsSync(path.join(__dirname, '..', 'public', 'beats', 'false-close-01.m4a')));
+  const prev = { code: 'T', started: true, phase: 'play', scoreboard: [], opponents: [], roundHistory: [] };
+  const next = { ...prev, steps: [{ type: 'discard', seat: 1 }, { type: 'falseClose', seat: 1, hand: [] }] };
+  assert.equal(S.beatForView(prev, next), 'falseClose');
+  const legal = { ...prev, steps: [{ type: 'close', seat: 1 }] };
+  assert.equal(S.beatForView(prev, legal), 'close');
+});
+
+test('the false-close hand stays face up for the length of the false-close beat', () => {
+  const app = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
+  assert.match(app, /const FALSE_CLOSE_SHOW_MS = 11500;/);
+  assert.match(app, /const fc = falseCloseShown\(v\);/);
+});

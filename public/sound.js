@@ -386,10 +386,12 @@
     over: ['01', '02', '03'].map((n) => 'beats/over-' + n + '.m4a'),
     win: ['01', '02', '03'].map((n) => 'beats/win-' + n + '.m4a'),
     close: ['beats/close-01.m4a'],
+    // Dec 29, 2026 (Dannel): his own beat when anyone at the table makes a false close.
+    falseClose: ['beats/false-close-01.m4a'],
   };
   const BEAT_GAIN = 0.55;
-  const beatBags = { chin: [], over: [], win: [], close: [] };
-  let beatLast = { chin: null, over: null, win: null, close: null };
+  const beatBags = { chin: [], over: [], win: [], close: [], falseClose: [] };
+  let beatLast = { chin: null, over: null, win: null, close: null, falseClose: null };
   let beatNow = null;
   let beatPending = 0; // a beat is being fetched
   function beatBusy() { return !!beatNow || beatPending > 0; }
@@ -439,6 +441,7 @@
     // Legal close: the close step, or the table entering lay-off. A refresh
     // or first view does not replay it. Game over already returned win/over.
     if (same && !next.gameOver && !next.snap) {
+      if (Array.isArray(next.steps) && next.steps.some((s) => s && s.type === 'falseClose')) return 'falseClose';
       const closed = Array.isArray(next.steps) && next.steps.some((s) => s && s.type === 'close');
       const wasLayoff = prev.phase === 'layoff' || !!(prev.layoff && prev.layoff.phase === 'layoff');
       const nowLayoff = next.phase === 'layoff' || !!(next.layoff && next.layoff.phase === 'layoff');
