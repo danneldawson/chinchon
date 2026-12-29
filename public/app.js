@@ -3169,9 +3169,15 @@ function render() {
   const handKey = v.yourHand.map((c) => c.id).sort().join(',');
   if (arranging) {
     if (!state.closeMode || !state.closeMode.arrange || (state.closeMode.handKey !== handKey && !pendingClose && !pickingThrow)) {
+      const heldIds = new Set(v.yourHand.map((c) => c.id));
+      const survivingGroups = (groups) => (Array.isArray(groups) ? groups : [])
+        .map((g) => g.filter((id) => heldIds.has(id)))
+        .filter((g) => g.length > 0);
+      // Keep laid groups across the 8-to-7 hand change after Discard & close.
+      // Dropping them rebuilt closeMode with [] and Confirm then posted no melds.
       const kept = Array.isArray(state.pendingCloseMelds)
         ? state.pendingCloseMelds.map((g) => [...g])
-        : (state.closeMode && state.closeMode.arrange && state.closeMode.handKey === handKey ? state.closeMode.groups : []);
+        : survivingGroups(state.closeMode && state.closeMode.arrange ? state.closeMode.groups : []);
       state.closeMode = {
         groups: kept, sel: new Set(), handKey, msg: (state.closeMode && state.closeMode.msg) || '', arrange: true,
         pickingThrow: !!(state.closeMode && state.closeMode.pickingThrow),
@@ -3540,18 +3546,22 @@ async function confirmArrangeInner() {
     cm.committing = true;
     state.pendingCloseMelds = melds;
     await doDiscard(card, true);
-    const leftover = state.pendingCloseMelds;
-    state.pendingCloseMelds = null;
-    if (state.view && state.view.phase === 'arrange' && leftover) {
+    // Post the groups captured at Confirm. Re-reading pendingCloseMelds after
+    // the discard poll could see [] if render rebuilt closeMode first.
+    if (state.view && state.view.phase === 'arrange') {
       if (state.closeMode && state.closeMode.arrange) {
-        state.closeMode.groups = leftover.map((g) => [...g]);
+        state.closeMode.groups = melds.map((g) => [...g]);
         state.closeMode.sel = new Set();
         state.closeMode.pendingDiscard = null;
       }
-      await apiPost('/api/close-confirm', { melds: leftover });
-    } else if (state.closeMode) {
-      state.closeMode.committing = false;
-      render();
+      state.pendingCloseMelds = null;
+      await apiPost('/api/close-confirm', { melds });
+    } else {
+      state.pendingCloseMelds = null;
+      if (state.closeMode) {
+        state.closeMode.committing = false;
+        render();
+      }
     }
     return;
   }

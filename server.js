@@ -1323,6 +1323,15 @@ function playStandIns(room) {
   else if (ph === 'draw' || ph === 'discard') runBotTurns(room);
   else if (ph === 'layoff') runBotLayoffTurns(room);
 }
+// Best legal close the engine would lay for this kept hand. Used when a
+// stand-in finishes arrange, and when a false-close mode Confirm arrives
+// with no combinations laid but the seven still close.
+function engineCloseDeclaration(hand, total, mode) {
+  const best = scoring.canClose(hand, total, mode);
+  const groups = best.ok ? (best.split.chinchon ? [hand.slice()] : best.split.melds) : [];
+  const verdict = groups.length ? scoring.validateDeclaredClose(hand, groups, total, mode) : { ok: false, reason: best.reason };
+  return { best, groups, verdict };
+}
 // The owner dropped after "Discard & close" but before laying out the seven.
 // The close is already committed and legal (checked at the discard), so the
 // stand-in lays the engine's best split, exactly as the close-confirm route
@@ -1335,9 +1344,7 @@ function standInArrange(room) {
   const hand = st.hands[seat];
   const total = room.match.players[seat].total;
   const modeNow = roomGameMode(room);
-  const best = scoring.canClose(hand, total, modeNow);
-  const groups = best.ok ? (best.split.chinchon ? [hand.slice()] : best.split.melds) : [];
-  const verdict = groups.length ? scoring.validateDeclaredClose(hand, groups, total, modeNow) : { ok: false };
+  const { best, groups, verdict } = engineCloseDeclaration(hand, total, modeNow);
   room.closing = null;
   if (!verdict.ok && gameModes.falseCloseOnBadConfirm(modeNow)) {
     room.pendingCloseChoice = null;
@@ -4273,7 +4280,7 @@ function handleApi(req, res, url) {
       }
       const hand = room.state.hands[viewer.seat];
       const seen = new Set();
-      const groups = [];
+      let groups = [];
       for (const ids of body.melds) {
         const g = [];
         for (const id of ids) {
@@ -4286,7 +4293,20 @@ function handleApi(req, res, url) {
         groups.push(g);
       }
       const modeNow = roomGameMode(room);
-      const verdict = scoring.validateDeclaredClose(hand, groups, room.match.players[viewer.seat].total, modeNow);
+      const total = room.match.players[viewer.seat].total;
+      let verdict = scoring.validateDeclaredClose(hand, groups, total, modeNow);
+      // Room UPON (Dec 28, 2026): Minus 10 Confirm can arrive with melds: []
+      // even when the kept seven are a legal -10. An empty declaration is not
+      // a laid-out miss: if the hand still closes, lay the engine's best split
+      // (same as standInArrange). A wrong grouping the player did lay stays a
+      // false close. Classic still 400s a bad confirm above.
+      if (!verdict.ok && groups.length === 0 && gameModes.falseCloseOnBadConfirm(modeNow)) {
+        const auto = engineCloseDeclaration(hand, total, modeNow);
+        if (auto.verdict.ok) {
+          groups = auto.groups;
+          verdict = auto.verdict;
+        }
+      }
       if (!verdict.ok) {
         // Classic still refuses a bad grouping at confirm. Minus 10 and
         // Chinchon treat a miss as a false close: the discard already landed,
