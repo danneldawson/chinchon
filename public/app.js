@@ -547,7 +547,7 @@ const I18N = {
     imReady: 'Ready ✓',
     readyCount: '{n} of {m} ready',
     allReadyStarting: 'Everyone is ready. Starting…',
-    waitForPlayer: 'Waiting for another player to join',
+    waitForPlayer: 'No one yet? A bot will join when the timer ends.',
     hostTag: 'Host',
     youTag: 'you',
     levelTag: 'Lv {n}',
@@ -1070,7 +1070,7 @@ const I18N = {
     imReady: 'Listo ✓',
     readyCount: '{n} de {m} listos',
     allReadyStarting: 'Todos listos. Empezamos…',
-    waitForPlayer: 'Esperando a que se una otro jugador',
+    waitForPlayer: 'Nadie todavia? Un bot se unira cuando acabe el tiempo.',
     hostTag: 'Anfitrion',
     youTag: 'tu',
     levelTag: 'Nv {n}',
@@ -1919,6 +1919,7 @@ async function joinByCode(code) {
   const seatEl = $('room-seatid');
   if (seatEl && res.seatId) seatEl.textContent = 'SeatID: ' + res.seatId.slice(-3);
   showWaitingView();
+  showShareLink(code);
   wireHostStart();
   watchRoom().catch(() => null);
   state.pollTimer = setInterval(watchRoom, 1500);
@@ -7942,8 +7943,6 @@ function renderWaitingRoom(res) {
   $('ready-count').textContent = humans >= 2
     ? (res.allReady ? t('allReadyStarting') : t('readyCount').replace('{n}', String(res.readyCount || 0)).replace('{m}', String(humans)))
     : t('waitForPlayer');
-  // Reactions: humans only
-  $('reaction-row').classList.toggle('hidden', !amSeated);
   // Fresh join toasts (never your own) and reactions, each shown once.
   const mine = (res.seatCards || []).find((c) => c.isYou);
   const joins = (res.joinNotices || []).filter((n) => !state.wrSeen.has('j' + n.seq));
@@ -8013,44 +8012,6 @@ $('btn-ready').onclick = async () => {
   }
   watchRoom().catch(() => null);
 };
-
-document.querySelectorAll('#reaction-row [data-reaction]').forEach((b) => {
-  b.onclick = async () => {
-    const id = b.dataset.reaction;
-    const r = await postJson('/api/room/react', { code: state.code, seat: state.seatId, reaction: id })
-      .then((x) => x.json().then((j) => ({ status: x.status, j }))).catch(() => null);
-    if (!r) return;
-    if (r.status === 429) { showLobbyToast(t('reactSlow')); return; }
-    if (r.j && r.j.ok && r.j.reaction) {
-      lobbyRoomState().wrSeen.add('r' + r.j.reaction.seq);
-      popReaction(r.j.reaction.seat, id);
-    }
-  };
-});
-
-// Share room: the phone share sheet where there is one, otherwise copy the link.
-function copyText(text) {
-  if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text);
-  return new Promise((resolve, reject) => {
-    const ta = document.createElement('textarea');
-    ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
-    document.body.appendChild(ta); ta.select();
-    let ok = false; try { ok = document.execCommand('copy'); } catch { /* ignore */ }
-    ta.remove();
-    ok ? resolve() : reject(new Error('copy failed'));
-  });
-}
-const isTouchPhone = () => !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
-$('btn-share-room').onclick = () => {
-  if (!state.code) return;
-  const url = window.__roomLinkFor(location.origin, state.code);
-  if (typeof navigator.share === 'function' && isTouchPhone()) {
-    navigator.share({ title: 'Chinchon', text: 'Chinchon · ' + state.code, url }).catch(() => null);
-    return;
-  }
-  copyText(url).then(() => showLobbyToast('✓ ' + t('linkCopied')), () => showLobbyToast(url));
-};
-$('btn-copy-code').addEventListener('click', () => showLobbyToast('✓ ' + t('copied')));
 
 // Waiting-room mute: the same setting as the table's 🔊 button (sound.js).
 function renderRoomSoundToggle() {

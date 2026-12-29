@@ -23,10 +23,11 @@ test('no WhatsApp share button or string anywhere in the client', () => {
   }
 });
 
-test('waiting screen keeps the room code and the Copy button', () => {
+test('waiting screen keeps the room code and the Copy link button', () => {
   const room = html.slice(html.indexOf('<div id="room-info"'), html.indexOf('id="btn-host-start"'));
   assert.match(room, /id="room-code"/);
-  assert.match(room, /id="btn-copy-code"/);
+  assert.match(room, /id="btn-copy-link"/);
+  assert.doesNotMatch(room, /id="btn-copy-code"/);
 });
 
 // Oct 23, 2026 (Dannel): the in-game chat sat right under the hand, so it

@@ -61,8 +61,8 @@ On Oct 2, 2026 Dannel settled four rule questions. **All four are in the code no
 | R40 | The pre-start countdown is **60s** | `6ef221e`: `server.js` (the rematch window is a separate 90s) |
 
 **Still open** (check with Dannel before changing behaviour):
-- a lone human in a multi room: 2 random bots (Sep 11) vs the Sep 14 audit that deletes
-  the room (`rules/lobby-and-session.md` §9);
+- a lone human in a multi room was settled by R48 (no Start fill) and **R65 (Dec 28, 2026)**:
+  countdown expiry with only the host seated adds one Wanape.Bot and starts;
 - share links: no link (Aug 20) vs Copy table link + WhatsApp (Sep 14 spec);
 - how much of the Sep 14 redesign spec was actually built (`preferences/ui-and-design.md`
   §10);

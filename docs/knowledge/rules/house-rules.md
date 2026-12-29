@@ -493,7 +493,9 @@ a single **Create room** / **Crear sala**. A Create room game is humans only, th
 no lone-host bot fill, and the room uses private visibility (joined by code or room
 link; the code is never published). The R40 60s countdown, Ready, and host Start
 remain; Start needs two or more humans. The tutorial (learning) room still lets its
-lone host start with bots. *Code status:* deployed 4 Dec 2026, 12:47 AM PT
+lone host start with bots. **Amended Dec 28, 2026 by R65:** if the countdown ends
+with only the host seated, one default bot is added and the match starts; Start
+itself still needs two humans. *Code status:* deployed 4 Dec 2026, 12:47 AM PT
 (America/Los_Angeles). Live on `main` as `cd019b8` (R48 change `99dd2b7`). Railway
 deployment `8281007748` (divine-fascination / production) succeeded at 12:48:16 AM PT.
 Tests: `test/create-room-single-dec4.test.js`. Detail: `lobby-and-session.md` section 3b.
@@ -798,7 +800,22 @@ discard has a **30-second** clock that **starts when it is that player's turn**
 (after bots, deal/shuffle, and the pre-start countdown). Timeout auto-plays.
 Premier Pass to host; anyone can join by invite or Quick Play.
 
-**Total: 63 numbered house rules (R1–R61, R63 and R64; R62, guest names, is recorded in `../history/decision-log.md` and `lobby-and-session.md`).** Presentation rules (suit emblems, colours, Presentation rules (suit emblems, colours,
+**R65. Lone host at countdown expiry gets one bot (Dec 28, 2026).** Dannel: "Right
+now this mode if nobody joins after 60 seconds it sends me back to the lobby make
+it by default to assign me one bot and start the game if no player is available."
+When the R40 60s pre-start countdown ends and only one human is seated, the server
+adds **one** default bot, **Wanape.Bot** (the free Play solo bot), and starts the
+match in the room's chosen game mode and deck. Modes: Classic, Minus 10, Chinchon
+Mode, One Killer Round, Smoking Break. If a real player joins before expiry, the
+table stays humans-only and no bot is added. Host **Start** still needs two humans
+(R48). The host is not returned to the lobby. XP and coins follow the existing
+solo-vs-bot rules: signed-in humans earn the mode's usual XP; bots and guests earn
+none; games never award coins (R51). Crash-rejoin keeps the host seat. Red Table
+still waits for another live player. *Code status:* in this change on branch
+`cursor/waiting-bot-fill-69c5`, not merged, not deployed. Tests:
+`test/waiting-bot-fill-dec28.test.js`, updated `test/create-room-single-dec4.test.js`.
+
+**Total: 64 numbered house rules (R1–R61 and R63–R65; R62, guest names, is recorded in `../history/decision-log.md` and `lobby-and-session.md`).** Presentation rules (suit emblems, colours, Presentation rules (suit emblems, colours,
 card faces) aren't game rules and live in `../preferences/ui-and-design.md`. Lobby,
 room and session behaviour is in `lobby-and-session.md`.
 
