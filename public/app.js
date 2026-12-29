@@ -3069,7 +3069,7 @@ function render() {
       ? `${t('eliminated')}: ${outNames.join(', ')}`
       : '';
 
-    // Rematch pending window (90s countdown, or held by host). Lobby watchers
+    // Rematch pending window (15s countdown from the server, or held by host). Lobby watchers
     // can join the rematch; the starter (host) may HOLD the countdown (tap
     // again to resume) — there is no "start now" button; it auto-starts at 0.
     const pendingEl = $('go-pending');

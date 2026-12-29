@@ -94,7 +94,7 @@ noted alongside.
   - Decided Aug 18: **60s** for both public and private rooms; Dannel confirmed 60s on
     Oct 2, 2026.
   - The server runs 60s for both (`6ef221e`; checked Oct 8, 2026). The rematch window
-    is a separate 90s.
+    is a separate 15s (R66, Dec 29, 2026).
 
 ## 3b. Rulings R48-R49 (Dec 4, 2026)
 
@@ -392,16 +392,16 @@ variables and the self-test: `docs/COINS.md`.
 
 
 - **When a match ends,** the game-over screen offers **Rematch** and **Leave**.
-- **Rematch** opens a **90-second pending window**.
+- **Rematch** opens a **15-second pending window** (R66, Dec 29, 2026; was 90s).
   - It does not restart instantly, and there is deliberately **no "start now"**
     button.
-  - The lobby announces "A new game in room XXXX starts in 90s — join the rematch!".
+  - The lobby announces "A new game in room XXXX starts in 15s — join the rematch!".
   - People watching the lobby can join the rematch, up to 7 humans.
 - **Hold toggle:** only the human who started the rematch can use it, and **never a
   bot**.
   - The first tap pauses the countdown, and the lobby shows that the room is held by
     the host.
-  - A second tap resumes it with a fresh 90s.
+  - A second tap resumes it with a fresh 15s.
   - The countdown fires inside `serialize()`, since there's no scheduler.
 - **Sweeps** run every 5 minutes (`sweepRooms`/`sweepLobby`, Sep 3 and Sep 7). A room
   is evicted only when **all** of its humans are idle:
