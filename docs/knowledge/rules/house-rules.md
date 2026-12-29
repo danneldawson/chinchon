@@ -158,6 +158,11 @@ Eliminated players are skipped.
 every round with the **same** dealer, so the same seat always started (Dannel's
 report, Nov 3). Fixed with `startNextRound` in `src/turn.js`; tests:
 `test/dealer-rotation.test.js`.
+*Code status (Dec 29, 2026):* within a match the deal already rotated in every
+mode, including Smoking Break. A rematch still called `startRound()` with no
+dealer, so seat 0 (often the host) led every new game. Rematch now uses
+`startMatchRound`, which continues R12 from the previous match's last dealer.
+Tests: `test/dealer-rotation-modes-dec29.test.js`.
 
 **R13. The face-up card.**
 - After the deal, one card is turned **face up** beside the stock to start the discard
