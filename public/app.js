@@ -4187,11 +4187,12 @@ function openBotCard(card) {
   const bio = card.bio ? (card.bio[lang] || card.bio.en || "") : "";
   const rec = t("botCardRecord").replace("{g}", String(card.games || 0)).replace("{w}", String(card.wins || 0));
   const lv = t("levelTag").replace("{n}", String(card.level || 0));
+  const mark = card.emoji || String(card.name || "?").replace(/\.Bot$/i, "").slice(0, 1);
   pop.innerHTML =
     "<button type=\"button\" class=\"bot-card-x\" aria-label=\"" + escapeHtml(t("botCardClose")) + "\">×</button>" +
-    "<div class=\"bot-card-head\">" + (card.emoji ? "<span class=\"bot-avatar\" style=\"background:" + escapeHtml(card.color || "#7c4dff") + "\">" + escapeHtml(card.emoji) + "</span>" : "") +
+    "<div class=\"bot-card-head\"><span class=\"bot-avatar\" style=\"background:" + escapeHtml(card.color || "#7c4dff") + "\">" + escapeHtml(mark) + "</span>" +
     "<div><div class=\"bot-card-name\">" + escapeHtml(card.name || "") + "</div>" +
-    "<div class=\"bot-card-meta\">" + escapeHtml(lv) + " · " + escapeHtml(rec) + "</div></div></div>" +
+    "<div class=\"bot-card-meta bot-card-level\">" + escapeHtml(lv) + " · " + escapeHtml(rec) + "</div></div></div>" +
     (bio ? "<p class=\"bot-card-bio\">" + escapeHtml(bio) + "</p>" : "");
   pop.addEventListener("click", (ev) => ev.stopPropagation());
   const x = pop.querySelector(".bot-card-x");
