@@ -770,14 +770,16 @@ function pickFamilyBots(n) {
 
 // Visual deck for the room. card.deckId (0 or 1) is which physical copy a
 // card came from in the 80-card shoe; it is not a theme. An unknown or missing
-// value stays on the original emblem deck, so saved rooms and older clients
-// keep the look they already have.
+// value falls back to Stained Glass (Dec 28, 2026 default). A saved explicit
+// deck, including classic (Doce), is kept. Legacy "birra" also falls back to
+// Stained Glass.
 //
 // The host chooses the deck in the waiting room. Everyone at the table uses
 // that one deck. Unlock checks apply only when the host picks; guests never
-// have their own unlocks consulted for rendering. At open, only the classic
-// (first) deck is unlocked.
-const CARD_DECKS = ['classic', 'stained-glass', 'birra', 'hispania', 'americana'];
+// have their own unlocks consulted for rendering. At open, Stained Glass and
+// Doce (classic) are free for everyone.
+const CARD_DECKS = ['stained-glass', 'classic', 'hispania', 'americana'];
+const DEFAULT_CARD_DECK = shop.DEFAULTS.deck;
 const DEFAULT_UNLOCKED_DECKS = shop.freeItems('deck');
 // Hispania table backs: 20 Spanish regional flags. One slug is shared by every
 // player at the table and rotates on each deal and each mid-hand stock reshuffle.
@@ -793,7 +795,7 @@ function isCardDeck(value) {
 }
 
 function cardDeckOf(value) {
-  return isCardDeck(value) ? value : 'classic';
+  return isCardDeck(value) ? value : DEFAULT_CARD_DECK;
 }
 
 function hispaniaBackOf(value) {
@@ -954,12 +956,12 @@ function unlockedDecksFor(player) {
   return CARD_DECKS.filter((d) => allowed.has(d));
 }
 
-// HTTP room creation: a new host only gets a non-classic deck if they have
-// already unlocked it. Unknown or locked values fall back to classic so a
-// room still opens.
+// HTTP room creation: a new host only gets a paid deck if they have
+// already unlocked it. Unknown, locked, or retired (birra) values fall back
+// to Stained Glass so a room still opens.
 function requestedDeckForNewHost(deck, player) {
   const value = cardDeckOf(deck);
-  return unlockedDecksFor(player).includes(value) ? value : 'classic';
+  return unlockedDecksFor(player).includes(value) ? value : DEFAULT_CARD_DECK;
 }
 
 function roomGameMode(room) {
@@ -1823,7 +1825,8 @@ function loadRooms(file = STATE_FILE, now = Date.now()) {
       const v = validateVoiceLink(room.voiceLink.url);
       room.voiceLink = v.url ? { url: v.url, host: v.host } : null;
     }
-    // Rooms saved before decks existed have no cardDeck; they stay classic.
+    // Rooms saved before decks existed have no cardDeck; they take the current
+    // default (Stained Glass). Legacy birra also falls back to Stained Glass.
     room.cardDeck = cardDeckOf(room.cardDeck);
     if (room.cardDeck === 'hispania') ensureHispaniaBack(room);
     // Snapshots without a game mode stay Classic.
@@ -4083,7 +4086,7 @@ function handleApi(req, res, url) {
   // Available while the room is up; cleared on rematch (fresh match).
   // Visual deck (Nov 29, 2026): the host chooses it in the waiting room.
   // Only a deck they have unlocked is accepted; the allowed list is
-  // classic / stained-glass / birra / hispania. Locked once the game starts. Guests
+  // classic / stained-glass / hispania / americana. Locked once the game starts. Guests
   // never have their unlocks checked — they just receive room.cardDeck.
   if (method === 'POST' && p === '/api/room/deck') {
     return withRoom((body, room) => {
@@ -4845,4 +4848,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { createServer, rooms, _internals: { guidedSessions, guidedSweep, GUIDED_TTL_MS, continueRound, finishLayoff, beginLayoffForRoom, seatHandCount, roomChatEnabled, createRoom, runBotTurns, maybeRedeal, serialize, sweepRooms, sweepLobby, sweepLobbyChat, runCleanup, CLEANUP, SOLO_PAUSE_MS, soloPauseActive, pausedSoloFor, humanSeats, verifySeatClaim, applySeatClaim, evaluateStandIn, evaluateWaiting, DROPPED_MS, STANDIN_WAIT_MS, lobbyRef: lobby, lobbyTable, quickPlay, shuffledPlay, pruneTable, saveRooms, loadRooms, snapshot, activitySummary, visitors, cardDeckOf, isCardDeck, unlockedDecksFor, requestedDeckForNewHost, CARD_DECKS, DEFAULT_UNLOCKED_DECKS, HISPANIA_BACKS, hispaniaBackOf, nextHispaniaBack, hispaniaBackView, ensureHispaniaBack, rotateHispaniaBack, accounts, suspensions, announcements, promoCodes, translate: translateMod, setTranslateFetch: (fn) => { translateFetch = typeof fn === 'function' ? fn : ((...args) => globalThis.fetch(...args)); }, setQuickPlayNow, isOwnerAccount, enforceSuspension, suspensionRoutes, coinsRef: () => coins, coinsEnabled, canHostBigFor, canHostSmokingBreak, expireTurnClock, sweepTurnClocks, syncTurnClock, armTurnClock, turnClockView, hostLimits, buyEnabled, coinRoutes, mailer, awardMatchXp, STANDIN_XP_ROUNDS, countStandInRounds, lostXpToStandIn, startStandIn, SESSION_COOKIE, isReservedName, FAMILY_BOTS, botRecords, botOptsFor, rollRoomBotMoods } };
+module.exports = { createServer, rooms, _internals: { guidedSessions, guidedSweep, GUIDED_TTL_MS, continueRound, finishLayoff, beginLayoffForRoom, seatHandCount, roomChatEnabled, createRoom, runBotTurns, maybeRedeal, serialize, sweepRooms, sweepLobby, sweepLobbyChat, runCleanup, CLEANUP, SOLO_PAUSE_MS, soloPauseActive, pausedSoloFor, humanSeats, verifySeatClaim, applySeatClaim, evaluateStandIn, evaluateWaiting, DROPPED_MS, STANDIN_WAIT_MS, lobbyRef: lobby, lobbyTable, quickPlay, shuffledPlay, pruneTable, saveRooms, loadRooms, snapshot, activitySummary, visitors, cardDeckOf, isCardDeck, unlockedDecksFor, requestedDeckForNewHost, CARD_DECKS, DEFAULT_CARD_DECK, DEFAULT_UNLOCKED_DECKS, HISPANIA_BACKS, hispaniaBackOf, nextHispaniaBack, hispaniaBackView, ensureHispaniaBack, rotateHispaniaBack, accounts, suspensions, announcements, promoCodes, translate: translateMod, setTranslateFetch: (fn) => { translateFetch = typeof fn === 'function' ? fn : ((...args) => globalThis.fetch(...args)); }, setQuickPlayNow, isOwnerAccount, enforceSuspension, suspensionRoutes, coinsRef: () => coins, coinsEnabled, canHostBigFor, canHostSmokingBreak, expireTurnClock, sweepTurnClocks, syncTurnClock, armTurnClock, turnClockView, hostLimits, buyEnabled, coinRoutes, mailer, awardMatchXp, STANDIN_XP_ROUNDS, countStandInRounds, lostXpToStandIn, startStandIn, SESSION_COOKIE, isReservedName, FAMILY_BOTS, botRecords, botOptsFor, rollRoomBotMoods } };

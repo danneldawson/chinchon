@@ -16,7 +16,7 @@ test('kill switch: no store, no shop, no checkout, no webhook, no buying', () =>
   assert.deepStrictEqual([c.enabled, c.buyEnabled, c.balance], [false, false, 0]);
   const u = await H.signUp(base, _internals.mailer, 'off@x.co', 'Offy');
   assert.strictEqual((await H.api(base, 'POST', '/api/coins/checkout', { pack: 'coins-200' }, u.cookie)).status, 404);
-  assert.strictEqual((await H.api(base, 'POST', '/api/shop/buy', { item: 'birra' }, u.cookie)).status, 404);
+  assert.strictEqual((await H.api(base, 'POST', '/api/shop/buy', { item: 'hispania' }, u.cookie)).status, 404);
   // R59: the pass routes are off too, and the Pass tab is hidden (shopTabsAvailable needs c.enabled).
   assert.strictEqual((await H.api(base, 'POST', '/api/pass/checkout', {}, u.cookie)).status, 404);
   assert.strictEqual((await H.api(base, 'POST', '/api/pass/portal', {}, u.cookie)).status, 404);
@@ -25,7 +25,7 @@ test('kill switch: no store, no shop, no checkout, no webhook, no buying', () =>
   assert.strictEqual(wh.status, 404);
   assert.strictEqual((await H.api(base, 'GET', '/api/auth/me', null, u.cookie)).json.coins, null);
   // The game still runs, on free items.
-  const solo = await H.api(base, 'POST', '/api/room/new', { mode: 'solo', name: 'x', deck: 'birra' }, u.cookie);
+  const solo = await H.api(base, 'POST', '/api/room/new', { mode: 'solo', name: 'x', deck: 'hispania' }, u.cookie);
   assert.strictEqual(solo.status, 200);
-  assert.strictEqual(rooms.get(solo.json.code).cardDeck, 'classic');
+  assert.strictEqual(rooms.get(solo.json.code).cardDeck, 'stained-glass');
 }));

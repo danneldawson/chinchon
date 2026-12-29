@@ -604,7 +604,7 @@ change was needed there. The server's ownership checks are unchanged.
 Every deck in the shop, owned or locked, has a preview on its picture: **4 sample cards drawn in
 that deck's own art**, the joker, another 1, a 7 and a king (rey, 12). This game has no separate
 joker card: the joker is the wild, **1 de Oros** (R3), drawn as the game draws it (the brand mark
-in Classic, the deck's own 01-oros with the wild star in Stained Glass and Birra). The sample is
+in Doce (the emblem deck, id `classic`), the deck's own 01-oros with the wild star in Stained Glass and the other art decks). The sample is
 **1 de Oros (joker), 1 de Bastos, 7 de Copas, 12 de Espadas**, one card of each suit. It shows on
 mouse hover, on keyboard focus, and on touch by tapping the picture, which toggles it; tapping
 elsewhere or Escape closes it. A preview tap never buys or uses anything. The picture is a button
@@ -654,7 +654,7 @@ all features published except tournaments entries USD 7.99 a year". **Every deck
 every card back 100 coins and every table cloth 50 coins. No bundles for now:** the Birra theme
 pack (800) is taken off sale and the empty Bundles tab is hidden, so the shop tabs are Coins,
 Decks, Card backs, Tables, Live Host. Free items stay free (R53: Classic deck, Dos esquinas back,
-blue table). The Live Host unlock stays 500 coins (R54). Anyone who bought the Birra theme pack
+blue table; Dec 28, 2026: Stained Glass and Doce are the free decks). The Live Host unlock stays 500 coins (R54). Anyone who bought the Birra theme pack
 keeps its items (buying a pack stored its items one by one); if an account ever holds the
 `pack-birra` id itself, it still counts as owning birra, horizonte and green felt.
 **Supersedes** the shop prices of R52 (decks 500, backs 200, tables 200, theme pack 800) and the
@@ -797,6 +797,12 @@ Classic close, Chinchon, and lay-off rules, out at **51**. Each human draw or
 discard has a **30-second** clock that **starts when it is that player's turn**
 (after bots, deal/shuffle, and the pre-start countdown). Timeout auto-plays.
 Premier Pass to host; anyone can join by invite or Quick Play.
+
+**Decks (Dec 28, 2026).** Stained Glass is free for everyone and is the default
+deck. The original emblem deck stays free; its player-facing name is **Doce** in
+English and Spanish (internal id `classic`). Classic Mode is unchanged. The Birra
+deck is removed: it is not sold, not offered, and a saved `birra` value falls back
+to Stained Glass. Hispania and Americana stay 200 coins.
 
 **Total: 63 numbered house rules (R1–R61, R63 and R64; R62, guest names, is recorded in `../history/decision-log.md` and `lobby-and-session.md`).** Presentation rules (suit emblems, colours, Presentation rules (suit emblems, colours,
 card faces) aren't game rules and live in `../preferences/ui-and-design.md`. Lobby,
