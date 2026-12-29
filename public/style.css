@@ -3056,7 +3056,7 @@ html[lang="en"] .home-en-back { display: none; }
   position: relative;
   font-family: "Baloo 2", sans-serif;
   font-weight: 800;
-  font-size: min(62cqh, 48cqw);
+  font-size: min(82cqh, 64cqw);
   line-height: 0.82;
   letter-spacing: -0.04em;
   color: rgba(200, 200, 200, 0.22);
