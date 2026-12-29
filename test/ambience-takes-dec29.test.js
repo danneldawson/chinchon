@@ -37,3 +37,12 @@ test('the false-close hand stays face up for the length of the false-close beat'
   assert.match(app, /const FALSE_CLOSE_SHOW_MS = 11500;/);
   assert.match(app, /const fc = falseCloseShown\(v\);/);
 });
+
+test('ordinary waiting rooms loop the general waiting-room track; Red Hot rooms keep their own', () => {
+  assert.equal(S.AMB_WAIT_URL, 'wait-room.m4a');
+  assert.ok(fs.existsSync(path.join(__dirname, '..', 'public', 'wait-room.m4a')));
+  const app = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
+  assert.match(app, /return v\.shuffledPlay \? false : 'wait';/);
+  const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'sound.js'), 'utf8');
+  assert.match(src, /myAmb\.mode === 'wait' \? 0 : AMB_GAP_MS/);
+});

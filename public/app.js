@@ -2641,7 +2641,13 @@ if ($('btn-ambience')) $('btn-ambience').addEventListener('click', () => {
   playSound('tap');
 });
 if (window.ChinchonSound && window.ChinchonSound.setAmbienceWanted) {
-  window.ChinchonSound.setAmbienceWanted(() => !!(state.view && state.view.started && !state.view.gameOver && !state.view.roundEnd && state.code));
+  // 'hand' while a round is played; 'wait' in an ordinary (not Red Hot) waiting room (Dec 29, 2026).
+  window.ChinchonSound.setAmbienceWanted(() => {
+    const v = state.view;
+    if (!v || !state.code) return false;
+    if (v.started) return (!v.gameOver && !v.roundEnd) ? 'hand' : false;
+    return v.shuffledPlay ? false : 'wait';
+  });
 }
 
 // Visual deck. 'classic' is the original rank + suit-emblem cards. 'stained-glass'
