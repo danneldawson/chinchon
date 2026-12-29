@@ -19,14 +19,16 @@ auto-deploys `main`, so nothing here is live until Dannel says so.
 - **Shop prices (R58, Dec 13, 2026):** every deck 200, every card back 100, every
   table cloth 50. No bundles for now (the Birra theme pack is off sale). The Live
   Host unlock stays 500. (Before R58: backs 200, tables 200, decks 500, theme pack 800.)
-- **Free for everyone:** Classic deck, Dos esquinas back, and (defaults, see below)
-  Negro and Rosa backs and the blue table.
-- **For coins:** Stained Glass deck, Birra deck, Horizonte Glow back, green felt
-  table. Since R58 every deck, back and table except the free ones is for coins, and
+- **Free for everyone:** Doce deck (id `classic`), Stained Glass deck, Dos esquinas back,
+  and the blue table. **Dec 28, 2026:** Stained Glass is free and is the default deck.
+- **For coins:** Birra deck, Hispania deck, Americana deck, Horizonte Glow back, green felt
+  table. Every paid deck, back and table except the free ones is for coins, and
   there are no bundles; earlier buyers of the Birra theme pack keep its items.
+  Players who already bought Stained Glass keep it; the ledger is not refunded.
 - **Levels are status only.** They unlock nothing.
-- **Free items (R53, Dec 13):** only the Classic deck, the Dos esquinas back and the
-  blue table. Negro and Rosa now cost 200.
+- **Free items (R53, Dec 13; Stained Glass added Dec 28, 2026):** the Doce deck
+  (id `classic`), the Stained Glass deck, the Dos esquinas back and the blue table.
+  Negro and Rosa now cost 100 (R58).
 - **Live Host (R54, Dec 13):** "Host live tables up to 7 players" / "Organiza mesas
   en vivo de hasta 7 jugadores", a one-time 500-coin unlock (catalog id
   `bigger-rooms`, kind `unlock`, shop tab Live Host). Free live play is 2 players:

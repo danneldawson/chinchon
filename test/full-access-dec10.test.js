@@ -22,8 +22,8 @@ test('the Dannel account has every deck and is flagged fullAccess; others are no
     assert.deepStrictEqual(unlockedDecksFor({ accountId: me }), ['classic', 'stained-glass', 'birra', 'hispania', 'americana']);
     assert.strictEqual(accounts.hasFullAccess(other), false);
     assert.strictEqual(accounts.publicAccount(accounts.get(other)).fullAccess, false);
-    assert.deepStrictEqual(unlockedDecksFor({ accountId: other }), ['classic']);
-    assert.deepStrictEqual(unlockedDecksFor({ accountId: high }), ['classic'], 'a high level opens nothing');
+    assert.deepStrictEqual(unlockedDecksFor({ accountId: other }), ['classic', 'stained-glass']);
+    assert.deepStrictEqual(unlockedDecksFor({ accountId: high }), ['classic', 'stained-glass'], 'a high level opens nothing');
     assert.strictEqual(accounts.hasFullAccess('nobody'), false);
     const tester = add('fa-lorena', 'Lorena');
     assert.strictEqual(accounts.hasFullAccess(tester), true, 'Lorena tests the game too');

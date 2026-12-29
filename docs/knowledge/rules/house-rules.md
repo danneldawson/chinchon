@@ -798,6 +798,8 @@ discard has a **30-second** clock that **starts when it is that player's turn**
 (after bots, deal/shuffle, and the pre-start countdown). Timeout auto-plays.
 Premier Pass to host; anyone can join by invite or Quick Play.
 
+**Dec 28, 2026 shop and deck rulings (Dannel).** Stained Glass is free for everyone and is the default deck. The former Classic visual deck is named **Doce** in English and Spanish; its id stays `classic`. Classic Mode is unchanged. Paid decks remain Birra, Hispania and Americana at 200 coins. Details: `../history/decision-log.md`.
+
 **Total: 63 numbered house rules (R1–R61, R63 and R64; R62, guest names, is recorded in `../history/decision-log.md` and `lobby-and-session.md`).** Presentation rules (suit emblems, colours, Presentation rules (suit emblems, colours,
 card faces) aren't game rules and live in `../preferences/ui-and-design.md`. Lobby,
 room and session behaviour is in `lobby-and-session.md`.

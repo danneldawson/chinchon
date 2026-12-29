@@ -6,14 +6,15 @@
 // (The file keeps its old name so the page and the tests load it as before.)
 (function (root) {
   const CATALOG = Object.freeze([
-    { id: 'classic', kind: 'deck', price: 0, en: 'Classic', es: 'Clasica' },
-    { id: 'stained-glass', kind: 'deck', price: 200, en: 'Stained Glass', es: 'Vitral' },
+    { id: 'classic', kind: 'deck', price: 0, en: 'Doce', es: 'Doce' },
+    { id: 'stained-glass', kind: 'deck', price: 0, en: 'Stained Glass', es: 'Vitral' },
     { id: 'birra', kind: 'deck', price: 200, en: 'Birra', es: 'Birra' },
     { id: 'hispania', kind: 'deck', price: 200, en: 'Hispania', es: 'Hispania' },
     { id: 'americana', kind: 'deck', price: 200, en: 'Americana', es: 'Americana' },
     { id: 'dos-esquinas', kind: 'back', price: 0, en: 'Dos esquinas', es: 'Dos esquinas' },
     { id: 'horizonte', kind: 'back', price: 100, en: 'Horizonte Glow', es: 'Horizonte Glow' },
     // Dec 13 ruling: only Classic, Dos esquinas and the blue table are free; Negro and Rosa cost coins (backs price). Since R58 (Dec 13, 2026): every deck 200, every card back 100, every table 50.
+    // Dec 28, 2026 (Dannel): Stained Glass is free for everyone, and the Classic deck is named Doce (id stays classic).
     { id: 'negro', kind: 'back', price: 100, en: 'Negro', es: 'Negro' },
     { id: 'rosa', kind: 'back', price: 100, en: 'Rosa', es: 'Rosa' },
     { id: 'blue', kind: 'table', price: 0, en: 'Blue felt', es: 'Paño azul' },
@@ -48,7 +49,7 @@
     }
     return out;
   }
-  const DEFAULTS = Object.freeze({ deck: 'classic', back: 'dos-esquinas', table: 'blue' });
+  const DEFAULTS = Object.freeze({ deck: 'stained-glass', back: 'dos-esquinas', table: 'blue' });
 
   function item(id) { return Object.prototype.hasOwnProperty.call(BY_ID, id) ? BY_ID[id] : null; }
   function itemsOfKind(kind) { return CATALOG.filter((x) => x.kind === kind); }

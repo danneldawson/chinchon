@@ -1,7 +1,7 @@
 'use strict';
 
-// The host picks the visual deck in the waiting room. The original emblem
-// deck (classic) is the default and, at open, the only unlocked choice.
+// The host picks the visual deck in the waiting room. Stained Glass is the
+// default; Doce (id classic) and Stained Glass are free at open.
 // Unlock checks apply only to the host's pick; every player at the table
 // renders the room's cardDeck, including a guest who has not unlocked it.
 // "stained-glass" / "birra" stay on the room once set, including after a
@@ -91,7 +91,7 @@ test('stained-glass files cover every rank and suit, and nothing else is fetched
   const shopCode = APP.slice(shopStart, APP.indexOf('async function buyPack'));
   assert.match(shopCode, /\/decks\/\$\{it\.id\}\/preview\.webp/);
   const note = APP.slice(APP.indexOf('function noteCardDeck'), APP.indexOf('function usingStainedGlass'));
-  assert.match(note, /deck === 'stained-glass'/);
+  assert.match(note, /knownCardDeck\(deck\)/);
   assert.match(note, /warmStainedGlass\(\)/);
   assert.doesNotMatch(note, /deckIsUnlocked|unlockedDecks|viewerUnlockedDecks/, 'rendering ignores the viewer\'s unlocks');
 });
@@ -107,8 +107,8 @@ test('the shop is the one place to choose a deck: solo and the waiting room only
   assert.doesNotMatch(room, /data-open-shop|btn-room-shop/);
   assert.doesNotMatch(HTML, />Locked</, 'a locked deck says its price in the shop, not "Locked"');
   for (const line of [
-    "deckLabel: 'Card deck'", "deckClassic: 'Classic'", "deckStained: 'Stained Glass'", "openShop: 'Open shop'",
-    "deckLabel: 'Baraja'", "deckClassic: 'Clasica'", "deckStained: 'Vitral'", "openShop: 'Abrir tienda'",
+    "deckLabel: 'Card deck'", "deckClassic: 'Doce'", "deckStained: 'Stained Glass'", "openShop: 'Open shop'",
+    "deckLabel: 'Baraja'", "deckClassic: 'Doce'", "deckStained: 'Vitral'", "openShop: 'Abrir tienda'",
   ]) {
     assert.ok(APP.includes(line), line);
   }
@@ -127,33 +127,35 @@ test('the shop is the one place to choose a deck: solo and the waiting room only
   assert.match(APP, /createRoom\('private', parseInt\(\(\$\('solo-bots'\) \|\| \{\}\)\.value, 10\) \|\| 1, 'solo', deck\)/);
 });
 
-test('the last deck choice is remembered locally and Classic is the first-time default', () => {
-  const src = APP.slice(APP.indexOf('const DECK_PREF_KEY'), APP.indexOf('function applyDeckChoice'));
+test('the last deck choice is remembered locally and Stained Glass is the first-time default', () => {
+  const src = APP.slice(APP.indexOf('const DEFAULT_CARD_DECK'), APP.indexOf('function applyDeckChoice'));
   const remembered = new Function(`${src}\nreturn rememberedCardDeck;`)();
   const prev = global.localStorage;
   try {
     global.localStorage = { getItem() { return null; } };
-    assert.strictEqual(remembered(), 'classic');
+    assert.strictEqual(remembered(), 'stained-glass');
     global.localStorage = { getItem(k) { return k === 'chinchonDeck' ? 'stained-glass' : null; } };
     assert.strictEqual(remembered(), 'stained-glass');
+    global.localStorage = { getItem(k) { return k === 'chinchonDeck' ? 'classic' : null; } };
+    assert.strictEqual(remembered(), 'classic');
     global.localStorage = { getItem() { return 'fournier'; } };
-    assert.strictEqual(remembered(), 'classic');
+    assert.strictEqual(remembered(), 'stained-glass');
     global.localStorage = { getItem() { throw new Error('blocked'); } };
-    assert.strictEqual(remembered(), 'classic');
+    assert.strictEqual(remembered(), 'stained-glass');
   } finally {
     global.localStorage = prev;
   }
   assert.match(APP, /localStorage\.setItem\(DECK_PREF_KEY, value\)/);
   assert.match(APP, /applyDeckChoice\(rememberedCardDeck\(\), false\)/);
-  // A remembered stained-glass choice is not applied until it is unlocked.
+  // A remembered locked deck is not applied until it is unlocked.
   const apply = APP.slice(APP.indexOf('function applyDeckChoice'), APP.indexOf('function currentDeckPref'));
-  assert.match(apply, /if \(!deckIsUnlocked\(value\)\) value = 'classic'/);
+  assert.match(apply, /if \(!deckIsUnlocked\(value\)\) value = DEFAULT_CARD_DECK/);
   // Multiplayer rendering uses the room deck, not the personal preference.
   assert.match(APP, /noteCardDeck\(res\.cardDeck\)/);
   assert.match(APP, /noteCardDeck\(live\.cardDeck\)/);
 });
 
-test('every new room defaults to classic, including a locked or unknown deck on create', async () => {
+test('every new room defaults to stained-glass, including a locked or unknown deck on create', async () => {
   rooms.clear();
   const server = createServer();
   await new Promise((r) => server.listen(0, r));
@@ -162,21 +164,27 @@ test('every new room defaults to classic, including a locked or unknown deck on 
     const omitted = await api(base, 'POST', '/api/room/new', { mode: 'multi', name: 'Host', visibility: 'private' });
     assert.strictEqual(omitted.json && omitted.status, 200);
     const classicView = await api(base, 'GET', `/api/state?code=${omitted.json.code}&seat=${omitted.json.seatId}`);
-    assert.strictEqual(classicView.json.cardDeck, 'classic');
-    assert.deepStrictEqual(classicView.json.unlockedDecks, ['classic']);
-    assert.strictEqual(rooms.get(omitted.json.code).cardDeck, 'classic');
+    assert.strictEqual(classicView.json.cardDeck, 'stained-glass');
+    assert.deepStrictEqual(classicView.json.unlockedDecks, ['classic', 'stained-glass']);
+    assert.strictEqual(rooms.get(omitted.json.code).cardDeck, 'stained-glass');
 
-    // At open only classic is unlocked, so a create-time stained-glass ask
-    // is ignored. The host can still change it later once they have it.
+    // Stained Glass is free, so a create-time ask is kept. A locked deck
+    // still falls back to the default.
     const asked = await api(base, 'POST', '/api/room/new', {
       mode: 'multi', name: 'Host', visibility: 'private', deck: 'stained-glass',
     });
     assert.strictEqual(asked.status, 200);
-    assert.strictEqual(rooms.get(asked.json.code).cardDeck, 'classic');
+    assert.strictEqual(rooms.get(asked.json.code).cardDeck, 'stained-glass');
+
+    const lockedAsk = await api(base, 'POST', '/api/room/new', {
+      mode: 'multi', name: 'Host', visibility: 'private', deck: 'birra',
+    });
+    assert.strictEqual(lockedAsk.status, 200);
+    assert.strictEqual(rooms.get(lockedAsk.json.code).cardDeck, 'stained-glass');
 
     const junk = await api(base, 'POST', '/api/room/new', { mode: 'solo', name: 'You', deck: 'fournier' });
     const junkView = await api(base, 'GET', `/api/state?code=${junk.json.code}&seat=${junk.json.seatId}`);
-    assert.strictEqual(junkView.json.cardDeck, 'classic');
+    assert.strictEqual(junkView.json.cardDeck, 'stained-glass');
 
     const file = await api(base, 'GET', '/decks/stained-glass/01-oros.webp');
     assert.strictEqual(file.status, 200);
@@ -202,10 +210,13 @@ test('only the host can set the deck in the waiting room, and only an unlocked a
     const guestSeat = joined.json.seatId;
     rooms.get(code).pending.hold = true;
 
-    const locked = await api(base, 'POST', '/api/room/deck', { code, seat: hostSeat, deck: 'stained-glass' });
+    const locked = await api(base, 'POST', '/api/room/deck', { code, seat: hostSeat, deck: 'birra' });
     assert.strictEqual(locked.status, 400);
     assert.strictEqual(locked.json.error, 'deck not unlocked');
-    assert.strictEqual(rooms.get(code).cardDeck, 'classic');
+    assert.strictEqual(rooms.get(code).cardDeck, 'stained-glass');
+
+    const freeGlass = await api(base, 'POST', '/api/room/deck', { code, seat: hostSeat, deck: 'stained-glass' });
+    assert.strictEqual(freeGlass.status, 200, freeGlass.json && freeGlass.json.error);
 
     const invalid = await api(base, 'POST', '/api/room/deck', { code, seat: hostSeat, deck: 'fournier' });
     assert.strictEqual(invalid.status, 400);
@@ -228,7 +239,7 @@ test('only the host can set the deck in the waiting room, and only an unlocked a
     assert.strictEqual(hostWaiting.json.cardDeck, 'stained-glass');
     assert.strictEqual(guestWaiting.json.cardDeck, 'stained-glass');
     assert.deepStrictEqual(hostWaiting.json.unlockedDecks, ['classic', 'stained-glass', 'birra']);
-    assert.deepStrictEqual(guestWaiting.json.unlockedDecks, ['classic'], 'guest unlocks are their own and are not used for the table');
+    assert.deepStrictEqual(guestWaiting.json.unlockedDecks, ['classic', 'stained-glass'], 'guest unlocks are their own and are not used for the table');
 
     assert.strictEqual((await api(base, 'POST', '/api/room/start', { code, seat: hostSeat })).status, 200);
     const afterStart = await api(base, 'POST', '/api/room/deck', { code, seat: hostSeat, deck: 'birra' });
@@ -239,7 +250,7 @@ test('only the host can set the deck in the waiting room, and only an unlocked a
     const guestPlaying = await api(base, 'GET', `/api/state?code=${code}&seat=${guestSeat}`);
     assert.strictEqual(hostPlaying.json.cardDeck, 'stained-glass');
     assert.strictEqual(guestPlaying.json.cardDeck, 'stained-glass');
-    assert.deepStrictEqual(guestPlaying.json.unlockedDecks, ['classic']);
+    assert.deepStrictEqual(guestPlaying.json.unlockedDecks, ['classic', 'stained-glass']);
     assert.ok(hostPlaying.json.yourHand.length >= 7);
     const card = hostPlaying.json.yourHand[0];
     assert.ok(card.suit && card.rank && card.id);
@@ -269,18 +280,19 @@ test('a saved room with no cardDeck restores as classic, and stained-glass survi
   assert.strictEqual(_internals.serialize(rooms.get(kept.code), rooms.get(kept.code).players[0].id).cardDeck, 'stained-glass');
 });
 
-test('unlock helpers default to classic and never invent a deck name', () => {
+test('unlock helpers default to stained-glass and never invent a deck name', () => {
   const { cardDeckOf, isCardDeck, unlockedDecksFor, requestedDeckForNewHost, DEFAULT_UNLOCKED_DECKS } = _internals;
-  assert.deepStrictEqual(DEFAULT_UNLOCKED_DECKS, ['classic']);
+  assert.deepStrictEqual(DEFAULT_UNLOCKED_DECKS, ['classic', 'stained-glass']);
   assert.strictEqual(isCardDeck('classic'), true);
   assert.strictEqual(isCardDeck('stained-glass'), true);
   assert.strictEqual(isCardDeck('birra'), true);
   assert.strictEqual(isCardDeck('fournier'), false);
-  assert.strictEqual(cardDeckOf('fournier'), 'classic');
-  assert.deepStrictEqual(unlockedDecksFor(null), ['classic']);
-  assert.deepStrictEqual(unlockedDecksFor({}), ['classic']);
+  assert.strictEqual(cardDeckOf('fournier'), 'stained-glass');
+  assert.deepStrictEqual(unlockedDecksFor(null), ['classic', 'stained-glass']);
+  assert.deepStrictEqual(unlockedDecksFor({}), ['classic', 'stained-glass']);
   assert.deepStrictEqual(unlockedDecksFor({ unlockedDecks: ['stained-glass', 'nope'] }), ['classic', 'stained-glass']);
-  assert.strictEqual(requestedDeckForNewHost('stained-glass', null), 'classic');
+  assert.strictEqual(requestedDeckForNewHost('stained-glass', null), 'stained-glass');
+  assert.strictEqual(requestedDeckForNewHost('birra', null), 'stained-glass');
   assert.strictEqual(requestedDeckForNewHost('stained-glass', { unlockedDecks: ['stained-glass'] }), 'stained-glass');
 });
 
@@ -309,7 +321,7 @@ test('a reclaimed or rejoined seat still gets the room deck, even if they have n
     assert.strictEqual(reclaim.status, 200, reclaim.json && reclaim.json.error);
     const afterReclaim = await api(base, 'GET', `/api/state?code=${code}&seat=${guestSeat}`);
     assert.strictEqual(afterReclaim.json.cardDeck, 'stained-glass');
-    assert.deepStrictEqual(afterReclaim.json.unlockedDecks, ['classic']);
+    assert.deepStrictEqual(afterReclaim.json.unlockedDecks, ['classic', 'stained-glass']);
 
     const rejoin = await api(base, 'POST', '/api/room/rejoin', { code, seatId: guestSeat });
     assert.strictEqual(rejoin.status, 200);

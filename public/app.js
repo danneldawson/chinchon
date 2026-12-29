@@ -222,7 +222,7 @@ const I18N = {
     upTableFail: 'Could not do that. Try again.',
     upTableYouHost: 'You are the host',
     deckLabel: 'Card deck',
-    deckClassic: 'Classic',
+    deckClassic: 'Doce',
     deckStained: 'Stained Glass',
     deckBirra: 'Birra',
     deckHispania: 'Hispania',
@@ -669,7 +669,7 @@ const I18N = {
     upTableFail: 'No se pudo. Intenta de nuevo.',
     upTableYouHost: 'Eres el anfitrion',
     deckLabel: 'Baraja',
-    deckClassic: 'Clasica',
+    deckClassic: 'Doce',
     deckStained: 'Vitral',
     deckBirra: 'Birra',
     deckHispania: 'Hispania',
@@ -1264,8 +1264,8 @@ const state = {
   lobbyToken: null,
   lobbyName: null,
   sessionToken: null,
-  cardDeck: 'classic',
-  unlockedDecks: ['classic'],
+  cardDeck: 'stained-glass',
+  unlockedDecks: ['classic', 'stained-glass'],
 };
 
 const $ = (id) => {
@@ -1673,7 +1673,7 @@ async function createRoom(visibility, bots, mode = 'multi', deck) {
   $('room-code').textContent = res.code;
   showWaitingView();
   if (mode === 'multi') showShareLink(res.code);
-  renderRoomDeck({ isHost: true, cardDeck: res.cardDeck || payload.deck || 'classic', unlockedDecks: state.unlockedDecks });
+  renderRoomDeck({ isHost: true, cardDeck: res.cardDeck || payload.deck || 'stained-glass', unlockedDecks: state.unlockedDecks });
   $('create-choices').classList.add('hidden');
   if (status) status.textContent = 'Room ' + res.code + ' — waiting for players…';
   const seatEl = $('room-seatid');
@@ -2656,7 +2656,11 @@ const SG_SUIT_FILE = { Oros: 'oros', Copas: 'copas', Espadas: 'espadas', Bastos:
 const SG_RANK_OK = { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1, 10: 1, 11: 1, 12: 1 };
 // Art decks share the same file names; only the folder changes.
 const ART_DECKS = { 'stained-glass': 1, birra: 1, hispania: 1, americana: 1 };
+const DEFAULT_CARD_DECK = 'stained-glass';
 function artDeckOf(deck) { return ART_DECKS[deck] ? deck : 'classic'; }
+function knownCardDeck(deck) {
+  return deck === 'classic' || ART_DECKS[deck] ? deck : DEFAULT_CARD_DECK;
+}
 function artDeckDir() {
   return typeof state !== 'undefined' && ART_DECKS[state.cardDeck] ? state.cardDeck : 'stained-glass';
 }
@@ -2665,7 +2669,7 @@ const artDecksWarmed = {};
 function noteCardDeck(deck) {
   // Room deck only. Do not consult the viewer's unlocks: every player at the
   // table renders the host's chosen deck, even if they have not unlocked it.
-  state.cardDeck = deck === 'stained-glass' || deck === 'birra' || deck === 'hispania' || deck === 'americana' ? deck : 'classic';
+  state.cardDeck = knownCardDeck(deck);
   const game = document.getElementById('game');
   if (game) game.classList.toggle('deck-stained', state.cardDeck !== 'classic');
   if (state.cardDeck !== 'classic') warmStainedGlass();
@@ -2699,11 +2703,12 @@ function warmStainedGlass() {
   }
 }
 const DECK_PREF_KEY = 'chinchonDeck';
-const DEFAULT_UNLOCKED_DECKS = ['classic'];
+const DEFAULT_UNLOCKED_DECKS = ['classic', 'stained-glass'];
 function noteUnlockedDecks(list) {
   const next = Array.isArray(list) ? list : DEFAULT_UNLOCKED_DECKS;
   state.unlockedDecks = next.filter((d) => d === 'classic' || ART_DECKS[d]);
   if (!state.unlockedDecks.includes('classic')) state.unlockedDecks.unshift('classic');
+  if (!state.unlockedDecks.includes('stained-glass')) state.unlockedDecks.push('stained-glass');
 }
 function viewerUnlockedDecks() {
   return Array.isArray(state.unlockedDecks) && state.unlockedDecks.length
@@ -2723,16 +2728,16 @@ function deckNameOf(deck) {
 function rememberedCardDeck() {
   try {
     const saved = localStorage.getItem(DECK_PREF_KEY);
-    return saved === 'stained-glass' || saved === 'birra' || saved === 'hispania' || saved === 'americana' ? saved : 'classic';
-  } catch { return 'classic'; }
+    return saved === 'classic' || saved === 'stained-glass' || saved === 'birra' || saved === 'hispania' || saved === 'americana' ? saved : DEFAULT_CARD_DECK;
+  } catch { return DEFAULT_CARD_DECK; }
 }
 // Dec 11, 2026: the shop is the only place to choose a deck. The solo screen
 // and the waiting room show the current deck and an "Open shop" button.
 // applyDeckChoice validates a deck (a deck you do not own falls back to
-// Classic), optionally remembers it on this device, and refreshes the lines.
+// Stained Glass), optionally remembers it on this device, and refreshes the lines.
 function applyDeckChoice(deck, save) {
-  let value = artDeckOf(deck);
-  if (!deckIsUnlocked(value)) value = 'classic';
+  let value = knownCardDeck(deck);
+  if (!deckIsUnlocked(value)) value = DEFAULT_CARD_DECK;
   if (save) {
     try { localStorage.setItem(DECK_PREF_KEY, value); } catch { /* private mode */ }
   }
@@ -2748,9 +2753,9 @@ function currentDeckPref() {
 }
 function updateDeckLines() {
   const solo = document.getElementById('solo-deck-name');
-  if (solo) solo.textContent = deckNameOf(state.soloDeck || 'classic');
+  if (solo) solo.textContent = deckNameOf(state.soloDeck || DEFAULT_CARD_DECK);
   const room = document.getElementById('room-deck-name');
-  const shown = artDeckOf(state.roomDeckShown || state.cardDeck || 'classic');
+  const shown = knownCardDeck(state.roomDeckShown || state.cardDeck || DEFAULT_CARD_DECK);
   if (room) room.textContent = deckNameOf(shown);
   // Dec 16, 2026 (Dannel): the host picks the deck on the Create room screen,
   // from decks they already own (moved from the waiting room, which now only
@@ -2771,24 +2776,24 @@ function updateDeckLines() {
       const keep = pick.value;
       pick.replaceChildren(...owned.map((d) => { const o = document.createElement('option'); o.value = d; o.textContent = deckNameOf(d); return o; }));
       pick.dataset.key = key;
-      const pref = artDeckOf(keep || currentDeckPref());
-      pick.value = owned.includes(pref) ? pref : 'classic';
+      const pref = knownCardDeck(keep || currentDeckPref());
+      pick.value = owned.includes(pref) ? pref : DEFAULT_CARD_DECK;
     }
   }
 }
-// The deck the host chose for a new room (only an owned one; else Classic).
+// The deck the host chose for a new room (only an owned one; else Stained Glass).
 function createDeckChoice() {
   const pick = document.getElementById('create-deck-select');
   const row = document.getElementById('create-deck-row');
-  const deck = pick && row && !row.classList.contains('hidden') ? pick.value : 'classic';
-  return deckIsUnlocked(deck) ? deck : 'classic';
+  const deck = pick && row && !row.classList.contains('hidden') ? pick.value : DEFAULT_CARD_DECK;
+  return deckIsUnlocked(deck) ? deck : DEFAULT_CARD_DECK;
 }
 document.getElementById('create-deck-select')?.addEventListener('change', () => playSound('tap'));
 function soloDeckChoice() {
   const pick = document.getElementById('solo-deck-select');
   const row = document.getElementById('solo-deck-row');
   const deck = pick && row && !row.classList.contains('hidden') ? pick.value : currentDeckPref();
-  return deckIsUnlocked(deck) ? deck : 'classic';
+  return deckIsUnlocked(deck) ? deck : DEFAULT_CARD_DECK;
 }
 document.getElementById('solo-deck-select')?.addEventListener('change', (e) => {
   playSound('tap');
@@ -2855,8 +2860,8 @@ function suitEmblem(suit) {
 const MARCA_RING = '<path fill-rule="evenodd" d="M106.8 274.2a269.4 269.4 0 1 0 538.8 0a269.4 269.4 0 1 0-538.8 0ZM193.6 251.6a216 216 0 1 0 432 0a216 216 0 1 0-432 0Z"/>';
 const MARCA_LARGE = `<svg class="marca-mark marca-large" viewBox="106.8 4.8 538.8 538.8" fill="currentColor" aria-hidden="true">${MARCA_RING}<circle cx="409.6" cy="251.4" r="164" fill="none" stroke="currentColor" stroke-width="19.8"/><rect x="443.1" y="163.7" width="46.6" height="46.6"/></svg>`;
 const MARCA_SMALL = `<svg class="marca-mark marca-small" viewBox="106.8 4.8 538.8 538.8" fill="currentColor" aria-hidden="true">${MARCA_RING}<circle cx="409.6" cy="251.4" r="164" fill="none" stroke="currentColor" stroke-width="46.852"/><rect x="420.974" y="163.574" width="46.852" height="46.852"/></svg>`;
-// The Classic deck tile (solo and room pickers) wears the same brand-mark wild
-// as the updated classic deck, so the picker matches the cards in play.
+// The Doce deck tile (id classic) wears the same brand-mark wild
+// as the updated emblem deck, so the picker matches the cards in play.
 function fillClassicThumbs() {
   document.querySelectorAll('.deck-thumb-classic').forEach((el) => {
     if (!el.firstChild) el.innerHTML = MARCA_SMALL + '<span class="dt-horizon"></span>';
@@ -5140,7 +5145,7 @@ function backNameOf(id) {
 function shuffledRevealFinals(res) {
   const lobby = Array.isArray(res.lobby) ? res.lobby : [];
   return {
-    deck: res.cardDeck || 'classic',
+    deck: res.cardDeck || DEFAULT_CARD_DECK,
     mode: res.gameMode || 'classic',
     back: (res.cardDeck === 'hispania' && (res.hispaniaBack || state.hispaniaBack))
       ? (res.hispaniaBack || state.hispaniaBack)
@@ -5822,7 +5827,7 @@ function goToLobby() {
   state.code = null;
   state.seatId = null;
   state.sessionToken = null;
-  state.cardDeck = 'classic';
+  state.cardDeck = DEFAULT_CARD_DECK;
   state.hispaniaBack = null;
   state.view = null;
   closeMeldZoom();
@@ -7048,7 +7053,7 @@ function shopItemCard(it, c, eq) {
     th.type = 'button';
     th.setAttribute('aria-label', t('deckPreviewLabel'));
     th.setAttribute('aria-expanded', 'false');
-    // Dec 16, 2026 (Dannel): Classic showed a blank card; it wears its brand-mark wild.
+    // Dec 16, 2026 (Dannel): the emblem deck showed a blank card; it wears its brand-mark wild.
     // Art decks use the real 1 de Oros face from the deck folder so Stained Glass
     // and Birra never sit as empty cream rectangles while a tiny preview loads.
     if (it.id === 'classic') th.innerHTML = MARCA_SMALL + '<span class="dt-horizon"></span>';
@@ -7959,7 +7964,7 @@ function renderWaitingRoom(res) {
     popReaction(r.seat, r.id);
   }
   // Deck preview on join and whenever the host changes the deck.
-  const deck = res.cardDeck || 'classic';
+  const deck = res.cardDeck || DEFAULT_CARD_DECK;
   if (state.wrPreviewDeck !== deck) { state.wrPreviewDeck = deck; flipDeckPreview(); }
   renderRoomSoundToggle();
   showTipCard();

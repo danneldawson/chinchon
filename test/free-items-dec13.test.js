@@ -9,8 +9,8 @@ const shop = require('../public/deck-levels.js');
 
 test('the only free items are Classic, Dos esquinas and the blue table', () => {
   const free = shop.CATALOG.filter((x) => x.price === 0).map((x) => x.id).sort();
-  assert.deepStrictEqual(free, ['blue', 'classic', 'dos-esquinas']);
-  assert.deepStrictEqual(shop.freeItems('deck'), ['classic']);
+  assert.deepStrictEqual(free, ['blue', 'classic', 'dos-esquinas', 'stained-glass']);
+  assert.deepStrictEqual(shop.freeItems('deck'), ['classic', 'stained-glass']);
   assert.deepStrictEqual(shop.freeItems('back'), ['dos-esquinas']);
   assert.deepStrictEqual(shop.freeItems('table'), ['blue']);
 });
@@ -24,7 +24,7 @@ test('Negro and Rosa cost the backs price (100 since R58); every paid item uses 
 
 test('a player who owns nothing can use only the free items; the defaults are all free', () => {
   assert.deepStrictEqual(shop.openItems('back', [], false), ['dos-esquinas']);
-  assert.deepStrictEqual(shop.openItems('deck', [], false), ['classic']);
+  assert.deepStrictEqual(shop.openItems('deck', [], false), ['classic', 'stained-glass']);
   assert.deepStrictEqual(shop.openItems('table', [], false), ['blue']);
   assert.strictEqual(shop.isOpen('negro', [], false), false);
   assert.strictEqual(shop.isOpen('negro', ['negro'], false), true);

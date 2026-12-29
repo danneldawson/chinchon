@@ -341,6 +341,8 @@ Dannel, Nov 29, 2026. Status: **In code on branch `accounts-xp`** (commits `24b7
 - **Deck unlocks by level: replaced.** Nov 29: classic 0, stained glass 1, birra 3. Dec 10:
   levels unlock nothing (all locked except Classic and Dos esquinas until the shop). Dec 11:
   decks, backs and tables are bought with coins in the shop; see section 7c (R52).
+  **Dec 28, 2026:** Stained Glass is free and the default deck. The emblem deck is named
+  Doce (id `classic`). A saved explicit deck choice is kept.
 - **Storage:** `accounts.json` beside `rooms.json` on the Railway volume (`CHINCHON_STATE_FILE`
   folder, or `CHINCHON_ACCOUNTS_FILE`).
 - **Email:** `src/mailer.js` adapter. `CHINCHON_MAIL_PROVIDER=resend|postmark` plus its key and

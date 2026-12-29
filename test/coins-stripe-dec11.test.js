@@ -72,7 +72,7 @@ test('charge.refunded takes back unused coins once; spent coins are flagged, nev
   const u = await H.signUp(base, mailer, 'refund@x.co', 'Refundy');
   await H.sendEvent(base, H.paidSession(u.id, { pack: 'coins-600', cents: 499, pi: 'pi_ref' }), SECRET);
   // R60: welcome coins are spent first, so spend 300 to use 100 of the pack.
-  assert.strictEqual((await H.api(base, 'POST', '/api/shop/buy', { item: 'stained-glass' }, u.cookie)).status, 200);
+  assert.strictEqual((await H.api(base, 'POST', '/api/shop/buy', { item: 'birra' }, u.cookie)).status, 200);
   assert.strictEqual((await H.api(base, 'POST', '/api/shop/buy', { item: 'horizonte' }, u.cookie)).status, 200);
   const full = H.chargeRefunded('pi_ref', 499, 'evt_ref_1');
   assert.strictEqual((await H.sendEvent(base, full, SECRET)).json.result, 'refund applied');
