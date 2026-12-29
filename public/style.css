@@ -1138,8 +1138,8 @@ button, .card, .pile, input { touch-action: manipulation; }
    Card-based close + lay-off melds on the felt (Oct 8, 2026).
    The closer taps Close, puts their own cards into melds (face up on the
    felt), then picks the discard. During the lay-off every table meld sits
-   on the felt with the seat that laid it; tap one to attach a card, or to
-   zoom it when nothing is selected. The piles are hidden meanwhile. Felt
+   on the felt with the seat that laid it; tap one to attach a selected
+   card, or double-tap to zoom. The piles are hidden meanwhile. Felt
    cards shrink (JS: fitFelt) until every meld fits inside the felt, so
    nothing scrolls.
    ====================================================================== */
@@ -3508,8 +3508,9 @@ html.shop-open, body.shop-open { overflow: hidden; overscroll-behavior: none; }
   margin-bottom: 6px;
 }
 
-/* Table-meld zoom (Dec 24, 2026): tap or press-and-hold a felt meld to read
-   every card large, then tap the backdrop, the zoomed meld, Close, or Escape. */
+/* Table-meld zoom (Dec 24, 2026; gestures Dec 29): double-tap or press-and-hold
+   a felt meld to read every card large, then tap the backdrop, the zoomed meld,
+   Close, or Escape. A single tap lays off the selected card. */
 .meld-zoom {
   position: fixed; inset: 0; z-index: 70;
   display: flex; align-items: center; justify-content: center;
