@@ -1070,7 +1070,7 @@ const I18N = {
     imReady: 'Listo ✓',
     readyCount: '{n} de {m} listos',
     allReadyStarting: 'Todos listos. Empezamos…',
-    waitForPlayer: 'Nadie todavia? Un bot se unira cuando acabe el tiempo.',
+    waitForPlayer: '¿Nadie todavía? Un bot se unirá cuando acabe el tiempo.',
     hostTag: 'Anfitrion',
     youTag: 'tu',
     levelTag: 'Nv {n}',

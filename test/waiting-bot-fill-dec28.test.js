@@ -125,8 +125,10 @@ test('R65: waiting copy tells the host a bot will join, in EN and ES', () => {
   const en = table('en');
   const es = table('es');
   assert.strictEqual(en.get('waitForPlayer'), 'No one yet? A bot will join when the timer ends.');
-  assert.strictEqual(es.get('waitForPlayer'), 'Nadie todavia? Un bot se unira cuando acabe el tiempo.');
-  assert.doesNotMatch(es.get('waitForPlayer'), /[áéíóúÁÉÍÓÚ]/);
+  assert.strictEqual(es.get('waitForPlayer'), '¿Nadie todavía? Un bot se unirá cuando acabe el tiempo.');
+  assert.match(es.get('waitForPlayer'), /^¿/);
+  assert.match(es.get('waitForPlayer'), /todavía/);
+  assert.match(es.get('waitForPlayer'), /unirá/);
   assert.match(APP, /t\('waitForPlayer'\)/);
 });
 
