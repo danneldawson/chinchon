@@ -22,7 +22,7 @@ test('the on/off button sits beside the sound button, labelled in EN and ES', ()
   const app = fs.readFileSync(pub('app.js'), 'utf8');
   assert.ok(app.includes("ambienceOn: 'Ambiente activado (toca para quitarlo)'"));
   assert.ok(app.includes("ambienceOn: 'Background on (tap to turn off)'"));
-  assert.ok(/setAmbienceWanted\(\(\) => !!\(state\.view && state\.view\.started && !state\.view\.gameOver/.test(app));
+  assert.ok(/setAmbienceWanted\(\(\) => \{/.test(app) && /if \(v\.started\) return \(!v\.gameOver && !v\.roundEnd\) \? 'hand' : false;/.test(app));
 });
 
 test('the background waits for the intro chin', () => {
@@ -42,7 +42,7 @@ test('the background pauses 20 seconds of silence between repeats (Dec 18, 2026)
 test('the background stops when a hand ends so it never clashes with the next hand' + 's intro beat (Dec 18, 2026)', () => {
   const app = fs.readFileSync(pub('app.js'), 'utf8');
   assert.ok(
-    /setAmbienceWanted\(\(\) => !!\(state\.view && state\.view\.started && !state\.view\.gameOver && !state\.view\.roundEnd && state\.code\)\)/.test(app),
+    /if \(v\.started\) return \(!v\.gameOver && !v\.roundEnd\) \? 'hand' : false;/.test(app),
     'ambience wanted predicate must turn off on roundEnd'
   );
   const src = fs.readFileSync(pub('sound.js'), 'utf8');
