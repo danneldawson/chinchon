@@ -3019,6 +3019,73 @@ html[lang="en"] .home-en-back { display: none; }
 .turn-clock.warn { border-color: #e0a100; background: rgba(224, 161, 0, 0.22); color: #ffd27a; }
 .turn-clock.hot { border-color: #e05a3c; background: rgba(224, 90, 60, 0.24); color: #ffb3a3; }
 .mode-banner.hidden, .turn-clock.hidden { display: none; }
+
+/* Smoking Break (Dec 29, 2026, Dannel): the remaining seconds ARE the table.
+   Huge translucent grey numerals fill the round felt, with a thin halo ring
+   that drains as the live deadline runs out. pointer-events none so taps,
+   drags, lay-offs, zoom, Close and Arrange stay on the cards. Sits on the
+   felt (::before) and under seats, piles and melds. */
+#game > #table .table-turn-clock {
+  position: absolute; left: 50%; top: 50%;
+  width: 100cqmin; height: 100cqmin;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  pointer-events: none; user-select: none;
+  z-index: 0;
+  overflow: hidden;
+  container-type: size;
+}
+#game > #table #felt-melds,
+#game > #table #opponents,
+#game > #table #me-seat,
+#game > #table #center { z-index: 2; }
+.table-turn-clock-ring {
+  position: absolute; inset: 3.2%;
+  border-radius: 50%;
+  pointer-events: none;
+  background: conic-gradient(
+    from -90deg,
+    rgba(200, 200, 200, 0.34) 0 calc(var(--clock-frac, 1) * 1turn),
+    rgba(200, 200, 200, 0.07) 0
+  );
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 7px), #000 calc(100% - 6px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 7px), #000 calc(100% - 6px));
+}
+.table-turn-clock-num {
+  position: relative;
+  font-family: "Baloo 2", sans-serif;
+  font-weight: 800;
+  font-size: min(82cqh, 64cqw);
+  line-height: 0.82;
+  letter-spacing: -0.04em;
+  color: rgba(200, 200, 200, 0.22);
+  text-shadow:
+    0 0 0.12em rgba(200, 200, 200, 0.28),
+    0 0 0.38em rgba(200, 200, 200, 0.16),
+    0 0 0.7em rgba(180, 180, 180, 0.10);
+  pointer-events: none;
+}
+.table-turn-clock.hot .table-turn-clock-num {
+  color: rgba(244, 190, 55, 0.24);
+  text-shadow:
+    0 0 0.12em rgba(244, 190, 55, 0.28),
+    0 0 0.38em rgba(244, 190, 55, 0.16),
+    0 0 0.7em rgba(244, 190, 55, 0.10);
+}
+.table-turn-clock.hot .table-turn-clock-ring {
+  background: conic-gradient(
+    from -90deg,
+    rgba(244, 190, 55, 0.32) 0 calc(var(--clock-frac, 1) * 1turn),
+    rgba(244, 190, 55, 0.07) 0
+  );
+}
+.table-turn-clock.paused .table-turn-clock-num { opacity: 0.92; }
+@media (prefers-reduced-motion: reduce) {
+  .table-turn-clock,
+  .table-turn-clock-ring,
+  .table-turn-clock-num { animation: none; transition: none; }
+}
 .mode-badge { font-size: 0.78em; white-space: nowrap; line-height: 1.2; font-family: "Baloo 2", sans-serif; font-weight: 800; }
 #game .mode-badge { font-size: 0.7em; }
 .seat.exposed .seat-fan { display: flex; flex-wrap: wrap; justify-content: center; gap: 1px; max-width: 92px; }

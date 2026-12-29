@@ -2043,6 +2043,30 @@ window.__turnClockShouldShow = (live, busy) => {
   if (live.isYourTurn) return !!(live.started && (live.phase === 'draw' || live.phase === 'discard'));
   return true;
 };
+// Smoking Break table halo: remaining seconds from the live deadline, for every
+// seat. Hidden on hold (no deadline), round end, and game over. Pause keeps the
+// frozen value. Turn length comes from turnSeconds, never a hardcoded clock.
+window.__tableTurnClockSeconds = (live, now) => {
+  if (!live || !Number.isFinite(live.turnDeadline)) return null;
+  const t = Number.isFinite(now) ? now : Date.now();
+  return Math.max(0, Math.ceil((live.turnDeadline - t) / 1000));
+};
+window.__tableTurnClockShouldShow = (live, busy) => {
+  if (!live || live.gameMode !== 'smokingBreak' || !Number.isFinite(live.turnDeadline)) return false;
+  if (live.gameOver || live.roundEnd) return false;
+  if (live.paused) return true;
+  if (live.phase !== 'draw' && live.phase !== 'discard') return false;
+  if (busy) return false;
+  return true;
+};
+window.__tableTurnClockFrac = (live, now) => {
+  if (!live || !Number.isFinite(live.turnDeadline)) return null;
+  const t = Number.isFinite(now) ? now : Date.now();
+  const left = Math.max(0, Math.ceil((live.turnDeadline - t) / 1000));
+  const total = Number.isFinite(live.turnSeconds) && live.turnSeconds > 0 ? live.turnSeconds : null;
+  if (total == null) return 1;
+  return Math.max(0, Math.min(1, left / total));
+};
 // Dec 15, 2026 (Dannel): while a watched turn replays, the lay-off board (which
 // replaces your hand) waits for the replayed close to reach the table.
 window.__layoffShown = (live, shown, replaying) => [live, replaying ? shown : live].every((x) => !!(x && x.layoff && (x.layoff.phase === 'layoff' || x.layoff.done)));
@@ -4361,9 +4385,7 @@ function renderModeBanner(v) {
   el.textContent = on ? t('smokingBreakBanner') : '';
 }
 function turnClockSecondsLeft(v) {
-  if (!v || !Number.isFinite(v.turnDeadline)) return null;
-  if (v.paused) return Math.max(0, Math.ceil((v.turnDeadline - Date.now()) / 1000));
-  return Math.max(0, Math.ceil((v.turnDeadline - Date.now()) / 1000));
+  return window.__tableTurnClockSeconds(v, Date.now());
 }
 function tableBusyAnimating() {
   if (state.shadow || state.watchPlaying || state.shuffleGate) return true;
@@ -4377,10 +4399,31 @@ function tableBusyAnimating() {
 function turnClockClientReady(live) {
   return window.__turnClockClientReady(live || state.view, tableBusyAnimating());
 }
-function renderTurnClock(v) {
-  const el = $('turn-clock');
+function renderTableTurnClock(v) {
+  const el = typeof document !== 'undefined' ? document.getElementById('table-turn-clock') : null;
   if (!el) return;
   const live = v || state.view;
+  const show = window.__tableTurnClockShouldShow(live, tableBusyAnimating());
+  el.classList.toggle('hidden', !show);
+  el.classList.toggle('paused', !!(show && live && live.paused));
+  const num = el.querySelector ? el.querySelector('.table-turn-clock-num') : null;
+  if (!show) {
+    el.classList.remove('hot');
+    if (num) num.textContent = '';
+    if (el.style && el.style.setProperty) el.style.setProperty('--clock-frac', '0');
+    return;
+  }
+  const left = turnClockSecondsLeft(live);
+  if (num) num.textContent = left == null ? '' : String(left);
+  const frac = window.__tableTurnClockFrac(live, Date.now());
+  if (el.style && el.style.setProperty) el.style.setProperty('--clock-frac', String(frac == null ? 0 : frac));
+  el.classList.toggle('hot', left != null && left <= 5);
+}
+function renderTurnClock(v) {
+  const live = v || state.view;
+  renderTableTurnClock(live);
+  const el = $('turn-clock');
+  if (!el) return;
   const show = window.__turnClockShouldShow(live, tableBusyAnimating());
   el.classList.toggle('hidden', !show);
   if (!show) {
