@@ -97,6 +97,18 @@ function startNextRound(prev, playerCount, rng = Math.random, active = null) {
   return next;
 }
 
+// First deal of a match. A brand-new table uses the default dealer (last seat),
+// so seat 0 leads. A rematch continues R12 from the previous match's last
+// dealer, so the same seat (often the host) is not first every game.
+function startMatchRound(playerCount, rng = Math.random, prev = null, active = null) {
+  if (prev && Number.isInteger(prev.dealer)) {
+    return startNextRound(prev, playerCount, rng, active);
+  }
+  const next = startRound(playerCount, rng, null, active);
+  next.gameMode = modes.normalize(prev && prev.gameMode);
+  return next;
+}
+
 function topOfDiscard(state) {
   return state.discard[state.discard.length - 1] || null;
 }
@@ -295,6 +307,7 @@ module.exports = {
   HAND_SIZE,
   startRound,
   startNextRound,
+  startMatchRound,
   topOfDiscard,
   replenishStock,
   nextDealer,

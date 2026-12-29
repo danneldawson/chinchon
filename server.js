@@ -698,7 +698,10 @@ function startPendingMatch(room) {
     return;
   }
   room.match = matchMod.createMatch(room.players.map((pl) => pl.name), roomGameMode(room), roomEliminationScore(room));
-  room.state = turn.startRound(room.players.length, dealRng);
+  // Rematch: keep rotating the deal from the previous match (R12), so seat 0
+  // is not always first. A missing previous dealer falls back to the default.
+  const active = room.players.map((_, i) => i);
+  room.state = turn.startMatchRound(room.players.length, dealRng, room.state, active);
   stampGameMode(room);
   stampElimination(room);
   rotateHispaniaBack(room);
