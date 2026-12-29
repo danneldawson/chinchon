@@ -25,7 +25,7 @@ const EXPECTED_CUES = {
 };
 
 const FINALS = {
-  deck: 'birra',
+  deck: 'hispania',
   mode: 'minus10',
   back: 'rosa',
   bots: 3,
@@ -152,7 +152,7 @@ test('synced reveal locks each slot at the track cue times and cycles the next s
   }
   const done = reveal.snapshot();
   assert.strictEqual(done.done, true);
-  assert.strictEqual(done.display.deck, 'birra');
+  assert.strictEqual(done.display.deck, 'hispania');
   assert.strictEqual(done.display.xp, 1250);
   reveal.stop();
 });

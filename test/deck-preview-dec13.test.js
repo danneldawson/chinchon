@@ -34,7 +34,7 @@ test('locked decks are shown in the shop, where they can be bought', () => {
   const card = src('function shopItemCard(');
   assert.match(card, /buyForCoins/, 'a locked item shows its price with Buy');
   const locked = shop.itemsOfKind('deck').filter((d) => d.price > 0).map((d) => d.id);
-  assert.deepStrictEqual(locked, ['stained-glass', 'birra', 'hispania', 'americana']);
+  assert.deepStrictEqual(locked, ['hispania', 'americana']);
 });
 
 test('no deck list outside the shop: solo and waiting room show the deck name only', () => {
@@ -44,7 +44,7 @@ test('no deck list outside the shop: solo and waiting room show the deck name on
   assert.doesNotMatch(HTML, /data-deck=|class="deck-option|deck-choice/);
   assert.doesNotMatch(HTML, /deck-thumb/);
   // A deck the player does not own falls back to Classic outside the shop.
-  assert.match(src('function applyDeckChoice('), /if \(!deckIsUnlocked\(value\)\) value = 'classic';/);
+  assert.match(src('function applyDeckChoice('), /if \(!deckIsUnlocked\(value\)\) value = DEFAULT_CARD_DECK;/);
 });
 
 test('the preview has exactly 4 cards: joker (1 de Oros), another 1, a 7 and a king', () => {
@@ -58,7 +58,7 @@ test('the preview has exactly 4 cards: joker (1 de Oros), another 1, a 7 and a k
   const face = src('function deckFaceHtml(');
   assert.match(face, /\/decks\/\$\{deck\}\/\$\{nn\}-\$\{suit\}\.webp/);
   assert.match(face, /if \(wild\) return marcaFaceHtml\(\);/);
-  for (const deck of ['stained-glass', 'birra', 'hispania']) {
+  for (const deck of ['stained-glass', 'hispania']) {
     for (const f of ['01-oros', '01-bastos', '07-copas', '12-espadas']) {
       assert.ok(fs.existsSync(path.join(ROOT, 'public/decks', deck, f + '.webp')), deck + '/' + f);
     }

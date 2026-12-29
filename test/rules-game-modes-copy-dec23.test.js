@@ -159,7 +159,7 @@ test('HTTP: /rules and /rules?lang=es show separated mode cards', async () => {
     const smokeEn = enHtml.indexOf('id="smoking-break"');
     assert.ok(classicEn < minusEn && minusEn < chinEn && chinEn < killerEn && killerEn < smokeEn, 'EN /rules order: Classic comparison, Minus 10, Chinchón, One Killer Round, Smoking Break');
     assert.match(enHtml, /Only a 7-card Chinchón closes/);
-    assert.match(enHtml, /30-second/);
+    assert.match(enHtml, /17-second/);
     assert.match(enHtml, /starts when it becomes your turn/);
     assert.match(enHtml, /Premier Pass/);
 
@@ -169,7 +169,7 @@ test('HTTP: /rules and /rules?lang=es show separated mode cards', async () => {
     const killerEs = esHtml.indexOf('id="one-killer-round"');
     const smokeEs = esHtml.indexOf('id="smoking-break"');
     assert.ok(classicEs < minusEs && minusEs < chinEs && chinEs < killerEs && killerEs < smokeEs, 'ES /rules order: Clásico, Menos 10, Chinchón, Ronda Mortal, Pausa de Cigarro');
-    assert.match(esHtml, /reloj de 30 segundos/);
+    assert.match(esHtml, /reloj de 17 segundos/);
     assert.match(esHtml, /cuando te toca/);
     assert.match(esHtml, /Solo cierra un Chinchón de 7 cartas/);
 

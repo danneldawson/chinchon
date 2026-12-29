@@ -56,9 +56,9 @@ const I18N = {
     modeExplainMinus10: 'Clean −10 closes only, out at 51, reach −50 to win; bad close exposes your hand.',
     modeExplainChinchon: '7-card Chinchón closes only (scores 0, no lay-offs), out at 76; bad close exposes your hand.',
     modeExplainOneKillerRound: '1 round. Only a 7-card Chinchón closes. Winner takes 250 XP; everyone else gets 0. Premier Pass to host; anyone can join by invite or Quick Play.',
-    modeExplainSmokingBreak: 'Classic rules with a 30-second turn clock that starts on your turn, out at 51 — fast 3-minute matches.',
-    smokingBreakBanner: 'Smoking Break · Out at 51 · 30s turns',
-    feltRulesSmokingBreak: 'SMOKING BREAK · Classic rules · Out at 51 · 30s turns',
+    modeExplainSmokingBreak: 'Classic rules with a 17-second turn clock that starts on your turn, out at 51 — fast-paced turns.',
+    smokingBreakBanner: 'Smoking Break · Out at 51 · 17s turns',
+    feltRulesSmokingBreak: 'SMOKING BREAK · Classic rules · Out at 51 · 17s turns',
     feltRulesMinus10: 'MINUS 10 · Close -10 only · Lay off on melds (not -10) · Win -50 · Out +51 · False close exposes hand',
     feltRulesChinchon: 'CHINCHON · Close with Chinchon only (0 pts) · No lay-offs · Out +76 · False close exposes hand',
     feltRulesKiller: 'ONE KILLER ROUND · Close with Chinchon only · 1 round · Winner takes 250 XP',
@@ -222,9 +222,8 @@ const I18N = {
     upTableFail: 'Could not do that. Try again.',
     upTableYouHost: 'You are the host',
     deckLabel: 'Card deck',
-    deckClassic: 'Classic',
+    deckClassic: 'Doce',
     deckStained: 'Stained Glass',
-    deckBirra: 'Birra',
     deckHispania: 'Hispania',
     deckAmericana: 'Americana',
     deckComingSoon: 'Coming soon',
@@ -547,7 +546,7 @@ const I18N = {
     imReady: 'Ready ✓',
     readyCount: '{n} of {m} ready',
     allReadyStarting: 'Everyone is ready. Starting…',
-    waitForPlayer: 'Waiting for another player to join',
+    waitForPlayer: 'No one yet? A bot will join when the timer ends.',
     hostTag: 'Host',
     youTag: 'you',
     levelTag: 'Lv {n}',
@@ -669,9 +668,8 @@ const I18N = {
     upTableFail: 'No se pudo. Intenta de nuevo.',
     upTableYouHost: 'Eres el anfitrion',
     deckLabel: 'Baraja',
-    deckClassic: 'Clasica',
+    deckClassic: 'Doce',
     deckStained: 'Vitral',
-    deckBirra: 'Birra',
     deckHispania: 'Hispania',
     deckAmericana: 'Americana',
     deckComingSoon: 'Proximamente',
@@ -955,9 +953,9 @@ const I18N = {
     modeExplainMinus10: 'Solo cierres limpios −10, fuera a 51, llega a −50 para ganar; un cierre malo muestra tu mano.',
     modeExplainChinchon: 'Solo cierres de Chinchon de 7 cartas (suma 0, sin pegar cartas), fuera a 76; un cierre malo muestra tu mano.',
     modeExplainOneKillerRound: '1 ronda. Solo cierra un Chinchon de 7 cartas. Quien gana se lleva 250 XP; el resto 0. Hace falta el Pase Premier para organizar; cualquiera puede unirse por invitacion o Partida rapida.',
-    modeExplainSmokingBreak: 'Reglas clasicas con reloj de 30 segundos por turno que empieza en tu turno, fuera a 51 — partidas rapidas de 3 minutos.',
-    smokingBreakBanner: 'Pausa de Cigarro · Fuera a 51 · 30s',
-    feltRulesSmokingBreak: 'PAUSA DE CIGARRO · Reglas clasicas · Fuera a 51 · 30s',
+    modeExplainSmokingBreak: 'Reglas clásicas con reloj de 17 segundos por turno que empieza en tu turno, fuera a 51 — turnos de ritmo rápido.',
+    smokingBreakBanner: 'Pausa de Cigarro · Fuera a 51 · 17s',
+    feltRulesSmokingBreak: 'PAUSA DE CIGARRO · Reglas clásicas · Fuera a 51 · 17s',
     feltRulesMinus10: 'MENOS 10 · Solo cierra -10 · Pega en juegos (no en -10) · Gana -50 · Sale +51 · Cierre falso muestra cartas',
     feltRulesChinchon: 'CHINCHON · Solo cierra Chinchon (0 pts) · Sin pegar cartas · Sale +76 · Cierre falso muestra cartas',
     feltRulesKiller: 'RONDA MORTAL · Solo cierra Chinchon · 1 ronda · Quien gana se lleva 250 XP',
@@ -1070,7 +1068,7 @@ const I18N = {
     imReady: 'Listo ✓',
     readyCount: '{n} de {m} listos',
     allReadyStarting: 'Todos listos. Empezamos…',
-    waitForPlayer: 'Esperando a que se una otro jugador',
+    waitForPlayer: '¿Nadie todavía? Un bot se unirá cuando acabe el tiempo.',
     hostTag: 'Anfitrion',
     youTag: 'tu',
     levelTag: 'Nv {n}',
@@ -1138,7 +1136,7 @@ const RULES_EN = [
     id: 'smokingBreak',
     mode: 'Smoking Break Mode',
     sections: [
-      { title: 'Rules', body: 'Smoking Break uses Classic rules with a 30-second turn clock that starts when it is your turn (auto-plays on timeout), out at 51 — fast 3-minute matches. Premier Pass to host; anyone can join by invite or Quick Play.' },
+      { title: 'Rules', body: 'Smoking Break uses Classic rules with a 17-second turn clock that starts when it is your turn (auto-plays on timeout), out at 51 — fast-paced turns. Premier Pass to host; anyone can join by invite or Quick Play.' },
     ],
   },
 ];
@@ -1185,7 +1183,7 @@ const RULES_ES = [
     id: 'smokingBreak',
     mode: 'Modo Pausa de Cigarro:',
     sections: [
-      { title: 'Reglas:', body: 'Pausa de Cigarro usa las reglas clasicas, con un reloj de 30 segundos por turno que empieza cuando es tu turno (juega solo al acabarse el tiempo), y quedas fuera a 51 — partidas rapidas de 3 minutos. Hace falta el Pase Premier para organizar; cualquiera puede unirse por invitacion o Partida rapida.' },
+      { title: 'Reglas:', body: 'Pausa de Cigarro usa las reglas clásicas, con un reloj de 17 segundos por turno que empieza cuando es tu turno (juega solo al acabarse el tiempo), y quedas fuera a 51 — turnos de ritmo rápido. Hace falta el Pase Premier para organizar; cualquiera puede unirse por invitación o Partida rápida.' },
     ],
   },
 ];
@@ -1264,8 +1262,8 @@ const state = {
   lobbyToken: null,
   lobbyName: null,
   sessionToken: null,
-  cardDeck: 'classic',
-  unlockedDecks: ['classic'],
+  cardDeck: 'stained-glass',
+  unlockedDecks: ['stained-glass', 'classic'],
 };
 
 const $ = (id) => {
@@ -1673,7 +1671,7 @@ async function createRoom(visibility, bots, mode = 'multi', deck) {
   $('room-code').textContent = res.code;
   showWaitingView();
   if (mode === 'multi') showShareLink(res.code);
-  renderRoomDeck({ isHost: true, cardDeck: res.cardDeck || payload.deck || 'classic', unlockedDecks: state.unlockedDecks });
+  renderRoomDeck({ isHost: true, cardDeck: res.cardDeck || payload.deck || 'stained-glass', unlockedDecks: state.unlockedDecks });
   $('create-choices').classList.add('hidden');
   if (status) status.textContent = 'Room ' + res.code + ' — waiting for players…';
   const seatEl = $('room-seatid');
@@ -1919,6 +1917,7 @@ async function joinByCode(code) {
   const seatEl = $('room-seatid');
   if (seatEl && res.seatId) seatEl.textContent = 'SeatID: ' + res.seatId.slice(-3);
   showWaitingView();
+  showShareLink(code);
   wireHostStart();
   watchRoom().catch(() => null);
   state.pollTimer = setInterval(watchRoom, 1500);
@@ -2022,7 +2021,7 @@ function shownView(live) {
 // waits until the watched replay has finished, so it never shows while a bot is
 // still visibly moving. Controls still follow the server (§6a), only the words wait.
 window.__yourTurnShown = (live, replaying) => !!(live && live.isYourTurn) && !replaying;
-// Smoking Break: the 30s clock starts only when YOUR TURN is actually showing
+// Smoking Break: the 17s clock starts only when YOUR TURN is actually showing
 // (bots finished replaying, deal/shuffle done). busy = replay/deal/shuffle.
 window.__turnClockClientReady = (live, busy) => {
   if (!live || live.gameMode !== 'smokingBreak' || live.gameOver || live.roundEnd || live.paused) return false;
@@ -2655,8 +2654,9 @@ if (window.ChinchonSound && window.ChinchonSound.setAmbienceWanted) {
 const SG_SUIT_FILE = { Oros: 'oros', Copas: 'copas', Espadas: 'espadas', Bastos: 'bastos' };
 const SG_RANK_OK = { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1, 10: 1, 11: 1, 12: 1 };
 // Art decks share the same file names; only the folder changes.
-const ART_DECKS = { 'stained-glass': 1, birra: 1, hispania: 1, americana: 1 };
-function artDeckOf(deck) { return ART_DECKS[deck] ? deck : 'classic'; }
+const ART_DECKS = { 'stained-glass': 1, hispania: 1, americana: 1 };
+const DEFAULT_CARD_DECK = 'stained-glass';
+function artDeckOf(deck) { return ART_DECKS[deck] ? deck : (deck === 'classic' ? 'classic' : DEFAULT_CARD_DECK); }
 function artDeckDir() {
   return typeof state !== 'undefined' && ART_DECKS[state.cardDeck] ? state.cardDeck : 'stained-glass';
 }
@@ -2665,14 +2665,14 @@ const artDecksWarmed = {};
 function noteCardDeck(deck) {
   // Room deck only. Do not consult the viewer's unlocks: every player at the
   // table renders the host's chosen deck, even if they have not unlocked it.
-  state.cardDeck = deck === 'stained-glass' || deck === 'birra' || deck === 'hispania' || deck === 'americana' ? deck : 'classic';
+  state.cardDeck = deck === 'classic' ? 'classic' : (ART_DECKS[deck] ? deck : DEFAULT_CARD_DECK);
   const game = document.getElementById('game');
   if (game) game.classList.toggle('deck-stained', state.cardDeck !== 'classic');
   if (state.cardDeck !== 'classic') warmStainedGlass();
   applyHispaniaTableBack();
 }
 function usingStainedGlass() {
-  return state.cardDeck === 'stained-glass' || state.cardDeck === 'birra' || state.cardDeck === 'hispania' || state.cardDeck === 'americana';
+  return !!(state.cardDeck && ART_DECKS[state.cardDeck]);
 }
 function stainedGlassSrc(card) {
   const suit = card && SG_SUIT_FILE[card.suit];
@@ -2699,11 +2699,12 @@ function warmStainedGlass() {
   }
 }
 const DECK_PREF_KEY = 'chinchonDeck';
-const DEFAULT_UNLOCKED_DECKS = ['classic'];
+const DEFAULT_UNLOCKED_DECKS = ['stained-glass', 'classic'];
 function noteUnlockedDecks(list) {
   const next = Array.isArray(list) ? list : DEFAULT_UNLOCKED_DECKS;
   state.unlockedDecks = next.filter((d) => d === 'classic' || ART_DECKS[d]);
-  if (!state.unlockedDecks.includes('classic')) state.unlockedDecks.unshift('classic');
+  if (!state.unlockedDecks.includes('classic')) state.unlockedDecks.push('classic');
+  if (!state.unlockedDecks.includes('stained-glass')) state.unlockedDecks.unshift('stained-glass');
 }
 function viewerUnlockedDecks() {
   return Array.isArray(state.unlockedDecks) && state.unlockedDecks.length
@@ -2715,24 +2716,25 @@ function deckIsUnlocked(deck) {
 }
 function deckNameOf(deck) {
   if (deck === 'stained-glass') return t('deckStained');
-  if (deck === 'birra') return t('deckBirra');
   if (deck === 'hispania') return t('deckHispania');
   if (deck === 'americana') return t('deckAmericana');
-  return t('deckClassic');
+  if (deck === 'classic') return t('deckClassic');
+  return t('deckStained');
 }
 function rememberedCardDeck() {
   try {
     const saved = localStorage.getItem(DECK_PREF_KEY);
-    return saved === 'stained-glass' || saved === 'birra' || saved === 'hispania' || saved === 'americana' ? saved : 'classic';
-  } catch { return 'classic'; }
+    if (saved === 'classic' || ART_DECKS[saved]) return saved;
+    return DEFAULT_CARD_DECK;
+  } catch { return DEFAULT_CARD_DECK; }
 }
 // Dec 11, 2026: the shop is the only place to choose a deck. The solo screen
 // and the waiting room show the current deck and an "Open shop" button.
 // applyDeckChoice validates a deck (a deck you do not own falls back to
-// Classic), optionally remembers it on this device, and refreshes the lines.
+// Stained Glass), optionally remembers it on this device, and refreshes the lines.
 function applyDeckChoice(deck, save) {
   let value = artDeckOf(deck);
-  if (!deckIsUnlocked(value)) value = 'classic';
+  if (!deckIsUnlocked(value)) value = DEFAULT_CARD_DECK;
   if (save) {
     try { localStorage.setItem(DECK_PREF_KEY, value); } catch { /* private mode */ }
   }
@@ -2748,9 +2750,9 @@ function currentDeckPref() {
 }
 function updateDeckLines() {
   const solo = document.getElementById('solo-deck-name');
-  if (solo) solo.textContent = deckNameOf(state.soloDeck || 'classic');
+  if (solo) solo.textContent = deckNameOf(state.soloDeck || DEFAULT_CARD_DECK);
   const room = document.getElementById('room-deck-name');
-  const shown = artDeckOf(state.roomDeckShown || state.cardDeck || 'classic');
+  const shown = artDeckOf(state.roomDeckShown || state.cardDeck || DEFAULT_CARD_DECK);
   if (room) room.textContent = deckNameOf(shown);
   // Dec 16, 2026 (Dannel): the host picks the deck on the Create room screen,
   // from decks they already own (moved from the waiting room, which now only
@@ -2772,23 +2774,23 @@ function updateDeckLines() {
       pick.replaceChildren(...owned.map((d) => { const o = document.createElement('option'); o.value = d; o.textContent = deckNameOf(d); return o; }));
       pick.dataset.key = key;
       const pref = artDeckOf(keep || currentDeckPref());
-      pick.value = owned.includes(pref) ? pref : 'classic';
+      pick.value = owned.includes(pref) ? pref : DEFAULT_CARD_DECK;
     }
   }
 }
-// The deck the host chose for a new room (only an owned one; else Classic).
+// The deck the host chose for a new room (only an owned one; else Stained Glass).
 function createDeckChoice() {
   const pick = document.getElementById('create-deck-select');
   const row = document.getElementById('create-deck-row');
-  const deck = pick && row && !row.classList.contains('hidden') ? pick.value : 'classic';
-  return deckIsUnlocked(deck) ? deck : 'classic';
+  const deck = pick && row && !row.classList.contains('hidden') ? pick.value : (currentDeckPref() || DEFAULT_CARD_DECK);
+  return deckIsUnlocked(deck) ? deck : DEFAULT_CARD_DECK;
 }
 document.getElementById('create-deck-select')?.addEventListener('change', () => playSound('tap'));
 function soloDeckChoice() {
   const pick = document.getElementById('solo-deck-select');
   const row = document.getElementById('solo-deck-row');
   const deck = pick && row && !row.classList.contains('hidden') ? pick.value : currentDeckPref();
-  return deckIsUnlocked(deck) ? deck : 'classic';
+  return deckIsUnlocked(deck) ? deck : DEFAULT_CARD_DECK;
 }
 document.getElementById('solo-deck-select')?.addEventListener('change', (e) => {
   playSound('tap');
@@ -3067,7 +3069,7 @@ function render() {
       ? `${t('eliminated')}: ${outNames.join(', ')}`
       : '';
 
-    // Rematch pending window (90s countdown, or held by host). Lobby watchers
+    // Rematch pending window (15s countdown from the server, or held by host). Lobby watchers
     // can join the rematch; the starter (host) may HOLD the countdown (tap
     // again to resume) — there is no "start now" button; it auto-starts at 0.
     const pendingEl = $('go-pending');
@@ -5140,7 +5142,7 @@ function backNameOf(id) {
 function shuffledRevealFinals(res) {
   const lobby = Array.isArray(res.lobby) ? res.lobby : [];
   return {
-    deck: res.cardDeck || 'classic',
+    deck: res.cardDeck || 'stained-glass',
     mode: res.gameMode || 'classic',
     back: (res.cardDeck === 'hispania' && (res.hispaniaBack || state.hispaniaBack))
       ? (res.hispaniaBack || state.hispaniaBack)
@@ -5822,7 +5824,7 @@ function goToLobby() {
   state.code = null;
   state.seatId = null;
   state.sessionToken = null;
-  state.cardDeck = 'classic';
+  state.cardDeck = 'stained-glass';
   state.hispaniaBack = null;
   state.view = null;
   closeMeldZoom();
@@ -7050,7 +7052,7 @@ function shopItemCard(it, c, eq) {
     th.setAttribute('aria-expanded', 'false');
     // Dec 16, 2026 (Dannel): Classic showed a blank card; it wears its brand-mark wild.
     // Art decks use the real 1 de Oros face from the deck folder so Stained Glass
-    // and Birra never sit as empty cream rectangles while a tiny preview loads.
+    // never sits as an empty cream rectangle while a tiny preview loads.
     if (it.id === 'classic') th.innerHTML = MARCA_SMALL + '<span class="dt-horizon"></span>';
     else {
       th.classList.add('deck-thumb-art');
@@ -7942,8 +7944,6 @@ function renderWaitingRoom(res) {
   $('ready-count').textContent = humans >= 2
     ? (res.allReady ? t('allReadyStarting') : t('readyCount').replace('{n}', String(res.readyCount || 0)).replace('{m}', String(humans)))
     : t('waitForPlayer');
-  // Reactions: humans only
-  $('reaction-row').classList.toggle('hidden', !amSeated);
   // Fresh join toasts (never your own) and reactions, each shown once.
   const mine = (res.seatCards || []).find((c) => c.isYou);
   const joins = (res.joinNotices || []).filter((n) => !state.wrSeen.has('j' + n.seq));
@@ -7959,7 +7959,7 @@ function renderWaitingRoom(res) {
     popReaction(r.seat, r.id);
   }
   // Deck preview on join and whenever the host changes the deck.
-  const deck = res.cardDeck || 'classic';
+  const deck = res.cardDeck || 'stained-glass';
   if (state.wrPreviewDeck !== deck) { state.wrPreviewDeck = deck; flipDeckPreview(); }
   renderRoomSoundToggle();
   showTipCard();
@@ -8013,44 +8013,6 @@ $('btn-ready').onclick = async () => {
   }
   watchRoom().catch(() => null);
 };
-
-document.querySelectorAll('#reaction-row [data-reaction]').forEach((b) => {
-  b.onclick = async () => {
-    const id = b.dataset.reaction;
-    const r = await postJson('/api/room/react', { code: state.code, seat: state.seatId, reaction: id })
-      .then((x) => x.json().then((j) => ({ status: x.status, j }))).catch(() => null);
-    if (!r) return;
-    if (r.status === 429) { showLobbyToast(t('reactSlow')); return; }
-    if (r.j && r.j.ok && r.j.reaction) {
-      lobbyRoomState().wrSeen.add('r' + r.j.reaction.seq);
-      popReaction(r.j.reaction.seat, id);
-    }
-  };
-});
-
-// Share room: the phone share sheet where there is one, otherwise copy the link.
-function copyText(text) {
-  if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text);
-  return new Promise((resolve, reject) => {
-    const ta = document.createElement('textarea');
-    ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
-    document.body.appendChild(ta); ta.select();
-    let ok = false; try { ok = document.execCommand('copy'); } catch { /* ignore */ }
-    ta.remove();
-    ok ? resolve() : reject(new Error('copy failed'));
-  });
-}
-const isTouchPhone = () => !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
-$('btn-share-room').onclick = () => {
-  if (!state.code) return;
-  const url = window.__roomLinkFor(location.origin, state.code);
-  if (typeof navigator.share === 'function' && isTouchPhone()) {
-    navigator.share({ title: 'Chinchon', text: 'Chinchon · ' + state.code, url }).catch(() => null);
-    return;
-  }
-  copyText(url).then(() => showLobbyToast('✓ ' + t('linkCopied')), () => showLobbyToast(url));
-};
-$('btn-copy-code').addEventListener('click', () => showLobbyToast('✓ ' + t('copied')));
 
 // Waiting-room mute: the same setting as the table's 🔊 button (sound.js).
 function renderRoomSoundToggle() {

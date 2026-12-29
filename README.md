@@ -9,7 +9,8 @@ with 4+3 clean or 3+3 with leftover ≤ 5; chinchon wins the match; out at 101+)
 - **Engine-first.** All rules live in `src/` and are covered by tests
   (`npm test` → 121 passing).
 - **Two ways to play:**
-  - **Play with friends** — 2–7 humans in one room (room code). **No bots, ever.**
+  - **Play with friends** — 2–7 humans in one room (room code). If nobody joins
+    before the 60s countdown ends, one default bot is seated and the match starts.
   - **Solo vs bots** — you + 1–6 bots (auto-play their turns).
 
 ## Run it locally

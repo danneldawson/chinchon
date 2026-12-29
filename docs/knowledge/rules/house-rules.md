@@ -28,6 +28,8 @@ test that asserted the wrong behaviour.
 - Dannel's sign-up ruling of Dec 13, 2026 (R60, 200 welcome coins for every new account, not for tournaments).
 - Dannel's ruling of Dec 13, 2026 (R61, coins are not transferable; after 14 days non-refundable).
 - Dannel's game-mode ruling of Dec 19, 2026 (R64, Classic and Minus 10).
+- Dannel's rematch-wait ruling of Dec 29, 2026 (R66, 15 seconds).
+- Dannel's Smoking Break clock ruling of Dec 29, 2026 (17-second turns).
 
 **When sources disagree,** the newest statement from Dannel wins, and the disagreement
 is listed under [Open questions & resolved conflicts](#open-questions--resolved-conflicts).
@@ -70,7 +72,7 @@ file disagree, **ask Dannel** rather than "fixing" either one quietly.
 | Score floor | totals never go below **−50** |
 | Winner | last player standing (or a chinchon); exactly one winner |
 | Pre-start countdown | **60 s** before a game starts (R40) |
-| Game modes | **Classic** (default), **Minus 10**, and **Chinchon** (R64). Public lobby tables stay Classic. **Smoking Break** / **Pausa de Cigarro**: Classic rules, out at 51, **30-second** turn clock that starts when it is your turn |
+| Game modes | **Classic** (default), **Minus 10**, and **Chinchon** (R64). Public lobby tables stay Classic. **Smoking Break** / **Pausa de Cigarro**: Classic rules, out at 51, **17-second** turn clock that starts when it is your turn |
 
 ---
 
@@ -378,7 +380,7 @@ ruling. *Code status:* matches current behaviour.
 **60s**. Dannel's ruling (it restates the Aug 18 decision). Details of the room flow
 are in `lobby-and-session.md` §3. *Code status:* implemented in `6ef221e`
 (`PUBLIC_COUNTDOWN_MS` / `PRIVATE_HUMAN_COUNTDOWN_MS` = 60s in `server.js`; the
-separate rematch window, `REMATCH_COUNTDOWN_MS`, is still 90s).
+separate rematch window, `REMATCH_COUNTDOWN_MS`, is 15s as of R66, Dec 29, 2026).
 
 ### I. Ruling confirmed by Dannel on Oct 29, 2026
 
@@ -493,7 +495,9 @@ a single **Create room** / **Crear sala**. A Create room game is humans only, th
 no lone-host bot fill, and the room uses private visibility (joined by code or room
 link; the code is never published). The R40 60s countdown, Ready, and host Start
 remain; Start needs two or more humans. The tutorial (learning) room still lets its
-lone host start with bots. *Code status:* deployed 4 Dec 2026, 12:47 AM PT
+lone host start with bots. **Amended Dec 28, 2026 by R65:** if the countdown ends
+with only the host seated, one default bot is added and the match starts; Start
+itself still needs two humans. *Code status:* deployed 4 Dec 2026, 12:47 AM PT
 (America/Los_Angeles). Live on `main` as `cd019b8` (R48 change `99dd2b7`). Railway
 deployment `8281007748` (divine-fascination / production) succeeded at 12:48:16 AM PT.
 Tests: `test/create-room-single-dec4.test.js`. Detail: `lobby-and-session.md` section 3b.
@@ -604,7 +608,7 @@ change was needed there. The server's ownership checks are unchanged.
 Every deck in the shop, owned or locked, has a preview on its picture: **4 sample cards drawn in
 that deck's own art**, the joker, another 1, a 7 and a king (rey, 12). This game has no separate
 joker card: the joker is the wild, **1 de Oros** (R3), drawn as the game draws it (the brand mark
-in Classic, the deck's own 01-oros with the wild star in Stained Glass and Birra). The sample is
+in Doce (the emblem deck, id `classic`), the deck's own 01-oros with the wild star in Stained Glass and the other art decks). The sample is
 **1 de Oros (joker), 1 de Bastos, 7 de Copas, 12 de Espadas**, one card of each suit. It shows on
 mouse hover, on keyboard focus, and on touch by tapping the picture, which toggles it; tapping
 elsewhere or Escape closes it. A preview tap never buys or uses anything. The picture is a button
@@ -654,7 +658,7 @@ all features published except tournaments entries USD 7.99 a year". **Every deck
 every card back 100 coins and every table cloth 50 coins. No bundles for now:** the Birra theme
 pack (800) is taken off sale and the empty Bundles tab is hidden, so the shop tabs are Coins,
 Decks, Card backs, Tables, Live Host. Free items stay free (R53: Classic deck, Dos esquinas back,
-blue table). The Live Host unlock stays 500 coins (R54). Anyone who bought the Birra theme pack
+blue table; Dec 28, 2026: Stained Glass and Doce are the free decks). The Live Host unlock stays 500 coins (R54). Anyone who bought the Birra theme pack
 keeps its items (buying a pack stored its items one by one); if an account ever holds the
 `pack-birra` id itself, it still counts as owning birra, horizonte and green felt.
 **Supersedes** the shop prices of R52 (decks 500, backs 200, tables 200, theme pack 800) and the
@@ -792,13 +796,51 @@ the room; `room.mode` stays solo/multi), Solo and Create room selectors. Tests:
 `test/game-modes-minus10.test.js`, `test/game-modes-server-dec19.test.js`,
 `test/game-modes-ui-dec19.test.js`.
 
-**Smoking Break / Pausa de Cigarro (Dec 25, 2026; clock updated Dec 27, 2026).**
+**Smoking Break / Pausa de Cigarro (Dec 25, 2026; clock updated Dec 27, 2026 and Dec 29, 2026).**
 Classic close, Chinchon, and lay-off rules, out at **51**. Each human draw or
-discard has a **30-second** clock that **starts when it is that player's turn**
+discard has a **17-second** clock that **starts when it is that player's turn**
 (after bots, deal/shuffle, and the pre-start countdown). Timeout auto-plays.
 Premier Pass to host; anyone can join by invite or Quick Play.
+*Code status (Dec 29, 2026):* in code. Source of truth is `TURN_CLOCK_MS = 17000`
+and `TURN_SECONDS = 17` in `src/game-modes.js`; the server arms that limit and
+the client countdown follows `turnDeadline` / `turnSeconds`. Other modes keep
+no turn clock.
 
-**Total: 63 numbered house rules (R1–R61, R63 and R64; R62, guest names, is recorded in `../history/decision-log.md` and `lobby-and-session.md`).** Presentation rules (suit emblems, colours, Presentation rules (suit emblems, colours,
+**Decks (Dec 28, 2026).** Stained Glass is free for everyone and is the default
+deck. The original emblem deck stays free; its player-facing name is **Doce** in
+English and Spanish (internal id `classic`). Classic Mode is unchanged. The Birra
+deck is removed: it is not sold, not offered, and a saved `birra` value falls back
+to Stained Glass. Hispania and Americana stay 200 coins.
+
+**R65. Lone host at countdown expiry gets one bot (Dec 28, 2026).** Dannel: "Right
+now this mode if nobody joins after 60 seconds it sends me back to the lobby make
+it by default to assign me one bot and start the game if no player is available."
+When the R40 60s pre-start countdown ends and only one human is seated, the server
+adds **one** default bot, **Wanape.Bot** (the free Play solo bot), and starts the
+match in the room's chosen game mode and deck. Modes: Classic, Minus 10, Chinchon
+Mode, One Killer Round, Smoking Break. If a real player joins before expiry, the
+table stays humans-only and no bot is added. Host **Start** still needs two humans
+(R48). The host is not returned to the lobby. XP and coins follow the existing
+solo-vs-bot rules: signed-in humans earn the mode's usual XP; bots and guests earn
+none; games never award coins (R51). Crash-rejoin keeps the host seat. Red Table
+still waits for another live player. *Code status:* in this change on branch
+`cursor/waiting-bot-fill-69c5`, not merged, not deployed. Tests:
+`test/waiting-bot-fill-dec28.test.js`, updated `test/create-room-single-dec4.test.js`.
+
+**R66. Rematch wait is 15 seconds (Dec 29, 2026).** Dannel: "when the game ends to
+play another round, it waits for 90 seconds. That's a long wait. Make it like 15
+seconds." After a match ends, Play again / rematch opens a **15-second** pending
+window (`REMATCH_COUNTDOWN_MS` in `server.js`). Solo and multi rooms share this
+timer. The client countdown (`pending.secondsLeft`) follows the server. Hold still
+pauses the window; resume starts a fresh 15s. There is still no start-now button.
+Leave, lobby join during the window, crash-rejoin, and bots are unchanged. Scores,
+coins, and XP still settle when the match ends, before this countdown. The R40
+pre-start countdown stays **60s**. Between hands inside a match, the table still
+pauses on **Next round** until a player taps it (R45); that pause is not this timer.
+*Code status:* in code on this branch, not merged, not deployed. Test:
+`test/countdown.test.js`.
+
+**Total: 65 numbered house rules (R1–R61 and R63–R66; R62, guest names, is recorded in `../history/decision-log.md` and `lobby-and-session.md`).** Presentation rules (suit emblems, colours, Presentation rules (suit emblems, colours,
 card faces) aren't game rules and live in `../preferences/ui-and-design.md`. Lobby,
 room and session behaviour is in `lobby-and-session.md`.
 

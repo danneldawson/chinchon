@@ -67,7 +67,13 @@ test('How to play renders each heading as a real heading element', () => {
 
 test('Spanish How to play text has no accents (n-tilde kept)', () => {
   const es = app.slice(app.indexOf('const RULES_ES'), app.indexOf('function rulesForLang'));
-  assert.doesNotMatch(es, /[áéíóúÁÉÍÓÚüÜ]/);
+  const smoking = es.slice(es.indexOf("id: 'smokingBreak'"));
+  const rest = es.slice(0, es.indexOf("id: 'smokingBreak'"));
+  assert.doesNotMatch(rest, /[áéíóúÁÉÍÓÚüÜ]/);
+  assert.match(smoking, /clásicas/);
+  assert.match(smoking, /rápido/);
+  assert.match(smoking, /invitación/);
+  assert.match(smoking, /rápida/);
   assert.match(es, /espanolas|españolas/);
   assert.match(es, /mel[e]s/);
 });

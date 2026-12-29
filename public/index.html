@@ -453,7 +453,7 @@
         <li><strong>Minus 10:</strong> clean closes only, each scoring −10; out at 51; reach −50 to win.</li>
         <li><strong>Chinchón Mode:</strong> only a 7-card Chinchón closes, scores 0, and play continues; out at 76.</li>
         <li><strong>One Killer Round:</strong> one round; only a 7-card Chinchón closes; winner takes 250 XP.</li>
-        <li><strong>Smoking Break:</strong> Classic rules, 30-second turn clock, out at 51.</li>
+        <li><strong>Smoking Break:</strong> Classic rules, 17-second turn clock, out at 51.</li>
         <li><strong>The Red Table:</strong> Premier Pass table that randomly rolls mode, deck, seats, outing point, and winning XP.</li>
       </ul>
       <p>Classic is free for everyone. Joining any hosted extra mode is free. Hosting extra modes unlocks via the lobby shop or Premier Pass.</p>
@@ -574,14 +574,11 @@
         <p><span data-i18n="roomCode">Room code:</span> <span id="room-code" class="code"></span></p>
         <p id="waiting-mode-badge" class="mode-badge dim hidden"></p>
         <div class="share-buttons">
-            <button id="btn-copy-code" class="small" data-i18n="copy">Copy</button>
-            <!-- Share room (Nov 29, 2026): everyone; the phone share sheet where
-                 there is one, otherwise copies the room link ("Copied"). -->
-            <button id="btn-share-room" class="small" type="button"><span aria-hidden="true">📤 </span><span data-i18n="shareRoom">Share room</span></button>
             <button id="btn-room-sound" class="small sound-toggle" type="button" aria-pressed="false">🔊</button>
         </div>
-        <!-- Host only: a link straight to this room (?room=CODE). Share is the
-             native share sheet and stays hidden where navigator.share is missing. -->
+        <!-- Link straight to this room (?room=CODE). Copy link + Share is the
+             only copy/share pair. Share is the native share sheet and stays
+             hidden where navigator.share is missing. -->
         <div id="share-link-row" class="share-buttons hidden">
             <input id="share-link" type="text" readonly aria-label="Room link" />
             <button id="btn-copy-link" class="small" data-i18n="copyLink">Copy link</button>
@@ -589,17 +586,8 @@
         </div>
         <p class="dim" data-i18n="shareCodeNote">Send this code to the other players so they can join.</p>
         <!-- Live waiting room (Nov 29, 2026, Dannel): seat cards (name, host,
-             ready, and level + XP when an account has them), quick reactions
-             that pop over the sender's seat, and the deck preview. -->
+             ready, and level + XP when an account has them) and the deck preview. -->
         <ul id="lobby-players" class="seat-cards" aria-live="polite"></ul>
-        <div id="reaction-row" class="reaction-row hidden" role="group" aria-label="Reactions">
-          <button type="button" class="reaction" data-reaction="vamos">💪 <span data-i18n="reactVamos">Vamos!</span></button>
-          <button type="button" class="reaction" data-reaction="suerte">🍀 <span data-i18n="reactSuerte">Suerte</span></button>
-          <button type="button" class="reaction" data-reaction="ole">👏 <span data-i18n="reactOle">Ole</span></button>
-          <button type="button" class="reaction emoji-only" data-reaction="laugh" aria-label="Ja ja">😂</button>
-          <button type="button" class="reaction emoji-only" data-reaction="heart" aria-label="Heart">❤️</button>
-          <button type="button" class="reaction emoji-only" data-reaction="clap" aria-label="Applause">🎉</button>
-        </div>
         <div id="deck-preview" class="deck-preview" aria-hidden="true"></div>
         <!-- Dec 15, 2026 (Dannel): the shop lives only in the lobby and on the
              landing page; here everyone sees the chosen deck name, and the

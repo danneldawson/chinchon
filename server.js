@@ -6,7 +6,9 @@
 // (turn.js, scoring.js, match.js, bot.js, layoff-interactive.js, cards.js).
 //
 // RULES ENFORCED HERE (from docs/knowledge/history/BROWSER-PLAN.md):
-//   - MULTI mode: 2-7 humans, bots ALWAYS 0 (rejected at the API).
+//   - MULTI mode: 2-7 humans. A second human joining keeps the table humans-only.
+//     If the R40 countdown ends with only the host seated, one default bot
+//     (Wanape.Bot) is added and the match starts (R65, Dec 28, 2026).
 //   - SOLO mode: 1 human + bots (1-6). Bots auto-play their turns. Chinchon
 //     needs at least 2 players, so a solo game is forced to have >= 1 bot.
 //   - bot.js is only ever called for seats flagged isBot === true.
@@ -95,7 +97,10 @@ const dealRng = Math.random;
 // (The Active matches feed was removed on Nov 29, 2026.)
 
 const LOBBY_CHAT_CAP = 25;
-const REMATCH_COUNTDOWN_MS = 90000;
+// Rematch / play-again window after a match ends: 15s (R66, Dec 29, 2026).
+// Was 90s. Solo and multi rooms share this timer. The client countdown uses
+// pending.secondsLeft from the server, so it follows this constant.
+const REMATCH_COUNTDOWN_MS = 15000;
 // Pre-start countdown for a new multi room: 60s (house rule R40, Oct 2, 2026).
 // The rematch window above is a separate timer.
 const MULTI_COUNTDOWN_MS = 60000;
@@ -632,6 +637,18 @@ function applyShuffledWaitingRoll(room, roll) {
   rollRoomBotMoods(room);
 }
 
+// Seat the free Play solo default bot (Wanape.Bot) in a waiting multi room.
+function addWaitingFillBot(room) {
+  if (!room || room.players.some((p) => p.isBot)) return false;
+  const fb = CHIN_ONE;
+  room.players.push({
+    id: newSeatId(), name: fb.name, seat: room.players.length, isBot: true,
+    connected: true, lastSeen: Date.now(), lobbyToken: null, bot: fb,
+    botMood: rollBotMood(fb), sessionToken: null,
+  });
+  return true;
+}
+
 function startFreshMatch(room) {
   const humans = humanSeats(room);
   // Shuffled Play never starts with only one live human. Keep the waiting
@@ -641,9 +658,16 @@ function startFreshMatch(room) {
     return true;
   }
   if (room.shuffledPlay) fillShuffledBots(room, { finishing: true });
-  // Multi mode requires at least 2 humans and no bots.
-  if (room.mode === 'multi' && humans.length < 2) {
-    // Not enough humans for a multi player game. Delete the room.
+  // R65 (Dec 28, 2026): a lone host at countdown expiry gets one default bot
+  // (Wanape.Bot, the free Play solo bot) and the match starts in the room's
+  // chosen mode and deck. A second human joining before expiry still plays
+  // humans-only. Host Start still needs 2 humans (R48). Red Table keeps
+  // waiting for another live player (handled above).
+  if (room.mode === 'multi' && humans.length === 1 && !room.shuffledPlay) {
+    addWaitingFillBot(room);
+  }
+  // No human left: delete the room. After the fill above a lone host has 2 seats.
+  if (room.mode === 'multi' && (humanSeats(room).length < 1 || room.players.length < 2)) {
     room.gone = true;
     rooms.delete(room.code);
     return false;
@@ -665,7 +689,14 @@ function startFreshMatch(room) {
 function startPendingMatch(room) {
   // A suspended player's seat never carries into a rematch (Dec 13, 2026).
   for (const s of room.players.filter((pl) => pl.suspended)) removePlayer(room, s.id);
-  if (room.mode === 'multi' && humanSeats(room).length < 2) { room.gone = true; rooms.delete(room.code); return; }
+  // Rematch: keep a bot-filled table (1 human + bot). A humans-only room that
+  // dropped below 2 humans still closes, as before.
+  if (room.mode === 'multi' && humanSeats(room).length < 1) { room.gone = true; rooms.delete(room.code); return; }
+  if (room.mode === 'multi' && humanSeats(room).length < 2 && !room.players.some((p) => p.isBot)) {
+    room.gone = true;
+    rooms.delete(room.code);
+    return;
+  }
   room.match = matchMod.createMatch(room.players.map((pl) => pl.name), roomGameMode(room), roomEliminationScore(room));
   room.state = turn.startRound(room.players.length, dealRng);
   stampGameMode(room);
@@ -770,14 +801,16 @@ function pickFamilyBots(n) {
 
 // Visual deck for the room. card.deckId (0 or 1) is which physical copy a
 // card came from in the 80-card shoe; it is not a theme. An unknown or missing
-// value stays on the original emblem deck, so saved rooms and older clients
-// keep the look they already have.
+// value falls back to Stained Glass (Dec 28, 2026 default). A saved explicit
+// deck, including classic (Doce), is kept. Legacy "birra" also falls back to
+// Stained Glass.
 //
 // The host chooses the deck in the waiting room. Everyone at the table uses
 // that one deck. Unlock checks apply only when the host picks; guests never
-// have their own unlocks consulted for rendering. At open, only the classic
-// (first) deck is unlocked.
-const CARD_DECKS = ['classic', 'stained-glass', 'birra', 'hispania', 'americana'];
+// have their own unlocks consulted for rendering. At open, Stained Glass and
+// Doce (classic) are free for everyone.
+const CARD_DECKS = ['stained-glass', 'classic', 'hispania', 'americana'];
+const DEFAULT_CARD_DECK = shop.DEFAULTS.deck;
 const DEFAULT_UNLOCKED_DECKS = shop.freeItems('deck');
 // Hispania table backs: 20 Spanish regional flags. One slug is shared by every
 // player at the table and rotates on each deal and each mid-hand stock reshuffle.
@@ -793,7 +826,7 @@ function isCardDeck(value) {
 }
 
 function cardDeckOf(value) {
-  return isCardDeck(value) ? value : 'classic';
+  return isCardDeck(value) ? value : DEFAULT_CARD_DECK;
 }
 
 function hispaniaBackOf(value) {
@@ -954,12 +987,12 @@ function unlockedDecksFor(player) {
   return CARD_DECKS.filter((d) => allowed.has(d));
 }
 
-// HTTP room creation: a new host only gets a non-classic deck if they have
-// already unlocked it. Unknown or locked values fall back to classic so a
-// room still opens.
+// HTTP room creation: a new host only gets a paid deck if they have
+// already unlocked it. Unknown, locked, or retired (birra) values fall back
+// to Stained Glass so a room still opens.
 function requestedDeckForNewHost(deck, player) {
   const value = cardDeckOf(deck);
-  return unlockedDecksFor(player).includes(value) ? value : 'classic';
+  return unlockedDecksFor(player).includes(value) ? value : DEFAULT_CARD_DECK;
 }
 
 function roomGameMode(room) {
@@ -1050,7 +1083,7 @@ function syncTurnClock(room, now = Date.now(), opts = {}) {
   }
   const key = turnClockKeyOf(room);
   if (room.turnClockKey !== key) {
-    // New human draw/discard: hold the 30s clock until this player can act
+    // New human draw/discard: hold the 17s clock until this player can act
     // (client finished bot replay / deal / shuffle) or the hold fallback ends.
     room.turnClockKey = key;
     room.turnDeadline = null;
@@ -1160,7 +1193,8 @@ function createRoom({ mode, name, bots, lobbyToken, visibility, countdownMs, dec
     return room;
   }
 
-  // Multi: host only, waits for countdown. Bots are never auto-added here.
+  // Multi: host only, waits for countdown. Bots are not added at create time;
+  // a lone host at countdown expiry gets one default bot (R65).
   const host = { id: newSeatId(), name: name || 'Host', seat: 0, isBot: false, connected: true, lastSeen: Date.now(), lastActive: Date.now(), lobbyToken: lobbyToken || null, sessionToken: newSessionToken() };
   players.push(host);
 
@@ -1823,7 +1857,8 @@ function loadRooms(file = STATE_FILE, now = Date.now()) {
       const v = validateVoiceLink(room.voiceLink.url);
       room.voiceLink = v.url ? { url: v.url, host: v.host } : null;
     }
-    // Rooms saved before decks existed have no cardDeck; they stay classic.
+    // Rooms saved before decks existed have no cardDeck; they take the current
+    // default (Stained Glass). Legacy birra also falls back to Stained Glass.
     room.cardDeck = cardDeckOf(room.cardDeck);
     if (room.cardDeck === 'hispania') ensureHispaniaBack(room);
     // Snapshots without a game mode stay Classic.
@@ -2228,7 +2263,7 @@ function serialize(room, seatId, since, clockOpts) {
   if (room.pending && !room.pending.hold && Date.now() >= room.pending.until) {
     if (room.pending.type === 'fresh') {
       const ok = startFreshMatch(room);
-      if (!ok) return { gone: true, code: room.code }; // room deleted (private, no humans)
+      if (!ok) return { gone: true, code: room.code }; // room deleted (no human left)
     } else {
       startPendingMatch(room);
     }
@@ -3879,7 +3914,7 @@ function handleApi(req, res, url) {
       if (!viewer || viewer.isBot) return sendJson(res, 403, { error: 'only a player can rematch' });
       if (room.players.length < 2) return sendJson(res, 400, { error: 'need 2+ players to rematch' });
       if (!room.match || !room.match.gameOver) return sendJson(res, 400, { error: 'match is not over' });
-      // Enter a 90s pending window (others in the lobby may join the rematch).
+      // Enter a 15s pending window (others in the lobby may join the rematch).
       room.pending = { until: Date.now() + REMATCH_COUNTDOWN_MS, hold: false, hostName: viewer.name, startedBy: viewer.id };
       lobbySystem(`A new game in room ${room.code} starts in ${Math.round(REMATCH_COUNTDOWN_MS / 1000)}s — join the rematch!`, room.code);
       return sendJson(res, 200, { ok: true, pending: room.pending });
@@ -3911,8 +3946,8 @@ function handleApi(req, res, url) {
     });
   }
 
-  // Host toggles the rematch hold. Hold pauses the 90s countdown indefinitely;
-  // tapping again resumes it (resets the 90s window from now). There is NO
+  // Host toggles the rematch hold. Hold pauses the 15s countdown indefinitely;
+  // tapping again resumes it (resets the 15s window from now). There is NO
   // immediate-start button — the match auto-starts when the countdown hits 0.
   if (method === 'POST' && p === '/api/room/rematch/hold') {
     return readBody(req).then((body) => {
@@ -3922,7 +3957,7 @@ function handleApi(req, res, url) {
       if (sus) return sendJson(res, sus.status, sus.body);
       if (body.seat !== room.pending.startedBy) return sendJson(res, 403, { error: 'only the rematch starter can hold' });
       if (room.pending.hold) {
-        // Resume: restart the 90s window.
+        // Resume: restart the 15s window.
         room.pending.hold = false;
         room.pending.until = Date.now() + REMATCH_COUNTDOWN_MS;
         lobbySystem(`Rematch in room ${room.code} resumes — starts in ${Math.round(REMATCH_COUNTDOWN_MS / 1000)}s.`, room.code);
@@ -4083,7 +4118,7 @@ function handleApi(req, res, url) {
   // Available while the room is up; cleared on rematch (fresh match).
   // Visual deck (Nov 29, 2026): the host chooses it in the waiting room.
   // Only a deck they have unlocked is accepted; the allowed list is
-  // classic / stained-glass / birra / hispania. Locked once the game starts. Guests
+  // classic / stained-glass / hispania / americana. Locked once the game starts. Guests
   // never have their unlocks checked — they just receive room.cardDeck.
   if (method === 'POST' && p === '/api/room/deck') {
     return withRoom((body, room) => {
@@ -4845,4 +4880,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { createServer, rooms, _internals: { guidedSessions, guidedSweep, GUIDED_TTL_MS, continueRound, finishLayoff, beginLayoffForRoom, seatHandCount, roomChatEnabled, createRoom, runBotTurns, maybeRedeal, serialize, sweepRooms, sweepLobby, sweepLobbyChat, runCleanup, CLEANUP, SOLO_PAUSE_MS, soloPauseActive, pausedSoloFor, humanSeats, verifySeatClaim, applySeatClaim, evaluateStandIn, evaluateWaiting, DROPPED_MS, STANDIN_WAIT_MS, lobbyRef: lobby, lobbyTable, quickPlay, shuffledPlay, pruneTable, saveRooms, loadRooms, snapshot, activitySummary, visitors, cardDeckOf, isCardDeck, unlockedDecksFor, requestedDeckForNewHost, CARD_DECKS, DEFAULT_UNLOCKED_DECKS, HISPANIA_BACKS, hispaniaBackOf, nextHispaniaBack, hispaniaBackView, ensureHispaniaBack, rotateHispaniaBack, accounts, suspensions, announcements, promoCodes, translate: translateMod, setTranslateFetch: (fn) => { translateFetch = typeof fn === 'function' ? fn : ((...args) => globalThis.fetch(...args)); }, setQuickPlayNow, isOwnerAccount, enforceSuspension, suspensionRoutes, coinsRef: () => coins, coinsEnabled, canHostBigFor, canHostSmokingBreak, expireTurnClock, sweepTurnClocks, syncTurnClock, armTurnClock, turnClockView, hostLimits, buyEnabled, coinRoutes, mailer, awardMatchXp, STANDIN_XP_ROUNDS, countStandInRounds, lostXpToStandIn, startStandIn, SESSION_COOKIE, isReservedName, FAMILY_BOTS, botRecords, botOptsFor, rollRoomBotMoods } };
+module.exports = { createServer, rooms, _internals: { guidedSessions, guidedSweep, GUIDED_TTL_MS, continueRound, finishLayoff, beginLayoffForRoom, seatHandCount, roomChatEnabled, createRoom, runBotTurns, maybeRedeal, serialize, sweepRooms, sweepLobby, sweepLobbyChat, runCleanup, CLEANUP, SOLO_PAUSE_MS, soloPauseActive, pausedSoloFor, humanSeats, verifySeatClaim, applySeatClaim, evaluateStandIn, evaluateWaiting, DROPPED_MS, STANDIN_WAIT_MS, lobbyRef: lobby, lobbyTable, quickPlay, shuffledPlay, pruneTable, saveRooms, loadRooms, snapshot, activitySummary, visitors, cardDeckOf, isCardDeck, unlockedDecksFor, requestedDeckForNewHost, CARD_DECKS, DEFAULT_CARD_DECK, DEFAULT_UNLOCKED_DECKS, HISPANIA_BACKS, hispaniaBackOf, nextHispaniaBack, hispaniaBackView, ensureHispaniaBack, rotateHispaniaBack, accounts, suspensions, announcements, promoCodes, translate: translateMod, setTranslateFetch: (fn) => { translateFetch = typeof fn === 'function' ? fn : ((...args) => globalThis.fetch(...args)); }, setQuickPlayNow, isOwnerAccount, enforceSuspension, suspensionRoutes, coinsRef: () => coins, coinsEnabled, canHostBigFor, canHostSmokingBreak, expireTurnClock, sweepTurnClocks, syncTurnClock, armTurnClock, turnClockView, hostLimits, buyEnabled, coinRoutes, mailer, awardMatchXp, STANDIN_XP_ROUNDS, countStandInRounds, lostXpToStandIn, startStandIn, SESSION_COOKIE, isReservedName, FAMILY_BOTS, botRecords, botOptsFor, rollRoomBotMoods } };
