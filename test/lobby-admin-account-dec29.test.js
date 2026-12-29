@@ -80,7 +80,7 @@ test('admin account payload is Admin + full access; other accounts stay Free or 
   releaseAdminAccount(_internals.accounts);
 }));
 
-test('renaming the admin account from Dannel to Dan keeps Admin and Level 20', () => {
+test('renamed admin account with xp 2950 shows level 22', () => {
   const s = acc.createStore({ testLevels: acc.testLevelsFromEnv({ CHINCHON_TEST_LEVELS: 'Dannel:20' }) });
   const req = s.requestCode('owner-rename@example.com', '1.1.1.1');
   const v = s.verifyCode('owner-rename@example.com', req.code, '1.1.1.1');
@@ -88,7 +88,7 @@ test('renaming the admin account from Dannel to Dan keeps Admin and Level 20', (
   adoptAdminAccountId(s, claimed);
   s.get(ADMIN_ACCOUNT_ID).xp = 2950;
   assert.strictEqual(s.publicAccount(s.get(ADMIN_ACCOUNT_ID)).admin, true);
-  assert.strictEqual(s.levelOf(ADMIN_ACCOUNT_ID), 22, '2950 XP is Level 2, plus the Level 20 bonus');
+  assert.strictEqual(s.levelOf(ADMIN_ACCOUNT_ID), 22, '2950 XP is Level 2, plus the additive +20 bonus');
 
   const renamed = s.setHandle(ADMIN_ACCOUNT_ID, 'Dan', { passActive: true });
   assert.strictEqual(renamed.ok, true, JSON.stringify(renamed));
@@ -98,8 +98,13 @@ test('renaming the admin account from Dannel to Dan keeps Admin and Level 20', (
   assert.strictEqual(after.admin, true);
   assert.strictEqual(after.fullAccess, true);
   assert.strictEqual(after.level, 22);
+  assert.strictEqual(after.xp, 2950 + 20 * 1000);
   assert.strictEqual(s.get(ADMIN_ACCOUNT_ID).xp, 2950);
   assert.strictEqual(s.usernameChangeState(ADMIN_ACCOUNT_ID, false).canChangeUsername, true);
+
+  s.addXp(ADMIN_ACCOUNT_ID, 50, 'after-rename');
+  assert.strictEqual(s.get(ADMIN_ACCOUNT_ID).xp, 3000);
+  assert.strictEqual(s.levelOf(ADMIN_ACCOUNT_ID), 23, 'earned XP still advances the additive bonus bar');
 });
 
 test('admin can rename twice in a row; a normal Premier account is still blocked by the cooldown', () => H.withServer(createServer, async (base) => {
@@ -157,6 +162,25 @@ test('a Premier player who renames keeps Premier, purchases, coins, and XP', () 
   assert.strictEqual(coins.balance(u.id), beforeCoins);
   assert.deepStrictEqual(coins.owned(u.id).slice().sort(), beforeOwned);
   assert.ok(me.json.unlockedDecks.includes('hispania'));
+}));
+
+test('HTTP: renamed admin with xp 2950 reports level 22 on /api/auth/me', () => H.withServer(createServer, async (base) => {
+  releaseAdminAccount(_internals.accounts);
+  const admin = await H.signUp(base, _internals.mailer, 'admin-level22@example.com', 'Dannel');
+  adoptAdminAccountId(_internals.accounts, admin);
+  _internals.accounts.get(ADMIN_ACCOUNT_ID).xp = 2950;
+  const renamed = await H.api(base, 'POST', '/api/auth/handle', { handle: 'Dan' }, admin.cookie);
+  assert.strictEqual(renamed.status, 200, JSON.stringify(renamed.json));
+  assert.strictEqual(renamed.json.name, 'Dan');
+  const me = await H.api(base, 'GET', '/api/auth/me', null, admin.cookie);
+  assert.strictEqual(me.status, 200, JSON.stringify(me.json));
+  assert.strictEqual(me.json.account.id, ADMIN_ACCOUNT_ID);
+  assert.strictEqual(me.json.account.name, 'Dan');
+  assert.strictEqual(me.json.account.handle, 'dan');
+  assert.strictEqual(me.json.account.admin, true);
+  assert.strictEqual(me.json.account.level, 22);
+  assert.strictEqual(_internals.accounts.get(ADMIN_ACCOUNT_ID).xp, 2950);
+  releaseAdminAccount(_internals.accounts);
 }));
 
 test('CHINCHON_TEST_LEVELS can key the bonus by account id', () => {

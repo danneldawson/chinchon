@@ -220,7 +220,9 @@ function createStore(opts = {}) {
   // changed, so removing the variable puts the account back where it was.
   // Dec 26, 2026: the bonus is additive, so earned XP still advances the bar.
   // Dec 29, 2026: keys may be a display name, handle, or account id. The admin
-  // account keeps Level 20 even when the env still says "Dannel:20".
+  // account keeps the +20 level bonus even when the env still says "Dannel:20".
+  // The bonus stays additive, so 2,950 earned XP shows Level 22 and later XP
+  // still advances the bar.
   const testLevels = opts.testLevels || {};
   function testLevelBonus(a) {
     if (!a) return 0;
