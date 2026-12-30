@@ -25,10 +25,10 @@ function clientFn(name) {
   assert.strictEqual(defs.length, 1, `expected exactly 1 definition of window.${name}`);
   return new Function(`return (${defs[0]});`)();
 }
-function fnBody(name) {
+function fnBody(name, len = 1600) {
   const i = APP.indexOf(name);
   assert.ok(i !== -1, `missing ${name}`);
-  return APP.slice(i, i + 1600);
+  return APP.slice(i, i + len);
 }
 
 test('link format is <origin>/?room=CODE', () => {
@@ -73,7 +73,7 @@ test('the waiting-room link row is shown for host and joiners of a multi room, n
 });
 
 test('opening the link: saved name joins straight away; no name waits for the name entry', () => {
-  const boot = fnBody('(function boot()');
+  const boot = fnBody('(function boot()', 2800);
   // Read once, then drop ?room from the address bar so a refresh does not re-join.
   assert.match(boot, /window\.__roomFromSearch\(location\.search\)/);
   assert.match(boot, /history\.replaceState\(null, '', location\.pathname\)/);

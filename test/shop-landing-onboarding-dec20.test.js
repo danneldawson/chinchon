@@ -15,7 +15,6 @@ const APP = fs.readFileSync(path.join(ROOT, 'public/app.js'), 'utf8');
 const HTML = fs.readFileSync(path.join(ROOT, 'public/index.html'), 'utf8');
 const CSS = fs.readFileSync(path.join(ROOT, 'public/style.css'), 'utf8');
 const GT = fs.readFileSync(path.join(ROOT, 'public/guided-tutorial.js'), 'utf8');
-const GTCSS = fs.readFileSync(path.join(ROOT, 'public/guided-tutorial.css'), 'utf8');
 const SERVER = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
 
 function src(file, decl) {
@@ -119,17 +118,14 @@ test('All-access pass comparison uses the real catalog coin total, never a made-
   assert.strictEqual(pass.PASS.cents, 899);
 });
 
-test('tutorial start holds the empty coach pill and unlabeled Skip until the lesson hydrates', () => {
-  assert.match(HTML, /id="gt-coach" class="gt-coach hidden"/);
-  assert.match(HTML, /id="gt-done-btn"[^>]*>Back to lobby</);
+test('tutorial start shows the loading state immediately, then labels Skip after the lesson hydrates', () => {
+  assert.match(HTML, /id="gt-coach" class="gt-coach"/);
+  assert.match(HTML, /id="gt-loading"/);
+  assert.match(HTML, /id="gt-exit"[^>]*>Skip tutorial</);
   const start = src(GT, 'async function start(');
-  assert.ok(start.indexOf("leave.textContent = tr('skip')") < start.indexOf('await open(0)'), 'Skip is labelled before the lesson request');
-  assert.ok(start.indexOf('await open(0)') < start.indexOf("classList.remove('hidden')"), 'guided stays hidden until the lesson loads');
-  assert.match(start, /gt-pending/);
-  assert.match(start, /tr\('skip'\)/);
-  assert.match(GT, /coachBox\.classList\.toggle\('hidden', !coachBox\.textContent\)/);
-  assert.match(GTCSS, /#guided\.gt-pending \.gt-coach/);
-  assert.match(GTCSS, /#guided:not\(\.gt-ready\) \.gt-coach:empty/);
+  assert.ok(start.indexOf("classList.remove('hidden')") < start.indexOf("await post('/api/guided/new'"), 'guided opens before the lesson request');
+  assert.match(start, /gt-loading/);
+  assert.match(GT, /el\('gt-exit'\)\.textContent = finished \? tr\('toLobby'\) : tr\('skip'\)/);
 });
 
 test('landing page has a Rules link and a Spanish card preview, without touching the phone table', () => {

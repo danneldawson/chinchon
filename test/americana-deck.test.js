@@ -46,5 +46,5 @@ test('americana is wired in shop, server, shuffled reveal, and app.js', () => {
 });
 
 test('signed-in landing preview uses full marcaFaceHtml for Classic wild card', () => {
-  assert.match(APP, /function paintLandingPreview\(\)[\s\S]*?const face = wild\s*\?\s*marcaFaceHtml\(\)/);
+  assert.match(APP, /function paintLandingPreview\(\)[\s\S]*?if \(state\.account\) \{\s*box\.innerHTML = `<span class="landing-card card oros has-wild">\$\{marcaFaceHtml\(\)\}<\/span>`/);
 });

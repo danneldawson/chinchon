@@ -204,7 +204,8 @@ test('muted entry does not play; the reveal keeps the fast default timer', async
   const reveal = createReveal({ stepMs: 20, tickMs: 5, lockMs: 5 });
   const t0 = Date.now();
   reveal.start(FINALS);
-  await wait(20 * 6 + 5 * 6 + 40);
+  const deadline = t0 + 1000;
+  while (!reveal.snapshot().done && Date.now() < deadline) await wait(20);
   assert.strictEqual(reveal.snapshot().done, true);
   assert.ok(Date.now() - t0 < 1000, 'muted fallback stays on the fast ~5-6s show, not 22s');
   reveal.stop();

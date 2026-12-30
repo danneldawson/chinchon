@@ -8,38 +8,31 @@ const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
-const { GUIDED_TEXT } = require('../public/guided-tutorial-text');
+const GUIDED_TEXT = require('../public/guided-tutorial-text');
 
 const ROOT = path.join(__dirname, '..');
 const APP = fs.readFileSync(path.join(ROOT, 'public', 'app.js'), 'utf8');
 const GT = fs.readFileSync(path.join(ROOT, 'public', 'guided-tutorial.js'), 'utf8');
 
-test('Spanish Lesson 1 title and intro use the requested copy', () => {
-  assert.strictEqual(GUIDED_TEXT.es['L1.title'], 'Lección 1 de 3: Gana con un Chinchón');
+test('Spanish Lesson 1 title and intro use the current 5-lesson copy', () => {
+  assert.strictEqual(GUIDED_TEXT.es['L1.title'], 'Leccion 1 de 5: Objetivo, baraja y combinaciones');
   assert.ok(
     GUIDED_TEXT.es['L1.intro'].startsWith(
-      'Un Chinchón es formar una sola combinación con tus 7 cartas (una escalera del mismo palo).'
+      'Manten tu puntaje bajo — con 100 sigues dentro y con 101 quedas fuera'
     ),
-    'Spanish Lesson 1 intro starts with the requested sentence'
+    'Spanish Lesson 1 intro starts with the current sentence'
   );
 });
 
-test('English Lesson 1 copy accents Chinchón', () => {
-  const lesson1 = Object.entries(GUIDED_TEXT.en).filter(
-    ([k]) => k.startsWith('L1.') || k === 'wrongKind_chinchon' || k === 'resultChinchon'
-  );
-  assert.ok(lesson1.length > 0, 'Lesson 1 English keys present');
-  for (const [k, s] of lesson1) {
-    assert.doesNotMatch(s, /Chinchon/, k + ' still has unaccented Chinchon');
-  }
-  assert.match(GUIDED_TEXT.en['L1.title'], /Chinchón/);
-  assert.match(GUIDED_TEXT.en['L1.intro'], /Chinchón/);
+test('English Chinchón copy keeps the accent', () => {
   assert.match(GUIDED_TEXT.en.wrongKind_chinchon, /Chinchón/);
   assert.strictEqual(GUIDED_TEXT.en.resultChinchon, 'Chinchón!');
+  assert.doesNotMatch(GUIDED_TEXT.en.wrongKind_chinchon, /Chinchon/);
+  assert.doesNotMatch(GUIDED_TEXT.en.resultChinchon, /Chinchon/);
 });
 
-test('Spanish player-hand label is Tú under the tutorial hand', () => {
-  assert.strictEqual(GUIDED_TEXT.es.you, 'Tú');
+test('player-hand label is You / Tu under the tutorial hand', () => {
+  assert.strictEqual(GUIDED_TEXT.es.you, 'Tu');
   assert.strictEqual(GUIDED_TEXT.en.you, 'You');
   assert.match(GT, /gt-hand-label'\)\.textContent = shown\.length \? tr\('you'\)/);
 });

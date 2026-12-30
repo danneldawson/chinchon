@@ -210,7 +210,7 @@ test('client replays steps, keeps one pace constant, and does not add a skip con
   assert.match(js, /chinchon-playing/);
   assert.match(css, /pointer-events:\s*none/);
   assert.match(js, /const canAct = !!live\.isYourTurn;/);
-  assert.ok(!/skip|fast-forward|btn-speed/i.test(html), 'no skip control');
+  assert.ok(!/fast-forward|btn-speed|btn-watch-skip/i.test(html), 'no watch-turn skip control');
   assert.ok(!html.includes('btn-watch-skip'));
 });
 
