@@ -48,3 +48,7 @@ test('the pass list ends with the @username line (lifetime line removed, Dec 31)
   assert.match(APP, /'passCompareRedHot', 'passCompareUsername'\]\) \{/);
   assert.doesNotMatch(APP, /passCompareLifetime/);
 });
+
+test('The Red Table lettering is yellow (Dec 31)', () => {
+  assert.match(CSS, /#lobby-table \.shuffled-play-wrap #btn-shuffled-play \{ background: #d4483c; border-color: #d4483c; color: var\(--accent\); \}/);
+});
