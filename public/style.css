@@ -2996,9 +2996,6 @@ html[lang="es"] #btn-leave-lobby.lobby-exit-btn:focus-visible { width: 5.5rem; }
   outline: 2px solid #fff;
   outline-offset: 2px;
 }
-.home-lang-crawl { margin: 6px 0 0; text-align: center; font-size: 0.88rem; }
-.home-lang-crawl a { color: var(--oros-body); }
-html[lang="en"] .home-en-back { display: none; }
 @media (max-width: 420px) {
   .landing-felt { height: 84px; }
   .landing-card.card { width: 38px; height: 56px; --face-w: 38px; }
@@ -3938,7 +3935,12 @@ html:has(#globby:not(.hidden) > #lobby-main:not(.hidden)) body {
   color: #111317;
 }
 #lobby-enter.is-signed-in #btn-shop { order: 5; }
-#lobby-enter.is-signed-in #landing-preview { order: 6; margin: 8px 0 2px; }
+/* The Play in English link shows only on /es/; the Espanol link moved to the toggle (Dec 31). */
+.home-lang-crawl { margin: 6px 0 0; text-align: center; font-size: 0.88rem; }
+.home-lang-crawl a { color: var(--oros-body); }
+html[lang="en"] .home-lang-crawl { display: none; }
+/* Dec 31, 2026 (Dannel): no card picture on the signed-in Home; it overlapped Shop. */
+#lobby-enter.is-signed-in #landing-preview { display: none; }
 #lobby-enter.is-signed-in .landing-felt {
   width: auto;
   height: auto;
@@ -3956,7 +3958,7 @@ html:has(#globby:not(.hidden) > #lobby-main:not(.hidden)) body {
   box-shadow: 0 6px 16px rgba(0,0,0,.45);
 }
 #lobby-enter.is-signed-in .landing-card .marca-mark { width: 32px; height: 32px; }
-#lobby-enter.is-signed-in .landing-links { order: 7; margin: 0 0 2px; }
+#globby #lobby-enter.is-signed-in .landing-links { order: 7; margin: 6px 0 14px; }
 #lobby-enter.is-signed-in #btn-signout {
   order: 8;
   background: #c0392b;
@@ -4261,3 +4263,6 @@ body:has(#globby.hidden) #home-guide {
 /* Dec 27, 2026: OAuth fast sign-up lives on the first landing page only (guests). */
 #lobby-enter.is-signed-in #auth-oauth { display: none; }
 #auth-signup-name-wrap.hidden { display: none; }
+
+/* Dec 31, 2026 (Dannel): room between "How to play" and Sign out on Home. */
+#globby:has(> #lobby-enter:not(.hidden)) #lobby-enter.is-signed-in .landing-links { margin: 6px 0 14px; }

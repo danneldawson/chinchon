@@ -6503,6 +6503,8 @@ function renderAccount(me) {
   $('account-in').classList.toggle('hidden', !a);
   renderGuestPlayButton();
   if ($('lobby-enter')) $('lobby-enter').classList.toggle('is-signed-in', !!a);
+  // Dec 31, 2026 (Dannel): no Play Now as a Guest on Home while signed in.
+  if ($('btn-guide-guest')) $('btn-guide-guest').classList.toggle('hidden', !!a);
   const goBtn = $('btn-go-lobby');
   if (goBtn) {
     const key = 'goToLobby';
