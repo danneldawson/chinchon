@@ -68,3 +68,12 @@ test('table redraws keep painted card images (no blank flash in Safari)', () => 
 test('desktop: the drawn card sits under the hand, towards the table (Dec 31)', () => {
   assert.match(CSS, /@media \(min-width: 760px\) and \(orientation: landscape\) \{\n  #hand > \.card\.drawn-locked,\n  #hand::after \{ left: 8px; right: auto; top: calc\(100% \+ 8px\); bottom: auto; \}/);
 });
+
+test('Oro felt shows the gold table logo and desktop piles stay centred', () => {
+  const fs = require('fs');
+  const css = fs.readFileSync(require('path').join(__dirname, '..', 'public', 'style.css'), 'utf8');
+  const svg = fs.readFileSync(require('path').join(__dirname, '..', 'public', 'felt-mark-oro.svg'), 'utf8');
+  assert.match(svg, /#DCA52E/i);
+  assert.match(css, /body\.table-oro-felt #game > #table::before[^}]*url\(\/felt-mark-oro\.svg\)/);
+  assert.match(css, /#center \.discard-tray \{\s*position: absolute; left: calc\(100% - 22px\)/);
+});

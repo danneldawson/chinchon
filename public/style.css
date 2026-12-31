@@ -2266,7 +2266,10 @@ body.table-rainbow-felt #game > #table::before {
    #F7DC8C, muted grain #C9951E, edge shade #D4A12A. Dark lettering keeps
    piles, rules and the Smoking Break clock readable on the yellow cloth. */
 body.table-oro-felt #game > #table::before {
+  /* Dec 31, 2026 (Dannel): the brand mark shows on the Oro felt too, tone on
+     tone in a deeper gold, like the blue felt's mark. */
   background:
+    url(/felt-mark-oro.svg) 50% 50% / 46% auto no-repeat,
     repeating-linear-gradient(45deg, rgba(247, 220, 140, .22) 0 2px, rgba(201, 149, 30, .16) 2px 4px),
     radial-gradient(circle at 50% 42%, #F7DC8C 0%, #F4BE37 48%, #D4A12A 78%, #C9951E 100%);
 }
@@ -4329,4 +4332,17 @@ body:has(#globby.hidden) #home-guide {
   #hand::after { left: 8px; right: auto; top: calc(100% + 8px); bottom: auto; }
   #hand:has(> .drawn-locked):not(.close-mode) { margin-bottom: calc(var(--hc-w) * 1.4545 + 14px); }
   #action-slot { padding-right: 0; }
+}
+
+/* Dec 31, 2026 (Dannel): on desktop the stock and discard sit in the middle of
+   the table; the recent-discards fan no longer takes room between them and
+   tucks out to the right of the discard instead, newest card nearest it. */
+@media (min-width: 760px) and (orientation: landscape) {
+  #center .discard-zone { position: relative; }
+  #center .discard-tray {
+    position: absolute; left: calc(100% - 22px); top: 0; margin: 0;
+    flex-direction: row-reverse; z-index: -1;
+  }
+  #center .discard-tray .tray-card { margin-left: 0; margin-right: -28px; }
+  #center .discard-tray .tray-card:nth-last-child(n+4) { display: none; }
 }
