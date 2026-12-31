@@ -77,3 +77,13 @@ test('Oro felt shows the gold table logo and desktop piles stay centred', () => 
   assert.match(css, /body\.table-oro-felt #game > #table::before[^}]*url\(\/felt-mark-oro\.svg\)/);
   assert.match(css, /#center \.discard-tray \{\s*position: absolute; left: calc\(100% - 22px\)/);
 });
+
+test('every felt shows the brand mark except the Red Table, which prints its rules', () => {
+  const css = fs.readFileSync(require('path').join(__dirname, '..', 'public', 'style.css'), 'utf8');
+  for (const f of ['green', 'rainbow', 'oro']) {
+    assert.match(css, new RegExp('body\\.table-' + f + '-felt #game > #table::before \\{[^}]*url\\(/felt-mark-' + f + '\\.svg\\)'));
+    assert.ok(fs.existsSync(require('path').join(__dirname, '..', 'public', 'felt-mark-' + f + '.svg')));
+  }
+  assert.doesNotMatch(css, /body\.table-red-hot #game > #table::before \{[^}]*felt-mark/);
+  assert.match(css, /body\.table-red-hot \.shuffled-felt-readout \{\s*top: 14%/);
+});

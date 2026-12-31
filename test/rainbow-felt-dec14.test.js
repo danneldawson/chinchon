@@ -28,5 +28,7 @@ test('the table gets its own class and a pure-CSS rainbow felt with the dark vig
   assert.ok(css.includes('body.table-rainbow-felt #game > #table::before {'));
   assert.match(rule.slice(0, 500), /linear-gradient\(115deg/);
   assert.match(rule.slice(0, 500), /rgba\(0,0,0,\.38\)/);
-  assert.doesNotMatch(rule.slice(0, 500), /url\(/, 'no image to download');
+  // Dec 31, 2026 (Dannel): the only image is the tiny shared brand-mark SVG.
+  const urls = rule.slice(0, rule.indexOf('}')).match(/url\([^)]*\)/g) || [];
+  assert.deepStrictEqual(urls, ['url(/felt-mark-rainbow.svg)'], 'only the small felt mark');
 });
