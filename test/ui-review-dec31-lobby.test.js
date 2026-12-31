@@ -57,3 +57,10 @@ test('Red Table info text is yellow; lobby board text is yellow and twice as big
   assert.match(CSS, /#lobby-table #shuffled-play-explain \{ color: var\(--accent\); background: #4a0d12; border-color: #d4483c; \}/);
   assert.match(CSS, /#lobby-main #lobby-soon \.lobby-soon-list li \{\n  font-size: 1\.56rem;[^}]*color: var\(--accent\);/);
 });
+
+test('table redraws keep painted card images (no blank flash in Safari)', () => {
+  assert.doesNotMatch(APP, /class="sg-face[^`]*decoding="async"/);
+  assert.match(APP, /function reuseFaceImg\(el\)/);
+  assert.match(APP, /el\.innerHTML = cardFaceHtml\(c, \{ mark: true \}\);\n  reuseFaceImg\(el\);/);
+  assert.match(APP, /if \(dt\.dataset\.faceHtml !== faceHtml\)/);
+});
