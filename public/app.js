@@ -2739,6 +2739,26 @@ function warmStainedGlass() {
     }
   }
 }
+// Dec 31, 2026 (Dannel): no blank cream cards while art loads. Each face
+// shimmers until its image arrives, and the default deck is fetched at idle
+// on page load so the tutorial, shop and first game already have it.
+if (typeof document !== 'undefined' && document.addEventListener) {
+  document.addEventListener('load', (e) => {
+    const img = e.target;
+    if (img && img.classList && img.classList.contains('sg-face')) img.classList.add('loaded');
+  }, true);
+  document.addEventListener('error', (e) => {
+    const img = e.target;
+    if (img && img.classList && img.classList.contains('sg-face')) img.classList.add('loaded');
+  }, true);
+  if (typeof window !== 'undefined' && window.addEventListener) {
+    window.addEventListener('load', () => {
+      const go = () => { try { warmStainedGlass(); } catch (_) {} };
+      if (window.requestIdleCallback) window.requestIdleCallback(go, { timeout: 3000 });
+      else setTimeout(go, 800);
+    });
+  }
+}
 const DECK_PREF_KEY = 'chinchonDeck';
 const DEFAULT_UNLOCKED_DECKS = ['stained-glass', 'classic'];
 function noteUnlockedDecks(list) {
@@ -4641,6 +4661,7 @@ function renderTurnMarker(v, mineShown, replaying) {
   // yours; outside the lay-off, mineShown already waits for the replay.
   const mine = lo ? !!lo.isYourTurn && !replaying : !!mineShown;
   el.classList.toggle('mine', mine);
+  el.classList.remove('waiting-other');
   // Dec 9 (art review R4/R5): the marker says it once, with the phase, and the
   // header line under the scores hides while the marker is up.
   const banner = $('turn-banner');
@@ -4667,7 +4688,9 @@ function renderTurnMarker(v, mineShown, replaying) {
     : ((v.waiting && dn(v.waiting)) || (replaying ? seatName(v.turnSeat) : ''))) || '';
   el.textContent = name
     ? (lang === 'es' ? `Esperando a ${name}…` : `Waiting for ${name}…`)
-    : t('waiting');
+    : t('waiting');  // Dec 31, 2026 (Dannel): a small spinner shows the table is working while
+  // another player or bot takes their turn.
+  el.classList.add('waiting-other');
 }
 
 // Render the lay-off board. `lo` is the serialized layoff view from the server.

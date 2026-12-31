@@ -4279,3 +4279,31 @@ body:has(#globby.hidden) #home-guide {
 #btn-leave-lobby .lobby-exit-label,
 #btn-leave-lobby.lobby-exit-btn:hover .lobby-exit-label,
 #btn-leave-lobby.lobby-exit-btn:focus-visible .lobby-exit-label { max-width: none; margin: 0; opacity: 1; }
+
+/* Dec 31, 2026 (Dannel): spinner beside "Waiting for Grisel…" so the pause after a discard reads as working. */
+#turn-marker.waiting-other::before {
+  content: ""; display: inline-block; width: 0.8em; height: 0.8em; margin-right: 0.45em; vertical-align: -0.1em;
+  border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%;
+  animation: turn-wait-spin 0.9s linear infinite;
+}
+@keyframes turn-wait-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { #turn-marker.waiting-other::before { animation-duration: 2.4s; } }
+
+/* Dec 31, 2026 (Dannel): a light shimmer stands in for card art until it loads. */
+.sg-face:not(.loaded) {
+  background: linear-gradient(100deg, #eee9df 30%, #faf7f1 50%, #eee9df 70%) 0 0 / 300% 100%;
+  animation: sg-shimmer 1.2s ease-in-out infinite;
+}
+@keyframes sg-shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .sg-face:not(.loaded) { animation: none; } }
+
+/* Dec 31, 2026 (Dannel's review #11): Pause, Leave match and the audio
+   buttons get 40px tap targets with more space between them (desktop and
+   tablet; phone portrait keeps its compact header until the iPhone check). */
+@media (min-width: 641px) {
+#game .board-top-row { gap: 8px 12px; }
+#game .board-top-row > .sound-toggle { min-width: 46px; min-height: 40px; padding: 6px 12px; font-size: 1.05rem; }
+#game #btn-pause-match,
+#game #btn-leave-match { min-height: 40px; padding: 7px 16px; font-size: 0.88em; }
+#game #btn-pause-match { margin-right: 6px; }
+}
