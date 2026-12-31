@@ -4351,15 +4351,27 @@ body:has(#globby.hidden) #home-guide {
   #center .discard-tray .tray-card:nth-last-child(n+4) { display: none; }
 }
 
-/* Dec 31, 2026 (Dannel): the Red Table has no brand mark; its felt prints that
-   round's random rules instead, larger, in the open felt above the piles. */
-@media (min-width: 760px) and (orientation: landscape) {
-body.table-red-hot .shuffled-felt-readout {
-  top: 14%; left: 12%; right: 12%;
-  font-size: clamp(9px, 3cqmin, 17px); line-height: 1.3; gap: 2px;
-  color: rgba(255, 226, 150, 0.9);
+/* Dec 31, 2026 (Dannel): the Red Table has no brand mark; instead its felt
+   prints that round's random rules across the whole cloth, in the same
+   see-through grey as the mode rules, behind the cards and seats. */
+#game > #table .shuffled-felt-readout { z-index: 0; }
+body.table-red-hot #game > #table .shuffled-felt-readout {
+  left: 50%; top: 50%; right: auto; width: 74cqmin; height: 80cqmin;
+  transform: translate(-50%, -50%);
+  justify-content: flex-start; gap: 0.5em;
+  color: rgba(214, 222, 232, 0.42); text-shadow: none;
+  font-size: clamp(11px, 4.6cqmin, 26px); line-height: 1.15;
 }
-body.table-red-hot .shuffled-felt-readout span:first-child {
-  font-size: 1.15em; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 2px;
+/* Rules above the piles, numbers below them, so no line hides behind a card. */
+body.table-red-hot #game > #table .shuffled-felt-readout span:nth-child(3) { margin-top: auto; }
+body.table-red-hot #game > #table .shuffled-felt-readout span:first-child {
+  font-size: 0.8em; letter-spacing: 0.08em; text-transform: uppercase;
 }
+@media not ((min-width: 760px) and (orientation: landscape)) {
+  body.table-red-hot #game > #table .shuffled-felt-readout {
+    width: 70cqmin; height: 92cqmin; font-size: clamp(9px, 3.3cqmin, 14px); gap: 0.3em;
+  }
+  /* The top seat covers the upper felt on a phone, so the mode joins the lines below the piles. */
+  body.table-red-hot #game > #table .shuffled-felt-readout span:nth-child(2) { margin-top: auto; }
+  body.table-red-hot #game > #table .shuffled-felt-readout span:nth-child(3) { margin-top: 0; }
 }

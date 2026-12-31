@@ -85,5 +85,5 @@ test('every felt shows the brand mark except the Red Table, which prints its rul
     assert.ok(fs.existsSync(require('path').join(__dirname, '..', 'public', 'felt-mark-' + f + '.svg')));
   }
   assert.doesNotMatch(css, /body\.table-red-hot #game > #table::before \{[^}]*felt-mark/);
-  assert.match(css, /body\.table-red-hot \.shuffled-felt-readout \{\s*top: 14%/);
+  assert.match(css, /body\.table-red-hot #game > #table \.shuffled-felt-readout \{[^}]*height: 80cqmin[^}]*rgba\(214, 222, 232, 0\.42\)/);
 });
