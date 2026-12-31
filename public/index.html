@@ -289,9 +289,8 @@
           <span class="lobby-rules-label" data-i18n="rules">Rules</span>
           <span class="lobby-rules-icon" aria-hidden="true">i</span>
         </button>
-        <button id="btn-leave-lobby" class="lobby-exit-btn" type="button" aria-label="Exit">
-          <span class="lobby-exit-label" data-i18n="lobbyExit">Exit</span>
-          <span class="lobby-exit-icon" aria-hidden="true">✕</span>
+        <button id="btn-leave-lobby" class="lobby-exit-btn" type="button" aria-label="Leave lobby">
+          <span class="lobby-exit-label" data-i18n="lobbyExit">Leave lobby</span>
         </button>
       </div>
 
@@ -329,10 +328,10 @@
             <button id="btn-resume-solo" class="primary" type="button" data-i18n="resumeSolo">Resume</button>
           </div>
           <div class="lobby-mode-grid">
-            <button id="btn-quick-play" class="outline" type="button" data-i18n="quickPlay">Quick Play</button>
-            <button id="btn-go-create" class="outline" data-i18n="createRoomBtn">Multiplayer</button>
-            <button id="btn-gameplay" class="outline" data-i18n="soloVsBots">Play solo</button>
-            <button id="btn-go-join" class="outline" data-i18n="waitingRoomCode">Join with Code</button>
+            <button id="btn-quick-play" class="outline" type="button"><span class="mode-name" data-i18n="quickPlay">Quick Play</span><span class="mode-sub" data-i18n="quickPlaySub">Fast match with anyone</span></button>
+            <button id="btn-go-create" class="outline"><span class="mode-name" data-i18n="createRoomBtn">Multiplayer</span><span class="mode-sub" data-i18n="createRoomSub">Make a room for friends</span></button>
+            <button id="btn-gameplay" class="outline"><span class="mode-name" data-i18n="soloVsBots">Play solo</span><span class="mode-sub" data-i18n="soloSub">Play against bots</span></button>
+            <button id="btn-go-join" class="outline"><span class="mode-name" data-i18n="waitingRoomCode">Join with Code</span><span class="mode-sub" data-i18n="joinCodeSub">Use a friend's room code</span></button>
           </div>
           <p id="quick-play-open" class="quick-play-open hidden" aria-live="polite"></p>
           <p id="quick-play-msg" class="msg"></p>

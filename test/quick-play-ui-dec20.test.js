@@ -36,8 +36,8 @@ test('lobby markup replaces the table cards with Quick Play and Multiplayer', ()
   assert.doesNotMatch(MAIN, /The tables/);
   assert.doesNotMatch(MAIN, /Las mesas/);
   assert.doesNotMatch(MAIN, /Up for a game/);
-  assert.match(HTML, /id="btn-quick-play"[^>]*data-i18n="quickPlay">Quick Play</);
-  assert.match(HTML, /id="btn-go-create"[^>]*data-i18n="createRoomBtn">Multiplayer</);
+  assert.match(HTML, /id="btn-quick-play"[^>]*><span class="mode-name" data-i18n="quickPlay">Quick Play</);
+  assert.match(HTML, /id="btn-go-create"[^>]*><span class="mode-name" data-i18n="createRoomBtn">Multiplayer</);
   assert.ok(HTML.indexOf('id="btn-quick-play"') < HTML.indexOf('id="btn-shuffled-play"'));
 });
 

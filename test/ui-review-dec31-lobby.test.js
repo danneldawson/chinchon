@@ -1,0 +1,32 @@
+'use strict';
+// Dec 31, 2026 desktop review (items 7, 8, 9, 12).
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs');
+const path = require('path');
+const HTML = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+const APP = fs.readFileSync(path.join(__dirname, '../public/app.js'), 'utf8');
+const CSS = fs.readFileSync(path.join(__dirname, '../public/style.css'), 'utf8');
+
+test('shop back reads Back / Volver because it returns to the previous screen', () => {
+  assert.match(APP, /shopBack: 'Back',/);
+  assert.match(APP, /shopBack: 'Volver',/);
+});
+
+test('every lobby mode has a short line under it; Quick Play is solid yellow', () => {
+  for (const k of ['quickPlaySub', 'createRoomSub', 'soloSub', 'joinCodeSub']) {
+    assert.match(HTML, new RegExp(`class="mode-sub" data-i18n="${k}"`));
+  }
+  assert.match(CSS, /#lobby-main #btn-quick-play \{ background: var\(--accent\)/);
+});
+
+test('lobby exit is a labelled Leave lobby button, always visible', () => {
+  assert.match(APP, /lobbyExit: 'Leave lobby'/);
+  assert.match(APP, /lobbyExit: 'Salir del lobby'/);
+  assert.match(CSS, /#btn-leave-lobby \.lobby-exit-label,[\s\S]*?opacity: 1;/);
+});
+
+test('your own name always shows as @handle', () => {
+  assert.doesNotMatch(APP, /'@' \+ String\(a\.name\)/);
+  assert.doesNotMatch(APP, /\$\('lobby-name'\)\.value = state\.account \? state\.account\.name/);
+});
