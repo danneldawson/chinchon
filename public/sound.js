@@ -286,9 +286,10 @@
   const AMB_GAIN = 0.125; // Dec 16: Dannel asked for half the loudness (was 0.25)
   const AMB_GAP_MS = 20000; // Dec 18: 20 s of silence between each repeat
   const AMB_URL = 'ambience.m4a';
-  // Dec 29, 2026 (Dannel): two Morning Meditation takes alternate by round. One take
-  // repeats for the whole round after the intro beat; the next round switches to the other.
-  const AMB_URLS = [AMB_URL, 'ambience-2.m4a'];
+  // Dec 29, 2026 (Dannel): Morning Meditation takes alternate by round, one take
+  // repeating for the whole round after the intro beat. Dec 31: he deleted take 3
+  // (ambience-2.m4a), so every round now plays take 2.
+  const AMB_URLS = [AMB_URL];
   // Dec 29, 2026 (Dannel): ordinary (not Red Hot) waiting rooms loop his general
   // waiting-room track with no gap. The lobby, shop and landing stay silent.
   const AMB_WAIT_URL = 'wait-room.m4a';
