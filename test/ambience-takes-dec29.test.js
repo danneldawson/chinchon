@@ -64,3 +64,9 @@ test('the close beats are decoded ahead as each hand starts, so they play at onc
   assert.match(src, /if \(kind === 'chin'\) \{ ambNextRound\(\); preloadCloseBeats\(\); \}/);
   assert.match(src, /kept \? beatBuffer\(url\)/);
 });
+
+test('after the intro beat the hand background fades in from silence (Dec 31)', () => {
+  assert.equal(S.AMB_FADE_IN_S, 8);
+  const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'sound.js'), 'utf8');
+  assert.match(src, /if \(mode === 'hand' && !myAmb\.played\) \{[\s\S]*?setValueAtTime\(0\.0001, at\);[\s\S]*?exponentialRampToValueAtTime\(AMB_GAIN, at \+ AMB_FADE_IN_S\);/);
+});
