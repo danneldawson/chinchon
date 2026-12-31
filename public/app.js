@@ -4323,7 +4323,9 @@ function levelBadgeSvg(level, opts) {
   const b = levelBadgeBand(n);
   const large = !!(opts && opts.large);
   const fs = s.length <= 1 ? 36 : s.length === 2 ? 34 : s.length === 3 ? 29 : 23;
-  const bg = b.rim
+  // Dec 31, 2026 (Dannel): the level 0 badge is transparent, only its outline and number show.
+  const zero = n === 0;
+  const bg = zero ? '' : b.rim
     ? `<rect x="1" y="1" width="94" height="58" rx="10" fill="#f4f1ea"/><rect x="2.6" y="2.6" width="90.8" height="54.8" rx="8.6" fill="${b.fill}"/>`
     : `<rect x="2" y="2" width="92" height="56" rx="9" fill="${b.fill}"/>`;
   const inner = b.dbl
@@ -4332,7 +4334,7 @@ function levelBadgeSvg(level, opts) {
   const dots = b.dots
     ? `<circle cx="15.5" cy="15.5" r="1.8" fill="${b.stroke}"/><circle cx="15.5" cy="44.5" r="1.8" fill="${b.stroke}"/><circle cx="80.5" cy="15.5" r="1.8" fill="${b.stroke}"/><circle cx="80.5" cy="44.5" r="1.8" fill="${b.stroke}"/>`
     : '';
-  const cls = `level-badge-svg level-badge-${b.band}${large ? ' level-badge-lg' : ''}`;
+  const cls = `level-badge-svg level-badge-${b.band}${zero ? ' level-badge-zero' : ''}${large ? ' level-badge-lg' : ''}`;
   return `<svg class="${cls}" viewBox="0 0 96 60" width="${large ? 96 : 38}" height="${large ? 60 : 24}" aria-hidden="true">` +
     bg +
     `<rect x="7" y="7" width="82" height="46" rx="5.5" fill="none" stroke="${b.stroke}" stroke-width="${b.outerW}"/>` +
