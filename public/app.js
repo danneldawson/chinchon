@@ -2735,17 +2735,26 @@ function warmStainedGlass() {
     for (const rank of [1, 2, 3, 4, 5, 6, 7, 10, 11, 12]) {
       const img = new Image();
       img.decoding = 'async';
-      img.src = stainedGlassSrc({ suit, rank });
+      const src = stainedGlassSrc({ suit, rank });
+      img.onload = () => { if (typeof sgLoaded !== 'undefined') sgLoaded.add(src); };
+      img.src = src;
     }
   }
 }
+// Card art already fetched once. Hands redraw on every table update, so a
+// face whose art is known renders as loaded straight away and never flashes
+// the shimmer (Dannel, Dec 31: "cards at times now go blank").
+const sgLoaded = new Set();
 // Dec 31, 2026 (Dannel): no blank cream cards while art loads. Each face
 // shimmers until its image arrives, and the default deck is fetched at idle
 // on page load so the tutorial, shop and first game already have it.
 if (typeof document !== 'undefined' && document.addEventListener) {
   document.addEventListener('load', (e) => {
     const img = e.target;
-    if (img && img.classList && img.classList.contains('sg-face')) img.classList.add('loaded');
+    if (img && img.classList && img.classList.contains('sg-face')) {
+      img.classList.add('loaded');
+      sgLoaded.add(img.getAttribute('src'));
+    }
   }, true);
   document.addEventListener('error', (e) => {
     const img = e.target;
@@ -2880,7 +2889,7 @@ function cardFaceHtml(card, { mark = false, compact = false } = {}) {
   const src = usingStainedGlass() ? stainedGlassSrc(card) : '';
   if (src) {
     const alt = escapeHtml(card.rank + ' de ' + card.suit);
-    return `<img class="sg-face" alt="${alt}" src="${src}" draggable="false" decoding="async">` +
+    return `<img class="sg-face${typeof sgLoaded !== 'undefined' && sgLoaded.has(src) ? ' loaded' : ''}" alt="${alt}" src="${src}" draggable="false" decoding="async">` +
       (wild && mark ? '<span class="wild" title="wild (1 de Oros)">★</span>' : '');
   }
   if (wild) return marcaFaceHtml();
@@ -7158,7 +7167,8 @@ function deckFaceHtml(deck, card) {
     const suit = SG_SUIT_FILE[card.suit];
     const nn = card.rank < 10 ? '0' + card.rank : String(card.rank);
     const bust = deck === 'hispania' ? '?v=20261223c' : '';
-    return `<img class="sg-face" alt="${escapeHtml(card.rank + ' de ' + card.suit)}" src="/decks/${deck}/${nn}-${suit}.webp${bust}" draggable="false" decoding="async">` +
+    const sgSrc = `/decks/${deck}/${nn}-${suit}.webp${bust}`;
+    return `<img class="sg-face${typeof sgLoaded !== 'undefined' && sgLoaded.has(sgSrc) ? ' loaded' : ''}" alt="${escapeHtml(card.rank + ' de ' + card.suit)}" src="${sgSrc}" draggable="false" decoding="async">` +
       (wild ? '<span class="wild" title="wild (1 de Oros)">\u2605</span>' : '');
   }
   if (wild) return marcaFaceHtml();
