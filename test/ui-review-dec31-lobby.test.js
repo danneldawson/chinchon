@@ -43,3 +43,8 @@ test('card art already loaded renders as loaded, so redraws never flash the shim
   assert.match(APP, /class="sg-face\$\{typeof sgLoaded !== 'undefined' && sgLoaded\.has\(src\) \? ' loaded' : ''\}"/);
   assert.match(APP, /class="sg-face\$\{typeof sgLoaded !== 'undefined' && sgLoaded\.has\(sgSrc\) \? ' loaded' : ''\}"/);
 });
+
+test('the pass list ends with the @username line (lifetime line removed, Dec 31)', () => {
+  assert.match(APP, /'passCompareRedHot', 'passCompareUsername'\]\) \{/);
+  assert.doesNotMatch(APP, /passCompareLifetime/);
+});
