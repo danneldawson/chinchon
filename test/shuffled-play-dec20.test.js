@@ -323,8 +323,9 @@ test('Shuffled Play is a Pass perk, not a coin shop item', () => {
   const shop = require('../public/deck-levels.js');
   assert.ok(!shop.CATALOG.some((it) => /shuffl/i.test(it.id) || /shuffl/i.test(it.en)));
   assert.doesNotMatch(APP, /id: 'shuffled/);
-  assert.match(APP, /passShuffledPerk: 'Includes exclusive Shuffled Play'/);
-  assert.match(APP, /passShuffledPerk: 'Incluye Partida aleatoria exclusiva'/);
+  assert.doesNotMatch(APP, /passShuffledPerk/);
+  assert.match(APP, /passCompareRedHot: 'Host The Red Table'/);
+  assert.match(APP, /passCompareRedHot: 'Organiza La Mesa Roja'/);
   assert.match(APP, /setShopOpen\(true, 'pass'\)/);
   assert.match(APP, /function canShuffledPlay\(\) \{ return fullAccess\(\) \|\| passActive\(\); \}/);
   const tap = APP.slice(APP.indexOf('async function tapShuffledPlay('), APP.indexOf('if ($(\'btn-shuffled-play\'))'));
@@ -397,7 +398,7 @@ test('Red Hot felt readout shows mode, live players, outing point, win XP and -2
   const apply = APP.slice(APP.indexOf('function applyShuffledLook('), APP.indexOf('function clearShuffledLook('));
   assert.match(apply, /table: 'red-hot'/);
   assert.match(apply, /classList.add\('table-red-hot'\)/);
-  assert.match(apply, /classList.remove\('table-green-felt', 'table-rainbow-felt'\)/);
+  assert.match(apply, /classList.remove\('table-green-felt', 'table-rainbow-felt', 'table-oro-felt'\)/);
   assert.doesNotMatch(apply, /roll\.table/);
   assert.match(CSS, /body\.table-red-hot #game > #table::before/);
   assert.doesNotMatch(CSS, /body\.table-red-hot[\s\S]{0,80}table-green-felt/);

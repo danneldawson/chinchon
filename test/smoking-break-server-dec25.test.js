@@ -1,7 +1,7 @@
 'use strict';
 
 // Smoking Break HTTP: Premier Pass host gate, open join / Quick Play,
-// 30-second turn clock auto-play, Classic scoring preserved.
+// 17-second turn clock auto-play, Classic scoring preserved.
 
 delete process.env.CHINCHON_COINS;
 
@@ -9,6 +9,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { createServer, rooms, _internals } = require('../server');
 const H = require('./coins-helpers');
+const { adoptAdminAccountId } = require('./admin-account-helpers');
 
 function grantPass(accountId) {
   _internals.coinsRef().savePass({
@@ -57,9 +58,10 @@ test('non-Pass hosts cannot create Smoking Break; Pass and full access can', () 
   const view = await H.api(base, 'GET', `/api/state?code=${solo.json.code}&seat=${solo.json.seatId}`);
   assert.strictEqual(view.json.gameMode, 'smokingBreak');
   assert.strictEqual(view.json.eliminationScore, 51);
-  assert.strictEqual(view.json.turnSeconds, 30);
+  assert.strictEqual(view.json.turnSeconds, 17);
 
   const owner = await signedIn(base, 'sb-dannel@x.co', 'Dannel');
+  adoptAdminAccountId(_internals.accounts, owner);
   assert.strictEqual(_internals.accounts.hasFullAccess(owner.id), true);
   const fa = await H.api(base, 'POST', '/api/room/new', {
     mode: 'solo', name: 'Dannel', lobbyToken: owner.token, gameMode: 'smokingBreak',
@@ -129,7 +131,7 @@ async function twoHumanSmokingBreak(base) {
   return { code: created.json.code, a: created.json.seatId, b: guest.json.seatId };
 }
 
-test('30-second clock auto-plays a timed-out draw and a timed-out discard', () => H.withServer(createServer, async (base) => {
+test('17-second clock auto-plays a timed-out draw and a timed-out discard', () => H.withServer(createServer, async (base) => {
   rooms.clear();
   const g = await twoHumanSmokingBreak(base);
   const room = rooms.get(g.code);
@@ -141,9 +143,9 @@ test('30-second clock auto-plays a timed-out draw and a timed-out discard', () =
   const other = seat === g.a ? g.b : g.a;
   view = await stateOf(seat, true);
   assert.strictEqual(view.phase, 'draw');
-  assert.strictEqual(view.turnSeconds, 30);
+  assert.strictEqual(view.turnSeconds, 17);
   assert.ok(view.turnDeadline > Date.now());
-  assert.ok(view.turnDeadline - Date.now() <= 30000 + 50);
+  assert.ok(view.turnDeadline - Date.now() <= 17000 + 50);
   assert.strictEqual(view.yourHand.length, 7);
 
   room.turnDeadline = Date.now() - 1;
@@ -160,6 +162,20 @@ test('30-second clock auto-plays a timed-out draw and a timed-out discard', () =
   assert.strictEqual(drawn.status, 200, JSON.stringify(drawn.json));
   assert.strictEqual(drawn.json.phase, 'discard');
   assert.strictEqual(drawn.json.yourHand.length, 8);
+  // Rig a hand that cannot close so this clock test still checks a plain discard.
+  const otherSeat = room.players.findIndex((p) => p.id === other);
+  const hopeless = [
+    { rank: 12, suit: 'Espadas', deckId: 0, id: '12-Espadas-0' },
+    { rank: 11, suit: 'Copas', deckId: 0, id: '11-Copas-0' },
+    { rank: 10, suit: 'Bastos', deckId: 0, id: '10-Bastos-0' },
+    { rank: 6, suit: 'Oros', deckId: 0, id: '6-Oros-0' },
+    { rank: 5, suit: 'Espadas', deckId: 0, id: '5-Espadas-0' },
+    { rank: 4, suit: 'Copas', deckId: 0, id: '4-Copas-0' },
+    { rank: 3, suit: 'Bastos', deckId: 0, id: '3-Bastos-0' },
+    { rank: 2, suit: 'Espadas', deckId: 1, id: '2-Espadas-1' },
+  ];
+  room.state.hands[otherSeat] = hopeless;
+  room.state.lastDrawn = hopeless[0];
   await stateOf(other, true);
   room.turnDeadline = Date.now() - 1;
   const afterDiscardTimeout = await stateOf(other);

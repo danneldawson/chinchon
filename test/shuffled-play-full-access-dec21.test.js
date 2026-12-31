@@ -12,6 +12,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { createServer, rooms, _internals } = require('../server');
 const H = require('./coins-helpers');
+const { adoptAdminAccountId, rekeyLobbyMembers } = require('./admin-account-helpers');
 
 const APP = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
 
@@ -47,9 +48,12 @@ test('client lets full-access accounts click Red Hot the same way as pass member
   assert.match(tap, /if \(!canShuffledPlay\(\)\) \{\s*setShopOpen\(true, 'pass'\);/);
 });
 
-test('Dannel (full-access by name, no paid pass) can see, start, and join Shuffled Play', () => H.withServer(createServer, async (base) => {
+test('the admin account (full-access by account id, no paid pass) can see, start, and join Shuffled Play', () => H.withServer(createServer, async (base) => {
   rooms.clear();
-  const dannel = await signedIn(base, 'dannel-sp-fa@x.co', 'Dannel');
+  const dannel = await signedIn(base, 'dannel-sp-fa@x.co', 'Dan');
+  const fromId = dannel.id;
+  adoptAdminAccountId(_internals.accounts, dannel);
+  rekeyLobbyMembers(_internals.lobbyRef, fromId);
   assert.strictEqual(_internals.accounts.hasFullAccess(dannel.id), true);
   assert.strictEqual(_internals.accounts.publicAccount(_internals.accounts.get(dannel.id)).fullAccess, true);
   assert.ok(!_internals.coinsRef().passFor(dannel.id) || !_internals.coinsRef().passFor(dannel.id).status, 'Dannel has no paid pass');

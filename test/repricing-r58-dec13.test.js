@@ -25,13 +25,13 @@ test('R58 prices: every deck 200, every card back 100, every table cloth 50', ()
     if (!(x.kind in want)) continue;
     assert.strictEqual(x.price, x.price === 0 ? 0 : want[x.kind], `${x.id} (${x.kind})`);
   }
-  assert.deepStrictEqual(shop.itemsOfKind('deck').map((x) => x.price), [0, 200, 200, 200, 200]);
+  assert.deepStrictEqual(shop.itemsOfKind('deck').map((x) => x.price), [0, 0, 200, 200]);
   assert.deepStrictEqual(shop.itemsOfKind('back').map((x) => x.price), [0, 100, 100, 100]);
-  assert.deepStrictEqual(shop.itemsOfKind('table').map((x) => x.price), [0, 50, 50]); // + rainbow felt (Dec 14)
+  assert.deepStrictEqual(shop.itemsOfKind('table').map((x) => x.price), [0, 50, 50, 50]); // + rainbow felt (Dec 14), Oro felt (Dec 29)
 });
 
 test('R58: free items stay free (R53); the Live Host unlock is 200 since Dec 15 (was 500, R54)', () => {
-  assert.deepStrictEqual(shop.CATALOG.filter((x) => x.price === 0).map((x) => x.id).sort(), ['blue', 'classic', 'dos-esquinas']);
+  assert.deepStrictEqual(shop.CATALOG.filter((x) => x.price === 0).map((x) => x.id).sort(), ['blue', 'classic', 'dos-esquinas', 'stained-glass']);
   assert.strictEqual(shop.item('bigger-rooms').price, 200);
 });
 
@@ -45,7 +45,7 @@ test('R58: no bundles for now; the retired bundle id is handled safely', () => {
 
 test('R58: an account holding the retired bundle id still owns birra, horizonte and green felt', () => {
   const owned = ['pack-birra'];
-  assert.deepStrictEqual(shop.openItems('deck', owned, false), ['classic', 'birra']);
+  assert.deepStrictEqual(shop.openItems('deck', owned, false), ['stained-glass', 'classic']);
   assert.deepStrictEqual(shop.openItems('back', owned, false), ['dos-esquinas', 'horizonte']);
   assert.deepStrictEqual(shop.openItems('table', owned, false), ['blue', 'green-felt']);
   assert.deepStrictEqual(shop.expandOwned(['pack-birra', 'birra']), ['pack-birra', 'birra', 'horizonte', 'green-felt']);
@@ -56,7 +56,7 @@ test('R58 server: buying at the new prices; the bundle cannot be bought; a store
   const u = await H.signUp(base, mailer, 'r58@x.co', 'Repriced');
   const buy = (item) => H.api(base, 'POST', '/api/shop/buy', { item }, u.cookie);
   give(u.id, 'coins-600');
-  for (const [id, left] of [['birra', 600], ['rosa', 500], ['green-felt', 450]]) {
+  for (const [id, left] of [['hispania', 600], ['rosa', 500], ['green-felt', 450]]) {
     const r = await buy(id);
     assert.strictEqual(r.status, 200, id);
     assert.strictEqual(r.json.balance, left, id);
@@ -69,12 +69,13 @@ test('R58 server: buying at the new prices; the bundle cannot be bought; a store
   const v = await H.signUp(base, mailer, 'r58pack@x.co', 'Packed');
   coins().db.prepare('INSERT INTO owned (account_id, item_id, at, ledger_id) VALUES (?, ?, ?, NULL)').run(v.id, 'pack-birra', Date.now());
   const c = (await H.api(base, 'GET', '/api/coins', null, v.cookie)).json;
-  for (const id of ['birra', 'horizonte', 'green-felt']) assert.ok(c.catalog.find((x) => x.id === id).open, id);
+  for (const id of ['horizonte', 'green-felt']) assert.ok(c.catalog.find((x) => x.id === id).open, id);
+  assert.ok(!c.catalog.some((x) => x.id === 'birra'), 'Birra is no longer a shop deck');
   assert.ok(!c.catalog.some((x) => x.kind === 'pack'), 'no bundle in the shop');
-  assert.strictEqual((await H.api(base, 'POST', '/api/shop/equip', { kind: 'deck', item: 'birra' }, v.cookie)).status, 200);
+  assert.strictEqual((await H.api(base, 'POST', '/api/shop/equip', { kind: 'deck', item: 'birra' }, v.cookie)).status, 400);
   give(v.id, 'coins-200');
-  assert.deepStrictEqual([(await H.api(base, 'POST', '/api/shop/buy', { item: 'birra' }, v.cookie)).json.error], ['already-owned'], 'not charged again');
-  assert.strictEqual(coins().balance(v.id), 400); // 200 welcome (R60) + 200 bought, not charged again
+  assert.deepStrictEqual([(await H.api(base, 'POST', '/api/shop/buy', { item: 'birra' }, v.cookie)).json.error], ['unknown-item'], 'Birra cannot be sold');
+  assert.strictEqual(coins().balance(v.id), 400); // 200 welcome (R60) + 200 bought, not charged
 }));
 
 test('R58 server: an account that bought the bundle (its items stored one by one) keeps them', () => H.withServer(createServer, async (base) => {
@@ -83,5 +84,7 @@ test('R58 server: an account that bought the bundle (its items stored one by one
     coins().db.prepare('INSERT INTO owned (account_id, item_id, at, ledger_id) VALUES (?, ?, ?, NULL)').run(u.id, id, Date.now());
   }
   const c = (await H.api(base, 'GET', '/api/coins', null, u.cookie)).json;
-  for (const id of ['birra', 'horizonte', 'green-felt']) assert.ok(c.owned.includes(id) && c.catalog.find((x) => x.id === id).open, id);
+  assert.ok(c.owned.includes('birra'), 'past Birra ownership stays on the ledger');
+  assert.ok(!c.catalog.some((x) => x.id === 'birra'), 'Birra is not offered');
+  for (const id of ['horizonte', 'green-felt']) assert.ok(c.owned.includes(id) && c.catalog.find((x) => x.id === id).open, id);
 }));

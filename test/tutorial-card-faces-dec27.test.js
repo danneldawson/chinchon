@@ -29,3 +29,13 @@ test('tutorial end screen shows Back to start page when not signed in/guest, and
   assert.match(txt, /toLobby:\s*'Llevame al lobby'/);
   assert.match(txt, /backToStart:\s*'Volver'/);
 });
+
+test('guided-tutorial.css scales classic card faces with --face-w and styles card backs', () => {
+  const css = fs.readFileSync(path.join(__dirname, '..', 'public', 'guided-tutorial.css'), 'utf8');
+  assert.doesNotMatch(css, /--card-w:/);
+  assert.match(css, /\.gt-l1-mini-cards \.card \{ --face-w: 52px; width: 52px; height: 75px;/);
+  assert.match(css, /\.gt-meld \.card \{ --face-w: 58px; width: 58px; height: 84px;/);
+  assert.match(css, /\.gt-layoff-row \.card \{ --face-w: 54px; width: 54px; height: 78px;/);
+  assert.match(css, /\.gt-hand \.card \{ --face-w: 62px; width: 62px; height: 90px;/);
+  assert.match(css, /#guided \.card\.back \{[^}]*var\(--card-back\)/);
+});

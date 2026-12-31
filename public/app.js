@@ -35,7 +35,7 @@ window.addEventListener('error', reportClientError);
 // ----------------------------------------------------------- i18n
 const I18N = {
   en: {
-    title: 'CHINCHON',
+    title: 'Play Chinchón Online',
     joinLobby: 'Join lobby',
     goToLobby: 'Go to Lobby',
     playNowGuest: 'Play Now as a Guest',
@@ -56,9 +56,9 @@ const I18N = {
     modeExplainMinus10: 'Clean −10 closes only, out at 51, reach −50 to win; bad close exposes your hand.',
     modeExplainChinchon: '7-card Chinchón closes only (scores 0, no lay-offs), out at 76; bad close exposes your hand.',
     modeExplainOneKillerRound: '1 round. Only a 7-card Chinchón closes. Winner takes 250 XP; everyone else gets 0. Premier Pass to host; anyone can join by invite or Quick Play.',
-    modeExplainSmokingBreak: 'Classic rules with a 30-second turn clock that starts on your turn, out at 51 — fast 3-minute matches.',
-    smokingBreakBanner: 'Smoking Break · Out at 51 · 30s turns',
-    feltRulesSmokingBreak: 'SMOKING BREAK · Classic rules · Out at 51 · 30s turns',
+    modeExplainSmokingBreak: 'Classic rules with a 17-second turn clock that starts on your turn, out at 51 — fast-paced turns.',
+    smokingBreakBanner: 'Smoking Break · Out at 51 · 17s turns',
+    feltRulesSmokingBreak: 'SMOKING BREAK · Classic rules · Out at 51 · 17s turns',
     feltRulesMinus10: 'MINUS 10 · Close -10 only · Lay off on melds (not -10) · Win -50 · Out +51 · False close exposes hand',
     feltRulesChinchon: 'CHINCHON · Close with Chinchon only (0 pts) · No lay-offs · Out +76 · False close exposes hand',
     feltRulesKiller: 'ONE KILLER ROUND · Close with Chinchon only · 1 round · Winner takes 250 XP',
@@ -147,6 +147,8 @@ const I18N = {
     falseClose: 'False close',
     handShown: 'hand shown to everyone',
     attachHelp: 'Select one card, then tap a meld on the table to attach it',
+    meldTapHint: 'Select a card, then tap a meld. Double tap to zoom',
+    meldZoomHint: 'Double tap to zoom',
     meldLocked: 'Closed for −10: no cards can be added here',
     meldZoomClose: 'Close',
     meldZoomLocked: 'Locked',
@@ -181,7 +183,8 @@ const I18N = {
     resume: 'Resume',
     // Lobby (global landing) strings — these were previously hardcoded English.
     rules: 'Rules',
-    tagline: 'Gin Rummy\u2019s cousin',
+    tagline: 'Gin Rummy\u2019s Spanish-deck cousin — play free in your browser against bots or with friends, no download needed.',
+    howToPlayChinchon: 'How to play Chinchón',
     lobbyTitle: 'Lobby',
     generalChat: 'General chat',
     noMessagesYet: 'No messages yet',
@@ -221,9 +224,8 @@ const I18N = {
     upTableFail: 'Could not do that. Try again.',
     upTableYouHost: 'You are the host',
     deckLabel: 'Card deck',
-    deckClassic: 'Classic',
+    deckClassic: 'Doce',
     deckStained: 'Stained Glass',
-    deckBirra: 'Birra',
     deckHispania: 'Hispania',
     deckAmericana: 'Americana',
     deckComingSoon: 'Coming soon',
@@ -256,6 +258,7 @@ const I18N = {
     accountNotProvided: 'Not provided',
     accountFree: 'Free account',
     accountMember: 'Premier Pass',
+    accountAdmin: 'Admin',
     accountItems: 'Assets',
     accountNoItems: 'None yet',
     accountItemCount: '{n} items',
@@ -305,7 +308,7 @@ const I18N = {
     modesLockedShop: 'Unlock Extra Game Modes in the lobby shop',
     shopTabPass: 'Pass',
     passTitle: 'Premier Pass',
-    passPriceLine: '{price} one-time · Lifetime access',
+    passPriceLine: '{price} · Lifetime access',
     passGet: 'Get the pass',
     passActiveLifetime: 'Your Premier Pass is active. Lifetime access.',
     passActiveRenews: 'Your Premier Pass is active.',
@@ -316,7 +319,6 @@ const I18N = {
     passSignIn: 'Sign in with email to get the pass.',
     passBuyOff: 'The pass is not on sale right now.',
     passIncluded: 'Included in your pass',
-    passShuffledPerk: 'Includes exclusive Shuffled Play',
     shopUnlockNote: 'One-time unlock. Host private rooms of 5 to 7 players and sit at the 7, 6 and 5 seat tables. Free for everyone: rooms of 2 to 4 and the 2, 3 and 4 seat tables.',
     tableLockedNote: 'Needs "Host live tables of 5 to 7 players".',
     tableUnlock: 'Unlock in the shop (200 coins)',
@@ -336,7 +338,7 @@ const I18N = {
     shopTestMode: 'Test mode: no real money is taken (card 4242 4242 4242 4242).',
     shopError: 'Something went wrong. Please try again.',
     shopHistory: 'Recent coin activity',
-    shopRules: "Coins are bought only, never expire and cannot be cashed out or sent to other players. A coin pack can be refunded within 14 days only if none of its coins have been used. No partial refunds. Coins can't be transferred to another account.",
+    shopRules: 'Coins are only available to buy here. They never expire and can\'t be cashed out or sent to other players. A coin pack can be refunded within 14 days only if none of its coins have been used. No partial refunds. Coins can\'t be transferred to another account.',
     shopSupportLabel: 'Need help?',
     shopSupportEmail: 'support@playchinchon.com',
     promoCode: 'Promo code',
@@ -371,23 +373,23 @@ const I18N = {
     shopDesc_blue: 'The original blue table felt.',
     shopDesc_green_felt: 'Green felt with a soft woven gradient.',
     shopDesc_rainbow_felt: 'Muted jewel-tone rainbow felt.',
+    shopDesc_oro_felt: 'Oros Gold felt with a woven grain and a warm edge.',
     shopDesc_hispania: 'Spanish deck art. The 1 of Oros is the Spanish flag, and the table uses 20 rotating regional flag card backs.',
     shopDesc_americana: 'Vintage banknote art. The 1 of Oros is the Statue of Liberty with a copper penny wild badge.',
     passCompareTitle: 'What the pass includes',
-    passCompareIncludes: 'All decks, card backs, felt tables, Extra Game Modes, and the other Extras unlocks.',
-    passCompareDecks: 'All Digital Decks Published',
-    passCompareBacks: 'All Cardbacks Published',
-    passCompareFelts: 'All Tables Available',
-    passCompareModes: 'Access to Game Modes',
-    passCompareExtras: 'Host Live Tables 5+ players',
-    passCompareBots: 'Unlock The Unpredictable Family Advanced Bots',
-    passCompareRedHot: 'Host the Red Hot Table',
-    passCompareUsername: 'Change your @username once every 365 days (keep your XP)',
+    passCompareDecks: 'All digital decks',
+    passCompareBacks: 'All card backs',
+    passCompareFelts: 'All tables',
+    passCompareModes: 'Extra Game Modes',
+    passCompareExtras: 'Host live tables of 5 to 7 players',
+    passCompareBots: 'The Unpredictable Family advanced bots',
+    passCompareRedHot: 'Host The Red Table',
+    passCompareUsername: 'Change your @username once every 365 days and keep your XP',
+    passCompareLifetime: 'Lifetime access while playchinchon.com exists',
     landingPreviewLabel: 'A Spanish deck on the table',
     signUpToEarnXp: 'Sign up to earn XP',
     signInForXp: 'Sign up and get 200 free coins, then earn XP as you play',
     alreadyHaveAccount: 'Already have an account?',
-    signInXpOnly: 'Sign in and earn XP as you play',
     guestsNoXp: 'Guests can play without XP.',
     signedInAs: 'Signed in as',
     levelWord: 'Level',
@@ -546,7 +548,7 @@ const I18N = {
     imReady: 'Ready ✓',
     readyCount: '{n} of {m} ready',
     allReadyStarting: 'Everyone is ready. Starting…',
-    waitForPlayer: 'Waiting for another player to join',
+    waitForPlayer: 'No one yet? A bot will join when the timer ends.',
     hostTag: 'Host',
     youTag: 'you',
     levelTag: 'Lv {n}',
@@ -564,7 +566,7 @@ const I18N = {
     roomSoundOff: 'Sound off (tap to unmute)',
   },
   es: {
-    title: 'CHINCHON',
+    title: 'Juega al Chinchón Online',
     joinLobby: 'Entrar a la sala',
     goToLobby: 'Ir a la sala',
     playNowGuest: 'Jugar ahora como invitado',
@@ -597,6 +599,8 @@ const I18N = {
     falseClose: 'Cierre falso',
     handShown: 'mano a la vista de todos',
     attachHelp: 'Para añadir: selecciona una carta y toca una jugada de la mesa',
+    meldTapHint: 'Selecciona una carta y toca una jugada. Doble toque para ampliar',
+    meldZoomHint: 'Doble toque para ampliar',
     meldLocked: 'Cierre de −10: aquí no se pueden añadir cartas',
     meldZoomClose: 'Cerrar',
     meldZoomLocked: 'Cerrada',
@@ -627,7 +631,8 @@ const I18N = {
     pausedSoloBanner: 'Tu partida en solitario esta en pausa.',
     hold: 'Pausar',
     resume: 'Reanudar',
-    tagline: 'El primo del Gin Rummy',
+    tagline: 'El primo del Gin Rummy con baraja española: juega gratis en el navegador contra bots o con amigos, sin descargar nada.',
+    howToPlayChinchon: 'Como jugar al Chinchon',
     lobbyTitle: 'Sala',
     generalChat: 'Chat general',
     noMessagesYet: 'Sin mensajes todavia',
@@ -667,9 +672,8 @@ const I18N = {
     upTableFail: 'No se pudo. Intenta de nuevo.',
     upTableYouHost: 'Eres el anfitrion',
     deckLabel: 'Baraja',
-    deckClassic: 'Clasica',
+    deckClassic: 'Doce',
     deckStained: 'Vitral',
-    deckBirra: 'Birra',
     deckHispania: 'Hispania',
     deckAmericana: 'Americana',
     deckComingSoon: 'Proximamente',
@@ -701,6 +705,7 @@ const I18N = {
     accountNotProvided: 'No indicado',
     accountFree: 'Cuenta gratuita',
     accountMember: 'Pase Premier',
+    accountAdmin: 'Administrador',
     accountItems: 'Artículos',
     accountNoItems: 'Ninguno aún',
     accountItemCount: '{n} artículos',
@@ -750,7 +755,7 @@ const I18N = {
     modesLockedShop: 'Desbloquea Modos de Juego en la tienda del lobby',
     shopTabPass: 'Pase',
     passTitle: 'Pase Premier',
-    passPriceLine: '{price} pago único · Acceso de por vida',
+    passPriceLine: '{price} · Acceso de por vida',
     passGet: 'Obtener el pase',
     passActiveLifetime: 'Tu Pase Premier esta activo. Acceso de por vida.',
     passActiveRenews: 'Tu Pase Premier esta activo.',
@@ -761,7 +766,6 @@ const I18N = {
     passSignIn: 'Inicia sesion con tu correo para obtener el pase.',
     passBuyOff: 'El pase no esta a la venta ahora.',
     passIncluded: 'Incluido en tu pase',
-    passShuffledPerk: 'Incluye Partida aleatoria exclusiva',
     shopUnlockNote: 'Se desbloquea una vez. Organiza salas privadas de 5 a 7 jugadores y sientate en las mesas de 7, 6 y 5. Gratis para todos: salas de 2 a 4 y las mesas de 2, 3 y 4.',
     tableLockedNote: 'Necesita "Organiza mesas en vivo de 5 a 7 jugadores".',
     tableUnlock: 'Desbloquear en la tienda (200 monedas)',
@@ -781,7 +785,7 @@ const I18N = {
     shopTestMode: 'Modo de prueba: no se cobra dinero real (tarjeta 4242 4242 4242 4242).',
     shopError: 'Algo salio mal. Intentalo de nuevo.',
     shopHistory: 'Movimientos recientes',
-    shopRules: 'Las monedas solo se compran, no caducan y no se pueden cobrar ni enviar a otros jugadores. Un paquete de monedas se puede reembolsar dentro de 14 dias solo si no se ha usado ninguna moneda. No hay reembolsos parciales. Las monedas no se pueden transferir a otra cuenta.',
+    shopRules: 'Las monedas solo se pueden comprar aquí. No caducan y no se pueden canjear por efectivo ni enviar a otros jugadores. Un paquete de monedas se puede reembolsar dentro de 14 días solo si no se ha usado ninguna de sus monedas. No hay reembolsos parciales. Las monedas no se pueden transferir a otra cuenta.',
     shopSupportLabel: 'Ayuda:',
     shopSupportEmail: 'soporte@playchinchon.com',
     promoCode: 'Código promocional',
@@ -816,23 +820,23 @@ const I18N = {
     shopDesc_blue: 'Paño azul de la mesa, el aspecto original.',
     shopDesc_green_felt: 'Paño verde con un degradado suave.',
     shopDesc_rainbow_felt: 'Paño arcoíris de tonos joya apagados.',
+    shopDesc_oro_felt: 'Paño Oro con grano tejido y un borde cálido.',
     shopDesc_hispania: 'Arte de baraja española. El 1 de Oros es la bandera de España, y la mesa usa 20 reversos rotativos con banderas regionales españolas.',
     shopDesc_americana: 'Arte estilo billete clasico. El 1 de Oros es la Estatua de la Libertad con insignia de centavo de cobre.',
     passCompareTitle: 'Qué incluye el pase',
-    passCompareIncludes: 'Todas las barajas, reversos, paños, Modos de Juego y los demás extras.',
-    passCompareDecks: 'Todas las barajas digitales publicadas',
-    passCompareBacks: 'Todos los reversos publicados',
-    passCompareFelts: 'Todas las mesas disponibles',
-    passCompareModes: 'Acceso a modos de juego',
-    passCompareExtras: 'Crear mesas en vivo de 5+ jugadores',
-    passCompareBots: 'Desbloquea los bots avanzados de La Familia Impredecible',
-    passCompareRedHot: 'Crear la mesa Al rojo vivo',
-    passCompareUsername: 'Cambia tu @usuario una vez cada 365 dias (conserva tu XP)',
+    passCompareDecks: 'Todas las barajas digitales',
+    passCompareBacks: 'Todos los reversos',
+    passCompareFelts: 'Todas las mesas',
+    passCompareModes: 'Modos de juego extra',
+    passCompareExtras: 'Organiza mesas en vivo de 5 a 7 jugadores',
+    passCompareBots: 'Bots avanzados de La Familia Impredecible',
+    passCompareRedHot: 'Organiza La Mesa Roja',
+    passCompareUsername: 'Cambia tu @usuario una vez cada 365 días y conserva tu XP',
+    passCompareLifetime: 'Acceso de por vida mientras playchinchon.com exista',
     landingPreviewLabel: 'Una baraja española en la mesa',
     signUpToEarnXp: 'Registrate para ganar XP',
     signInForXp: 'Entra y recibe 200 monedas gratis, y gana XP al jugar',
     alreadyHaveAccount: 'Ya tienes cuenta?',
-    signInXpOnly: 'Entra y gana XP al jugar',
     guestsNoXp: 'Los invitados pueden jugar sin XP.',
     signedInAs: 'Conectado como',
     levelWord: 'Nivel',
@@ -953,9 +957,9 @@ const I18N = {
     modeExplainMinus10: 'Solo cierres limpios −10, fuera a 51, llega a −50 para ganar; un cierre malo muestra tu mano.',
     modeExplainChinchon: 'Solo cierres de Chinchon de 7 cartas (suma 0, sin pegar cartas), fuera a 76; un cierre malo muestra tu mano.',
     modeExplainOneKillerRound: '1 ronda. Solo cierra un Chinchon de 7 cartas. Quien gana se lleva 250 XP; el resto 0. Hace falta el Pase Premier para organizar; cualquiera puede unirse por invitacion o Partida rapida.',
-    modeExplainSmokingBreak: 'Reglas clasicas con reloj de 30 segundos por turno que empieza en tu turno, fuera a 51 — partidas rapidas de 3 minutos.',
-    smokingBreakBanner: 'Pausa de Cigarro · Fuera a 51 · 30s',
-    feltRulesSmokingBreak: 'PAUSA DE CIGARRO · Reglas clasicas · Fuera a 51 · 30s',
+    modeExplainSmokingBreak: 'Reglas clásicas con reloj de 17 segundos por turno que empieza en tu turno, fuera a 51 — turnos de ritmo rápido.',
+    smokingBreakBanner: 'Pausa de Cigarro · Fuera a 51 · 17s',
+    feltRulesSmokingBreak: 'PAUSA DE CIGARRO · Reglas clásicas · Fuera a 51 · 17s',
     feltRulesMinus10: 'MENOS 10 · Solo cierra -10 · Pega en juegos (no en -10) · Gana -50 · Sale +51 · Cierre falso muestra cartas',
     feltRulesChinchon: 'CHINCHON · Solo cierra Chinchon (0 pts) · Sin pegar cartas · Sale +76 · Cierre falso muestra cartas',
     feltRulesKiller: 'RONDA MORTAL · Solo cierra Chinchon · 1 ronda · Quien gana se lleva 250 XP',
@@ -1068,7 +1072,7 @@ const I18N = {
     imReady: 'Listo ✓',
     readyCount: '{n} de {m} listos',
     allReadyStarting: 'Todos listos. Empezamos…',
-    waitForPlayer: 'Esperando a que se una otro jugador',
+    waitForPlayer: '¿Nadie todavía? Un bot se unirá cuando acabe el tiempo.',
     hostTag: 'Anfitrion',
     youTag: 'tu',
     levelTag: 'Nv {n}',
@@ -1099,14 +1103,14 @@ const RULES_EN = [
   {
     mode: 'Classic Mode',
     sections: [
-      { title: 'How to win', body: 'You win Chinchon by getting all 7 of your cards into melds, with nothing left over — that\'s a chinchon, and you win the hand outright. If you can\'t make a perfect hand, you win by having the lowest leftover points when the match ends.' },
+      { title: 'How to win', body: 'You win a Classic match by closing with a Chinchon — all 7 cards in one single meld — which wins the entire match outright, or by being the last player remaining under 101 points. If every remaining player crosses 101 on the same hand, the lowest total score wins.' },
       { title: 'The deck', body: 'We play with 80 cards: two Spanish decks of 40. Each suit — Oros (coins), Copas (cups), Espadas (swords), Bastos (clubs) — has ranks 1 through 7, plus 10, 11, and 12. The 1 of Oros is wild: it can stand in for any card in a meld (only one wild per meld), but it can also be used as a natural 1.' },
       { title: 'Your hand', body: 'You will always hold seven cards. On your turn, draw one card from the stock or the discard pile, then discard one — so you always have seven cards in your hand.' },
       { title: 'Runs', body: 'A run is three or more cards of the same suit, in order. Because the deck skips 8 and 9, the sequence flows right from 7 to 10 — so 6-7-10 is a valid run, and 11-12-1 is also a valid run. The wild 1 of Oros can fill in anywhere a card is needed. Two limits: it cannot be used as a second wild in a chinchon win — but if two 1s of Oros are in a trio, one must be the actual 1 of Oros. Otherwise it can be any card, anywhere.' },
       { title: 'Sets', body: 'A set is three or more cards of the same rank, any suits — like three 10s.' },
-      { title: 'Closing', body: 'When your 7 cards are melds with a small leftover, you can close. A clean close is a 4-card meld plus a 3-card meld with nothing left — that scores −10. You can also close with two 3-card melds and one leftover card worth 5 or less.' },
+      { title: 'Closing', body: 'When your 7 cards are melds with a small leftover, you can close. A clean close is a 4-card meld plus a 3-card meld with nothing left — that scores −10. You can also close with two 3-card melds and one leftover card worth 5 or less. After a close that is not a Chinchon, the other active players lay down their melds and can lay off leftover cards onto table melds. A 2-player hand has 1 lay-off pass; 3 or more active players have 2 passes.' },
       { title: 'Scoring', body: 'The computer keeps the score — you never do. After everyone reveals their hands, the computer counts each player\'s leftover cards. Face cards 10, 11, 12 count as 10 each; the 1 of Oros counts as 0 (it\'s wild); other cards count their number. A clean close by the closer scores −10. The floor is −50 — but you don\'t win automatically at −50; it just means you\'re the farthest from the 101-out line.' },
-      { title: 'Out and match', body: 'Players who reach 101 or more points are out — eliminated on their own, by their own score. More than one player can be eliminated in the same round, until only one player remains standing as the winner. 2 to 7 players.' },
+      { title: 'Out and match', body: 'Players who reach 101 or more points are out. More than one player can be eliminated in the same round. The last player remaining under 101 wins, unless someone hits Chinchon first. If every remaining player crosses 101 on the same hand, the lowest total score wins. 2 to 7 players.' },
     ],
   },
   {
@@ -1136,7 +1140,7 @@ const RULES_EN = [
     id: 'smokingBreak',
     mode: 'Smoking Break Mode',
     sections: [
-      { title: 'Rules', body: 'Smoking Break uses Classic rules with a 30-second turn clock that starts when it is your turn (auto-plays on timeout), out at 51 — fast 3-minute matches. Premier Pass to host; anyone can join by invite or Quick Play.' },
+      { title: 'Rules', body: 'Smoking Break uses Classic rules with a 17-second turn clock that starts when it is your turn (auto-plays on timeout), out at 51 — fast-paced turns. Premier Pass to host; anyone can join by invite or Quick Play.' },
     ],
   },
 ];
@@ -1146,14 +1150,14 @@ const RULES_ES = [
   {
     mode: 'Modo Clasico:',
     sections: [
-      { title: 'Como ganar:', body: 'Ganas el Chinchon dejando las 7 cartas en meles, sin nada de sobrante — eso es un chinchon, y ganas la mano directamente. Si no puedes armar la mano perfecta, ganas teniendo los puntos sobrantes mas bajos cuando termina la partida.' },
+      { title: 'Como ganar:', body: 'Ganas una partida Clasica cerrando con un Chinchon — las 7 cartas en una sola combinacion — que gana la partida entera, o siendo el ultimo jugador que sigue por debajo de 101 puntos. Si todos los jugadores que quedan cruzan 101 en la misma mano, gana el puntaje total mas bajo.' },
       { title: 'La baraja:', body: 'Jugamos con 80 cartas: dos barajas españolas de 40. Cada palo — Oros, Copas, Espadas, Bastos o equivalentes  — tiene los numeros del 1 al 7, mas el 10, el 11 y el 12. El 1 de Oros es comodin: puede ocupar el lugar de cualquier carta en un mele (solo un comodin por mele), pero tambien puede usarse como un 1 natural.' },
       { title: 'Tu mano:', body: 'Siempre tendras siete cartas. En tu turno, robas una carta del mazo o de la pila de descarte, y luego debes descartar una — asi siempre tienes siete cartas en la mano.' },
       { title: 'Escaleras:', body: 'Una escalera es tres o mas cartas del mismo palo, en orden. Como la baraja salta el 8 y el 9, la secuencia pasa del 7 al 10 — asi que 6-7-10 es una escalera valida, y tambien lo es 11-12-1. El comodin 1 de Oros puede llenar cualquier hueco. Dos limites: no puede usarse como segundo comodin en un chinchon — pero si hay dos 1 de Oros en un trio, uno debe ser el 1 de Oros real. Fuera de eso, puede ser cualquiera, en cualquier lugar.' },
       { title: 'Grupos:', body: 'Un grupo es tres o mas cartas del mismo numero, de cualquier palo — como tres 10.' },
-      { title: 'Cerrar:', body: 'Cuando tus 7 cartas forman meles con un pequeño sobrante, puedes cerrar. Un cierre limpio es un mele de 4 mas un mele de 3 sin nada de sobrante — eso suma −10. O dos meles de 3 con una carta sobrante que valga 5 o menos.' },
+      { title: 'Cerrar:', body: 'Cuando tus 7 cartas forman meles con un pequeño sobrante, puedes cerrar. Un cierre limpio es un mele de 4 mas un mele de 3 sin nada de sobrante — eso suma −10. O dos meles de 3 con una carta sobrante que valga 5 o menos. Tras un cierre que no es Chinchon, los demas jugadores activos bajan sus meles y pueden pegar cartas sobrantes. Con 2 jugadores activos hay 1 ronda para pegar; con 3 o mas hay 2.' },
       { title: 'Puntaje:', body: 'La computadora lleva el puntaje — tu nunca. Cuando todos muestran sus manos, la computadora cuenta las cartas sobrantes de cada jugador. Las figuras 10, 11, 12 valen 10 cada una; el 1 de Oros vale 0 (es comodin); las demas cartas valen su numero. Un cierre limpio del que cierra suma −10. El piso es −50 — pero no ganas automaticamente con −50; solo significa que estas mas lejos de la linea de salida en 101.' },
-      { title: 'Salida y partida:', body: 'Los jugadores que llegan a 101 puntos o mas quedan fuera — eliminados por su propia cuenta, por su propio puntaje. Mas de un jugador puede quedar fuera en la misma ronda, hasta que solo quede un jugador en pie como ganador. De 2 a 7 jugadores.' },
+      { title: 'Salida y partida:', body: 'Los jugadores que llegan a 101 puntos o mas quedan fuera. Mas de un jugador puede quedar fuera en la misma ronda. Gana el ultimo jugador que sigue por debajo de 101, salvo que alguien haga Chinchon antes. Si todos los que quedan cruzan 101 en la misma mano, gana el puntaje total mas bajo. De 2 a 7 jugadores.' },
     ],
   },
   {
@@ -1183,7 +1187,7 @@ const RULES_ES = [
     id: 'smokingBreak',
     mode: 'Modo Pausa de Cigarro:',
     sections: [
-      { title: 'Reglas:', body: 'Pausa de Cigarro usa las reglas clasicas, con un reloj de 30 segundos por turno que empieza cuando es tu turno (juega solo al acabarse el tiempo), y quedas fuera a 51 — partidas rapidas de 3 minutos. Hace falta el Pase Premier para organizar; cualquiera puede unirse por invitacion o Partida rapida.' },
+      { title: 'Reglas:', body: 'Pausa de Cigarro usa las reglas clásicas, con un reloj de 17 segundos por turno que empieza cuando es tu turno (juega solo al acabarse el tiempo), y quedas fuera a 51 — turnos de ritmo rápido. Hace falta el Pase Premier para organizar; cualquiera puede unirse por invitación o Partida rápida.' },
     ],
   },
 ];
@@ -1262,8 +1266,8 @@ const state = {
   lobbyToken: null,
   lobbyName: null,
   sessionToken: null,
-  cardDeck: 'classic',
-  unlockedDecks: ['classic'],
+  cardDeck: 'stained-glass',
+  unlockedDecks: ['stained-glass', 'classic'],
 };
 
 const $ = (id) => {
@@ -1527,15 +1531,12 @@ function showJoinPane() {
   $('solo-pane').classList.add('hidden');
 }
 
-// Dec 15, 2026 (Dannel): welcome coins only for accounts made before 31 Jan 2027
-// (midnight Pacific); keep equal to WELCOME_UNTIL in src/coins.js.
-var WELCOME_UNTIL = Date.parse('2027-01-31T08:00:00Z'); // var: applyLang may run before this line
 function applyLang() {
 
   document.documentElement.lang = lang;
   $('title').textContent = t('title');
   if (window.ChinchonLegal) window.ChinchonLegal.renderChrome(lang);
-  else document.title = lang === 'es' ? 'Play Chinchón — Juego de Cartas Español Online' : 'Play Chinchón — Spanish Card Game Online';
+  else document.title = lang === 'es' ? 'Play Chinchón — Juego de Cartas Español Online' : 'Play Chinchón Online — Spanish Card Game in Your Browser';
   document.querySelectorAll('[data-i18n]').forEach((el) => {
     const key = el.dataset.i18n;
     if (key) el.textContent = t(key);
@@ -1547,9 +1548,9 @@ function applyLang() {
   if (typeof paintLandingPreview === 'function') paintLandingPreview();
   const landingRules = document.getElementById('btn-landing-rules');
   if (landingRules) {
-    landingRules.setAttribute('href', lang === 'es' ? '/rules?lang=es' : '/rules');
-    landingRules.setAttribute('aria-label', t('rules'));
-    landingRules.setAttribute('title', t('rules'));
+    landingRules.setAttribute('href', '#home-guide');
+    landingRules.setAttribute('aria-label', t('howToPlayChinchon'));
+    landingRules.setAttribute('title', t('howToPlayChinchon'));
   }
   const lobbyRules = document.getElementById('btn-rules-top');
   if (lobbyRules) lobbyRules.setAttribute('aria-label', t('rules'));
@@ -1576,6 +1577,7 @@ function applyLang() {
   renderAnnouncements();
   fillPromoInputs();
   renderShopPromo();
+  renderShopFootnotes();
   // Re-render game if we're already in it (so labels update live).
   if (state.view) render();
   if (postMatchSummary && $('postmatch-xp') && !$('postmatch-xp').classList.contains('hidden')) {
@@ -1671,7 +1673,7 @@ async function createRoom(visibility, bots, mode = 'multi', deck) {
   $('room-code').textContent = res.code;
   showWaitingView();
   if (mode === 'multi') showShareLink(res.code);
-  renderRoomDeck({ isHost: true, cardDeck: res.cardDeck || payload.deck || 'classic', unlockedDecks: state.unlockedDecks });
+  renderRoomDeck({ isHost: true, cardDeck: res.cardDeck || payload.deck || 'stained-glass', unlockedDecks: state.unlockedDecks });
   $('create-choices').classList.add('hidden');
   if (status) status.textContent = 'Room ' + res.code + ' — waiting for players…';
   const seatEl = $('room-seatid');
@@ -1917,6 +1919,7 @@ async function joinByCode(code) {
   const seatEl = $('room-seatid');
   if (seatEl && res.seatId) seatEl.textContent = 'SeatID: ' + res.seatId.slice(-3);
   showWaitingView();
+  showShareLink(code);
   wireHostStart();
   watchRoom().catch(() => null);
   state.pollTimer = setInterval(watchRoom, 1500);
@@ -2020,7 +2023,7 @@ function shownView(live) {
 // waits until the watched replay has finished, so it never shows while a bot is
 // still visibly moving. Controls still follow the server (§6a), only the words wait.
 window.__yourTurnShown = (live, replaying) => !!(live && live.isYourTurn) && !replaying;
-// Smoking Break: the 30s clock starts only when YOUR TURN is actually showing
+// Smoking Break: the 17s clock starts only when YOUR TURN is actually showing
 // (bots finished replaying, deal/shuffle done). busy = replay/deal/shuffle.
 window.__turnClockClientReady = (live, busy) => {
   if (!live || live.gameMode !== 'smokingBreak' || live.gameOver || live.roundEnd || live.paused) return false;
@@ -2037,6 +2040,30 @@ window.__turnClockShouldShow = (live, busy) => {
   if (busy) return false;
   if (live.isYourTurn) return !!(live.started && (live.phase === 'draw' || live.phase === 'discard'));
   return true;
+};
+// Smoking Break table halo: remaining seconds from the live deadline, for every
+// seat. Hidden on hold (no deadline), round end, and game over. Pause keeps the
+// frozen value. Turn length comes from turnSeconds, never a hardcoded clock.
+window.__tableTurnClockSeconds = (live, now) => {
+  if (!live || !Number.isFinite(live.turnDeadline)) return null;
+  const t = Number.isFinite(now) ? now : Date.now();
+  return Math.max(0, Math.ceil((live.turnDeadline - t) / 1000));
+};
+window.__tableTurnClockShouldShow = (live, busy) => {
+  if (!live || live.gameMode !== 'smokingBreak' || !Number.isFinite(live.turnDeadline)) return false;
+  if (live.gameOver || live.roundEnd) return false;
+  if (live.paused) return true;
+  if (live.phase !== 'draw' && live.phase !== 'discard') return false;
+  if (busy) return false;
+  return true;
+};
+window.__tableTurnClockFrac = (live, now) => {
+  if (!live || !Number.isFinite(live.turnDeadline)) return null;
+  const t = Number.isFinite(now) ? now : Date.now();
+  const left = Math.max(0, Math.ceil((live.turnDeadline - t) / 1000));
+  const total = Number.isFinite(live.turnSeconds) && live.turnSeconds > 0 ? live.turnSeconds : null;
+  if (total == null) return 1;
+  return Math.max(0, Math.min(1, left / total));
 };
 // Dec 15, 2026 (Dannel): while a watched turn replays, the lay-off board (which
 // replaces your hand) waits for the replayed close to reach the table.
@@ -2561,7 +2588,7 @@ let shuffledLook = null;
 function applyTable(saved) {
   if (shuffledLook && shuffledLook.redHot) {
     document.body.classList.add('table-red-hot');
-    document.body.classList.remove('table-green-felt', 'table-rainbow-felt');
+    document.body.classList.remove('table-green-felt', 'table-rainbow-felt', 'table-oro-felt');
     return;
   }
   document.body.classList.remove('table-red-hot');
@@ -2569,6 +2596,7 @@ function applyTable(saved) {
   const id = window.ChinchonShop.resolveTable(saved, open);
   document.body.classList.toggle('table-green-felt', id === 'green-felt');
   document.body.classList.toggle('table-rainbow-felt', id === 'rainbow-felt');
+  document.body.classList.toggle('table-oro-felt', id === 'oro-felt');
 }
 // Save a choice: on the server when signed in (it checks ownership), and on
 // this device as the guest fallback (free items only).
@@ -2598,7 +2626,7 @@ function renderSoundToggle() {
   applyCardBack(shuffledLook && shuffledLook.back ? shuffledLook.back : savedBack());
   if (shuffledLook && shuffledLook.redHot) {
     document.body.classList.add('table-red-hot');
-    document.body.classList.remove('table-green-felt', 'table-rainbow-felt');
+    document.body.classList.remove('table-green-felt', 'table-rainbow-felt', 'table-oro-felt');
   } else {
     applyTable(savedTable());
   }
@@ -2659,8 +2687,9 @@ if (window.ChinchonSound && window.ChinchonSound.setAmbienceWanted) {
 const SG_SUIT_FILE = { Oros: 'oros', Copas: 'copas', Espadas: 'espadas', Bastos: 'bastos' };
 const SG_RANK_OK = { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1, 10: 1, 11: 1, 12: 1 };
 // Art decks share the same file names; only the folder changes.
-const ART_DECKS = { 'stained-glass': 1, birra: 1, hispania: 1, americana: 1 };
-function artDeckOf(deck) { return ART_DECKS[deck] ? deck : 'classic'; }
+const ART_DECKS = { 'stained-glass': 1, hispania: 1, americana: 1 };
+const DEFAULT_CARD_DECK = 'stained-glass';
+function artDeckOf(deck) { return ART_DECKS[deck] ? deck : (deck === 'classic' ? 'classic' : DEFAULT_CARD_DECK); }
 function artDeckDir() {
   return typeof state !== 'undefined' && ART_DECKS[state.cardDeck] ? state.cardDeck : 'stained-glass';
 }
@@ -2669,14 +2698,14 @@ const artDecksWarmed = {};
 function noteCardDeck(deck) {
   // Room deck only. Do not consult the viewer's unlocks: every player at the
   // table renders the host's chosen deck, even if they have not unlocked it.
-  state.cardDeck = deck === 'stained-glass' || deck === 'birra' || deck === 'hispania' || deck === 'americana' ? deck : 'classic';
+  state.cardDeck = deck === 'classic' ? 'classic' : (ART_DECKS[deck] ? deck : DEFAULT_CARD_DECK);
   const game = document.getElementById('game');
   if (game) game.classList.toggle('deck-stained', state.cardDeck !== 'classic');
   if (state.cardDeck !== 'classic') warmStainedGlass();
   applyHispaniaTableBack();
 }
 function usingStainedGlass() {
-  return state.cardDeck === 'stained-glass' || state.cardDeck === 'birra' || state.cardDeck === 'hispania' || state.cardDeck === 'americana';
+  return !!(state.cardDeck && ART_DECKS[state.cardDeck]);
 }
 function stainedGlassSrc(card) {
   const suit = card && SG_SUIT_FILE[card.suit];
@@ -2703,11 +2732,12 @@ function warmStainedGlass() {
   }
 }
 const DECK_PREF_KEY = 'chinchonDeck';
-const DEFAULT_UNLOCKED_DECKS = ['classic'];
+const DEFAULT_UNLOCKED_DECKS = ['stained-glass', 'classic'];
 function noteUnlockedDecks(list) {
   const next = Array.isArray(list) ? list : DEFAULT_UNLOCKED_DECKS;
   state.unlockedDecks = next.filter((d) => d === 'classic' || ART_DECKS[d]);
-  if (!state.unlockedDecks.includes('classic')) state.unlockedDecks.unshift('classic');
+  if (!state.unlockedDecks.includes('classic')) state.unlockedDecks.push('classic');
+  if (!state.unlockedDecks.includes('stained-glass')) state.unlockedDecks.unshift('stained-glass');
 }
 function viewerUnlockedDecks() {
   return Array.isArray(state.unlockedDecks) && state.unlockedDecks.length
@@ -2719,24 +2749,25 @@ function deckIsUnlocked(deck) {
 }
 function deckNameOf(deck) {
   if (deck === 'stained-glass') return t('deckStained');
-  if (deck === 'birra') return t('deckBirra');
   if (deck === 'hispania') return t('deckHispania');
   if (deck === 'americana') return t('deckAmericana');
-  return t('deckClassic');
+  if (deck === 'classic') return t('deckClassic');
+  return t('deckStained');
 }
 function rememberedCardDeck() {
   try {
     const saved = localStorage.getItem(DECK_PREF_KEY);
-    return saved === 'stained-glass' || saved === 'birra' || saved === 'hispania' || saved === 'americana' ? saved : 'classic';
-  } catch { return 'classic'; }
+    if (saved === 'classic' || ART_DECKS[saved]) return saved;
+    return DEFAULT_CARD_DECK;
+  } catch { return DEFAULT_CARD_DECK; }
 }
 // Dec 11, 2026: the shop is the only place to choose a deck. The solo screen
 // and the waiting room show the current deck and an "Open shop" button.
 // applyDeckChoice validates a deck (a deck you do not own falls back to
-// Classic), optionally remembers it on this device, and refreshes the lines.
+// Stained Glass), optionally remembers it on this device, and refreshes the lines.
 function applyDeckChoice(deck, save) {
   let value = artDeckOf(deck);
-  if (!deckIsUnlocked(value)) value = 'classic';
+  if (!deckIsUnlocked(value)) value = DEFAULT_CARD_DECK;
   if (save) {
     try { localStorage.setItem(DECK_PREF_KEY, value); } catch { /* private mode */ }
   }
@@ -2752,9 +2783,9 @@ function currentDeckPref() {
 }
 function updateDeckLines() {
   const solo = document.getElementById('solo-deck-name');
-  if (solo) solo.textContent = deckNameOf(state.soloDeck || 'classic');
+  if (solo) solo.textContent = deckNameOf(state.soloDeck || DEFAULT_CARD_DECK);
   const room = document.getElementById('room-deck-name');
-  const shown = artDeckOf(state.roomDeckShown || state.cardDeck || 'classic');
+  const shown = artDeckOf(state.roomDeckShown || state.cardDeck || DEFAULT_CARD_DECK);
   if (room) room.textContent = deckNameOf(shown);
   // Dec 16, 2026 (Dannel): the host picks the deck on the Create room screen,
   // from decks they already own (moved from the waiting room, which now only
@@ -2776,23 +2807,23 @@ function updateDeckLines() {
       pick.replaceChildren(...owned.map((d) => { const o = document.createElement('option'); o.value = d; o.textContent = deckNameOf(d); return o; }));
       pick.dataset.key = key;
       const pref = artDeckOf(keep || currentDeckPref());
-      pick.value = owned.includes(pref) ? pref : 'classic';
+      pick.value = owned.includes(pref) ? pref : DEFAULT_CARD_DECK;
     }
   }
 }
-// The deck the host chose for a new room (only an owned one; else Classic).
+// The deck the host chose for a new room (only an owned one; else Stained Glass).
 function createDeckChoice() {
   const pick = document.getElementById('create-deck-select');
   const row = document.getElementById('create-deck-row');
-  const deck = pick && row && !row.classList.contains('hidden') ? pick.value : 'classic';
-  return deckIsUnlocked(deck) ? deck : 'classic';
+  const deck = pick && row && !row.classList.contains('hidden') ? pick.value : (currentDeckPref() || DEFAULT_CARD_DECK);
+  return deckIsUnlocked(deck) ? deck : DEFAULT_CARD_DECK;
 }
 document.getElementById('create-deck-select')?.addEventListener('change', () => playSound('tap'));
 function soloDeckChoice() {
   const pick = document.getElementById('solo-deck-select');
   const row = document.getElementById('solo-deck-row');
   const deck = pick && row && !row.classList.contains('hidden') ? pick.value : currentDeckPref();
-  return deckIsUnlocked(deck) ? deck : 'classic';
+  return deckIsUnlocked(deck) ? deck : DEFAULT_CARD_DECK;
 }
 document.getElementById('solo-deck-select')?.addEventListener('change', (e) => {
   playSound('tap');
@@ -3071,7 +3102,7 @@ function render() {
       ? `${t('eliminated')}: ${outNames.join(', ')}`
       : '';
 
-    // Rematch pending window (90s countdown, or held by host). Lobby watchers
+    // Rematch pending window (15s countdown from the server, or held by host). Lobby watchers
     // can join the rematch; the starter (host) may HOLD the countdown (tap
     // again to resume) — there is no "start now" button; it auto-starts at 0.
     const pendingEl = $('go-pending');
@@ -3173,9 +3204,15 @@ function render() {
   const handKey = v.yourHand.map((c) => c.id).sort().join(',');
   if (arranging) {
     if (!state.closeMode || !state.closeMode.arrange || (state.closeMode.handKey !== handKey && !pendingClose && !pickingThrow)) {
+      const heldIds = new Set(v.yourHand.map((c) => c.id));
+      const survivingGroups = (groups) => (Array.isArray(groups) ? groups : [])
+        .map((g) => g.filter((id) => heldIds.has(id)))
+        .filter((g) => g.length > 0);
+      // Keep laid groups across the 8-to-7 hand change after Discard & close.
+      // Dropping them rebuilt closeMode with [] and Confirm then posted no melds.
       const kept = Array.isArray(state.pendingCloseMelds)
         ? state.pendingCloseMelds.map((g) => [...g])
-        : (state.closeMode && state.closeMode.arrange && state.closeMode.handKey === handKey ? state.closeMode.groups : []);
+        : survivingGroups(state.closeMode && state.closeMode.arrange ? state.closeMode.groups : []);
       state.closeMode = {
         groups: kept, sel: new Set(), handKey, msg: (state.closeMode && state.closeMode.msg) || '', arrange: true,
         pickingThrow: !!(state.closeMode && state.closeMode.pickingThrow),
@@ -3544,18 +3581,22 @@ async function confirmArrangeInner() {
     cm.committing = true;
     state.pendingCloseMelds = melds;
     await doDiscard(card, true);
-    const leftover = state.pendingCloseMelds;
-    state.pendingCloseMelds = null;
-    if (state.view && state.view.phase === 'arrange' && leftover) {
+    // Post the groups captured at Confirm. Re-reading pendingCloseMelds after
+    // the discard poll could see [] if render rebuilt closeMode first.
+    if (state.view && state.view.phase === 'arrange') {
       if (state.closeMode && state.closeMode.arrange) {
-        state.closeMode.groups = leftover.map((g) => [...g]);
+        state.closeMode.groups = melds.map((g) => [...g]);
         state.closeMode.sel = new Set();
         state.closeMode.pendingDiscard = null;
       }
-      await apiPost('/api/close-confirm', { melds: leftover });
-    } else if (state.closeMode) {
-      state.closeMode.committing = false;
-      render();
+      state.pendingCloseMelds = null;
+      await apiPost('/api/close-confirm', { melds });
+    } else {
+      state.pendingCloseMelds = null;
+      if (state.closeMode) {
+        state.closeMode.committing = false;
+        render();
+      }
     }
     return;
   }
@@ -3672,17 +3713,48 @@ function feltCard(c) {
   return `<span class="fm-card ${faceClass(c)}">` + cardFaceHtml(c, { compact: true }) + '</span>';
 }
 
-// Table-meld zoom: tap with no selected card (or when you cannot attach) opens
-// a large overlay; a selected-card tap still attaches; press-and-hold peeks.
+// Table-meld gestures (Dec 29, 2026): double-tap or press-and-hold zooms;
+// a single tap lays off the selected card. A lone tap with nothing selected
+// (or when lay-offs are not allowed) only shows a short hint.
 const MELD_ZOOM_HOLD_MS = 350;
-const meldZoom = { open: false, index: null, armed: false, pointerDown: false, groups: null, view: null };
+const MELD_DOUBLE_TAP_MS = 280;
+const meldZoom = { open: false, index: null, armed: false, pointerDown: false, groups: null, view: null, pendingTap: null };
 
-function meldPointerIntent({ inspectable, canAttach, selectedCount, longPress }) {
-  if (longPress) return (inspectable || canAttach) ? 'zoom' : 'none';
+function meldPointerIntent({ inspectable, canAttach, selectedCount, longPress, doubleTap }) {
+  if (longPress || doubleTap) return (inspectable || canAttach) ? 'zoom' : 'none';
   if (canAttach && selectedCount === 1) return 'attach';
   if (canAttach && selectedCount > 1) return 'help';
-  if (inspectable) return 'zoom';
+  if (inspectable) return 'hint';
   return 'none';
+}
+
+function clearMeldPendingTap() {
+  const pending = meldZoom.pendingTap;
+  if (pending && pending.timer) clearTimeout(pending.timer);
+  meldZoom.pendingTap = null;
+}
+
+function meldTapIsDouble(meldIndex) {
+  const pending = meldZoom.pendingTap;
+  return !!(pending && pending.index === meldIndex && (Date.now() - pending.at) <= MELD_DOUBLE_TAP_MS);
+}
+
+function noteMeldTap(meldIndex, onSingle) {
+  clearMeldPendingTap();
+  const pending = { index: meldIndex, at: Date.now(), timer: null };
+  pending.timer = setTimeout(() => {
+    if (meldZoom.pendingTap !== pending) return;
+    meldZoom.pendingTap = null;
+    onSingle();
+  }, MELD_DOUBLE_TAP_MS);
+  meldZoom.pendingTap = pending;
+}
+
+function showMeldTapHint(group) {
+  const canAttach = !!(group && group.canAttach);
+  const text = (canAttach && state.selected.size === 0) ? t('meldTapHint') : t('meldZoomHint');
+  state.layoffMsg = { text, until: Date.now() + 4000 };
+  $('layoff-status').textContent = text;
 }
 
 function meldZoomShouldDismiss({ roomOpen, showingTable, meldIndex, meldCount }) {
@@ -3700,6 +3772,7 @@ function closeMeldZoom() {
   meldZoom.open = false;
   meldZoom.index = null;
   meldZoom.armed = false;
+  clearMeldPendingTap();
   const el = document.getElementById('meld-zoom');
   if (el) el.classList.add('hidden');
 }
@@ -3748,6 +3821,7 @@ function paintMeldZoom() {
 function openMeldZoom(meldIndex) {
   const groups = meldZoom.groups;
   if (!groups || !groups[meldIndex]) return;
+  clearMeldPendingTap();
   meldZoom.open = true;
   meldZoom.index = meldIndex;
   meldZoom.armed = false;
@@ -3778,21 +3852,34 @@ function bindMeldInspect(el, meldIndex, group) {
   let held = false;
   let startX = 0;
   let startY = 0;
+  let secondTap = false;
   const clearHold = () => { if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; } };
-  const intentNow = (longPress) => meldPointerIntent({
+  const intentNow = ({ longPress = false, doubleTap = false } = {}) => meldPointerIntent({
     inspectable: true,
     canAttach: !!group.canAttach,
     selectedCount: state.selected.size,
     longPress,
+    doubleTap,
   });
   const runIntent = (intent) => {
     if (intent === 'attach' || intent === 'help') attachTo(meldIndex);
     else if (intent === 'zoom') openMeldZoom(meldIndex);
+    else if (intent === 'hint') showMeldTapHint(group);
+  };
+  const finishTap = (asDouble) => {
+    if (asDouble) {
+      clearMeldPendingTap();
+      runIntent(intentNow({ doubleTap: true }));
+      return;
+    }
+    noteMeldTap(meldIndex, () => runIntent(intentNow()));
   };
   el.addEventListener('pointerdown', (e) => {
     if (e.button != null && e.button !== 0) return;
     meldZoom.pointerDown = true;
     held = false;
+    secondTap = meldTapIsDouble(meldIndex);
+    if (secondTap) clearMeldPendingTap();
     startX = e.clientX;
     startY = e.clientY;
     try { el.setPointerCapture(e.pointerId); } catch (_) { /* older browsers */ }
@@ -3800,7 +3887,8 @@ function bindMeldInspect(el, meldIndex, group) {
     holdTimer = setTimeout(() => {
       holdTimer = null;
       held = true;
-      runIntent(intentNow(true));
+      secondTap = false;
+      runIntent(intentNow({ longPress: true }));
     }, MELD_ZOOM_HOLD_MS);
   });
   el.addEventListener('pointermove', (e) => {
@@ -3810,21 +3898,22 @@ function bindMeldInspect(el, meldIndex, group) {
   const endPointer = (e, cancelled) => {
     meldZoom.pointerDown = false;
     const wasHeld = held;
+    const wasSecond = secondTap;
     clearHold();
     held = false;
-    if (cancelled || wasHeld) {
-      if (e) { e.preventDefault(); e.stopPropagation(); }
-      return;
-    }
-    runIntent(intentNow(false));
+    secondTap = false;
+    if (e) { e.preventDefault(); e.stopPropagation(); }
+    if (cancelled || wasHeld) return;
+    finishTap(wasSecond);
   };
   el.addEventListener('pointerup', (e) => endPointer(e, false));
   el.addEventListener('pointercancel', (e) => endPointer(e, true));
   el.addEventListener('contextmenu', (e) => e.preventDefault());
+  el.addEventListener('dblclick', (e) => { e.preventDefault(); e.stopPropagation(); });
   el.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' && e.key !== ' ') return;
     e.preventDefault();
-    runIntent(intentNow(false));
+    finishTap(meldTapIsDouble(meldIndex));
   });
 }
 
@@ -4201,11 +4290,12 @@ function openBotCard(card) {
   const bio = card.bio ? (card.bio[lang] || card.bio.en || "") : "";
   const rec = t("botCardRecord").replace("{g}", String(card.games || 0)).replace("{w}", String(card.wins || 0));
   const lv = t("levelTag").replace("{n}", String(card.level || 0));
+  const mark = card.emoji || String(card.name || "?").replace(/\.Bot$/i, "").slice(0, 1);
   pop.innerHTML =
     "<button type=\"button\" class=\"bot-card-x\" aria-label=\"" + escapeHtml(t("botCardClose")) + "\">×</button>" +
-    "<div class=\"bot-card-head\">" + (card.emoji ? "<span class=\"bot-avatar\" style=\"background:" + escapeHtml(card.color || "#7c4dff") + "\">" + escapeHtml(card.emoji) + "</span>" : "") +
+    "<div class=\"bot-card-head\"><span class=\"bot-avatar\" style=\"background:" + escapeHtml(card.color || "#7c4dff") + "\">" + escapeHtml(mark) + "</span>" +
     "<div><div class=\"bot-card-name\">" + escapeHtml(card.name || "") + "</div>" +
-    "<div class=\"bot-card-meta\">" + escapeHtml(lv) + " · " + escapeHtml(rec) + "</div></div></div>" +
+    "<div class=\"bot-card-meta bot-card-level\">" + escapeHtml(lv) + " · " + escapeHtml(rec) + "</div></div></div>" +
     (bio ? "<p class=\"bot-card-bio\">" + escapeHtml(bio) + "</p>" : "");
   pop.addEventListener("click", (ev) => ev.stopPropagation());
   const x = pop.querySelector(".bot-card-x");
@@ -4225,7 +4315,7 @@ function levelBadgeBand(level) {
   if (n < 25) return { band: 'copas', fill: '#6e0006', stroke: '#f4f1ea', outerW: 1.8, rim: false, dbl: true, dots: false };
   if (n < 50) return { band: 'espadas', fill: '#002e72', stroke: '#f4f1ea', outerW: 1.8, rim: false, dbl: true, dots: true };
   if (n < 100) return { band: 'oros', fill: '#735308', stroke: '#f4f1ea', outerW: 1.8, rim: false, dbl: true, dots: true };
-  return { band: 'chinchon', fill: '#1a1d24', stroke: '#ffcf4d', outerW: 2.2, rim: false, dbl: true, dots: true };
+  return { band: 'chinchon', fill: '#1a1d24', stroke: '#F4BE37', outerW: 2.2, rim: false, dbl: true, dots: true };
 }
 function levelBadgeSvg(level, opts) {
   const n = Math.max(0, Math.floor(Number(level) || 0));
@@ -4322,9 +4412,7 @@ function renderModeBanner(v) {
   el.textContent = on ? t('smokingBreakBanner') : '';
 }
 function turnClockSecondsLeft(v) {
-  if (!v || !Number.isFinite(v.turnDeadline)) return null;
-  if (v.paused) return Math.max(0, Math.ceil((v.turnDeadline - Date.now()) / 1000));
-  return Math.max(0, Math.ceil((v.turnDeadline - Date.now()) / 1000));
+  return window.__tableTurnClockSeconds(v, Date.now());
 }
 function tableBusyAnimating() {
   if (state.shadow || state.watchPlaying || state.shuffleGate) return true;
@@ -4338,10 +4426,31 @@ function tableBusyAnimating() {
 function turnClockClientReady(live) {
   return window.__turnClockClientReady(live || state.view, tableBusyAnimating());
 }
-function renderTurnClock(v) {
-  const el = $('turn-clock');
+function renderTableTurnClock(v) {
+  const el = typeof document !== 'undefined' ? document.getElementById('table-turn-clock') : null;
   if (!el) return;
   const live = v || state.view;
+  const show = window.__tableTurnClockShouldShow(live, tableBusyAnimating());
+  el.classList.toggle('hidden', !show);
+  el.classList.toggle('paused', !!(show && live && live.paused));
+  const num = el.querySelector ? el.querySelector('.table-turn-clock-num') : null;
+  if (!show) {
+    el.classList.remove('hot');
+    if (num) num.textContent = '';
+    if (el.style && el.style.setProperty) el.style.setProperty('--clock-frac', '0');
+    return;
+  }
+  const left = turnClockSecondsLeft(live);
+  if (num) num.textContent = left == null ? '' : String(left);
+  const frac = window.__tableTurnClockFrac(live, Date.now());
+  if (el.style && el.style.setProperty) el.style.setProperty('--clock-frac', String(frac == null ? 0 : frac));
+  el.classList.toggle('hot', left != null && left <= 5);
+}
+function renderTurnClock(v) {
+  const live = v || state.view;
+  renderTableTurnClock(live);
+  const el = $('turn-clock');
+  if (!el) return;
   const show = window.__turnClockShouldShow(live, tableBusyAnimating());
   el.classList.toggle('hidden', !show);
   if (!show) {
@@ -4559,7 +4668,7 @@ function renderLayoff(lo) {
   $('layoff-cards-label').textContent = t('yourCards');
 
   // The table melds are drawn face up on the felt (renderFelt); tap one to
-  // attach the selected card, or to zoom it when nothing is selected.
+  // attach the selected card, or double-tap to zoom.
 
   // Your remaining cards (only shown while it's your turn; otherwise hide).
   const handWrap = $('layoff-hand');
@@ -4583,6 +4692,9 @@ function renderLayoff(lo) {
   layBtn.textContent = t('laySelected');
   // Dec 15, 2026 (Dannel): the lay-off goes round twice and "Not yet" is
   // gone. The one button ends your turn; on your last turn it counts you.
+  // Dec 28, 2026: a 2-player hand has one pass, so yourLastTurn is already
+  // true and the button is the finish label (Ready / Listo), never the
+  // redundant "Done — one more round".
   readyBtn.textContent = lo.yourLastTurn === false ? t('doneRound') : t('ready');
   passBtn.textContent = t('pass');
   // Dec 9, 2026 (Dannel): with fewer than three cards nothing can be laid as a
@@ -5132,7 +5244,7 @@ function applyShuffledLook(roll) {
   if (roll.back) applyCardBack(roll.back);
   else applyHispaniaTableBack();
   document.body.classList.add('table-red-hot');
-  document.body.classList.remove('table-green-felt', 'table-rainbow-felt');
+  document.body.classList.remove('table-green-felt', 'table-rainbow-felt', 'table-oro-felt');
 }
 function clearShuffledLook() {
   shuffledLook = null;
@@ -5152,7 +5264,7 @@ function backNameOf(id) {
 function shuffledRevealFinals(res) {
   const lobby = Array.isArray(res.lobby) ? res.lobby : [];
   return {
-    deck: res.cardDeck || 'classic',
+    deck: res.cardDeck || 'stained-glass',
     mode: res.gameMode || 'classic',
     back: (res.cardDeck === 'hispania' && (res.hispaniaBack || state.hispaniaBack))
       ? (res.hispaniaBack || state.hispaniaBack)
@@ -5834,7 +5946,7 @@ function goToLobby() {
   state.code = null;
   state.seatId = null;
   state.sessionToken = null;
-  state.cardDeck = 'classic';
+  state.cardDeck = 'stained-glass';
   state.hispaniaBack = null;
   state.view = null;
   closeMeldZoom();
@@ -5983,6 +6095,16 @@ $('btn-gameplay-tutorial').onclick = () => {
 $('btn-landing-tutorial').onclick = () => {
   if (window.GuidedTutorial) window.GuidedTutorial.start('landing');
 };
+if ($('btn-guide-tutorial')) {
+  $('btn-guide-tutorial').onclick = () => {
+    if ($('btn-landing-tutorial')) $('btn-landing-tutorial').click();
+  };
+}
+if ($('btn-guide-guest')) {
+  $('btn-guide-guest').onclick = () => {
+    if ($('btn-play-guest')) $('btn-play-guest').click();
+  };
+}
 
 // Leave the global lobby entirely: drop the name + token on the server, clear
 // localStorage, stop polling, and return to the landing (name-entry) screen.
@@ -6549,8 +6671,20 @@ function renderCoins() {
       $('lobby-player-handle').classList.add('hidden');
     }
     if ($('lobby-player-level')) {
-      $('lobby-player-level').textContent = signed ? levelText : '';
-      $('lobby-player-level').classList.toggle('hidden', !signed);
+      const lv = $('lobby-player-level');
+      if (signed) {
+        const n = Number(state.account.level) || 0;
+        lv.innerHTML = levelBadgeSvg(n);
+        const label = levelAriaLabel(n);
+        lv.setAttribute('aria-label', label);
+        lv.setAttribute('title', label);
+      } else {
+        lv.innerHTML = '';
+        lv.textContent = '';
+        lv.removeAttribute('aria-label');
+        lv.removeAttribute('title');
+      }
+      lv.classList.toggle('hidden', !signed);
     }
     if ($('lobby-guest-signup')) {
       $('lobby-guest-signup').textContent = t('signUpLink');
@@ -6586,8 +6720,6 @@ function renderCoins() {
   applyTable(savedTable());
   // Signed in: the deck saved on the account wins (and is remembered here).
   applyDeckChoice(currentDeckPref(), !!(state.account && c && c.equipped && c.equipped.deck));
-  const gs = $('btn-shop-guest');
-  if (gs) gs.classList.toggle('hidden', !on || !!state.account);
   if (shopIsOpen()) renderShop();
 }
 function shopMsg(key) { if ($('shop-msg')) $('shop-msg').textContent = key ? t(key) : ''; }
@@ -6709,6 +6841,7 @@ function renderShopHeader(c) {
   if (bal) bal.classList.remove('hidden');
 }
 function membershipLine() {
+  if (state.account && state.account.admin) return t('accountAdmin');
   const m = state.membership || (state.coins && state.coins.pass) || {};
   if (m.active) return t('accountMember');
   return t('accountFree');
@@ -6919,7 +7052,9 @@ function renderShop() {
     }
     box.appendChild(ul);
   }
-  if (c.signedIn && !c.fullAccess) {
+  // The Have a code bar already redeems promo and full-access codes, so the
+  // older access-code toggle stays hidden whenever that bar is on the sheet.
+  if (c.signedIn && !c.fullAccess && !$('shop-promo')) {
     const codeWrap = shopEl('div', 'shop-code-wrap');
     const toggle = shopEl('button', 'link-btn dim-link shop-code-toggle', t('shopHaveCode'));
     toggle.type = 'button';
@@ -6956,13 +7091,19 @@ function renderShop() {
     }
     box.appendChild(codeWrap);
   }
-  box.appendChild(shopEl('p', 'dim shop-rules', t('shopRules')));
-  const sup = shopEl('p', 'dim shop-support', `${t('shopSupportLabel')} `);
-  const supLink = shopEl('a', 'shop-support-link', t('shopSupportEmail'));
-  supLink.href = `mailto:${t('shopSupportEmail')}`;
-  sup.appendChild(supLink);
-  box.appendChild(sup);
+  renderShopFootnotes();
   if (focused) { const f = document.getElementById(focused); if (f) f.focus(); }
+}
+function renderShopFootnotes() {
+  const rules = $('shop-rules');
+  if (rules) rules.textContent = t('shopRules');
+  const label = document.querySelector('#shop-support [data-i18n="shopSupportLabel"]');
+  if (label) label.textContent = t('shopSupportLabel');
+  const supLink = $('shop-support-link');
+  if (supLink) {
+    supLink.textContent = t('shopSupportEmail');
+    supLink.href = `mailto:${t('shopSupportEmail')}`;
+  }
 }
 // R55 (Dec 13, 2026, Dannel): shop deck preview. Four cards in the deck's own
 // art: the joker (the wild, 1 de Oros; this game has no separate joker card),
@@ -7040,7 +7181,7 @@ function passBuySeparately(catalog) {
   return { paid, coins, byKind, dollars };
 }
 function shopItemCard(it, c, eq) {
-  const card = shopEl('div', `shop-item shop-${it.kind}${it.owned || it.open ? ' owned' : ''}`);
+  const card = shopEl('div', `shop-item shop-kind-${it.kind}${it.owned || it.open ? ' owned' : ''}`);
   card.dataset.item = it.id;
   // Deck art is fetched only now, when the shop is open (never on page load).
   if (it.kind === 'deck') {
@@ -7052,7 +7193,7 @@ function shopItemCard(it, c, eq) {
     th.setAttribute('aria-expanded', 'false');
     // Dec 16, 2026 (Dannel): Classic showed a blank card; it wears its brand-mark wild.
     // Art decks use the real 1 de Oros face from the deck folder so Stained Glass
-    // and Birra never sit as empty cream rectangles while a tiny preview loads.
+    // never sits as an empty cream rectangle while a tiny preview loads.
     if (it.id === 'classic') th.innerHTML = MARCA_SMALL + '<span class="dt-horizon"></span>';
     else {
       th.classList.add('deck-thumb-art');
@@ -7138,9 +7279,8 @@ function renderPassCompare(c) {
   const box = shopEl('div', 'pass-compare');
   box.id = 'pass-compare';
   box.appendChild(shopEl('h4', 'pass-compare-title', t('passCompareTitle')));
-  box.appendChild(shopEl('p', 'dim', t('passCompareIncludes')));
   const ul = shopEl('ul', 'pass-compare-list');
-  for (const key of ['passCompareDecks', 'passCompareBacks', 'passCompareFelts', 'passCompareModes', 'passCompareExtras', 'passCompareBots', 'passCompareRedHot', 'passCompareUsername']) {
+  for (const key of ['passCompareDecks', 'passCompareBacks', 'passCompareFelts', 'passCompareModes', 'passCompareExtras', 'passCompareBots', 'passCompareRedHot', 'passCompareUsername', 'passCompareLifetime']) {
     ul.appendChild(shopEl('li', '', t(key)));
   }
   box.appendChild(ul);
@@ -7177,7 +7317,6 @@ function renderPassTab(panel, c) {
   if (!c.signedIn) panel.appendChild(shopEl('p', 'dim pass-note', t('passSignIn')));
   else if (!ps.active && !ps.buyEnabled) panel.appendChild(shopEl('p', 'dim pass-note', t('passBuyOff')));
   else if (c.testMode && !ps.active) panel.appendChild(shopEl('p', 'dim shop-test pass-note', t('shopTestMode')));
-  panel.appendChild(shopEl('p', 'pass-shuffled-perk', t('passShuffledPerk')));
   panel.appendChild(renderPassCompare(c));
 }
 async function passGo(url, btn) {
@@ -7944,8 +8083,6 @@ function renderWaitingRoom(res) {
   $('ready-count').textContent = humans >= 2
     ? (res.allReady ? t('allReadyStarting') : t('readyCount').replace('{n}', String(res.readyCount || 0)).replace('{m}', String(humans)))
     : t('waitForPlayer');
-  // Reactions: humans only
-  $('reaction-row').classList.toggle('hidden', !amSeated);
   // Fresh join toasts (never your own) and reactions, each shown once.
   const mine = (res.seatCards || []).find((c) => c.isYou);
   const joins = (res.joinNotices || []).filter((n) => !state.wrSeen.has('j' + n.seq));
@@ -7961,7 +8098,7 @@ function renderWaitingRoom(res) {
     popReaction(r.seat, r.id);
   }
   // Deck preview on join and whenever the host changes the deck.
-  const deck = res.cardDeck || 'classic';
+  const deck = res.cardDeck || 'stained-glass';
   if (state.wrPreviewDeck !== deck) { state.wrPreviewDeck = deck; flipDeckPreview(); }
   renderRoomSoundToggle();
   showTipCard();
@@ -8015,44 +8152,6 @@ $('btn-ready').onclick = async () => {
   }
   watchRoom().catch(() => null);
 };
-
-document.querySelectorAll('#reaction-row [data-reaction]').forEach((b) => {
-  b.onclick = async () => {
-    const id = b.dataset.reaction;
-    const r = await postJson('/api/room/react', { code: state.code, seat: state.seatId, reaction: id })
-      .then((x) => x.json().then((j) => ({ status: x.status, j }))).catch(() => null);
-    if (!r) return;
-    if (r.status === 429) { showLobbyToast(t('reactSlow')); return; }
-    if (r.j && r.j.ok && r.j.reaction) {
-      lobbyRoomState().wrSeen.add('r' + r.j.reaction.seq);
-      popReaction(r.j.reaction.seat, id);
-    }
-  };
-});
-
-// Share room: the phone share sheet where there is one, otherwise copy the link.
-function copyText(text) {
-  if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text);
-  return new Promise((resolve, reject) => {
-    const ta = document.createElement('textarea');
-    ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
-    document.body.appendChild(ta); ta.select();
-    let ok = false; try { ok = document.execCommand('copy'); } catch { /* ignore */ }
-    ta.remove();
-    ok ? resolve() : reject(new Error('copy failed'));
-  });
-}
-const isTouchPhone = () => !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
-$('btn-share-room').onclick = () => {
-  if (!state.code) return;
-  const url = window.__roomLinkFor(location.origin, state.code);
-  if (typeof navigator.share === 'function' && isTouchPhone()) {
-    navigator.share({ title: 'Chinchon', text: 'Chinchon · ' + state.code, url }).catch(() => null);
-    return;
-  }
-  copyText(url).then(() => showLobbyToast('✓ ' + t('linkCopied')), () => showLobbyToast(url));
-};
-$('btn-copy-code').addEventListener('click', () => showLobbyToast('✓ ' + t('copied')));
 
 // Waiting-room mute: the same setting as the table's 🔊 button (sound.js).
 function renderRoomSoundToggle() {

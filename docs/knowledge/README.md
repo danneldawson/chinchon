@@ -58,11 +58,11 @@ On Oct 2, 2026 Dannel settled four rule questions. **All four are in the code no
 | R37 | A run can wrap from 12 round to 1 (…11‑12‑1); refined Nov 3, 2026 by **R43**: the 1 ends the run, so 12‑1‑2 is not a run | `d8cc416`: `isValidRun` in `src/melds.js`; R43 on branch `fixes-nov3` (`test/run-wrap-r43.test.js`) |
 | R38 | The wild (1 de Oros) scores **0** | `d8cc416`: `cardValue` in `src/cards.js` and the client mirror `window.__cardVal` |
 | R39 | No lay-off timer, nudge or timeout | Always matched the code |
-| R40 | The pre-start countdown is **60s** | `6ef221e`: `server.js` (the rematch window is a separate 90s) |
+| R40 | The pre-start countdown is **60s** | `6ef221e`: `server.js` (the rematch window is a separate 15s, R66) |
 
 **Still open** (check with Dannel before changing behaviour):
-- a lone human in a multi room: 2 random bots (Sep 11) vs the Sep 14 audit that deletes
-  the room (`rules/lobby-and-session.md` §9);
+- a lone human in a multi room was settled by R48 (no Start fill) and **R65 (Dec 28, 2026)**:
+  countdown expiry with only the host seated adds one Wanape.Bot and starts;
 - share links: no link (Aug 20) vs Copy table link + WhatsApp (Sep 14 spec);
 - how much of the Sep 14 redesign spec was actually built (`preferences/ui-and-design.md`
   §10);

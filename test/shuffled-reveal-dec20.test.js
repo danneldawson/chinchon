@@ -14,7 +14,7 @@ const APP = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf
 const CSS = fs.readFileSync(path.join(__dirname, '..', 'public', 'style.css'), 'utf8');
 
 const FINALS = {
-  deck: 'birra',
+  deck: 'hispania',
   mode: 'minus10',
   back: 'rosa',
   bots: 3,
@@ -47,7 +47,7 @@ test('reveal order is deck, back, bots, live players, outing point, then winning
   const snap = reveal.snapshot();
   assert.deepStrictEqual(seen, ['deck', 'back', 'bots', 'live', 'out', 'xp']);
   assert.deepStrictEqual(snap.lockedOrder, ['deck', 'back', 'bots', 'live', 'out', 'xp']);
-  assert.strictEqual(snap.display.deck, 'birra');
+  assert.strictEqual(snap.display.deck, 'hispania');
   assert.strictEqual(snap.display.mode, 'minus10');
   assert.strictEqual(snap.display.back, 'rosa');
   assert.strictEqual(snap.display.bots, 3);
@@ -96,7 +96,7 @@ test('prefers-reduced-motion settles every slot immediately', () => {
   const reveal = createReveal({ reducedMotion: true });
   const snap = reveal.start(FINALS);
   assert.deepStrictEqual(snap.lockedOrder, ['deck', 'back', 'bots', 'live', 'out', 'xp']);
-  assert.strictEqual(snap.display.deck, 'birra');
+  assert.strictEqual(snap.display.deck, 'hispania');
   assert.strictEqual(snap.display.xp, 1250);
   assert.strictEqual(snap.running, false);
   reveal.stop();

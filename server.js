@@ -6,7 +6,9 @@
 // (turn.js, scoring.js, match.js, bot.js, layoff-interactive.js, cards.js).
 //
 // RULES ENFORCED HERE (from docs/knowledge/history/BROWSER-PLAN.md):
-//   - MULTI mode: 2-7 humans, bots ALWAYS 0 (rejected at the API).
+//   - MULTI mode: 2-7 humans. A second human joining keeps the table humans-only.
+//     If the R40 countdown ends with only the host seated, one default bot
+//     (Wanape.Bot) is added and the match starts (R65, Dec 28, 2026).
 //   - SOLO mode: 1 human + bots (1-6). Bots auto-play their turns. Chinchon
 //     needs at least 2 players, so a solo game is forced to have >= 1 bot.
 //   - bot.js is only ever called for seats flagged isBot === true.
@@ -14,6 +16,7 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const zlib = require('zlib');
 const { WORDS } = require('./src/room-words');
 const { validateVoiceLink } = require('./src/voice-link');
 
@@ -56,8 +59,7 @@ promoCodes.load();
 const mailer = mailerMod.createMailer();
 let translateFetch = (...args) => globalThis.fetch(...args);
 function isOwnerAccount(accountId) {
-  const a = accountId && accounts.get(accountId);
-  return !!(a && accountsMod.nameKey(a.name) === 'dannel');
+  return !!(accountId && accounts.isAdminAccount(accountId));
 }
 const SESSION_COOKIE = 'chinchon_sid';
 
@@ -94,7 +96,10 @@ const dealRng = Math.random;
 // (The Active matches feed was removed on Nov 29, 2026.)
 
 const LOBBY_CHAT_CAP = 25;
-const REMATCH_COUNTDOWN_MS = 90000;
+// Rematch / play-again window after a match ends: 15s (R66, Dec 29, 2026).
+// Was 90s. Solo and multi rooms share this timer. The client countdown uses
+// pending.secondsLeft from the server, so it follows this constant.
+const REMATCH_COUNTDOWN_MS = 15000;
 // Pre-start countdown for a new multi room: 60s (house rule R40, Oct 2, 2026).
 // The rematch window above is a separate timer.
 const MULTI_COUNTDOWN_MS = 60000;
@@ -631,6 +636,18 @@ function applyShuffledWaitingRoll(room, roll) {
   rollRoomBotMoods(room);
 }
 
+// Seat the free Play solo default bot (Wanape.Bot) in a waiting multi room.
+function addWaitingFillBot(room) {
+  if (!room || room.players.some((p) => p.isBot)) return false;
+  const fb = CHIN_ONE;
+  room.players.push({
+    id: newSeatId(), name: fb.name, seat: room.players.length, isBot: true,
+    connected: true, lastSeen: Date.now(), lobbyToken: null, bot: fb,
+    botMood: rollBotMood(fb), sessionToken: null,
+  });
+  return true;
+}
+
 function startFreshMatch(room) {
   const humans = humanSeats(room);
   // Shuffled Play never starts with only one live human. Keep the waiting
@@ -640,9 +657,16 @@ function startFreshMatch(room) {
     return true;
   }
   if (room.shuffledPlay) fillShuffledBots(room, { finishing: true });
-  // Multi mode requires at least 2 humans and no bots.
-  if (room.mode === 'multi' && humans.length < 2) {
-    // Not enough humans for a multi player game. Delete the room.
+  // R65 (Dec 28, 2026): a lone host at countdown expiry gets one default bot
+  // (Wanape.Bot, the free Play solo bot) and the match starts in the room's
+  // chosen mode and deck. A second human joining before expiry still plays
+  // humans-only. Host Start still needs 2 humans (R48). Red Table keeps
+  // waiting for another live player (handled above).
+  if (room.mode === 'multi' && humans.length === 1 && !room.shuffledPlay) {
+    addWaitingFillBot(room);
+  }
+  // No human left: delete the room. After the fill above a lone host has 2 seats.
+  if (room.mode === 'multi' && (humanSeats(room).length < 1 || room.players.length < 2)) {
     room.gone = true;
     rooms.delete(room.code);
     return false;
@@ -664,9 +688,19 @@ function startFreshMatch(room) {
 function startPendingMatch(room) {
   // A suspended player's seat never carries into a rematch (Dec 13, 2026).
   for (const s of room.players.filter((pl) => pl.suspended)) removePlayer(room, s.id);
-  if (room.mode === 'multi' && humanSeats(room).length < 2) { room.gone = true; rooms.delete(room.code); return; }
+  // Rematch: keep a bot-filled table (1 human + bot). A humans-only room that
+  // dropped below 2 humans still closes, as before.
+  if (room.mode === 'multi' && humanSeats(room).length < 1) { room.gone = true; rooms.delete(room.code); return; }
+  if (room.mode === 'multi' && humanSeats(room).length < 2 && !room.players.some((p) => p.isBot)) {
+    room.gone = true;
+    rooms.delete(room.code);
+    return;
+  }
   room.match = matchMod.createMatch(room.players.map((pl) => pl.name), roomGameMode(room), roomEliminationScore(room));
-  room.state = turn.startRound(room.players.length, dealRng);
+  // Rematch: keep rotating the deal from the previous match (R12), so seat 0
+  // is not always first. A missing previous dealer falls back to the default.
+  const active = room.players.map((_, i) => i);
+  room.state = turn.startMatchRound(room.players.length, dealRng, room.state, active);
   stampGameMode(room);
   stampElimination(room);
   rotateHispaniaBack(room);
@@ -769,14 +803,16 @@ function pickFamilyBots(n) {
 
 // Visual deck for the room. card.deckId (0 or 1) is which physical copy a
 // card came from in the 80-card shoe; it is not a theme. An unknown or missing
-// value stays on the original emblem deck, so saved rooms and older clients
-// keep the look they already have.
+// value falls back to Stained Glass (Dec 28, 2026 default). A saved explicit
+// deck, including classic (Doce), is kept. Legacy "birra" also falls back to
+// Stained Glass.
 //
 // The host chooses the deck in the waiting room. Everyone at the table uses
 // that one deck. Unlock checks apply only when the host picks; guests never
-// have their own unlocks consulted for rendering. At open, only the classic
-// (first) deck is unlocked.
-const CARD_DECKS = ['classic', 'stained-glass', 'birra', 'hispania', 'americana'];
+// have their own unlocks consulted for rendering. At open, Stained Glass and
+// Doce (classic) are free for everyone.
+const CARD_DECKS = ['stained-glass', 'classic', 'hispania', 'americana'];
+const DEFAULT_CARD_DECK = shop.DEFAULTS.deck;
 const DEFAULT_UNLOCKED_DECKS = shop.freeItems('deck');
 // Hispania table backs: 20 Spanish regional flags. One slug is shared by every
 // player at the table and rotates on each deal and each mid-hand stock reshuffle.
@@ -792,7 +828,7 @@ function isCardDeck(value) {
 }
 
 function cardDeckOf(value) {
-  return isCardDeck(value) ? value : 'classic';
+  return isCardDeck(value) ? value : DEFAULT_CARD_DECK;
 }
 
 function hispaniaBackOf(value) {
@@ -953,12 +989,12 @@ function unlockedDecksFor(player) {
   return CARD_DECKS.filter((d) => allowed.has(d));
 }
 
-// HTTP room creation: a new host only gets a non-classic deck if they have
-// already unlocked it. Unknown or locked values fall back to classic so a
-// room still opens.
+// HTTP room creation: a new host only gets a paid deck if they have
+// already unlocked it. Unknown, locked, or retired (birra) values fall back
+// to Stained Glass so a room still opens.
 function requestedDeckForNewHost(deck, player) {
   const value = cardDeckOf(deck);
-  return unlockedDecksFor(player).includes(value) ? value : 'classic';
+  return unlockedDecksFor(player).includes(value) ? value : DEFAULT_CARD_DECK;
 }
 
 function roomGameMode(room) {
@@ -991,6 +1027,7 @@ function clearTurnClock(room) {
   room.turnClockKey = null;
   room.turnClockRemainingMs = null;
   room.turnClockHoldUntil = null;
+  room.turnClockCloseGraceUsed = false;
 }
 
 function turnClockKeyOf(room) {
@@ -1049,17 +1086,25 @@ function syncTurnClock(room, now = Date.now(), opts = {}) {
   }
   const key = turnClockKeyOf(room);
   if (room.turnClockKey !== key) {
-    // New human draw/discard: hold the 30s clock until this player can act
+    // New human draw/discard: hold the 17s clock until this player can act
     // (client finished bot replay / deal / shuffle) or the hold fallback ends.
     room.turnClockKey = key;
     room.turnDeadline = null;
     room.turnClockRemainingMs = null;
     room.turnClockHoldUntil = now + gameModes.TURN_CLOCK_HOLD_MS;
+    room.turnClockCloseGraceUsed = false;
   }
   if (typeof room.turnDeadline === 'number' && room.turnDeadline > 0) return;
   const ready = !!(opts && opts.clockReady && opts.seatId && opts.seatId === actingSeatId(room));
   const holdOver = typeof room.turnClockHoldUntil === 'number' && now >= room.turnClockHoldUntil;
   if (ready || holdOver) armTurnClock(room, now);
+}
+
+function arrangingClose(room) {
+  const st = room && room.state;
+  if (!st) return false;
+  if (st.phase === 'arrange' && st.closerIndex != null) return true;
+  return closingSeatOf(room) === st.turn && st.phase === 'discard';
 }
 
 function autoPlayTurnTimeout(room) {
@@ -1082,12 +1127,12 @@ function autoPlayTurnTimeout(room) {
     return true;
   }
   if (state.phase === 'discard') {
-    const card = turn.timeoutDiscardChoice(state);
-    if (!card) return false;
     syncTotals(room);
-    const res = turn.discardCard(state, card, false);
+    const res = turn.timeoutDiscardPlay(state);
     if (!res.ok) return false;
-    steps.recordDiscard(room, seat, card, res);
+    room.closing = null;
+    steps.recordDiscard(room, seat, res.card, res);
+    if (res.closed) beginLayoffForRoom(room);
     return true;
   }
   return false;
@@ -1102,6 +1147,13 @@ function expireTurnClock(room, now = Date.now(), opts = {}) {
   syncTurnClock(room, now, opts);
   if (!humanTurnClockActive(room)) return false;
   if (!(typeof room.turnDeadline === 'number' && now >= room.turnDeadline)) return false;
+  // Close/arrange in progress: one extra turn-length to finish laying the
+  // close, then timeout auto-close (if legal) or a non-wild discard.
+  if (arrangingClose(room) && !room.turnClockCloseGraceUsed) {
+    room.turnClockCloseGraceUsed = true;
+    room.turnDeadline = now + gameModes.TURN_CLOCK_MS;
+    return false;
+  }
   const seat = room.state.turn;
   const played = autoPlayTurnTimeout(room);
   if (played) {
@@ -1153,13 +1205,14 @@ function createRoom({ mode, name, bots, lobbyToken, visibility, countdownMs, dec
     const match = matchMod.createMatch(players.map((p) => p.name), rulesMode);
     const state = turn.startRound(players.length, dealRng);
     state.gameMode = rulesMode;
-    const room = { code, mode, gameMode: rulesMode, players, match, state, started: true, startedAt: Date.now(), hostId: host.id, chat: [], pending: null, banned: [], visibility: 'private', cardDeck, openHosted: false, createdAt: Date.now() };
+    const room = { code, mode, gameMode: rulesMode, players, match, state, started: true, startedAt: Date.now(), hostId: host.id, chat: [], pending: null, banned: [], visibility: 'private', cardDeck, openHosted: false, createdAt: Date.now(), recentTakenRanks: [] };
     rotateHispaniaBack(room);
     rooms.set(code, room);
     return room;
   }
 
-  // Multi: host only, waits for countdown. Bots are never auto-added here.
+  // Multi: host only, waits for countdown. Bots are not added at create time;
+  // a lone host at countdown expiry gets one default bot (R65).
   const host = { id: newSeatId(), name: name || 'Host', seat: 0, isBot: false, connected: true, lastSeen: Date.now(), lastActive: Date.now(), lobbyToken: lobbyToken || null, sessionToken: newSessionToken() };
   players.push(host);
 
@@ -1322,6 +1375,15 @@ function playStandIns(room) {
   else if (ph === 'draw' || ph === 'discard') runBotTurns(room);
   else if (ph === 'layoff') runBotLayoffTurns(room);
 }
+// Best legal close the engine would lay for this kept hand. Used when a
+// stand-in finishes arrange, and when a false-close mode Confirm arrives
+// with no combinations laid but the seven still close.
+function engineCloseDeclaration(hand, total, mode) {
+  const best = scoring.canClose(hand, total, mode);
+  const groups = best.ok ? (best.split.chinchon ? [hand.slice()] : best.split.melds) : [];
+  const verdict = groups.length ? scoring.validateDeclaredClose(hand, groups, total, mode) : { ok: false, reason: best.reason };
+  return { best, groups, verdict };
+}
 // The owner dropped after "Discard & close" but before laying out the seven.
 // The close is already committed and legal (checked at the discard), so the
 // stand-in lays the engine's best split, exactly as the close-confirm route
@@ -1334,9 +1396,7 @@ function standInArrange(room) {
   const hand = st.hands[seat];
   const total = room.match.players[seat].total;
   const modeNow = roomGameMode(room);
-  const best = scoring.canClose(hand, total, modeNow);
-  const groups = best.ok ? (best.split.chinchon ? [hand.slice()] : best.split.melds) : [];
-  const verdict = groups.length ? scoring.validateDeclaredClose(hand, groups, total, modeNow) : { ok: false };
+  const { best, groups, verdict } = engineCloseDeclaration(hand, total, modeNow);
   room.closing = null;
   if (!verdict.ok && gameModes.falseCloseOnBadConfirm(modeNow)) {
     room.pendingCloseChoice = null;
@@ -1815,7 +1875,8 @@ function loadRooms(file = STATE_FILE, now = Date.now()) {
       const v = validateVoiceLink(room.voiceLink.url);
       room.voiceLink = v.url ? { url: v.url, host: v.host } : null;
     }
-    // Rooms saved before decks existed have no cardDeck; they stay classic.
+    // Rooms saved before decks existed have no cardDeck; they take the current
+    // default (Stained Glass). Legacy birra also falls back to Stained Glass.
     room.cardDeck = cardDeckOf(room.cardDeck);
     if (room.cardDeck === 'hispania') ensureHispaniaBack(room);
     // Snapshots without a game mode stay Classic.
@@ -2220,7 +2281,7 @@ function serialize(room, seatId, since, clockOpts) {
   if (room.pending && !room.pending.hold && Date.now() >= room.pending.until) {
     if (room.pending.type === 'fresh') {
       const ok = startFreshMatch(room);
-      if (!ok) return { gone: true, code: room.code }; // room deleted (private, no humans)
+      if (!ok) return { gone: true, code: room.code }; // room deleted (no human left)
     } else {
       startPendingMatch(room);
     }
@@ -2382,6 +2443,7 @@ function serialize(room, seatId, since, clockOpts) {
       isYourTurn: layoffYourTurn,
       yourRemaining: lo.remaining[viewerSeat] || [],
       // Dec 15, 2026: two lay-off rounds; on your last turn the button counts you.
+      // Dec 28, 2026: a 2-player hand has one pass, so the first turn is last.
       yourLastTurn: Array.isArray(lo.turns) ? (lo.turns[viewerSeat] || 0) >= layoffInteractive.layoffTurnsFor(lo) - 1 : true,
       order: lo.order,
       ready: lo.ready,
@@ -2593,6 +2655,36 @@ const MIME = {
   '.txt': 'text/plain; charset=utf-8',
   '.xml': 'application/xml; charset=utf-8',
 };
+
+function sendHtml(req, res, status, html, extraHeaders) {
+  const headers = {
+    'Content-Type': 'text/html; charset=utf-8',
+    'Cache-Control': 'no-cache',
+    ...(extraHeaders || {}),
+  };
+  const body = Buffer.from(String(html), 'utf8');
+  const accept = String((req.headers && req.headers['accept-encoding']) || '');
+  if (req.method !== 'HEAD' && body.length > 512) {
+    try {
+      if (/\bbr\b/.test(accept)) {
+        const compressed = zlib.brotliCompressSync(body);
+        headers['Content-Encoding'] = 'br';
+        headers.Vary = 'Accept-Encoding';
+        res.writeHead(status, headers);
+        return res.end(compressed);
+      }
+      if (/\bgzip\b/.test(accept)) {
+        const compressed = zlib.gzipSync(body);
+        headers['Content-Encoding'] = 'gzip';
+        headers.Vary = 'Accept-Encoding';
+        res.writeHead(status, headers);
+        return res.end(compressed);
+      }
+    } catch (_) { /* fall through to uncompressed HTML */ }
+  }
+  res.writeHead(status, headers);
+  return res.end(req.method === 'HEAD' ? undefined : body);
+}
 
 function sendJson(res, code, obj, extraHeaders) {
   const body = JSON.stringify(obj);
@@ -2878,7 +2970,7 @@ function handleAuth(req, res, p, method) {
     return readBody(req).then((body) => {
       const me = requestAccount(req);
       if (!me) return sendJson(res, 401, { error: 'not-signed-in' });
-      const passActive = passActiveOf(me.id) || accounts.hasFullAccess(me.id);
+      const passActive = passActiveOf(me.id) || accounts.hasFullAccess(me.id) || accounts.isAdminAccount(me.id);
       const r = accounts.setHandle(me.id, body.handle != null ? body.handle : body.name, { passActive });
       if (r.error) {
         const status = r.status || 400;
@@ -3840,7 +3932,7 @@ function handleApi(req, res, url) {
       if (!viewer || viewer.isBot) return sendJson(res, 403, { error: 'only a player can rematch' });
       if (room.players.length < 2) return sendJson(res, 400, { error: 'need 2+ players to rematch' });
       if (!room.match || !room.match.gameOver) return sendJson(res, 400, { error: 'match is not over' });
-      // Enter a 90s pending window (others in the lobby may join the rematch).
+      // Enter a 15s pending window (others in the lobby may join the rematch).
       room.pending = { until: Date.now() + REMATCH_COUNTDOWN_MS, hold: false, hostName: viewer.name, startedBy: viewer.id };
       lobbySystem(`A new game in room ${room.code} starts in ${Math.round(REMATCH_COUNTDOWN_MS / 1000)}s — join the rematch!`, room.code);
       return sendJson(res, 200, { ok: true, pending: room.pending });
@@ -3872,8 +3964,8 @@ function handleApi(req, res, url) {
     });
   }
 
-  // Host toggles the rematch hold. Hold pauses the 90s countdown indefinitely;
-  // tapping again resumes it (resets the 90s window from now). There is NO
+  // Host toggles the rematch hold. Hold pauses the 15s countdown indefinitely;
+  // tapping again resumes it (resets the 15s window from now). There is NO
   // immediate-start button — the match auto-starts when the countdown hits 0.
   if (method === 'POST' && p === '/api/room/rematch/hold') {
     return readBody(req).then((body) => {
@@ -3883,7 +3975,7 @@ function handleApi(req, res, url) {
       if (sus) return sendJson(res, sus.status, sus.body);
       if (body.seat !== room.pending.startedBy) return sendJson(res, 403, { error: 'only the rematch starter can hold' });
       if (room.pending.hold) {
-        // Resume: restart the 90s window.
+        // Resume: restart the 15s window.
         room.pending.hold = false;
         room.pending.until = Date.now() + REMATCH_COUNTDOWN_MS;
         lobbySystem(`Rematch in room ${room.code} resumes — starts in ${Math.round(REMATCH_COUNTDOWN_MS / 1000)}s.`, room.code);
@@ -4044,7 +4136,7 @@ function handleApi(req, res, url) {
   // Available while the room is up; cleared on rematch (fresh match).
   // Visual deck (Nov 29, 2026): the host chooses it in the waiting room.
   // Only a deck they have unlocked is accepted; the allowed list is
-  // classic / stained-glass / birra / hispania. Locked once the game starts. Guests
+  // classic / stained-glass / hispania / americana. Locked once the game starts. Guests
   // never have their unlocks checked — they just receive room.cardDeck.
   if (method === 'POST' && p === '/api/room/deck') {
     return withRoom((body, room) => {
@@ -4241,7 +4333,7 @@ function handleApi(req, res, url) {
       }
       const hand = room.state.hands[viewer.seat];
       const seen = new Set();
-      const groups = [];
+      let groups = [];
       for (const ids of body.melds) {
         const g = [];
         for (const id of ids) {
@@ -4254,7 +4346,20 @@ function handleApi(req, res, url) {
         groups.push(g);
       }
       const modeNow = roomGameMode(room);
-      const verdict = scoring.validateDeclaredClose(hand, groups, room.match.players[viewer.seat].total, modeNow);
+      const total = room.match.players[viewer.seat].total;
+      let verdict = scoring.validateDeclaredClose(hand, groups, total, modeNow);
+      // Room UPON (Dec 28, 2026): Minus 10 Confirm can arrive with melds: []
+      // even when the kept seven are a legal -10. An empty declaration is not
+      // a laid-out miss: if the hand still closes, lay the engine's best split
+      // (same as standInArrange). A wrong grouping the player did lay stays a
+      // false close. Classic still 400s a bad confirm above.
+      if (!verdict.ok && groups.length === 0 && gameModes.falseCloseOnBadConfirm(modeNow)) {
+        const auto = engineCloseDeclaration(hand, total, modeNow);
+        if (auto.verdict.ok) {
+          groups = auto.groups;
+          verdict = auto.verdict;
+        }
+      }
       if (!verdict.ok) {
         // Classic still refuses a bad grouping at confirm. Minus 10 and
         // Chinchon treat a miss as a false close: the discard already landed,
@@ -4542,7 +4647,7 @@ function announcementOwner(req, res) {
     sendJson(res, 401, { error: 'sign in required', code: 'auth' });
     return null;
   }
-  if (accountsMod.nameKey(me.name) !== 'dannel') {
+  if (!accounts.isAdminAccount(me.id)) {
     sendJson(res, 403, { error: 'forbidden', code: 'owner-only' });
     return null;
   }
@@ -4684,6 +4789,10 @@ function createServer() {
         res.writeHead(301, { Location: '/es/' + url.search, 'Cache-Control': 'no-cache' });
         return res.end();
       }
+      if (url.pathname === '/rules/') {
+        res.writeHead(301, { Location: '/rules' + url.search, 'Cache-Control': 'no-cache' });
+        return res.end();
+      }
       if (url.pathname === '/robots.txt') {
         const body = publicPages.robotsTxt();
         res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-cache' });
@@ -4697,8 +4806,7 @@ function createServer() {
       const pageLang = url.searchParams.get('lang') === 'es' ? 'es' : 'en';
       const publicHtml = publicPages.renderPublicPage(url.pathname, pageLang);
       if (publicHtml) {
-        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
-        return res.end(req.method === 'HEAD' ? undefined : publicHtml);
+        return sendHtml(req, res, 200, publicHtml);
       }
     }
     if (url.pathname.startsWith('/api/')) {
@@ -4734,8 +4842,7 @@ function createServer() {
         html = html.replace('/legal.js"', `/legal.js?v=${ver}"`);
         html = html.replace('/style.css"', `/style.css?v=${ver}"`);
         if (rel === '/index.html') html = publicPages.applyGameHead(html, spanishHome ? 'es' : 'en');
-        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
-        return res.end(html);
+        return sendHtml(req, res, 200, html);
       }
       // JS/CSS (and other assets): never let the browser cache them, so a
       // redeploy always reaches players without a manual hard-refresh.
@@ -4791,4 +4898,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { createServer, rooms, _internals: { guidedSessions, guidedSweep, GUIDED_TTL_MS, continueRound, finishLayoff, beginLayoffForRoom, seatHandCount, roomChatEnabled, createRoom, runBotTurns, maybeRedeal, serialize, sweepRooms, sweepLobby, sweepLobbyChat, runCleanup, CLEANUP, SOLO_PAUSE_MS, soloPauseActive, pausedSoloFor, humanSeats, verifySeatClaim, applySeatClaim, evaluateStandIn, evaluateWaiting, DROPPED_MS, STANDIN_WAIT_MS, lobbyRef: lobby, lobbyTable, quickPlay, shuffledPlay, pruneTable, saveRooms, loadRooms, snapshot, activitySummary, visitors, cardDeckOf, isCardDeck, unlockedDecksFor, requestedDeckForNewHost, CARD_DECKS, DEFAULT_UNLOCKED_DECKS, HISPANIA_BACKS, hispaniaBackOf, nextHispaniaBack, hispaniaBackView, ensureHispaniaBack, rotateHispaniaBack, accounts, suspensions, announcements, promoCodes, translate: translateMod, setTranslateFetch: (fn) => { translateFetch = typeof fn === 'function' ? fn : ((...args) => globalThis.fetch(...args)); }, setQuickPlayNow, isOwnerAccount, enforceSuspension, suspensionRoutes, coinsRef: () => coins, coinsEnabled, canHostBigFor, canHostSmokingBreak, expireTurnClock, sweepTurnClocks, syncTurnClock, armTurnClock, turnClockView, hostLimits, buyEnabled, coinRoutes, mailer, awardMatchXp, STANDIN_XP_ROUNDS, countStandInRounds, lostXpToStandIn, startStandIn, SESSION_COOKIE, isReservedName, FAMILY_BOTS, botRecords } };
+module.exports = { createServer, rooms, _internals: { guidedSessions, guidedSweep, GUIDED_TTL_MS, continueRound, finishLayoff, beginLayoffForRoom, seatHandCount, roomChatEnabled, createRoom, runBotTurns, maybeRedeal, serialize, sweepRooms, sweepLobby, sweepLobbyChat, runCleanup, CLEANUP, SOLO_PAUSE_MS, soloPauseActive, pausedSoloFor, humanSeats, verifySeatClaim, applySeatClaim, evaluateStandIn, evaluateWaiting, DROPPED_MS, STANDIN_WAIT_MS, lobbyRef: lobby, lobbyTable, quickPlay, shuffledPlay, pruneTable, saveRooms, loadRooms, snapshot, activitySummary, visitors, cardDeckOf, isCardDeck, unlockedDecksFor, requestedDeckForNewHost, CARD_DECKS, DEFAULT_CARD_DECK, DEFAULT_UNLOCKED_DECKS, HISPANIA_BACKS, hispaniaBackOf, nextHispaniaBack, hispaniaBackView, ensureHispaniaBack, rotateHispaniaBack, accounts, suspensions, announcements, promoCodes, translate: translateMod, setTranslateFetch: (fn) => { translateFetch = typeof fn === 'function' ? fn : ((...args) => globalThis.fetch(...args)); }, setQuickPlayNow, isOwnerAccount, enforceSuspension, suspensionRoutes, coinsRef: () => coins, coinsEnabled, canHostBigFor, canHostSmokingBreak, expireTurnClock, sweepTurnClocks, syncTurnClock, armTurnClock, turnClockView, hostLimits, buyEnabled, coinRoutes, mailer, awardMatchXp, STANDIN_XP_ROUNDS, countStandInRounds, lostXpToStandIn, startStandIn, SESSION_COOKIE, isReservedName, FAMILY_BOTS, botRecords, botOptsFor, rollRoomBotMoods } };

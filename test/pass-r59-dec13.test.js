@@ -79,7 +79,7 @@ test('R59 active: the pass opens every deck, back, table and the Live Host unloc
   rooms.clear();
   const u = await H.signUp(base, mailer, 'pass-active@x.co', 'Activa');
   let c = await coinsOf(base, u.cookie);
-  assert.strictEqual(cat(c, 'birra').open, false);
+  assert.strictEqual(cat(c, 'hispania').open, false);
   const r = await startPass(base, u.id, 'active');
   assert.strictEqual(r.json.result, 'pass: subscription recorded', JSON.stringify(r.json));
   const again = await startPass(base, u.id, 'active');
@@ -88,15 +88,17 @@ test('R59 active: the pass opens every deck, back, table and the Live Host unloc
   assert.strictEqual(c.pass.active, true);
   assert.strictEqual(c.pass.status, 'active');
   assert.ok(c.pass.renewsAt > Date.now());
-  for (const id of ['stained-glass', 'birra', 'hispania', 'horizonte', 'negro', 'rosa', 'green-felt', 'bigger-rooms']) {
+  assert.strictEqual(cat(c, 'stained-glass').open, true);
+  assert.strictEqual(cat(c, 'stained-glass').free, true);
+  for (const id of ['hispania', 'americana', 'horizonte', 'negro', 'rosa', 'green-felt', 'bigger-rooms']) {
     assert.strictEqual(cat(c, id).open, true, id);
     assert.strictEqual(cat(c, id).viaPass, true, id + ' via pass');
   }
   assert.deepStrictEqual(c.owned, [], 'the pass never writes ownership');
   assert.strictEqual(c.balance, 200); // R60 welcome coins; the pass adds none
-  assert.strictEqual((await H.api(base, 'POST', '/api/shop/equip', { kind: 'deck', item: 'birra' }, u.cookie)).status, 200);
+  assert.strictEqual((await H.api(base, 'POST', '/api/shop/equip', { kind: 'deck', item: 'hispania' }, u.cookie)).status, 200);
   assert.strictEqual((await H.api(base, 'POST', '/api/shop/equip', { kind: 'table', item: 'green-felt' }, u.cookie)).json.equipped.table, 'green-felt');
-  assert.deepStrictEqual((await H.api(base, 'GET', '/api/auth/me', null, u.cookie)).json.unlockedDecks, ['classic', 'stained-glass', 'birra', 'hispania', 'americana']);
+  assert.deepStrictEqual((await H.api(base, 'GET', '/api/auth/me', null, u.cookie)).json.unlockedDecks, ['stained-glass', 'classic', 'hispania', 'americana']);
   // Live Host: a 5-player private room is allowed with the pass.
   const made = await H.api(base, 'POST', '/api/room/new', { mode: 'multi', name: 'x', visibility: 'private', maxPlayers: 5 }, u.cookie);
   assert.strictEqual(made.status, 200, JSON.stringify(made.json));
@@ -134,7 +136,7 @@ test('R59 cancelled but in period keeps access; invoice.paid renews; deleted at 
   let c = await coinsOf(base, u.cookie);
   assert.deepStrictEqual([c.pass.active, c.pass.status], [true, 'ending']);
   assert.ok(c.pass.endsAt > Date.now() && c.pass.renewsAt === null);
-  assert.strictEqual(cat(c, 'birra').open, true);
+  assert.strictEqual(cat(c, 'hispania').open, true);
   // Renewal a year later (uncancelled case is the same path): invoice.paid extends the period.
   subs.sub_lapse = subObj(u.id, 'sub_lapse', 'cus_lapse', { cancel: true, endS: t0 + 700 * 86400 });
   const inv = ev('invoice.paid', { id: 'in_1', object: 'invoice', subscription: 'sub_lapse', customer: 'cus_lapse', lines: { data: [{ period: { end: t0 + 700 * 86400 } }] } }, { created: t0 + 20 });
@@ -148,9 +150,9 @@ test('R59 cancelled but in period keeps access; invoice.paid renews; deleted at 
   assert.deepStrictEqual([c.pass.active, c.pass.status], [false, 'ended']);
   assert.strictEqual(cat(c, 'negro').open, true, 'bought with coins: kept');
   assert.strictEqual(cat(c, 'negro').owned, true);
-  for (const id of ['birra', 'horizonte', 'green-felt', 'bigger-rooms']) assert.strictEqual(cat(c, id).open, false, id + ' gone after lapse');
+  for (const id of ['hispania', 'horizonte', 'green-felt', 'bigger-rooms']) assert.strictEqual(cat(c, id).open, false, id + ' gone after lapse');
   assert.deepStrictEqual(c.owned, ['negro']);
-  assert.strictEqual(c.equipped.deck, 'classic');
+  assert.strictEqual(c.equipped.deck, 'stained-glass');
 }));
 
 test('R59 subscription events for unknown subscriptions or other apps are ignored; bad signature refused', () => H.withServer(createServer, async (base) => {
@@ -169,6 +171,7 @@ test('R59 page: Pass tab first (Dec 16, Dannel), hidden with coins off; status t
   assert.match(app, /shopTabPass: 'Pass'/);
   assert.match(app, /shopTabPass: 'Pase'/);
   const es = app.slice(app.indexOf("passTitle: 'Pase"), app.indexOf("passIncluded: 'Incluido") + 40);
-  assert.match(es, /pago único · Acceso de por vida/);
+  assert.match(es, /Acceso de por vida/);
+  assert.doesNotMatch(es, /pago único · Acceso de por vida/);
   assert.doesNotMatch(es, /al ano|cada ano|renueva|suscrip/i);
 });

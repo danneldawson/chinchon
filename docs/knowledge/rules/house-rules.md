@@ -28,6 +28,8 @@ test that asserted the wrong behaviour.
 - Dannel's sign-up ruling of Dec 13, 2026 (R60, 200 welcome coins for every new account, not for tournaments).
 - Dannel's ruling of Dec 13, 2026 (R61, coins are not transferable; after 14 days non-refundable).
 - Dannel's game-mode ruling of Dec 19, 2026 (R64, Classic and Minus 10).
+- Dannel's rematch-wait ruling of Dec 29, 2026 (R66, 15 seconds).
+- Dannel's Smoking Break clock ruling of Dec 29, 2026 (17-second turns).
 
 **When sources disagree,** the newest statement from Dannel wins, and the disagreement
 is listed under [Open questions & resolved conflicts](#open-questions--resolved-conflicts).
@@ -65,12 +67,12 @@ file disagree, **ask Dannel** rather than "fixing" either one quietly.
 | Can't close | leftover worth 6+, or more than one leftover |
 | Chinchon | all 7 cards in **one** meld → **wins the whole match on the spot**, no lay-off |
 | False close | nobody scores, round doesn't advance, closer's hand is exposed, play continues |
-| Lay-off | rotation that starts with the closer's melds and goes round the table **twice** (Dec 15); the next player acts first; laying the close is the closer's first turn; each player is counted when their second turn ends, at once with an empty hand; no **Not yet** button; **no timer**, nudge or timeout (R39) |
+| Lay-off | rotation that starts with the closer's melds and goes round the table **twice** when 3+ players are still in the hand (Dec 15); a **2-player hand** (including a 3- or 4-player match reduced to 2 active seats) takes **one** pass after the close (Dec 28); the next player acts first; laying the close is the closer's first turn; each player is counted when their last turn ends, at once with an empty hand; no **Not yet** button; **no timer**, nudge or timeout (R39) |
 | Elimination | **≥101 is out for good** (100 survives); no buy-back |
 | Score floor | totals never go below **−50** |
 | Winner | last player standing (or a chinchon); exactly one winner |
 | Pre-start countdown | **60 s** before a game starts (R40) |
-| Game modes | **Classic** (default), **Minus 10**, and **Chinchon** (R64). Public lobby tables stay Classic. **Smoking Break** / **Pausa de Cigarro**: Classic rules, out at 51, **30-second** turn clock that starts when it is your turn |
+| Game modes | **Classic** (default), **Minus 10**, and **Chinchon** (R64). Public lobby tables stay Classic. **Smoking Break** / **Pausa de Cigarro**: Classic rules, out at 51, **17-second** turn clock that starts when it is your turn |
 
 ---
 
@@ -156,6 +158,11 @@ Eliminated players are skipped.
 every round with the **same** dealer, so the same seat always started (Dannel's
 report, Nov 3). Fixed with `startNextRound` in `src/turn.js`; tests:
 `test/dealer-rotation.test.js`.
+*Code status (Dec 29, 2026):* within a match the deal already rotated in every
+mode, including Smoking Break. A rematch still called `startRound()` with no
+dealer, so seat 0 (often the host) led every new game. Rematch now uses
+`startMatchRound`, which continues R12 from the previous match's last dealer.
+Tests: `test/dealer-rotation-modes-dec29.test.js`.
 
 **R13. The face-up card.**
 - After the deal, one card is turned **face up** beside the stock to start the discard
@@ -288,6 +295,14 @@ nothing in our hand then just counts points".
   by itself.
 - The old Not yet call (older tabs) ends the turn the same way, so it cannot
   stall the round.
+- **2-player hands (Dec 28, 2026).** Dannel: "when 2 players the button for
+  done wait for a second round is redundant. When 2 players only one round
+  after closing is enough." When only 2 active players remain in the hand
+  (a 2-seat game, or a 3- or 4-player match after the others are out), there
+  is no other opponent who can extend the table. One pass after the close is
+  enough: the finish button is **Ready — score my hand** / **Listo — contadme**,
+  and Done counts you at once. The closer still gets the last word (R29) if
+  they hold a leftover. 3+ active players keep the two-round flow.
 
 **R28 (until Dec 15, 2026). "Not yet" and "Ready".**
 - Shedding is **never automatic**. You act, then you explicitly declare **Ready**
@@ -370,7 +385,7 @@ ruling. *Code status:* matches current behaviour.
 **60s**. Dannel's ruling (it restates the Aug 18 decision). Details of the room flow
 are in `lobby-and-session.md` §3. *Code status:* implemented in `6ef221e`
 (`PUBLIC_COUNTDOWN_MS` / `PRIVATE_HUMAN_COUNTDOWN_MS` = 60s in `server.js`; the
-separate rematch window, `REMATCH_COUNTDOWN_MS`, is still 90s).
+separate rematch window, `REMATCH_COUNTDOWN_MS`, is 15s as of R66, Dec 29, 2026).
 
 ### I. Ruling confirmed by Dannel on Oct 29, 2026
 
@@ -485,7 +500,9 @@ a single **Create room** / **Crear sala**. A Create room game is humans only, th
 no lone-host bot fill, and the room uses private visibility (joined by code or room
 link; the code is never published). The R40 60s countdown, Ready, and host Start
 remain; Start needs two or more humans. The tutorial (learning) room still lets its
-lone host start with bots. *Code status:* deployed 4 Dec 2026, 12:47 AM PT
+lone host start with bots. **Amended Dec 28, 2026 by R65:** if the countdown ends
+with only the host seated, one default bot is added and the match starts; Start
+itself still needs two humans. *Code status:* deployed 4 Dec 2026, 12:47 AM PT
 (America/Los_Angeles). Live on `main` as `cd019b8` (R48 change `99dd2b7`). Railway
 deployment `8281007748` (divine-fascination / production) succeeded at 12:48:16 AM PT.
 Tests: `test/create-room-single-dec4.test.js`. Detail: `lobby-and-session.md` section 3b.
@@ -596,7 +613,7 @@ change was needed there. The server's ownership checks are unchanged.
 Every deck in the shop, owned or locked, has a preview on its picture: **4 sample cards drawn in
 that deck's own art**, the joker, another 1, a 7 and a king (rey, 12). This game has no separate
 joker card: the joker is the wild, **1 de Oros** (R3), drawn as the game draws it (the brand mark
-in Classic, the deck's own 01-oros with the wild star in Stained Glass and Birra). The sample is
+in Doce (the emblem deck, id `classic`), the deck's own 01-oros with the wild star in Stained Glass and the other art decks). The sample is
 **1 de Oros (joker), 1 de Bastos, 7 de Copas, 12 de Espadas**, one card of each suit. It shows on
 mouse hover, on keyboard focus, and on touch by tapping the picture, which toggles it; tapping
 elsewhere or Escape closes it. A preview tap never buys or uses anything. The picture is a button
@@ -646,7 +663,7 @@ all features published except tournaments entries USD 7.99 a year". **Every deck
 every card back 100 coins and every table cloth 50 coins. No bundles for now:** the Birra theme
 pack (800) is taken off sale and the empty Bundles tab is hidden, so the shop tabs are Coins,
 Decks, Card backs, Tables, Live Host. Free items stay free (R53: Classic deck, Dos esquinas back,
-blue table). The Live Host unlock stays 500 coins (R54). Anyone who bought the Birra theme pack
+blue table; Dec 28, 2026: Stained Glass and Doce are the free decks). The Live Host unlock stays 500 coins (R54). Anyone who bought the Birra theme pack
 keeps its items (buying a pack stored its items one by one); if an account ever holds the
 `pack-birra` id itself, it still counts as owning birra, horizonte and green felt.
 **Supersedes** the shop prices of R52 (decks 500, backs 200, tables 200, theme pack 800) and the
@@ -767,7 +784,8 @@ room play free. With coins off, every mode is open.
   No lay-offs onto anyone's melds, closer or non-closer. Classic lay-off is unchanged.
 - Because nothing can be laid off, the lay-off is **one round**: lay your melds
   and count. The second-round "Done — one more round" button is not shown.
-  Classic and Minus 10 keep two lay-off rounds.
+  Classic and Minus 10 keep two lay-off rounds when 3+ players are still
+  in the hand. A 2-player hand is one pass (Dec 28, 2026, R28).
 - Play continues to the next round. At **75 or under** you stay in. At **76 or
   higher** you are out for good; no re-entry.
 - If the last two active players both go out on the same round **and are tied**
@@ -783,13 +801,68 @@ the room; `room.mode` stays solo/multi), Solo and Create room selectors. Tests:
 `test/game-modes-minus10.test.js`, `test/game-modes-server-dec19.test.js`,
 `test/game-modes-ui-dec19.test.js`.
 
-**Smoking Break / Pausa de Cigarro (Dec 25, 2026; clock updated Dec 27, 2026).**
+**Smoking Break / Pausa de Cigarro (Dec 25, 2026; clock updated Dec 27, 2026 and Dec 29, 2026).**
 Classic close, Chinchon, and lay-off rules, out at **51**. Each human draw or
-discard has a **30-second** clock that **starts when it is that player's turn**
+discard has a **17-second** clock that **starts when it is that player's turn**
 (after bots, deal/shuffle, and the pre-start countdown). Timeout auto-plays.
 Premier Pass to host; anyone can join by invite or Quick Play.
+*Code status (Dec 29, 2026):* in code. Source of truth is `TURN_CLOCK_MS = 17000`
+and `TURN_SECONDS = 17` in `src/game-modes.js`; the server arms that limit and
+the client countdown follows `turnDeadline` / `turnSeconds`. Other modes keep
+no turn clock.
 
-**Total: 63 numbered house rules (R1–R61, R63 and R64; R62, guest names, is recorded in `../history/decision-log.md` and `lobby-and-session.md`).** Presentation rules (suit emblems, colours, Presentation rules (suit emblems, colours,
+**Decks (Dec 28, 2026).** Stained Glass is free for everyone and is the default
+deck. The original emblem deck stays free; its player-facing name is **Doce** in
+English and Spanish (internal id `classic`). Classic Mode is unchanged. The Birra
+deck is removed: it is not sold, not offered, and a saved `birra` value falls back
+to Stained Glass. Hispania and Americana stay 200 coins.
+
+**R65. Lone host at countdown expiry gets one bot (Dec 28, 2026).** Dannel: "Right
+now this mode if nobody joins after 60 seconds it sends me back to the lobby make
+it by default to assign me one bot and start the game if no player is available."
+When the R40 60s pre-start countdown ends and only one human is seated, the server
+adds **one** default bot, **Wanape.Bot** (the free Play solo bot), and starts the
+match in the room's chosen game mode and deck. Modes: Classic, Minus 10, Chinchon
+Mode, One Killer Round, Smoking Break. If a real player joins before expiry, the
+table stays humans-only and no bot is added. Host **Start** still needs two humans
+(R48). The host is not returned to the lobby. XP and coins follow the existing
+solo-vs-bot rules: signed-in humans earn the mode's usual XP; bots and guests earn
+none; games never award coins (R51). Crash-rejoin keeps the host seat. Red Table
+still waits for another live player. *Code status:* in this change on branch
+`cursor/waiting-bot-fill-69c5`, not merged, not deployed. Tests:
+`test/waiting-bot-fill-dec28.test.js`, updated `test/create-room-single-dec4.test.js`.
+
+**R66. Rematch wait is 15 seconds (Dec 29, 2026).** Dannel: "when the game ends to
+play another round, it waits for 90 seconds. That's a long wait. Make it like 15
+seconds." After a match ends, Play again / rematch opens a **15-second** pending
+window (`REMATCH_COUNTDOWN_MS` in `server.js`). Solo and multi rooms share this
+timer. The client countdown (`pending.secondsLeft`) follows the server. Hold still
+pauses the window; resume starts a fresh 15s. There is still no start-now button.
+Leave, lobby join during the window, crash-rejoin, and bots are unchanged. Scores,
+coins, and XP still settle when the match ends, before this countdown. The R40
+pre-start countdown stays **60s**. Between hands inside a match, the table still
+pauses on **Next round** until a player taps it (R45); that pause is not this timer.
+*Code status:* in code on this branch, not merged, not deployed. Test:
+`test/countdown.test.js`.
+
+**R67. Smoking Break timeout keeps a wild and auto-closes a legal hand (Dec 29, 2026).**
+Room PUMP: a player drew the wild 1 de Oros and was arranging a close when the
+discard clock threw `lastDrawn` (the wild). Timeout discard never
+throws a wild unless every card in hand is wild. It prefers the discard that
+leaves the lowest leftover on the kept seven; ties go to the last-drawn
+non-wild card, then the highest-value card. If the 8-card hand can legally
+close under the room's mode (Classic / Smoking Break leftover or clean close,
+Minus 10 clean only, Chinchon / One Killer Round only a 7-card Chinchon; R47
+still ignores score), timeout auto-closes with the engine's best legal close
+and never declares a false close. If the player has already entered close mode
+(`Closing…`) when the discard clock expires, they get one extra turn-length to
+finish; arrange after Discard & close is already off the clock. Draw-phase
+timeout is unchanged: draw from stock and throw that drawn card. Modes without
+a turn clock are unaffected.
+*Code status:* in code on branch `cursor/smoking-break-timeout-close-2858`, not
+merged, not deployed. Tests: `test/smoking-break-timeout-close-dec29.test.js`.
+
+**Total: 66 numbered house rules (R1–R61 and R63–R67; R62, guest names, is recorded in `../history/decision-log.md` and `lobby-and-session.md`).** Presentation rules (suit emblems, colours, Presentation rules (suit emblems, colours,
 card faces) aren't game rules and live in `../preferences/ui-and-design.md`. Lobby,
 room and session behaviour is in `lobby-and-session.md`.
 

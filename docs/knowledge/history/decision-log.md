@@ -612,3 +612,37 @@ that **have not been made yet** (see "Pending code changes" in `../README.md`).
 
 ### Sun Dec 27, 2026: Smoking Break 30-second turns, clock starts on your turn
 - **D:** "Make the game mode smoking break to be 30 seconds turns and make the timer begin when it's actually my turn, I noticed it started running and the bots were playing, also make a chime sounds when my time is over, no need to chime for me when other people's time is over." Smoking Break / Pausa de Cigarro turn clock is **30 seconds** (was 15). The clock starts when it is that player's turn to act, after bot replay, deal/shuffle, and the pre-start countdown. Time-up chime plays only for the local player's own timeout. Tests: `test/smoking-break-clock-dec27.test.js`.
+
+### Mon Dec 28, 2026: lone host at countdown expiry gets one bot (R65)
+- **D (R65):** "Right now this mode if nobody joins after 60 seconds it sends me back to the lobby make it by default to assign me one bot and start the game if no player is available." When the R40 60s countdown ends with only the host seated, the server adds one Wanape.Bot (the free Play solo default bot) and starts the match in the room's chosen mode and deck. A human joining before expiry still plays humans-only. Host Start still needs two humans (R48). No lobby bounce. XP/coins stay the existing solo-vs-bot rules (mode XP for signed-in humans; no coins from games, R51). Waiting copy EN/ES tells the host a bot will join when the timer ends. Same waiting screen: reaction chips removed; duplicated top Copy / Share room buttons removed; Copy link + Share kept. *Code status:* in code on branch `cursor/waiting-bot-fill-69c5`, not merged, not deployed. Tests: `test/waiting-bot-fill-dec28.test.js`.
+
+### Tue Dec 29, 2026: Smoking Break 17-second turns
+- **D:** "Change the Smoking Break to be seventeen seconds." Smoking Break / Pausa de Cigarro turn clock is **17 seconds** (was 30). The clock still starts when it is that player's turn to act. Time-up chime, timeout auto-play, and bot turns are unchanged. Source of truth: `TURN_CLOCK_MS` / `TURN_SECONDS` in `src/game-modes.js`. Status: in code on branch, not merged, not deployed. Tests: `test/smoking-break-17s-dec29.test.js` and the Smoking Break clock/engine/server/UI tests.
+
+### Tue Dec 29, 2026: drop three-minute match promises
+- **D:** "Elly departs as fast three minute matches because they don't last three minutes, they can last longer." Player-facing copy no longer promises fast three-minute matches (EN/ES lobby explanations, Rules, `/rules`, homepage). Mode text now says 17-second turns and, where a pace note remains, fast-paced turns. Status: in code on branch, not merged, not deployed.
+
+### Mon Dec 28, 2026: 2-player lay-off is one pass
+- **D:** "Fix the game when 2 players the button for done wait for a second round is redundant. When 2 players only one round after closing is enough." When only 2 active players remain in the hand, the first Done counts and the lay-off ends (after the closer's last word if they hold a leftover). 3+ active players keep two rounds. Tests: `test/layoff-two-player-dec28.test.js`.
+- **D:** "Why not make this board to say everything without having to scroll." Match over on a phone grows into the spare height under the table so standings, leftover rows, XP, and eliminated fit without an inner scrollbar. Tests: `test/match-over-fit-dec28.test.js`.
+
+### Mon Dec 28, 2026: Stained Glass free and default; Classic deck named Doce; Birra removed
+- **D (11:54–11:55 PM PT):** "Make stained glass free and the default". "Make the Classic deck now called Doce". "Both free". "Delete Birra deck".
+- Stained Glass (`stained-glass`) is free for guests and accounts at any level, in solo and multiplayer, with no coin price, level lock, or Pass requirement. It is the default for new visitors, guests, new accounts, room creation, solo, and the server fallback when no or invalid deck is sent. A saved explicit deck choice is kept. Players who already bought Stained Glass keep it; the coin ledger is not refunded or rewritten. Buying Stained Glass is refused as a free item.
+- The original emblem deck keeps internal id `classic` so saved preferences, rooms, backups and tests stay compatible. Players see **Doce** in English and Spanish. Doce stays free. Classic Mode / Modo Clásico is unchanged.
+- Birra is removed from the shop, pickers, catalog and card art. New choices of `birra` are refused. Saved preferences, rooms, backups and requests that still say `birra` fall back to Stained Glass. Past Birra coin-ledger rows are kept; a buyer who wants coins back needs a manual admin refund.
+- Hispania and Americana stay 200 coins. Tests: `test/decks-free-doce-birra-dec28.test.js`.
+
+### Tue Dec 29, 2026: rematch wait is 15 seconds (R66)
+- **D (R66):** "when the game ends to play another round, it waits for 90 seconds. That's a long wait. Make it like 15 seconds." After a match ends, Play again / rematch opens a **15-second** pending window (`REMATCH_COUNTDOWN_MS` in `server.js`; was 90s). Solo and multi share this timer. The client countdown follows `pending.secondsLeft` from the server. Hold still pauses; resume starts a fresh 15s. No start-now. Leave, lobby join, crash-rejoin, and bots unchanged. Scores, coins, and XP still settle at game over, before the countdown. R40 pre-start stays 60s. Between-hands Next round (R45) is a separate pause, not this timer. Status: in code on branch, not merged, not deployed. Test: `test/countdown.test.js`.
+
+### Tue Dec 29, 2026: Smoking Break timeout must not throw a wild; legal close auto-closes (R67)
+- Production room PUMP, Smoking Break: seat 0 drew the wild `1-Oros-0` and was arranging a close when the discard clock expired. `timeoutDiscardChoice` threw `lastDrawn` (the wild); the next bot took it.
+- **R67:** timeout discard never throws a wild unless every card in hand is wild. Prefer the discard that leaves the lowest leftover; tie-break to the last-drawn non-wild, then highest value. If the 8-card hand can legally close for the room mode (including R47 and Minus 10 / Chinchon / One Killer Round gates), timeout auto-closes with the engine's best legal close and never false-closes. Close-intent (`Closing…`) gets one extra turn-length at first expiry; Discard & close arrange stays off the clock. Draw-phase timeout is unchanged. Modes without a turn clock are unaffected.
+- Status: in code on branch `cursor/smoking-break-timeout-close-2858`, not merged, not deployed. Tests: `test/smoking-break-timeout-close-dec29.test.js`.
+
+### Tue Dec 29, 2026: rematch keeps rotating who starts (R12)
+- **D:** "While playing Smoking Break I was always the first. It never switched to alternate the person who was the hand." Room PUMP, seat 0 + 3 bots.
+- Within a match, `maybeRedeal` already called `startNextRound`, so the dealer and mano moved one active seat each round in Classic, Minus 10, Chinchon, One Killer Round, and Smoking Break. Eliminated seats were skipped. The Smoking Break turn clock did not reset the dealer.
+- The 15s rematch path (`startPendingMatch`) always called `startRound()` with no dealer. Default dealer is the last seat, so seat 0 led every new game. One Killer Round is a single round, so that rematch reset was the only deal those tables ever saw.
+- Fix: rematch deals with `startMatchRound`, which continues R12 from the previous match's last dealer. A brand-new table still starts with seat 0. No new numbered ruling. Tests: `test/dealer-rotation-modes-dec29.test.js`.

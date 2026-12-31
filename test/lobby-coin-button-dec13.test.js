@@ -40,14 +40,18 @@ function strings(lang) {
 function fakeDom() {
   const els = {};
   const el = (id) => (els[id] ||= {
-    id, textContent: '', hidden: false, classes: new Set(), attrs: {},
+    id, textContent: '', innerHTML: '', hidden: false, classes: new Set(), attrs: {},
     classList: {
       toggle(cls, force) { const on = force === undefined ? !els[id].classes.has(cls) : !!force; if (on) els[id].classes.add(cls); else els[id].classes.delete(cls); if (cls === 'hidden') els[id].hidden = on; },
       contains: (c) => els[id].classes.has(c),
     },
     setAttribute(k, v) { els[id].attrs[k] = v; },
+    removeAttribute(k) { delete els[id].attrs[k]; },
   });
-  for (const id of ['coin-line', 'coin-balance', 'btn-shop-guest', 'btn-lobby-coins', 'btn-lobby-coin-flip', 'lobby-coin-amount', 'lobby-player-name', 'lobby-player-level']) el(id);
+  for (const id of ['coin-line', 'coin-balance', 'btn-lobby-coins', 'btn-lobby-coin-flip', 'lobby-coin-amount', 'lobby-player-name', 'lobby-player-level', 'lobby-player-handle', 'lobby-guest-signup']) el(id);
+  els['lobby-player-level'].classList.add = (c) => { els['lobby-player-level'].classes.add(c); if (c === 'hidden') els['lobby-player-level'].hidden = true; };
+  els['lobby-player-handle'].classList.add = (c) => { els['lobby-player-handle'].classes.add(c); if (c === 'hidden') els['lobby-player-handle'].hidden = true; };
+  els['lobby-guest-signup'].classList.add = (c) => { els['lobby-guest-signup'].classes.add(c); if (c === 'hidden') els['lobby-guest-signup'].hidden = true; };
   return { els, $: (id) => els[id] || null };
 }
 function runRender({ coins, account, lang = 'en' }) {
@@ -61,7 +65,9 @@ function runRender({ coins, account, lang = 'en' }) {
     applyTable: () => {}, savedTable: () => null, applyDeckChoice: () => {},
     currentDeckPref: () => null, shopIsOpen: () => false, renderShop: () => {},
   };
-  new Function('ctx', 'with (ctx) { ' + fnSource('renderCoins') + '; return renderCoins; }')(ctx)();
+  const badgeStart = APP.indexOf('function levelBadgeBand(level)');
+  const badgeEnd = APP.indexOf('function renderFeltRules(v)');
+  new Function('ctx', 'with (ctx) { ' + APP.slice(badgeStart, badgeEnd) + '; ' + fnSource('renderCoins') + '; return renderCoins; }')(ctx)();
   return dom.els;
 }
 
@@ -110,7 +116,7 @@ test('Rules (circular i) sits next to Exit (circular X) in the top-right lobby c
 test('the flipping coin stands where the Lobby heading used to be, in the lobby header', () => {
   assert.match(header, /<button id="btn-lobby-coin-flip" class="shop-giant-coin lobby-coin-flip hidden" type="button" data-open-shop/);
   assert.match(header, /id="lobby-coin-amount"/);
-  assert.match(header, /<button id="btn-lobby-coins" class="lobby-coin-btn hidden" type="button" data-open-shop/);
+  assert.match(header, /<div id="btn-lobby-coins" class="lobby-coin-btn hidden" role="button" tabindex="0" data-open-shop/);
   assert.match(header, /id="lobby-player-name"/);
   assert.match(header, /id="lobby-player-level"/);
   assert.doesNotMatch(header, /id="lobby-title"/);
@@ -138,22 +144,23 @@ test('signed in: coin icon and the live balance; guests: Shop / Tienda; both ope
   assert.strictEqual(signed['btn-lobby-coins'].classList.contains('guest'), false);
   assert.strictEqual(signed['lobby-coin-amount'].textContent, '500');
   assert.strictEqual(signed['lobby-player-name'].textContent, '@Dannel');
-  assert.strictEqual(signed['lobby-player-level'].textContent, 'Level 20');
+  assert.match(signed['lobby-player-level'].innerHTML, /level-badge-svg/);
+  assert.match(signed['lobby-player-level'].innerHTML, />20<\/text>/);
   assert.strictEqual(signed['btn-lobby-coins'].attrs['aria-label'], '@Dannel, Level 20, 500 coins, open shop');
 
   const guest = runRender({ coins: { enabled: true, balance: 0 }, account: null });
   assert.strictEqual(guest['btn-lobby-coins'].hidden, false);
   assert.strictEqual(guest['btn-lobby-coins'].classList.contains('guest'), true, 'no coin icon for guests');
   assert.strictEqual(guest['lobby-coin-amount'].textContent, '0');
-  assert.strictEqual(guest['lobby-player-level'].textContent, 'Guest');
+  assert.strictEqual(guest['lobby-player-level'].hidden, true);
+  assert.strictEqual(guest['lobby-guest-signup'].hidden, false);
   assert.match(guest['btn-lobby-coins'].attrs['aria-label'], /Guest/);
   const guestEs = runRender({ coins: { enabled: true, balance: 0 }, account: null, lang: 'es' });
   assert.strictEqual(guestEs['lobby-coin-amount'].textContent, '0');
-  assert.strictEqual(guestEs['lobby-player-level'].textContent, 'Invitado');
+  assert.match(guestEs['btn-lobby-coins'].attrs['aria-label'], /Invitado/);
 
-  // Landing page keeps the same behaviour.
+  // Landing page keeps the signed-in coin line; guests no longer get Open shop.
   assert.strictEqual(guest['coin-line'].hidden, true);
-  assert.strictEqual(guest['btn-shop-guest'].hidden, false);
   assert.strictEqual(signed['coin-line'].hidden, false);
 });
 
@@ -176,7 +183,8 @@ test('the balance updates live: every balance change goes through renderCoins, w
   assert.strictEqual(els['coin-balance'].textContent, '0 coins');
   els = runRender({ coins: { enabled: true, balance: 1500 }, account: { id: 'a1', name: 'Dannel', level: 20 }, lang: 'es' });
   assert.strictEqual(els['lobby-coin-amount'].textContent, '1,500');
-  assert.strictEqual(els['lobby-player-level'].textContent, 'Nivel 20');
+  assert.match(els['lobby-player-level'].innerHTML, /level-badge-svg/);
+  assert.match(els['lobby-player-level'].innerHTML, />20<\/text>/);
   assert.strictEqual(els['btn-lobby-coins'].attrs['aria-label'], '@Dannel, Nivel 20, 1,500 monedas, abrir tienda');
   // Buying and spending refresh the coins state, which renders again.
   assert.match(fnSource('buyItem'), /state\.coins = res;[\s\S]*renderCoins\(\);/);

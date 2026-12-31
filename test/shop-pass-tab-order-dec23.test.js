@@ -25,16 +25,18 @@ function fnSrc(decl) {
   return APP.slice(start, i + 1);
 }
 
-test('Pass tab renders Premier Pass, price, and Get the pass before Shuffled Play and the includes card', () => {
+test('Pass tab renders Premier Pass, price, and Get the pass before the includes list', () => {
   const render = fnSrc('function renderPassTab(');
   const title = render.indexOf("t('passTitle')");
   const price = render.indexOf("t('passPriceLine')");
   const get = render.indexOf("t('passGet')");
-  const perk = render.indexOf("t('passShuffledPerk')");
   const compare = render.indexOf('renderPassCompare(c)');
-  assert.ok(title >= 0 && price >= 0 && get >= 0 && perk >= 0 && compare >= 0);
+  assert.ok(title >= 0 && price >= 0 && get >= 0 && compare >= 0);
   assert.ok(title < price && price < get, 'Premier Pass heading, then price, then Get the pass');
-  assert.ok(get < perk && perk < compare, 'CTA, then Shuffled Play, then What the pass includes');
+  assert.ok(get < compare, 'CTA, then What the pass includes');
+  assert.doesNotMatch(render, /passShuffledPerk/);
+  assert.doesNotMatch(APP, /passShuffledPerk/);
+  assert.doesNotMatch(APP, /Includes exclusive Shuffled Play/);
   assert.doesNotMatch(render, /passBlurb/);
   assert.doesNotMatch(APP, /passBlurb/);
   assert.doesNotMatch(APP, /Use every deck, card back and table/);
@@ -43,8 +45,8 @@ test('Pass tab renders Premier Pass, price, and Get the pass before Shuffled Pla
   assert.match(render, /passSignIn/);
   assert.match(render, /passManage/);
   assert.match(render, /passActiveLifetime/);
-  assert.ok(render.indexOf("t('passSignIn')") < perk, 'signed-out note stays with the top CTA');
-  assert.ok(render.indexOf("t('passManage')") < perk, 'manage action stays with the top CTA');
+  assert.ok(render.indexOf("t('passSignIn')") < compare, 'signed-out note stays with the top CTA');
+  assert.ok(render.indexOf("t('passManage')") < compare, 'manage action stays with the top CTA');
 });
 
 test('Pass tab CTA can wrap on a phone without overflowing the shop sheet', () => {
@@ -72,7 +74,7 @@ test('What the pass includes no longer shows the one-by-one coin cost line', () 
   assert.doesNotMatch(CSS, /\.pass-compare-total/);
   const render = fnSrc('function renderPassCompare(');
   assert.match(render, /passCompareTitle/);
-  assert.match(render, /passCompareIncludes/);
+  assert.doesNotMatch(render, /passCompareIncludes/);
   assert.match(render, /pass-compare-list/);
 });
 
@@ -88,28 +90,30 @@ test('What the pass includes bullets list items without coin amounts', () => {
   assert.doesNotMatch(render, /shopTabCoins/);
   assert.doesNotMatch(render, /toLocaleString/);
   assert.doesNotMatch(render, /: \$\{/);
-  assert.match(APP, /passCompareDecks: 'All Digital Decks Published'/);
-  assert.match(APP, /passCompareDecks: 'Todas las barajas digitales publicadas'/);
-  assert.match(APP, /passCompareBacks: 'All Cardbacks Published'/);
-  assert.match(APP, /passCompareBacks: 'Todos los reversos publicados'/);
-  assert.match(APP, /passCompareFelts: 'All Tables Available'/);
-  assert.match(APP, /passCompareFelts: 'Todas las mesas disponibles'/);
-  assert.match(APP, /passCompareModes: 'Access to Game Modes'/);
-  assert.match(APP, /passCompareModes: 'Acceso a modos de juego'/);
-  assert.match(APP, /passCompareExtras: 'Host Live Tables 5\+ players'/);
-  assert.match(APP, /passCompareExtras: 'Crear mesas en vivo de 5\+ jugadores'/);
-  assert.match(APP, /passCompareBots: 'Unlock The Unpredictable Family Advanced Bots'/);
-  assert.match(APP, /passCompareBots: 'Desbloquea los bots avanzados de La Familia Impredecible'/);
-  assert.match(APP, /passCompareRedHot: 'Host the Red Hot Table'/);
-  assert.match(APP, /passCompareRedHot: 'Crear la mesa Al rojo vivo'/);
+  assert.match(APP, /passCompareDecks: 'All digital decks'/);
+  assert.match(APP, /passCompareDecks: 'Todas las barajas digitales'/);
+  assert.match(APP, /passCompareBacks: 'All card backs'/);
+  assert.match(APP, /passCompareBacks: 'Todos los reversos'/);
+  assert.match(APP, /passCompareFelts: 'All tables'/);
+  assert.match(APP, /passCompareFelts: 'Todas las mesas'/);
+  assert.match(APP, /passCompareModes: 'Extra Game Modes'/);
+  assert.match(APP, /passCompareModes: 'Modos de juego extra'/);
+  assert.match(APP, /passCompareExtras: 'Host live tables of 5 to 7 players'/);
+  assert.match(APP, /passCompareExtras: 'Organiza mesas en vivo de 5 a 7 jugadores'/);
+  assert.match(APP, /passCompareBots: 'The Unpredictable Family advanced bots'/);
+  assert.match(APP, /passCompareBots: 'Bots avanzados de La Familia Impredecible'/);
+  assert.match(APP, /passCompareRedHot: 'Host The Red Table'/);
+  assert.match(APP, /passCompareRedHot: 'Organiza La Mesa Roja'/);
+  assert.match(APP, /redTableBtn: 'The Red Table'/);
+  assert.match(APP, /redTableBtn: 'La Mesa Roja'/);
   assert.doesNotMatch(APP, /passCompareDecks: 'All decks'/);
   assert.doesNotMatch(APP, /passCompareDecks: 'Todas las barajas'/);
-  assert.doesNotMatch(APP, /passCompareBacks: 'All card backs'/);
-  assert.doesNotMatch(APP, /passCompareBacks: 'Todos los reversos'/);
+  assert.doesNotMatch(APP, /passCompareBacks: 'All Cardbacks Published'/);
+  assert.doesNotMatch(APP, /passCompareBacks: 'Todos los reversos publicados'/);
   assert.doesNotMatch(APP, /passCompareFelts: 'All felt tables'/);
   assert.doesNotMatch(APP, /passCompareFelts: 'Todos los paños'/);
-  assert.doesNotMatch(APP, /passCompareModes: 'Extra Game Modes'/);
-  assert.doesNotMatch(APP, /passCompareModes: 'Modos de Juego'/);
+  assert.doesNotMatch(APP, /passCompareModes: 'Access to Game Modes'/);
+  assert.doesNotMatch(APP, /passCompareModes: 'Acceso a modos de juego'/);
   assert.doesNotMatch(APP, /passCompareExtras: 'Live Host and The Unpredictable Family'/);
   assert.doesNotMatch(APP, /passCompareExtras: 'Mesas en vivo y La Familia Impredecible'/);
 });

@@ -25,10 +25,10 @@ function clientFn(name) {
   assert.strictEqual(defs.length, 1, `expected exactly 1 definition of window.${name}`);
   return new Function(`return (${defs[0]});`)();
 }
-function fnBody(name) {
+function fnBody(name, len = 1600) {
   const i = APP.indexOf(name);
   assert.ok(i !== -1, `missing ${name}`);
-  return APP.slice(i, i + 1600);
+  return APP.slice(i, i + len);
 }
 
 test('link format is <origin>/?room=CODE', () => {
@@ -53,7 +53,8 @@ test('waiting screen has the link row: Copy link + Share (hidden until navigator
   assert.match(HTML, /id="share-link" type="text" readonly/);
   assert.match(HTML, /id="btn-copy-link"[^>]*>Copy link</);
   assert.match(HTML, /id="btn-share-link" class="small hidden"[^>]*>Share</);
-  assert.match(HTML, /id="btn-copy-code"/, 'the room code Copy button stays');
+  assert.doesNotMatch(HTML, /id="btn-copy-code"/, 'the duplicated top Copy button is gone');
+  assert.doesNotMatch(HTML, /id="btn-share-room"/, 'the duplicated top Share room button is gone');
   assert.doesNotMatch(HTML + APP, /whatsapp|wa\.me|btn-share-wa/i);
   const room = HTML.slice(HTML.indexOf('id="room-info"'), HTML.indexOf('id="btn-host-start"'));
   assert.match(room, /id="share-link-row"/, 'the link row lives in the waiting view');
@@ -63,16 +64,16 @@ test('waiting screen has the link row: Copy link + Share (hidden until navigator
   assert.match(APP, /navigator\.share\(\{ title: 'Chinchon', url:/);
 });
 
-test('only the host of a multiplayer room gets the link (not joiners or solo)', () => {
+test('the waiting-room link row is shown for host and joiners of a multi room, not solo', () => {
   const waiting = fnBody('function showWaitingView()').slice(0, 400);
   assert.match(waiting, /\$\('share-link-row'\)\.classList\.add\('hidden'\)/, 'every waiting view starts without the link');
   const create = fnBody('async function createRoom(');
   assert.match(create, /showWaitingView\(\);\n\s*if \(mode === 'multi'\) showShareLink\(res\.code\);/);
-  assert.strictEqual(APP.split('showShareLink(res.code)').length - 1, 1, 'only createRoom reveals the link');
+  assert.match(APP, /async function joinByCode\(code\) \{[\s\S]*?showWaitingView\(\);\n\s*showShareLink\(code\);/);
 });
 
 test('opening the link: saved name joins straight away; no name waits for the name entry', () => {
-  const boot = fnBody('(function boot()');
+  const boot = fnBody('(function boot()', 2800);
   // Read once, then drop ?room from the address bar so a refresh does not re-join.
   assert.match(boot, /window\.__roomFromSearch\(location\.search\)/);
   assert.match(boot, /history\.replaceState\(null, '', location\.pathname\)/);

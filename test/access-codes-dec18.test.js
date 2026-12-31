@@ -7,6 +7,7 @@ const os = require('node:os');
 const path = require('node:path');
 const http = require('node:http');
 const { createStore } = require('../src/accounts');
+const { adoptAdminAccountId } = require('./admin-account-helpers');
 const { createCoinStore } = require('../src/coins');
 const { createCoinRoutes } = require('../src/coin-routes');
 
@@ -28,7 +29,8 @@ test('one-time family access codes: create, redeem, persist, single-use, revoke,
 
   const rel1 = makeAccount(store, 'tia@example.com', 'TiaMaria');
   const rel2 = makeAccount(store, 'primo@example.com', 'PrimoLuis');
-  const owner = makeAccount(store, 'owner@example.com', 'Dannel');
+  const owner = makeAccount(store, 'owner@example.com', 'Dan');
+  adoptAdminAccountId(store, owner);
 
   assert.equal(store.hasFullAccess(rel1.account.id), false);
   assert.equal(store.hasFullAccess(owner.account.id), true);

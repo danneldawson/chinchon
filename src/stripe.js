@@ -114,7 +114,7 @@ async function createRefund({ key, paymentIntent, cents, idempotencyKey, metadat
 async function createPassCheckoutSession({ key, pass, priceId, accountId, email, customerId, successUrl, cancelUrl, managed = false }) {
   const lineItem = priceId
     ? { price: priceId, quantity: 1 }
-    : { quantity: 1, price_data: { currency: pass.currency || 'usd', unit_amount: pass.cents, product_data: { name: pass.checkoutName || 'Chinchón Premier Pass', description: pass.checkoutDescription || 'One-time payment · Lifetime access', tax_code: managed ? TAX_CODE_PASS : undefined } } };
+    : { quantity: 1, price_data: { currency: pass.currency || 'usd', unit_amount: pass.cents, product_data: { name: pass.checkoutName || 'Chinchón Premier Pass', description: pass.checkoutDescription || 'Lifetime access', tax_code: managed ? TAX_CODE_PASS : undefined } } };
   const metadata = { app: 'chinchon', account_id: accountId, product: pass.id };
   return call(key, 'POST', '/checkout/sessions', {
     mode: 'payment',

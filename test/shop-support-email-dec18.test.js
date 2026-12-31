@@ -23,7 +23,7 @@ test('shop support email strings exist in English and Spanish (no accents)', () 
 });
 
 test('renderShop displays clickable mailto support address for the active language', () => {
-  const start = APP.indexOf('function renderShop()');
+  const start = APP.indexOf('function renderShopFootnotes()');
   const end = APP.indexOf('const DECK_SAMPLE_CARDS', start);
   const body = APP.slice(start, end);
   assert.match(body, /shop-support/);

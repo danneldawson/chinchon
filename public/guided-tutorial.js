@@ -639,4 +639,13 @@
   wire();
 
   window.GuidedTutorial = { start, exit, render, _state: G, _tr: tr };
+  try {
+    const qs = new URLSearchParams(location.search);
+    if (qs.get('tutorial') === '1') {
+      qs.delete('tutorial');
+      const next = location.pathname + (qs.toString() ? `?${qs.toString()}` : '') + location.hash;
+      try { history.replaceState(null, '', next); } catch (_) { /* ignore */ }
+      start('landing');
+    }
+  } catch (_) { /* ignore */ }
 })();

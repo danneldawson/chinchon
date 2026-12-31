@@ -1,7 +1,7 @@
 'use strict';
 
-// Dec 24, 2026: tap or press-and-hold a table meld to zoom it large on a
-// crowded phone felt, without breaking lay-off attach clicks.
+// Dec 24, 2026: zoom a table meld large on a crowded phone felt.
+// Dec 29, 2026: zoom is double-tap or press-and-hold; a single tap lays off.
 
 const test = require('node:test');
 const assert = require('node:assert');
@@ -33,28 +33,31 @@ function fnSource(name) {
 const meldPointerIntent = new Function(`${fnSource('meldPointerIntent')}; return meldPointerIntent;`)();
 const meldZoomShouldDismiss = new Function(`${fnSource('meldZoomShouldDismiss')}; return meldZoomShouldDismiss;`)();
 
-test('tap with no selection opens zoom; tap with one selected card still attaches', () => {
+test('single tap with one selected card still attaches; a lone tap does not zoom', () => {
   assert.strictEqual(meldPointerIntent({
     inspectable: true, canAttach: true, selectedCount: 0, longPress: false,
-  }), 'zoom');
+  }), 'hint');
   assert.strictEqual(meldPointerIntent({
     inspectable: true, canAttach: true, selectedCount: 1, longPress: false,
   }), 'attach');
   assert.strictEqual(meldPointerIntent({
     inspectable: true, canAttach: false, selectedCount: 0, longPress: false,
-  }), 'zoom');
+  }), 'hint');
   assert.strictEqual(meldPointerIntent({
     inspectable: true, canAttach: false, selectedCount: 1, longPress: false,
-  }), 'zoom');
+  }), 'hint');
 });
 
-test('long-press opens zoom without attaching, even with a card selected', () => {
+test('double-tap or long-press opens zoom without attaching, even with a card selected', () => {
   assert.strictEqual(meldPointerIntent({
     inspectable: true, canAttach: true, selectedCount: 1, longPress: true,
   }), 'zoom');
+  assert.strictEqual(meldPointerIntent({
+    inspectable: true, canAttach: true, selectedCount: 1, doubleTap: true,
+  }), 'zoom');
   assert.match(APP, /const MELD_ZOOM_HOLD_MS = 350;/);
   const bind = fnSource('bindMeldInspect');
-  assert.match(bind, /runIntent\(intentNow\(true\)\)/);
+  assert.match(bind, /intentNow\(\{ longPress: true \}\)/);
   assert.match(bind, /if \(cancelled \|\| wasHeld\)/);
   assert.match(bind, /attachTo\(meldIndex\)/);
 });
@@ -84,7 +87,7 @@ test('zoom overlay markup, bilingual labels, deck-art cards, and reduced motion'
   assert.ok(HTML.includes('id="meld-zoom-cards"'));
   assert.ok(HTML.includes('id="meld-zoom-locked"'));
   const block = (lang) => APP.slice(APP.indexOf(`  ${lang}: {`), APP.indexOf('\n  },', APP.indexOf(`  ${lang}: {`)));
-  for (const key of ['meldZoomClose', 'meldZoomLocked', 'meldZoomLabel']) {
+  for (const key of ['meldZoomClose', 'meldZoomLocked', 'meldZoomLabel', 'meldTapHint', 'meldZoomHint']) {
     assert.match(block('en'), new RegExp(`\\b${key}:`));
     assert.match(block('es'), new RegExp(`\\b${key}:`));
   }

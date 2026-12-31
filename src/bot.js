@@ -60,7 +60,8 @@ function chooseDraw(state, skill, opts = null) {
   if (!top) return 'stock';
   const rng = (opts && typeof opts.rng === 'function') ? opts.rng : Math.random;
   if (opts && opts.lostKid) {
-    return rng() < 0.3 ? 'discard' : 'stock';
+    // Coin-flip draw: still only stock or the face-up discard.
+    return rng() < 0.5 ? 'discard' : 'stock';
   }
   skill = normSkill(skill);
   const hand = state.hands[state.turn];

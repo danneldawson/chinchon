@@ -38,8 +38,8 @@ test('levelBadgeBand maps all 5 locked bands with exact Version 2 hexes', () => 
       ['espadas', '#002e72', '#f4f1ea', false, true, true],
       ['oros', '#735308', '#f4f1ea', false, true, true],
       ['oros', '#735308', '#f4f1ea', false, true, true],
-      ['chinchon', '#1a1d24', '#ffcf4d', false, true, true],
-      ['chinchon', '#1a1d24', '#ffcf4d', false, true, true],
+      ['chinchon', '#1a1d24', '#F4BE37', false, true, true],
+      ['chinchon', '#1a1d24', '#F4BE37', false, true, true],
     ],
   );
 });
@@ -56,7 +56,7 @@ test('levelBadgeSvg renders horizontal 96x60 viewBox at 38x24 and 96x60 with dyn
   assert.match(s100, /width="96" height="60"/);
   assert.match(s100, /level-badge-lg/);
   assert.match(s100, /fill="#1a1d24"/);
-  assert.match(s100, /stroke="#ffcf4d" stroke-width="2\.2"/);
+  assert.match(s100, /stroke="#F4BE37" stroke-width="2\.2"/);
   assert.match(s100, />100<\/text>/);
 
   const seat = seatLevelHtml({ level: 37 }, 'div');

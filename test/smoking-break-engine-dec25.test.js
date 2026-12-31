@@ -1,7 +1,7 @@
 'use strict';
 
 // Smoking Break (Dec 25, 2026): Classic close / Chinchon / lay-off rules,
-// out at 51, 30-second turn clock metadata.
+// out at 51, 17-second turn clock metadata.
 
 const { test } = require('node:test');
 const assert = require('node:assert');
@@ -30,8 +30,8 @@ const chinchonHand = () => [
 test('Smoking Break identity, out at 51, Classic close and Chinchon scoring', () => {
   assert.strictEqual(modes.SMOKING_BREAK, 'smokingBreak');
   assert.strictEqual(modes.eliminationScore('smokingBreak'), 51);
-  assert.strictEqual(modes.TURN_CLOCK_MS, 30000);
-  assert.strictEqual(modes.TURN_SECONDS, 30);
+  assert.strictEqual(modes.TURN_CLOCK_MS, 17000);
+  assert.strictEqual(modes.TURN_SECONDS, 17);
   assert.strictEqual(modes.hasTurnClock('smokingBreak'), true);
   assert.strictEqual(modes.hasTurnClock('classic'), false);
   assert.strictEqual(modes.chinchonWinsMatch('smokingBreak'), true);
@@ -59,7 +59,7 @@ test('Smoking Break identity, out at 51, Classic close and Chinchon scoring', ()
   assert.strictEqual(match.winner, 0);
 });
 
-test('timeout discard prefers lastDrawn, otherwise the highest-value card', () => {
+test('timeout discard keeps the best leftover hand; lastDrawn is only a tie-break', () => {
   const last = c(3, 'Copas');
   const high = c(12, 'Espadas');
   const state = {
@@ -67,7 +67,8 @@ test('timeout discard prefers lastDrawn, otherwise the highest-value card', () =
     lastDrawn: last,
     hands: [[c(2, 'Bastos'), high, last]],
   };
-  assert.strictEqual(timeoutDiscardChoice(state).id, last.id);
+  // Throwing the 12 leaves leftover 5; throwing lastDrawn 3 leaves leftover 12.
+  assert.strictEqual(timeoutDiscardChoice(state).id, high.id);
   state.lastDrawn = null;
   assert.strictEqual(timeoutDiscardChoice(state).id, high.id);
   assert.strictEqual(highestValueCard(state.hands[0]).id, high.id);
@@ -84,7 +85,7 @@ test('catalog descriptions cover every mode so a later mode can plug in', () => 
   assert.match(modes.descriptions('classic').en, /out at 101/);
   assert.match(modes.descriptions('minus10').en, /out at 51/);
   assert.match(modes.descriptions('chinchon').en, /out at 76/);
-  assert.match(modes.descriptions('smokingBreak').en, /30-second turn clock/);
+  assert.match(modes.descriptions('smokingBreak').en, /17-second turn clock/);
   assert.match(modes.descriptions('smokingBreak').en, /starts on your turn/);
   assert.match(modes.descriptions('oneKillerRound').en, /1 round/);
   assert.match(modes.descriptions('oneKillerRound').en, /Premier Pass to host/);

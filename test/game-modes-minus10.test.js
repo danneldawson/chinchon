@@ -374,7 +374,7 @@ test('Chinchon mode: non-closers lay melds; no lay-offs onto anyone', () => {
   assert.ok(lo.remaining[2].some((card) => card.id === '5-Copas-0'));
 });
 
-test('Chinchon mode: one lay-off turn counts you; Classic and Minus 10 still take two', () => {
+test('Chinchon mode: one lay-off turn counts you; Classic and Minus 10 still take two with 3 players', () => {
   const chinCloser = chinchonHand();
   const other = meldHand();
   const chin = beginLayoff([chinCloser, other], 0, [0, 1], {
@@ -390,7 +390,8 @@ test('Chinchon mode: one lay-off turn counts you; Classic and Minus 10 still tak
   assert.notStrictEqual(currentPlayer(chin), 1, 'no second Chinchon lay-off round');
 
   const classicCloser = cleanHand();
-  const classic = beginLayoff([classicCloser, other], 0, [0, 1], {
+  const third = meldHand();
+  const classic = beginLayoff([classicCloser, other, third], 0, [0, 1, 2], {
     ok: true, kind: 'clean', melds: [classicCloser.slice(0, 4), classicCloser.slice(4)], leftovers: [],
   }, 'classic');
   assert.strictEqual(classic.layoffTurns, 2);
@@ -399,7 +400,7 @@ test('Chinchon mode: one lay-off turn counts you; Classic and Minus 10 still tak
   assert.ok(classicFirst.passed === 1, 'Classic first Ready waits for the second round');
   assert.strictEqual(classic.scores[1], null);
 
-  const minus = beginLayoff([classicCloser, other], 0, [0, 1], {
+  const minus = beginLayoff([classicCloser, other, third], 0, [0, 1, 2], {
     ok: true, kind: 'clean', melds: [classicCloser.slice(0, 4), classicCloser.slice(4)], leftovers: [],
   }, 'minus10');
   assert.strictEqual(minus.layoffTurns, 2);

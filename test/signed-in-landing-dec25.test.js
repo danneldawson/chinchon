@@ -18,7 +18,7 @@ test('Signed-in landing skips You will appear as dialogue and disables handle ed
 });
 
 test('Signed-in landing shows only the Classic wild card and uniform yellow/red buttons in order', () => {
-  assert.match(APP, /const cards = state\.account\s*\?\s*\[\{ rank: 1, suit: 'Oros' \}\]/);
+  assert.match(APP, /if \(state\.account\) \{\s*box\.innerHTML = `<span class="landing-card card oros has-wild">\$\{marcaFaceHtml\(\)\}<\/span>`/);
   assert.match(CSS, /#lobby-enter\.is-signed-in \.landing-buttons \{ order: 3;/);
   assert.match(CSS, /#lobby-enter\.is-signed-in \.landing-tutorial \{ order: 4;/);
   assert.match(CSS, /#lobby-enter\.is-signed-in #btn-shop \{ order: 5; \}/);
