@@ -4352,26 +4352,26 @@ body:has(#globby.hidden) #home-guide {
 }
 
 /* Dec 31, 2026 (Dannel): the Red Table has no brand mark; instead its felt
-   prints that round's random rules across the whole cloth, in the same
-   see-through grey as the mode rules, behind the cards and seats. */
+   prints that round's random rules in the same see-through grey as the mode
+   rules, one per line, left-aligned, behind the cards and seats: four lines
+   above the piles and the rest below them. */
 #game > #table .shuffled-felt-readout { z-index: 0; }
 body.table-red-hot #game > #table .shuffled-felt-readout {
-  left: 50%; top: 50%; right: auto; width: 74cqmin; height: 80cqmin;
+  left: 50%; top: 50%; right: auto; width: 46cqmin; height: 90cqmin;
   transform: translate(-50%, -50%);
-  justify-content: flex-start; gap: 0.5em;
+  align-items: flex-start; justify-content: flex-start; gap: 0;
+  text-align: left; text-wrap: nowrap;
   color: rgba(214, 222, 232, 0.42); text-shadow: none;
-  font-size: clamp(11px, 4.6cqmin, 26px); line-height: 1.15;
+  font-size: clamp(12px, 4.7cqmin, 30px); line-height: 1.1;
 }
-/* Rules above the piles, numbers below them, so no line hides behind a card. */
-body.table-red-hot #game > #table .shuffled-felt-readout span:nth-child(3) { margin-top: auto; }
-body.table-red-hot #game > #table .shuffled-felt-readout span:first-child {
-  font-size: 0.8em; letter-spacing: 0.08em; text-transform: uppercase;
-}
+body.table-red-hot #game > #table .shuffled-felt-readout span:nth-child(5) { margin-top: auto; }
 @media not ((min-width: 760px) and (orientation: landscape)) {
+  /* Phone: the top seat covers the upper felt, so every line sits below the
+     piles, in two left-aligned columns. */
   body.table-red-hot #game > #table .shuffled-felt-readout {
-    width: 70cqmin; height: 92cqmin; font-size: clamp(9px, 3.3cqmin, 14px); gap: 0.3em;
+    display: grid; grid-template-columns: auto auto; grid-auto-flow: column;
+    grid-template-rows: repeat(4, auto); align-content: end; column-gap: 7cqmin;
+    width: auto; height: 97cqmin; font-size: clamp(9px, 3.3cqmin, 14px); line-height: 1.15;
   }
-  /* The top seat covers the upper felt on a phone, so the mode joins the lines below the piles. */
-  body.table-red-hot #game > #table .shuffled-felt-readout span:nth-child(2) { margin-top: auto; }
-  body.table-red-hot #game > #table .shuffled-felt-readout span:nth-child(3) { margin-top: 0; }
+  body.table-red-hot #game > #table .shuffled-felt-readout span:nth-child(5) { margin-top: 0; }
 }
