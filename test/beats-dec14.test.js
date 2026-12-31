@@ -13,16 +13,16 @@ const v = (o) => ({ code: 'ABCD', started: true, gameOver: false, roundEnd: fals
 
 test('every beat file exists', () => {
   for (const f of [...S.BEATS.chin, ...S.BEATS.over, ...S.BEATS.close]) assert.ok(fs.existsSync(path.join(__dirname, '..', 'public', f)), f);
-  assert.strictEqual(S.BEATS.chin.length, 18);
+  assert.strictEqual(S.BEATS.chin.length, 16);
   assert.strictEqual(S.BEATS.over.length, 3);
   assert.deepStrictEqual([...S.BEATS.close], ['beats/close-01.m4a']);
 });
 
-// Dec 31, 2026: Dannel deleted chin-08 (same as chin-07).
-test('chin shuffle bag is chin-01.m4a through chin-19.m4a without chin-08, each present and non-empty', () => {
-  const expected = Array.from({ length: 19 }, (_, i) => 'beats/chin-' + String(i + 1).padStart(2, '0') + '.m4a').filter((f) => f !== 'beats/chin-08.m4a');
+// Dec 31, 2026: Dannel deleted chin-08 (same as chin-07), chin-13 and chin-17.
+test('chin shuffle bag is chin-01.m4a through chin-19.m4a without chin-08, 13 and 17, each present and non-empty', () => {
+  const expected = Array.from({ length: 19 }, (_, i) => 'beats/chin-' + String(i + 1).padStart(2, '0') + '.m4a').filter((f) => !['beats/chin-08.m4a', 'beats/chin-13.m4a', 'beats/chin-17.m4a'].includes(f));
   assert.deepStrictEqual([...S.BEATS.chin], expected);
-  assert.strictEqual(S.BEATS.chin.length, 18);
+  assert.strictEqual(S.BEATS.chin.length, 16);
   for (const f of S.BEATS.chin) {
     const full = path.join(__dirname, '..', 'public', f);
     assert.ok(fs.existsSync(full), f);
