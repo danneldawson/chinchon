@@ -389,7 +389,6 @@ const I18N = {
     passCompareBots: 'The Unpredictable Family advanced bots',
     passCompareRedHot: 'Host The Red Table',
     passCompareUsername: 'Change your @username once every 365 days and keep your XP',
-    passCompareLifetime: 'Lifetime access while playchinchon.com exists',
     landingPreviewLabel: 'A Spanish deck on the table',
     signUpToEarnXp: 'Sign up to earn XP',
     signInForXp: 'Sign up and get 200 free coins, then earn XP as you play',
@@ -836,7 +835,6 @@ const I18N = {
     passCompareBots: 'Bots avanzados de La Familia Impredecible',
     passCompareRedHot: 'Organiza La Mesa Roja',
     passCompareUsername: 'Cambia tu @usuario una vez cada 365 días y conserva tu XP',
-    passCompareLifetime: 'Acceso de por vida mientras playchinchon.com exista',
     landingPreviewLabel: 'Una baraja española en la mesa',
     signUpToEarnXp: 'Registrate para ganar XP',
     signInForXp: 'Entra y recibe 200 monedas gratis, y gana XP al jugar',
@@ -7323,7 +7321,7 @@ function renderPassCompare(c) {
   box.id = 'pass-compare';
   box.appendChild(shopEl('h4', 'pass-compare-title', t('passCompareTitle')));
   const ul = shopEl('ul', 'pass-compare-list');
-  for (const key of ['passCompareDecks', 'passCompareBacks', 'passCompareFelts', 'passCompareModes', 'passCompareExtras', 'passCompareBots', 'passCompareRedHot', 'passCompareUsername', 'passCompareLifetime']) {
+  for (const key of ['passCompareDecks', 'passCompareBacks', 'passCompareFelts', 'passCompareModes', 'passCompareExtras', 'passCompareBots', 'passCompareRedHot', 'passCompareUsername']) {
     ul.appendChild(shopEl('li', '', t(key)));
   }
   box.appendChild(ul);
