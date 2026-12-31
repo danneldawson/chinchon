@@ -4312,3 +4312,11 @@ body:has(#globby.hidden) #home-guide {
 #lobby-table #btn-shuffled-play,
 #lobby-table .shuffled-play-wrap #btn-shuffled-play { background: #d4483c; border-color: #d4483c; color: var(--accent); }
 #lobby-table #btn-shuffled-play:active { background: #b8372d; border-color: #b8372d; color: var(--accent); }
+
+/* Dec 31, 2026 (Dannel): the Red Table info box and the lobby board text use the
+   Quick Play yellow; the board text is twice its old size (0.78rem). */
+#lobby-table #shuffled-play-explain { color: var(--accent); background: #4a0d12; }
+#lobby-main #lobby-soon .lobby-soon-list li {
+  font-size: 1.56rem; line-height: 1.2; color: var(--accent);
+  -webkit-line-clamp: 4;
+}

@@ -52,3 +52,8 @@ test('the pass list ends with the @username line (lifetime line removed, Dec 31)
 test('The Red Table lettering is yellow (Dec 31)', () => {
   assert.match(CSS, /#lobby-table \.shuffled-play-wrap #btn-shuffled-play \{ background: #d4483c; border-color: #d4483c; color: var\(--accent\); \}/);
 });
+
+test('Red Table info text is yellow; lobby board text is yellow and twice as big (Dec 31)', () => {
+  assert.match(CSS, /#lobby-table #shuffled-play-explain \{ color: var\(--accent\); background: #4a0d12; \}/);
+  assert.match(CSS, /#lobby-main #lobby-soon \.lobby-soon-list li \{\n  font-size: 1\.56rem;[^}]*color: var\(--accent\);/);
+});
