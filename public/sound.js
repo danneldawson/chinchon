@@ -285,6 +285,9 @@
   const AMB_KEY = 'chinchon-ambience-off';
   const AMB_GAIN = 0.125; // Dec 16: Dannel asked for half the loudness (was 0.25)
   const AMB_GAP_MS = 20000; // Dec 18: 20 s of silence between each repeat
+  // Dec 31, 2026 (Dannel): after the round's intro beat, the background comes in
+  // as a crescendo from silence, over AMB_FADE_IN_S seconds. Later repeats play as made.
+  const AMB_FADE_IN_S = 8;
   const AMB_URL = 'ambience.m4a';
   // Dec 29, 2026 (Dannel): Morning Meditation takes alternate by round, one take
   // repeating for the whole round after the intro beat. Dec 31: he deleted take 3
@@ -321,7 +324,7 @@
     const bus = ctx.createGain();
     bus.gain.value = AMB_GAIN;
     bus.connect(master);
-    amb = { bus, src: null, timer: null, gapTimer: null, mode: null };
+    amb = { bus, src: null, timer: null, gapTimer: null, mode: null, played: false };
     amb.timer = setInterval(ambTick, 500);
     ambTick();
   }
@@ -356,7 +359,15 @@
         ambTick();
       }, myAmb.mode === 'wait' ? 0 : AMB_GAP_MS);
     };
-    src.start(ctx.currentTime + 0.05);
+    const at = ctx.currentTime + 0.05;
+    if (mode === 'hand' && !myAmb.played) {
+      const g = myAmb.bus.gain;
+      g.cancelScheduledValues(at);
+      g.setValueAtTime(0.0001, at);
+      g.exponentialRampToValueAtTime(AMB_GAIN, at + AMB_FADE_IN_S);
+    }
+    myAmb.played = true;
+    src.start(at);
     myAmb.src = src;
     clearInterval(myAmb.timer); myAmb.timer = setInterval(ambTick, 2000); // only checks it is still wanted
   }
@@ -847,7 +858,7 @@
   if (root.document && root.document.addEventListener) root.document.addEventListener('visibilitychange', onVisibility);
 
   const api = { soundForStep, shouldShuffle, shouldTimeUpChime, schedule, play, isMuted, setMuted, unlock, NAMES, MUTE_KEY,
-    setAmbienceWanted, isAmbienceOff, isAmbiencePlaying, setAmbienceOff, ambSync, AMB_KEY, AMB_GAIN, AMB_GAP_MS, AMB_URL, AMB_URLS, AMB_WAIT_URL, ambNextRound, AMB_URLS,
+    setAmbienceWanted, isAmbienceOff, isAmbiencePlaying, setAmbienceOff, ambSync, AMB_KEY, AMB_GAIN, AMB_GAP_MS, AMB_FADE_IN_S, AMB_URL, AMB_URLS, AMB_WAIT_URL, ambNextRound, AMB_URLS,
     BEATS, beatForView, nextBeat, playBeat,
     RED_HOT_WAIT_TRACKS, RED_HOT_WAIT_CUES, RED_HOT_WAIT_GAIN, RED_HOT_WAIT_FADE_MS,
     isRedHotWaitingView, pickRedHotWaitTrack, cuesForRedHotWaitTrack, syncRedHotWait, stopRedHotWait,
