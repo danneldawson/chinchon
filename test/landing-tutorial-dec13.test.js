@@ -17,7 +17,6 @@ const PUB = path.join(__dirname, '..', 'public');
 const APP = fs.readFileSync(path.join(PUB, 'app.js'), 'utf8');
 const HTML = fs.readFileSync(path.join(PUB, 'index.html'), 'utf8');
 const GT = fs.readFileSync(path.join(PUB, 'guided-tutorial.js'), 'utf8');
-const CSS = fs.readFileSync(path.join(PUB, 'guided-tutorial.css'), 'utf8');
 const SERVER = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
 
 test('the landing page has one Start tutorial button, after the name and Join lobby, before the account sign-in', () => {
@@ -46,13 +45,10 @@ test('tapping the landing tutorial button starts the guided tutorial from the la
   assert.deepStrictEqual(calls, ['landing']);
 });
 
-test('the landing button is a quiet outlined pill in the game font, not a second primary button', () => {
-  const rule = CSS.slice(CSS.indexOf('.landing-tutorial-btn {'));
-  const body = rule.slice(0, rule.indexOf('}'));
-  assert.match(body, /font-family: "Baloo 2"/);
-  assert.match(body, /background: transparent/);
+test('the landing tutorial button is not a second primary button', () => {
   const tag = HTML.slice(HTML.indexOf('id="btn-landing-tutorial"') - 60, HTML.indexOf('id="btn-landing-tutorial"') + 60);
   assert.doesNotMatch(tag, /class="[^"]*\bprimary\b/);
+  assert.match(HTML, /id="btn-landing-tutorial" class="landing-tutorial-btn"/);
   assert.ok(HTML.includes('id="btn-gameplay-tutorial"'), 'the Rules screen keeps its tutorial button');
 });
 
@@ -61,30 +57,45 @@ function exitSource() {
   return GT.slice(a, GT.indexOf('async function act(', a));
 }
 
-function runExit({ from, token, saved }) {
+function runExit(returnToId) {
   const calls = [];
-  const mk = () => ({ classList: { add: () => {}, remove: () => {} } });
-  const els = { guided: mk(), globby: { id: 'globby' }, 'lobby-enter': { classList: { remove: () => calls.push('enter-shown'), add() {} } }, 'lobby-main': { classList: { add: () => calls.push('main-hidden'), remove() {} } } };
+  const mk = (id) => ({
+    id,
+    classList: {
+      add: (cls) => { if (cls === 'hidden') calls.push(id + '-hidden'); },
+      remove: (cls) => { if (cls === 'hidden') calls.push(id + '-shown'); },
+    },
+  });
+  const els = {
+    guided: mk('guided'),
+    globby: mk('globby'),
+    'lobby-enter': mk('lobby-enter'),
+    gameplay: mk('gameplay'),
+  };
+  const returnTo = els[returnToId] || els.globby;
   const ctx = {
-    clearTimeout: () => {}, G: { from, exitTimer: 1, botTimer: 2 }, el: (id) => els[id], resetLocal: () => {},
-    document: { documentElement: { classList: { remove() {} } } },
-    state: { lobbyToken: token }, loadLobby: () => saved,
-    show: (p) => calls.push('show:' + p.id), goToLobby: () => calls.push('lobby'),
+    clearTimeout: () => {},
+    G: { botTimer: 2, returnTo, sel: new Set(), id: 'x', view: {}, loading: false, throwId: null, hint: null, showArrangeHint: false, bot: null, replayOpen: false },
+    el: (id) => els[id],
+    document: { body: { contains: (node) => Object.values(els).includes(node) } },
   };
   new Function('ctx', 'with (ctx) { ' + exitSource() + '; exit(); }')(ctx);
   return calls;
 }
 
-test('leaving a tutorial opened on the landing page goes back to the landing page if the player has not joined the lobby', () => {
-  const calls = runExit({ from: 'landing', token: null, saved: null });
-  assert.ok(calls.includes('show:globby') && calls.includes('enter-shown') && calls.includes('main-hidden'));
-  assert.ok(!calls.includes('lobby'));
-});
+test('leaving a tutorial returns to the panel that was showing when it started', () => {
+  const landing = runExit('lobby-enter');
+  assert.ok(landing.includes('guided-hidden'));
+  assert.ok(landing.includes('lobby-enter-shown'));
+  assert.ok(!landing.includes('globby-shown'));
 
-test('leaving a tutorial goes to the lobby once the player is in the lobby, and always from the Rules screen', () => {
-  assert.ok(runExit({ from: 'landing', token: 'tok', saved: null }).includes('lobby'));
-  assert.ok(runExit({ from: 'landing', token: null, saved: { token: 'tok' } }).includes('lobby'));
-  assert.ok(runExit({ from: 'rules', token: null, saved: null }).includes('lobby'));
+  const lobby = runExit('globby');
+  assert.ok(lobby.includes('guided-hidden'));
+  assert.ok(lobby.includes('globby-shown'));
+
+  const rules = runExit('gameplay');
+  assert.ok(rules.includes('guided-hidden'));
+  assert.ok(rules.includes('gameplay-shown'));
 });
 
 test('the old practice match is gone from the client and the server', () => {

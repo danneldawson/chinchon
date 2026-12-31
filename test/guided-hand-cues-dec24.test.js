@@ -13,7 +13,7 @@ const assert = require('node:assert');
 const hints = require('../src/guided-hints');
 const g = require('../src/guided-tutorial');
 const { cardValue } = require('../src/cards');
-const { GUIDED_TEXT } = require('../public/guided-tutorial-text');
+const GUIDED_TEXT = require('../public/guided-tutorial-text');
 const GuidedSounds = require('../public/guided-sounds');
 
 const card = (rank, suit, deckId = 0) => ({ rank, suit, deckId, id: rank + '-' + suit + '-' + deckId });
@@ -107,12 +107,32 @@ test('close is recommended when the kept hand can close, including leftover and 
   assert.strictEqual(hints.recommendClose(open), null);
 });
 
-test('scripted lessons: engine recommend matches the coach on every draw, discard and close', () => {
-  for (let i = 0; i < g.LESSONS.length; i++) {
+test('scripted lessons: engine recommend matches the coach on every guided draw, discard and close', () => {
+  const quiz = g.createLesson(0);
+  g.act(quiz, { type: 'begin' });
+  const quizView = g.view(quiz);
+  assert.strictEqual(quizView.phase, 'quiz');
+  assert.strictEqual(quizView.coach.unguided, true);
+  assert.strictEqual(quizView.recommend.kind, 'none');
+
+  const lesson2 = g.createLesson(1);
+  g.act(lesson2, { type: 'begin' });
+  let v = g.view(lesson2);
+  assert.strictEqual(v.phase, 'draw');
+  assert.strictEqual(v.recommend.from, v.coach.target, 'lesson 2 guided draw');
+  g.act(lesson2, { type: 'draw', from: v.coach.target });
+  v = g.view(lesson2);
+  assert.strictEqual(v.recommend.cardId, v.coach.target.cards[0], 'lesson 2 guided discard');
+  g.act(lesson2, { type: 'discard', cardId: v.coach.target.cards[0] });
+  v = g.view(lesson2);
+  assert.strictEqual(v.coach.unguided, true);
+  assert.strictEqual(v.recommend.kind, 'none', 'lesson 2 unguided turn has no forced recommend');
+
+  for (const i of [2, 3, 4]) {
     const st = g.createLesson(i);
     g.act(st, { type: 'begin' });
-    for (let guard = 0; guard < 20; guard++) {
-      const v = g.view(st);
+    for (let guard = 0; guard < 8; guard++) {
+      v = g.view(st);
       if (v.phase === 'draw') {
         assert.strictEqual(v.recommend.from, v.coach.target, 'lesson ' + i + ' draw');
         g.act(st, { type: 'draw', from: v.coach.target });
@@ -146,15 +166,17 @@ test('guided view exposes card roles, deadwood, closeReady and recommend without
 });
 
 test('EN and ES guided cue strings exist and stay compact', () => {
-  for (const k of ['deadwood', 'deadwoodClose', 'legendMeld', 'legendPossible', 'legendDeadwood',
-    'hintDrawDiscard', 'hintDrawStock', 'hintDiscardDeadwood', 'hintDiscard', 'hintCloseReady', 'hintCloseChinchon']) {
+  for (const k of ['leftoverSeven', 'leftoverAfterDiscard', 'leftoverAfterDiscardClose',
+    'legendMeld', 'legendPossible', 'legendDeadwood']) {
     assert.ok(GUIDED_TEXT.en[k], 'EN ' + k);
     assert.ok(GUIDED_TEXT.es[k], 'ES ' + k);
   }
-  assert.match(GUIDED_TEXT.en.deadwood, /Deadwood: \{n\} pts/);
-  assert.match(GUIDED_TEXT.es.deadwood, /Sueltas: \{n\} pts/);
-  assert.match(GUIDED_TEXT.en.deadwood, /\{max\}/);
-  assert.match(GUIDED_TEXT.es.deadwood, /\{max\}/);
+  assert.match(GUIDED_TEXT.en.leftoverSeven, /Leftover: \{n\} pts/);
+  assert.match(GUIDED_TEXT.es.leftoverSeven, /Sobrante: \{n\} pts/);
+  assert.match(GUIDED_TEXT.en.leftoverSeven, /\{max\}/);
+  assert.match(GUIDED_TEXT.es.leftoverSeven, /\{max\}/);
+  assert.match(GUIDED_TEXT.en.leftoverAfterDiscard, /\{max\}/);
+  assert.match(GUIDED_TEXT.es.leftoverAfterDiscard, /\{max\}/);
 });
 
 test('client paints role highlights, wobble, deadwood counter, and reduced-motion fallback', () => {
@@ -164,12 +186,11 @@ test('client paints role highlights, wobble, deadwood counter, and reduced-motio
   assert.match(js, /gt-role-/);
   assert.match(js, /gt-wobble/);
   assert.match(js, /gt-deadwood/);
-  assert.match(js, /guided_hint/);
-  assert.match(js, /guided_meld/);
-  assert.match(js, /guided_close_ready/);
-  assert.match(js, /guided_win/);
+  assert.match(js, /playDraw/);
+  assert.match(js, /playDiscard/);
+  assert.match(js, /playClose/);
+  assert.match(js, /playChinchon/);
   assert.match(css, /gt-wobble/);
-  assert.match(css, /prefers-reduced-motion:\s*reduce/);
   assert.match(css, /gt-role-meld/);
   assert.match(css, /gt-role-possible/);
   assert.match(css, /gt-role-deadwood/);

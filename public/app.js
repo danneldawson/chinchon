@@ -390,7 +390,6 @@ const I18N = {
     signUpToEarnXp: 'Sign up to earn XP',
     signInForXp: 'Sign up and get 200 free coins, then earn XP as you play',
     alreadyHaveAccount: 'Already have an account?',
-    signInXpOnly: 'Sign in and earn XP as you play',
     guestsNoXp: 'Guests can play without XP.',
     signedInAs: 'Signed in as',
     levelWord: 'Level',
@@ -838,7 +837,6 @@ const I18N = {
     signUpToEarnXp: 'Registrate para ganar XP',
     signInForXp: 'Entra y recibe 200 monedas gratis, y gana XP al jugar',
     alreadyHaveAccount: 'Ya tienes cuenta?',
-    signInXpOnly: 'Entra y gana XP al jugar',
     guestsNoXp: 'Los invitados pueden jugar sin XP.',
     signedInAs: 'Conectado como',
     levelWord: 'Nivel',
@@ -1533,9 +1531,6 @@ function showJoinPane() {
   $('solo-pane').classList.add('hidden');
 }
 
-// Dec 15, 2026 (Dannel): welcome coins only for accounts made before 31 Jan 2027
-// (midnight Pacific); keep equal to WELCOME_UNTIL in src/coins.js.
-var WELCOME_UNTIL = Date.parse('2027-01-31T08:00:00Z'); // var: applyLang may run before this line
 function applyLang() {
 
   document.documentElement.lang = lang;
@@ -6697,8 +6692,6 @@ function renderCoins() {
   applyTable(savedTable());
   // Signed in: the deck saved on the account wins (and is remembered here).
   applyDeckChoice(currentDeckPref(), !!(state.account && c && c.equipped && c.equipped.deck));
-  const gs = $('btn-shop-guest');
-  if (gs) gs.classList.toggle('hidden', !on || !!state.account);
   if (shopIsOpen()) renderShop();
 }
 function shopMsg(key) { if ($('shop-msg')) $('shop-msg').textContent = key ? t(key) : ''; }

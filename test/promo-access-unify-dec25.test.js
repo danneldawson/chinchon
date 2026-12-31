@@ -172,7 +172,8 @@ test('client applyPromoCode and Have a code handle both coin promos and access-c
   assert.match(apply, /rememberPromo\(''\)/);
   assert.match(APP, /applyPendingPromoAfterSignIn/);
   assert.match(fnSource('applyPendingPromoAfterSignIn'), /finishSignedInAuth\(\)/);
-  assert.match(fnSource('authAppearContinue'), /lobby-msg/);
+  assert.match(fnSource('applyPendingPromoAfterSignIn'), /finishSignedInAuth\(\)/);
+  assert.match(fnSource('goStraightToLobbyAfterAuth'), /lobby-msg/);
   assert.match(fnSource('promoSuccessText'), /access-code/);
   assert.match(fnSource('promoSuccessText'), /shopCodeOk/);
   assert.match(fnSource('promoErrorKey'), /code-used/);
