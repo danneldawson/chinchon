@@ -308,8 +308,8 @@ test('lobby UI shows The Red Table in English and Spanish beside Quick Play and 
   assert.match(CSS, /body\.table-red-hot #game > #table::before/);
   assert.match(CSS, /#c43b32|#8e1e22|#4a0d12/);
   assert.match(CSS, /#lobby-table #shuffled-play-explain \{[^}]*display:\s*none/);
-  assert.match(CSS, /\.shuffled-play-wrap:hover #shuffled-play-explain/);
-  assert.match(CSS, /\.shuffled-play-wrap:focus-within #shuffled-play-explain/);
+  assert.doesNotMatch(CSS, /\.shuffled-play-wrap:hover #shuffled-play-explain/);
+  assert.doesNotMatch(CSS, /\.shuffled-play-wrap:focus-within #shuffled-play-explain/);
   assert.match(CSS, /\.shuffled-play-wrap\.open #shuffled-play-explain/);
   assert.match(CSS, /#lobby-table #btn-shuffled-play \{[^}]*#d4483c/);
   assert.match(CSS, /#lobby-table #btn-shuffled-play:active \{[^}]*#e4453a/);
@@ -341,8 +341,8 @@ test('free accounts can hover or tap the Pandora box to read the teaser; enter s
   assert.doesNotMatch(CSS, /#btn-shuffled-play[^{]*\{[^}]*pointer-events:\s*none/);
   assert.doesNotMatch(CSS, /#btn-shuffled-info[^{]*\{[^}]*pointer-events:\s*none/);
   assert.doesNotMatch(CSS, /#btn-shuffled-play\.locked[^{]*\{[^}]*pointer-events:\s*none/);
-  assert.match(CSS, /\.shuffled-play-wrap:hover #shuffled-play-explain/);
-  assert.match(CSS, /\.shuffled-play-wrap:focus-within #shuffled-play-explain/);
+  assert.doesNotMatch(CSS, /\.shuffled-play-wrap:hover #shuffled-play-explain/);
+  assert.doesNotMatch(CSS, /\.shuffled-play-wrap:focus-within #shuffled-play-explain/);
   assert.match(APP, /btn\.disabled = false/);
   assert.match(APP, /info\.disabled = false/);
   const tap = APP.slice(APP.indexOf('async function tapShuffledPlay('), APP.indexOf('if ($(\'btn-shuffled-play\'))'));

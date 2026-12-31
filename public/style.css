@@ -2622,8 +2622,8 @@ body.shop-open { overflow: hidden; }
   border: 1px solid #e07030; border-radius: 10px;
   box-shadow: 0 8px 18px rgba(0,0,0,.35);
 }
-#lobby-table .shuffled-play-wrap:hover #shuffled-play-explain,
-#lobby-table .shuffled-play-wrap:focus-within #shuffled-play-explain,
+/* Dec 31, 2026 (Dannel): the i opens and closes the info on each tap, so only
+   .open shows it (hover and focus kept it stuck open on iPhone). */
 #lobby-table .shuffled-play-wrap.open #shuffled-play-explain { display: block; }
 #lobby-table #shuffled-play-roll { margin: 6px 0 0; text-align: center; font-size: 0.85em; color: var(--accent); }
 #lobby-table .shuffled-play-wrap #btn-shuffled-play {
@@ -4307,3 +4307,8 @@ body:has(#globby.hidden) #home-guide {
 #game #btn-leave-match { min-height: 40px; padding: 7px 16px; font-size: 0.88em; }
 #game #btn-pause-match { margin-right: 6px; }
 }
+
+/* Dec 31, 2026 (Dannel): The Red Table button is solid red, like Quick Play is solid yellow. */
+#lobby-table #btn-shuffled-play,
+#lobby-table .shuffled-play-wrap #btn-shuffled-play { background: #d4483c; border-color: #d4483c; color: #fff6ee; }
+#lobby-table #btn-shuffled-play:active { background: #b8372d; border-color: #b8372d; color: #fff6ee; }
