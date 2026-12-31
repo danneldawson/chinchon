@@ -77,3 +77,32 @@ test('Oro felt shows the gold table logo and desktop piles stay centred', () => 
   assert.match(css, /body\.table-oro-felt #game > #table::before[^}]*url\(\/felt-mark-oro\.svg\)/);
   assert.match(css, /#center \.discard-tray \{\s*position: absolute; left: calc\(100% - 22px\)/);
 });
+
+test('every felt shows the brand mark except the Red Table, which prints its rules', () => {
+  const css = fs.readFileSync(require('path').join(__dirname, '..', 'public', 'style.css'), 'utf8');
+  for (const f of ['green', 'rainbow', 'oro']) {
+    assert.match(css, new RegExp('body\\.table-' + f + '-felt #game > #table::before \\{[^}]*url\\(/felt-mark-' + f + '\\.svg\\)'));
+    assert.ok(fs.existsSync(require('path').join(__dirname, '..', 'public', 'felt-mark-' + f + '.svg')));
+  }
+  assert.doesNotMatch(css, /body\.table-red-hot #game > #table::before \{[^}]*felt-mark/);
+  assert.match(css, /body\.table-red-hot #game > #table \.shuffled-felt-readout \{[^}]*rgba\(214, 222, 232, 0\.42\)/);
+});
+
+test('the start screen has no Shop button', () => {
+  const css = fs.readFileSync(require('path').join(__dirname, '..', 'public', 'style.css'), 'utf8');
+  assert.match(css, /#lobby-enter #btn-shop \{ display: none !important; \}/);
+});
+
+test('the start screen heading is centred with the mark in its line', () => {
+  const css = fs.readFileSync(require('path').join(__dirname, '..', 'public', 'style.css'), 'utf8');
+  assert.match(css, /#globby #title \{ text-align: center; \}/);
+  assert.match(css, /#globby #title::before \{[^}]*brand-mark-yellow\.svg/);
+});
+
+test('the tagline breaks before the play-free sentence in EN and ES', () => {
+  const app = fs.readFileSync(require('path').join(__dirname, '..', 'public', 'app.js'), 'utf8');
+  const re = /^(.*?)(?: \u2014 |: )(.*)$/;
+  assert.deepStrictEqual('Gin Rummy\u2019s Spanish-deck cousin \u2014 play free in your browser'.match(re).slice(1), ['Gin Rummy\u2019s Spanish-deck cousin', 'play free in your browser']);
+  assert.deepStrictEqual('El primo del Gin Rummy con baraja espa\u00f1ola: juega gratis'.match(re).slice(1), ['El primo del Gin Rummy con baraja espa\u00f1ola', 'juega gratis']);
+  assert.match(app, /tagline\.append\(tagParts\[1\], document\.createElement\('br'\)/);
+});

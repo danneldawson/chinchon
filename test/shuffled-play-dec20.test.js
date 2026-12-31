@@ -375,8 +375,8 @@ test('Red Hot felt readout shows mode, live players, outing point, win XP and -2
   assert.match(HTML, /id="shuffled-felt-readout"/);
   assert.match(APP, /function renderShuffledFelt/);
   assert.match(APP, /renderShuffledFelt\(v\)/);
-  assert.match(APP, /shuffledFeltTitle: 'Shuffled Play · Red Hot'/);
-  assert.match(APP, /shuffledFeltTitle: 'Partida aleatoria · Al rojo vivo'/);
+  assert.match(APP, /shuffledFeltTitle: 'Red Hot'/);
+  assert.match(APP, /shuffledFeltTitle: 'Al rojo vivo'/);
   assert.match(APP, /shuffledFeltLive: '\{h\} live · \{b\} bots'/);
   assert.match(APP, /shuffledFeltLive: '\{h\} reales · \{b\} bots'/);
   assert.match(APP, /shuffledFeltOut: 'Out at \{n\}'/);

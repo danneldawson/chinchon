@@ -90,7 +90,7 @@ const I18N = {
     shuffledOutAt: 'Out {n}',
     shuffledAbandonWarn: 'Leaving an active Shuffled Play match costs 250 XP.',
     shuffledAbandonNote: 'Leaving an active match costs 250 XP.',
-    shuffledFeltTitle: 'Shuffled Play · Red Hot',
+    shuffledFeltTitle: 'Red Hot',
     shuffledFeltLive: '{h} live · {b} bots',
     shuffledFeltOut: 'Out at {n}',
     shuffledFeltAbandon: '-250 XP if abandoned',
@@ -994,7 +994,7 @@ const I18N = {
     shuffledOutAt: 'Sale {n}',
     shuffledAbandonWarn: 'Abandonar una Partida aleatoria en curso cuesta 250 XP.',
     shuffledAbandonNote: 'Abandonar una partida en curso cuesta 250 XP.',
-    shuffledFeltTitle: 'Partida aleatoria · Al rojo vivo',
+    shuffledFeltTitle: 'Al rojo vivo',
     shuffledFeltLive: '{h} reales · {b} bots',
     shuffledFeltOut: 'Eliminación: {n}',
     shuffledFeltAbandon: '-250 XP si abandonas',
@@ -1549,6 +1549,14 @@ function applyLang() {
     const key = el.dataset.i18n;
     if (key) el.textContent = t(key);
   });
+  // Dec 31, 2026 (Dannel): the "play free" sentence sits on its own line
+  // under "Gin Rummy's Spanish-deck cousin".
+  const tagline = document.getElementById('tagline');
+  const tagParts = tagline && String(t('tagline')).match(/^(.*?)(?: \u2014 |: )(.*)$/);
+  if (tagParts && tagline.append) {
+    tagline.textContent = '';
+    tagline.append(tagParts[1], document.createElement('br'), tagParts[2].charAt(0).toUpperCase() + tagParts[2].slice(1));
+  }
   if (state.coins) renderCoins();
   fillGameModes();
   fillCountrySelects();
@@ -4427,15 +4435,16 @@ function renderShuffledFelt(v) {
   const live = board.filter((p) => p && !p.isBot).length;
   const bots = board.filter((p) => p && p.isBot).length;
   const modeKey = v.gameMode === 'minus10' ? 'shuffledFeltModeMinus10' : v.gameMode === 'chinchon' ? 'shuffledFeltModeChinchon' : 'shuffledFeltModeClassic';
-  const diffKey = v.botDifficulty === 'easy' ? 'shuffledDiffEasy' : v.botDifficulty === 'hard' ? 'shuffledDiffHard' : 'shuffledDiffNormal';
   const win = Number.isInteger(v.xpToWin) ? v.xpToWin : v.winXp;
   const out = Number.isInteger(v.eliminationScore) ? v.eliminationScore : '';
+  // Dec 31, 2026 (Dannel): just the rolled rules, no table name and no bot level.
   const lines = [
-    t('shuffledFeltTitle') + ' · ' + deckNameOf(v.cardDeck) + ' · ' + t(diffKey),
+    deckNameOf(v.cardDeck),
     t(modeKey),
-    t('shuffledFeltLive').replace('{h}', String(live)).replace('{b}', String(bots)),
+    t('shuffledFeltLive').replace('{h}', String(live)).replace('{b}', String(bots)).replace(' · ', ', '),
     t('shuffledFeltOut').replace('{n}', String(out)),
-    t('xpToWin').replace('{n}', String(win == null ? '' : win)) + ' · ' + t('shuffledFeltAbandon'),
+    t('xpToWin').replace('{n}', String(win == null ? '' : win)),
+    t('shuffledFeltAbandon'),
   ];
   el.innerHTML = lines.map((line) => '<span>' + escapeHtml(line) + '</span>').join('');
   el.classList.remove('hidden');

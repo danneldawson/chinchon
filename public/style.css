@@ -2232,10 +2232,13 @@ html, body { line-height: 1.15; }
    layer as the free blue felt, so the circle, rim and shadows stay as they are.
    Dec 14, 2026: fixed - these rules used to paint #table itself, which the
    round table hides, so a bought felt never showed. The blue brand mark is
-   left off the shop felts (it is tinted for the blue felt). */
+   left off the shop felts (it is tinted for the blue felt).
+   Dec 31, 2026 (Dannel): every felt now shows the mark in its own tone, except
+   the Red Table, which prints that round's random rules instead. */
 /* Green felt: a soft radial gradient plus a faint woven grain. */
 body.table-green-felt #game > #table::before {
   background:
+    url(/felt-mark-green.svg) 50% 50% / 46% auto no-repeat,
     repeating-linear-gradient(45deg, rgba(255,255,255,.018) 0 2px, rgba(0,0,0,.018) 2px 4px),
     radial-gradient(circle at 50% 42%, #2f8a52 0%, #1f6b3d 55%, #134a29 100%);
 }
@@ -2258,6 +2261,7 @@ body.table-red-hot #game > #table {
 }
 body.table-rainbow-felt #game > #table::before {
   background:
+    url(/felt-mark-rainbow.svg) 50% 50% / 46% auto no-repeat,
     repeating-linear-gradient(45deg, rgba(255,255,255,.018) 0 2px, rgba(0,0,0,.018) 2px 4px),
     radial-gradient(circle at 50% 45%, rgba(0,0,0,0) 30%, rgba(0,0,0,.38) 100%),
     linear-gradient(115deg, #93393b 0%, #a0622c 17%, #9c8a31 33%, #3d8450 50%, #2d6b8a 67%, #484d94 83%, #743d84 100%);
@@ -4345,4 +4349,43 @@ body:has(#globby.hidden) #home-guide {
   }
   #center .discard-tray .tray-card { margin-left: 0; margin-right: -28px; }
   #center .discard-tray .tray-card:nth-last-child(n+4) { display: none; }
+}
+
+/* Dec 31, 2026 (Dannel): the Red Table has no brand mark; instead its felt
+   prints that round's random rules in the same see-through grey as the mode
+   rules, centred, with a bullet between items, all just above the stock
+   and discard, behind the cards and seats. */
+#game > #table .shuffled-felt-readout { z-index: 0; }
+body.table-red-hot #game > #table .shuffled-felt-readout {
+  left: 50%; right: auto; top: auto; bottom: calc(50% + 8cqmin); width: 64cqmin;
+  transform: translateX(-50%);
+  flex-direction: row; flex-wrap: wrap; align-items: baseline; align-content: flex-end;
+  justify-content: center; gap: 0;
+  text-align: center; text-wrap: wrap;
+  color: rgba(214, 222, 232, 0.42); text-shadow: none;
+  font-size: clamp(11px, 4.3cqmin, 28px); line-height: 1.2;
+}
+body.table-red-hot #game > #table .shuffled-felt-readout span { white-space: nowrap; margin: 0 0.2em; }
+body.table-red-hot #game > #table .shuffled-felt-readout span:not(:last-child)::after {
+  content: '\2022'; margin-left: 0.4em;
+}
+@media not ((min-width: 760px) and (orientation: landscape)) {
+  /* Phone: the piles sit higher and the top seat is close, so smaller lettering. */
+  body.table-red-hot #game > #table .shuffled-felt-readout {
+    width: 76cqmin; bottom: calc(50% + 15cqmin); font-size: clamp(9px, 3.4cqmin, 13px);
+  }
+}
+
+/* Dec 31, 2026 (Dannel): no Shop button on the start screen; the shop opens
+   from the lobby coins instead. */
+#lobby-enter #btn-shop { display: none !important; }
+
+/* Dec 31, 2026 (Dannel): the "Play Chinchon Online" heading is centred. The
+   mark moves into the heading line so the pair centres together. */
+#globby .brand-lockup > .brand-mark-yellow { display: none; }
+#globby .brand-lockup > div { flex: 1 1 auto; }
+#globby #title { text-align: center; }
+#globby #title::before {
+  content: ''; display: inline-block; width: 0.87em; height: 0.65em; margin-right: 0.22em;
+  background: url(/brand-mark-yellow.svg) center / contain no-repeat;
 }
