@@ -30,3 +30,9 @@ test('your own name always shows as @handle', () => {
   assert.doesNotMatch(APP, /'@' \+ String\(a\.name\)/);
   assert.doesNotMatch(APP, /\$\('lobby-name'\)\.value = state\.account \? state\.account\.name/);
 });
+
+test('The Red Table is solid red, and its i toggles the info only through .open', () => {
+  assert.match(CSS, /#lobby-table \.shuffled-play-wrap #btn-shuffled-play \{ background: #d4483c;/);
+  assert.match(CSS, /\.shuffled-play-wrap\.open #shuffled-play-explain \{ display: block; \}/);
+  assert.doesNotMatch(CSS, /\.shuffled-play-wrap:(hover|focus-within) #shuffled-play-explain/);
+});
