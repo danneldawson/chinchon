@@ -4353,25 +4353,25 @@ body:has(#globby.hidden) #home-guide {
 
 /* Dec 31, 2026 (Dannel): the Red Table has no brand mark; instead its felt
    prints that round's random rules in the same see-through grey as the mode
-   rules, one per line, left-aligned, behind the cards and seats: four lines
-   above the piles and the rest below them. */
+   rules, left-aligned with a bullet between items, all just above the stock
+   and discard, behind the cards and seats. */
 #game > #table .shuffled-felt-readout { z-index: 0; }
 body.table-red-hot #game > #table .shuffled-felt-readout {
-  left: 50%; top: 50%; right: auto; width: 46cqmin; height: 90cqmin;
-  transform: translate(-50%, -50%);
-  align-items: flex-start; justify-content: flex-start; gap: 0;
-  text-align: left; text-wrap: nowrap;
+  left: 50%; right: auto; top: auto; bottom: calc(50% + 8cqmin); width: 64cqmin;
+  transform: translateX(-50%);
+  flex-direction: row; flex-wrap: wrap; align-items: baseline; align-content: flex-end;
+  justify-content: flex-start; gap: 0;
+  text-align: left; text-wrap: wrap;
   color: rgba(214, 222, 232, 0.42); text-shadow: none;
-  font-size: clamp(12px, 4.7cqmin, 30px); line-height: 1.1;
+  font-size: clamp(11px, 4.3cqmin, 28px); line-height: 1.2;
 }
-body.table-red-hot #game > #table .shuffled-felt-readout span:nth-child(5) { margin-top: auto; }
+body.table-red-hot #game > #table .shuffled-felt-readout span { white-space: nowrap; margin-right: 0.4em; }
+body.table-red-hot #game > #table .shuffled-felt-readout span:not(:last-child)::after {
+  content: '\2022'; margin-left: 0.4em;
+}
 @media not ((min-width: 760px) and (orientation: landscape)) {
-  /* Phone: the top seat covers the upper felt, so every line sits below the
-     piles, in two left-aligned columns. */
+  /* Phone: the piles sit higher and the top seat is close, so smaller lettering. */
   body.table-red-hot #game > #table .shuffled-felt-readout {
-    display: grid; grid-template-columns: auto auto; grid-auto-flow: column;
-    grid-template-rows: repeat(4, auto); align-content: end; column-gap: 7cqmin;
-    width: auto; height: 97cqmin; font-size: clamp(9px, 3.3cqmin, 14px); line-height: 1.15;
+    width: 76cqmin; bottom: calc(50% + 15cqmin); font-size: clamp(9px, 3.4cqmin, 13px);
   }
-  body.table-red-hot #game > #table .shuffled-felt-readout span:nth-child(5) { margin-top: 0; }
 }

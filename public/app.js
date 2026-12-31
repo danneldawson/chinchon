@@ -4429,9 +4429,8 @@ function renderShuffledFelt(v) {
   const modeKey = v.gameMode === 'minus10' ? 'shuffledFeltModeMinus10' : v.gameMode === 'chinchon' ? 'shuffledFeltModeChinchon' : 'shuffledFeltModeClassic';
   const win = Number.isInteger(v.xpToWin) ? v.xpToWin : v.winXp;
   const out = Number.isInteger(v.eliminationScore) ? v.eliminationScore : '';
-  // Dec 31, 2026 (Dannel): one rule per line, no "Shuffled Play" and no bot level.
+  // Dec 31, 2026 (Dannel): just the rolled rules, no table name and no bot level.
   const lines = [
-    t('shuffledFeltTitle'),
     deckNameOf(v.cardDeck),
     t(modeKey),
     ...t('shuffledFeltLive').replace('{h}', String(live)).replace('{b}', String(bots)).split(' · '),
