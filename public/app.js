@@ -78,6 +78,7 @@ const I18N = {
     shuffledPlay: 'Shuffled Play',
     redTableBtn: 'The Red Table',
     shuffledPlayLocked: 'Premier Pass members only',
+    shuffledPlayFailed: 'Could not open The Red Table. Try again.',
     shuffledPlayExplain: 'Red Hot table (Premier Pass): random mode, deck, card back, seats (live players + bots), outing point (45–126), and 500–1,500 XP to win. Host gets 1 free re-shuffle in the waiting room. If the host leaves, the table closes and other players return to the lobby with no XP lost. Catch: -250 XP if you abandon mid-match. Premier Pass only.',
     shuffledReshuffle: 'Shuffle again (1 free)',
     shuffledHostLeft: 'The host left the Red Table. You were returned to the lobby with no XP lost.',
@@ -981,6 +982,7 @@ const I18N = {
     shuffledPlay: 'Partida aleatoria',
     redTableBtn: 'La Mesa Roja',
     shuffledPlayLocked: 'Solo para miembros del Pase Premier',
+    shuffledPlayFailed: 'No se pudo abrir La Mesa Roja. Intentalo de nuevo.',
     shuffledPlayExplain: 'Mesa al rojo vivo (Pase Premier): modo, baraja, dorso, asientos (jugadores reales + bots), eliminación (45–126) y 500–1,500 XP al azar. El anfitrión puede barajar de nuevo 1 vez gratis en la sala de espera. Si el anfitrión se va, la mesa se cierra y los demás vuelven al lobby sin perder XP. Ojo: -250 XP si abandonas a mitad de partida. Solo con Pase Premier.',
     shuffledReshuffle: 'Barajar de nuevo (1 gratis)',
     shuffledHostLeft: 'El anfitrión dejó la mesa al rojo vivo. Volviste al lobby sin perder XP.',
@@ -5457,12 +5459,14 @@ async function tapShuffledPlay() {
     const res = await postJson('/api/lobby/shuffled-play', { token: state.lobbyToken }).then((r) => r.json()).catch(() => null);
     if (res && res.ok && res.code && res.seatId) {
       applyShuffledLook(res.roll);
-      showShuffledRoll(res.roll);
+      if (!res.rejoined) showShuffledRoll(res.roll);
       enterQuickPlayRoom(res.code, res.seatId, res.token);
       if (res.waitingForLive) $('room-waiting').textContent = t('shuffledPlayWait');
       return;
     }
-    $('quick-play-msg').textContent = (res && res.message && (res.message[lang] || res.message.en)) || t('shuffledPlayLocked');
+    // Dec 31, 2026: only a real pass refusal says "Premier Pass members only".
+    $('quick-play-msg').textContent = (res && res.message && (res.message[lang] || res.message.en))
+      || (res && res.code === 'needs-pass' ? t('shuffledPlayLocked') : t('shuffledPlayFailed'));
   } finally {
     shuffledPlayBusy = false;
     if (btn) btn.disabled = false;
