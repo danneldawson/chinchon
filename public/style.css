@@ -4308,7 +4308,15 @@ body:has(#globby.hidden) #home-guide {
 #game #btn-pause-match { margin-right: 6px; }
 }
 
-/* Dec 31, 2026 (Dannel): The Red Table button is solid red, like Quick Play is solid yellow. */
+/* Dec 31, 2026 (Dannel): The Red Table button is solid deep red (the info box's red), like Quick Play is solid yellow, with yellow lettering. */
 #lobby-table #btn-shuffled-play,
-#lobby-table .shuffled-play-wrap #btn-shuffled-play { background: #d4483c; border-color: #d4483c; color: #fff6ee; }
-#lobby-table #btn-shuffled-play:active { background: #b8372d; border-color: #b8372d; color: #fff6ee; }
+#lobby-table .shuffled-play-wrap #btn-shuffled-play { background: #4a0d12; border-color: #d4483c; color: var(--accent); }
+#lobby-table #btn-shuffled-play:active { background: #6a1219; border-color: #ff6a58; color: var(--accent); }
+
+/* Dec 31, 2026 (Dannel): the Red Table info box and the lobby board text use the
+   Quick Play yellow; the board text is twice its old size (0.78rem). */
+#lobby-table #shuffled-play-explain { color: var(--accent); background: #4a0d12; border-color: #d4483c; }
+#lobby-main #lobby-soon .lobby-soon-list li {
+  font-size: 1.56rem; line-height: 1.2; color: var(--accent);
+  -webkit-line-clamp: 4;
+}

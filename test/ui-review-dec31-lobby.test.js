@@ -32,7 +32,7 @@ test('your own name always shows as @handle', () => {
 });
 
 test('The Red Table is solid red, and its i toggles the info only through .open', () => {
-  assert.match(CSS, /#lobby-table \.shuffled-play-wrap #btn-shuffled-play \{ background: #d4483c;/);
+  assert.match(CSS, /#lobby-table \.shuffled-play-wrap #btn-shuffled-play \{ background: #4a0d12;/);
   assert.match(CSS, /\.shuffled-play-wrap\.open #shuffled-play-explain \{ display: block; \}/);
   assert.doesNotMatch(CSS, /\.shuffled-play-wrap:(hover|focus-within) #shuffled-play-explain/);
 });
@@ -47,4 +47,13 @@ test('card art already loaded renders as loaded, so redraws never flash the shim
 test('the pass list ends with the @username line (lifetime line removed, Dec 31)', () => {
   assert.match(APP, /'passCompareRedHot', 'passCompareUsername'\]\) \{/);
   assert.doesNotMatch(APP, /passCompareLifetime/);
+});
+
+test('The Red Table lettering is yellow (Dec 31)', () => {
+  assert.match(CSS, /#lobby-table \.shuffled-play-wrap #btn-shuffled-play \{ background: #4a0d12; border-color: #d4483c; color: var\(--accent\); \}/);
+});
+
+test('Red Table info text is yellow; lobby board text is yellow and twice as big (Dec 31)', () => {
+  assert.match(CSS, /#lobby-table #shuffled-play-explain \{ color: var\(--accent\); background: #4a0d12; border-color: #d4483c; \}/);
+  assert.match(CSS, /#lobby-main #lobby-soon \.lobby-soon-list li \{\n  font-size: 1\.56rem;[^}]*color: var\(--accent\);/);
 });
