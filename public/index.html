@@ -133,8 +133,7 @@
                   <a id="btn-landing-rules" class="landing-howto-link" href="#home-guide" data-i18n="howToPlayChinchon">How to play Chinchón</a>
                 </p>
                 <p class="home-lang-crawl">
-                  <a href="/es/">Español</a>
-                  <span class="home-en-back"> · <a href="/">Play in English</a></span>
+                  <span class="home-en-back"><a href="/">Play in English</a></span>
                 </p>
                 <!-- Guided tutorial on the landing page (Dec 13, 2026, Dannel): the same
                      three lessons as the Rules screen's tutorial button. -->
@@ -290,9 +289,8 @@
           <span class="lobby-rules-label" data-i18n="rules">Rules</span>
           <span class="lobby-rules-icon" aria-hidden="true">i</span>
         </button>
-        <button id="btn-leave-lobby" class="lobby-exit-btn" type="button" aria-label="Exit">
-          <span class="lobby-exit-label" data-i18n="lobbyExit">Exit</span>
-          <span class="lobby-exit-icon" aria-hidden="true">✕</span>
+        <button id="btn-leave-lobby" class="lobby-exit-btn" type="button" aria-label="Leave lobby">
+          <span class="lobby-exit-label" data-i18n="lobbyExit">Leave lobby</span>
         </button>
       </div>
 
@@ -330,10 +328,10 @@
             <button id="btn-resume-solo" class="primary" type="button" data-i18n="resumeSolo">Resume</button>
           </div>
           <div class="lobby-mode-grid">
-            <button id="btn-quick-play" class="outline" type="button" data-i18n="quickPlay">Quick Play</button>
-            <button id="btn-go-create" class="outline" data-i18n="createRoomBtn">Multiplayer</button>
-            <button id="btn-gameplay" class="outline" data-i18n="soloVsBots">Play solo</button>
-            <button id="btn-go-join" class="outline" data-i18n="waitingRoomCode">Join with Code</button>
+            <button id="btn-quick-play" class="outline" type="button"><span class="mode-name" data-i18n="quickPlay">Quick Play</span><span class="mode-sub" data-i18n="quickPlaySub">Fast match with anyone</span></button>
+            <button id="btn-go-create" class="outline"><span class="mode-name" data-i18n="createRoomBtn">Multiplayer</span><span class="mode-sub" data-i18n="createRoomSub">Make a room for friends</span></button>
+            <button id="btn-gameplay" class="outline"><span class="mode-name" data-i18n="soloVsBots">Play solo</span><span class="mode-sub" data-i18n="soloSub">Play against bots</span></button>
+            <button id="btn-go-join" class="outline"><span class="mode-name" data-i18n="waitingRoomCode">Join with Code</span><span class="mode-sub" data-i18n="joinCodeSub">Use a friend's room code</span></button>
           </div>
           <p id="quick-play-open" class="quick-play-open hidden" aria-live="polite"></p>
           <p id="quick-play-msg" class="msg"></p>
@@ -412,11 +410,12 @@
       <p>A run is three or more cards of the same suit in order. Because 8 and 9 are missing, 7 connects directly to 10, so 6-7-10 is a run. The wrap 11-12-1 is legal and must end at 1; 12-1-2 is not a run. A set is three or more cards of the same rank.</p>
 
       <figure class="guide-hand" aria-labelledby="guide-hand-caption">
-        <figcaption id="guide-hand-caption">Classic 7-card hand: 6-7-10 Copas run, plus a set of 11s completed by the wild 1 of Oros.</figcaption>
+        <figcaption id="guide-hand-caption">Classic 7-card hand: 5-6-7-10 Copas run, plus a set of 11s completed by the wild 1 of Oros.</figcaption>
         <div class="guide-hand-groups">
           <div class="guide-meld">
-            <p class="guide-meld-label">6-7-10 same-suit run — 7 connects directly to 10</p>
+            <p class="guide-meld-label">5-6-7-10 same-suit run — 7 connects directly to 10</p>
             <div class="guide-cards">
+              <div class="card copas guide-card" aria-label="5 of Copas"><span class="rank">5</span><span class="emblem-wrap"><svg viewBox="0 0 100 100" class="emblem" fill="currentColor" aria-hidden="true"><path d="M14 6H86V28L70 44H30L14 28Z"/><path d="M50 38 64.32 57 50 76 35.68 57Z"/><path d="M45 72H55L86 94H14Z"/></svg></span></div>
               <div class="card copas guide-card" aria-label="6 of Copas"><span class="rank">6</span><span class="emblem-wrap"><svg viewBox="0 0 100 100" class="emblem" fill="currentColor" aria-hidden="true"><path d="M14 6H86V28L70 44H30L14 28Z"/><path d="M50 38 64.32 57 50 76 35.68 57Z"/><path d="M45 72H55L86 94H14Z"/></svg></span></div>
               <div class="card copas guide-card" aria-label="7 of Copas"><span class="rank">7</span><span class="emblem-wrap"><svg viewBox="0 0 100 100" class="emblem" fill="currentColor" aria-hidden="true"><path d="M14 6H86V28L70 44H30L14 28Z"/><path d="M50 38 64.32 57 50 76 35.68 57Z"/><path d="M45 72H55L86 94H14Z"/></svg></span></div>
               <div class="card copas guide-card" aria-label="10 of Copas"><span class="rank">10</span><span class="emblem-wrap"><svg viewBox="0 0 100 100" class="emblem" fill="currentColor" aria-hidden="true"><path d="M14 6H86V28L70 44H30L14 28Z"/><path d="M50 38 64.32 57 50 76 35.68 57Z"/><path d="M45 72H55L86 94H14Z"/></svg></span></div>
@@ -1003,6 +1002,7 @@
 
         <div id="gt-visual" class="gt-visual hidden"></div>
 
+        <div class="gt-mid">
         <div class="gt-center">
           <div id="gt-stock" class="gt-pile">
             <span class="gt-pile-label" data-gt="stock">Stock</span>
@@ -1018,6 +1018,7 @@
         <div id="gt-melds-wrap" class="gt-melds-wrap hidden">
           <div id="gt-melds-title" class="gt-melds-title">Table melds</div>
           <div id="gt-melds" class="gt-melds"></div>
+        </div>
         </div>
 
         <div id="gt-layoff" class="gt-layoff hidden"></div>

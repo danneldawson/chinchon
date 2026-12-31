@@ -444,7 +444,11 @@
       if (v.phase === 'arrange') m.onclick = () => act({ type: 'unmeld', index: i });
       melds.appendChild(m);
     });
-    if (v.phase === 'won' && v.result) {
+    // Dec 31, 2026 (Dannel): a quiz or turn-choice result (like "Smart drop!") is not a
+    // meld, so it shows in the prompt banner instead of the Table melds tray.
+    const bannerResult = v.phase === 'won' && v.result && (v.result.kind === 'quiz' || v.result.kind === 'turnChoice')
+      ? tr(v.result.kind === 'quiz' ? 'resultCheckOk' : 'resultTurnOk') : '';
+    if (v.phase === 'won' && v.result && !bannerResult) {
       const badge = document.createElement('div');
       badge.className = 'gt-result' + (v.result.kind === 'chinchon' ? ' gt-result-chinchon' : '');
       if (v.result.kind === 'chinchon') badge.textContent = tr('resultChinchon');
@@ -455,7 +459,8 @@
       melds.appendChild(badge);
     }
     if (el('gt-melds-title')) el('gt-melds-title').textContent = tr('tableMeldsTitle');
-    if (meldsWrap) meldsWrap.classList.toggle('hidden', !showGroups.length && v.phase !== 'won');
+    if (meldsWrap) meldsWrap.classList.toggle('hidden', !showGroups.length && (v.phase !== 'won' || !!bannerResult));
+    if (table) table.classList.toggle('gt-has-melds', !!meldsWrap && !meldsWrap.classList.contains('hidden'));
 
     // Lesson 3 Laying Off & 101 Scoreboard reveal
     const showLayoff = !finished && v.phase === 'won' && v.layoffDemo;
@@ -467,6 +472,12 @@
 
     // Coach box — ONE crisp sentence per prompt (no duplicate second line!)
     coachBox.innerHTML = '';
+    if (bannerResult && !finished) {
+      const r = document.createElement('p');
+      r.className = 'gt-result gt-result-banner';
+      r.textContent = bannerResult;
+      coachBox.appendChild(r);
+    }
     const say = document.createElement('p');
     say.className = 'gt-say';
     say.textContent = finished ? tr('finished') : tr(c.key, c.vars);
@@ -492,7 +503,8 @@
     if (deadwoodEl && showStatus) {
       const n = computeDisplayedDeadwood(v);
       if (v.holdingEight || v.phase === 'arrange') {
-        deadwoodEl.textContent = (v.closeReady || v.phase === 'arrange') && n <= v.maxLeftover
+        // Dec 31, 2026 (Dannel): "You can close" only from the closing lesson (Lesson 3) on.
+        deadwoodEl.textContent = v.lesson >= 2 && (v.closeReady || v.phase === 'arrange') && n <= v.maxLeftover
           ? tr('leftoverAfterDiscardClose', { n })
           : tr('leftoverAfterDiscard', { n, max: v.maxLeftover });
       } else {

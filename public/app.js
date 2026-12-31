@@ -68,6 +68,10 @@ const I18N = {
     tiebreakRound: 'Tiebreaker round',
     createRoomBtn: 'Multiplayer',
     quickPlay: 'Quick Play',
+    quickPlaySub: 'Fast match with anyone',
+    createRoomSub: 'Make a room for friends',
+    soloSub: 'Play against bots',
+    joinCodeSub: 'Use a friend\'s room code',
     quickPlayOpen: '{n} open hosted seats',
     quickPlayEmpty: 'No open hosted tables right now — start a solo game, host your own table, or try again in a moment.',
     quickPlayFail: 'Could not join a table. Try again.',
@@ -171,7 +175,7 @@ const I18N = {
     playAgain: 'Play again',
     eliminated: 'Eliminated',
     leave: 'Leave',
-    lobbyExit: 'Exit',
+    lobbyExit: 'Leave lobby',
     leaveMatch: 'Leave match',
     pauseSolo: 'Pause',
     resumeSolo: 'Resume',
@@ -248,7 +252,7 @@ const I18N = {
     coinsOpenShop: 'Coins: {n}, open shop',
     shopClose: 'Close shop',
     shopTitle: 'Coin shop',
-    shopBack: 'Back to lobby',
+    shopBack: 'Back',
     shopCoinFlip: 'Coin balance',
     haveACode: 'Have a code?',
     accountTitle: 'Account',
@@ -695,7 +699,7 @@ const I18N = {
     coinsOpenShop: 'Monedas: {n}, abrir tienda',
     shopClose: 'Cerrar tienda',
     shopTitle: 'Tienda de monedas',
-    shopBack: 'Volver al lobby',
+    shopBack: 'Volver',
     shopCoinFlip: 'Saldo de monedas',
     haveACode: '¿Tienes un código?',
     accountTitle: 'Cuenta',
@@ -940,7 +944,7 @@ const I18N = {
     xpChinchonReason: 'por Chinchon!',
     rules: 'Reglas',
     leave: 'Salir',
-    lobbyExit: 'Salir',
+    lobbyExit: 'Salir del lobby',
     // Additional UI strings missing from ES
     rulesTitle: 'Como jugar',
     backToCreate: '← Volver a crear',
@@ -969,6 +973,10 @@ const I18N = {
     tiebreakRound: 'Ronda de desempate',
     createRoomBtn: 'Multijugador',
     quickPlay: 'Partida rápida',
+    quickPlaySub: 'Juega ya con quien sea',
+    createRoomSub: 'Crea una sala para amigos',
+    soloSub: 'Juega contra bots',
+    joinCodeSub: 'Usa el codigo de un amigo',
     quickPlayOpen: '{n} asientos libres con anfitrión',
     quickPlayEmpty: 'No hay mesas abiertas con anfitrión ahora mismo — juega solo, crea tu propia mesa o inténtalo de nuevo en un momento.',
     quickPlayFail: 'No se pudo entrar a una mesa. Inténtalo de nuevo.',
@@ -2729,6 +2737,26 @@ function warmStainedGlass() {
       img.decoding = 'async';
       img.src = stainedGlassSrc({ suit, rank });
     }
+  }
+}
+// Dec 31, 2026 (Dannel): no blank cream cards while art loads. Each face
+// shimmers until its image arrives, and the default deck is fetched at idle
+// on page load so the tutorial, shop and first game already have it.
+if (typeof document !== 'undefined' && document.addEventListener) {
+  document.addEventListener('load', (e) => {
+    const img = e.target;
+    if (img && img.classList && img.classList.contains('sg-face')) img.classList.add('loaded');
+  }, true);
+  document.addEventListener('error', (e) => {
+    const img = e.target;
+    if (img && img.classList && img.classList.contains('sg-face')) img.classList.add('loaded');
+  }, true);
+  if (typeof window !== 'undefined' && window.addEventListener) {
+    window.addEventListener('load', () => {
+      const go = () => { try { warmStainedGlass(); } catch (_) {} };
+      if (window.requestIdleCallback) window.requestIdleCallback(go, { timeout: 3000 });
+      else setTimeout(go, 800);
+    });
   }
 }
 const DECK_PREF_KEY = 'chinchonDeck';
@@ -4633,6 +4661,7 @@ function renderTurnMarker(v, mineShown, replaying) {
   // yours; outside the lay-off, mineShown already waits for the replay.
   const mine = lo ? !!lo.isYourTurn && !replaying : !!mineShown;
   el.classList.toggle('mine', mine);
+  el.classList.remove('waiting-other');
   // Dec 9 (art review R4/R5): the marker says it once, with the phase, and the
   // header line under the scores hides while the marker is up.
   const banner = $('turn-banner');
@@ -4659,7 +4688,9 @@ function renderTurnMarker(v, mineShown, replaying) {
     : ((v.waiting && dn(v.waiting)) || (replaying ? seatName(v.turnSeat) : ''))) || '';
   el.textContent = name
     ? (lang === 'es' ? `Esperando a ${name}…` : `Waiting for ${name}…`)
-    : t('waiting');
+    : t('waiting');  // Dec 31, 2026 (Dannel): a small spinner shows the table is working while
+  // another player or bot takes their turn.
+  el.classList.add('waiting-other');
 }
 
 // Render the lay-off board. `lo` is the serialized layoff view from the server.
@@ -5074,14 +5105,14 @@ async function enterLobby() {
     const code = state.linkRoom;
     state.linkRoom = null;
     $('lobby-enter').classList.add('hidden');
-    $('lobby-name').value = state.account ? ('@' + String(res.name).replace(/^@/, '')) : res.name;
+    $('lobby-name').value = state.account ? ('@' + String(state.account.handle || state.account.name || '').replace(/^@/, '')) : res.name;
     joinByCode(code);
     return;
   }
   $('lobby-enter').classList.add('hidden');
   showLobbyMain();
   applyLang(); // translate the lobby strings to the chosen language
-  $('lobby-name').value = state.account ? ('@' + String(res.name).replace(/^@/, '')) : res.name;
+  $('lobby-name').value = state.account ? ('@' + String(state.account.handle || state.account.name || '').replace(/^@/, '')) : res.name;
   lobbyChatSeen = 0;
   lobbyChatUnread = 0;
   lobbyChatPrimed = false;
@@ -6140,7 +6171,7 @@ function backToLanding(msg) {
   $('lobby-main').classList.add('hidden');
   $('lobby-enter').classList.remove('hidden');
   if ($('guest-choice')) $('guest-choice').classList.add('hidden');
-  $('lobby-name').value = state.account ? state.account.name : '';
+  $('lobby-name').value = state.account ? ('@' + String(state.account.handle || state.account.name || '').replace(/^@/, '')) : '';
   $('lobby-msg').textContent = msg || '';
   hideNameConfirm(false);
   updateNamePreview();
@@ -6503,6 +6534,8 @@ function renderAccount(me) {
   $('account-in').classList.toggle('hidden', !a);
   renderGuestPlayButton();
   if ($('lobby-enter')) $('lobby-enter').classList.toggle('is-signed-in', !!a);
+  // Dec 31, 2026 (Dannel): no Play Now as a Guest on Home while signed in.
+  if ($('btn-guide-guest')) $('btn-guide-guest').classList.toggle('hidden', !!a);
   const goBtn = $('btn-go-lobby');
   if (goBtn) {
     const key = 'goToLobby';
@@ -6511,7 +6544,7 @@ function renderAccount(me) {
   }
   const nameInput = $('lobby-name');
   if (a) {
-    const atName = '@' + String(a.name).replace(/^@/, '');
+    const atName = ('@' + String(a.handle || a.name || '').replace(/^@/, ''));
     $('account-name').textContent = atName;
     $('account-level').textContent = String(a.level);
     $('account-xp').textContent = a.xp.toLocaleString();
@@ -6655,7 +6688,7 @@ function renderCoins() {
   if (cb) {
     const signed = !!state.account;
     const shownName = signed
-      ? ('@' + String(state.account.name || state.lobbyName || t('player')).replace(/^@/, ''))
+      ? ('@' + String(state.account.handle || state.account.name || '').replace(/^@/, ''))
       : (typeof dn === 'function' && state.lobbyName
         ? dn({ name: state.lobbyName, guest: true })
         : (state.lobbyName || t('player')));
@@ -6828,7 +6861,7 @@ function renderShopHeader(c) {
   const link = $('shop-account-link');
   if (link) {
     const name = signed
-      ? (state.account.handle ? ('@' + String(state.account.handle).replace(/^@/, '')) : String(state.account.name || ''))
+      ? ('@' + String(state.account.handle || state.account.name || '').replace(/^@/, ''))
       : (typeof dn === 'function' && state.lobbyName ? dn({ name: state.lobbyName, guest: true }) : (state.lobbyName || t('guestWord')));
     link.textContent = name;
     link.setAttribute('aria-label', `${t('accountOpen')}: ${name}`);
@@ -6924,7 +6957,7 @@ function openAccountPinForm(mode) {
 function renderAccountModal() {
   const signed = !!state.account;
   const a = state.account || {};
-  const usernameShown = signed && a.name ? ('@' + String(a.name).replace(/^@/, '')) : (state.lobbyName ? dn({ name: state.lobbyName, guest: true }) : t('guestWord'));
+  const usernameShown = signed && (a.handle || a.name) ? ('@' + String(a.handle || a.name || '').replace(/^@/, '')) : (state.lobbyName ? dn({ name: state.lobbyName, guest: true }) : t('guestWord'));
   if ($('account-detail-name')) $('account-detail-name').textContent = usernameShown;
   const usernameRow = $('account-username-row');
   if (usernameRow) usernameRow.classList.toggle('hidden', false);

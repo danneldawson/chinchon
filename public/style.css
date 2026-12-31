@@ -2996,9 +2996,6 @@ html[lang="es"] #btn-leave-lobby.lobby-exit-btn:focus-visible { width: 5.5rem; }
   outline: 2px solid #fff;
   outline-offset: 2px;
 }
-.home-lang-crawl { margin: 6px 0 0; text-align: center; font-size: 0.88rem; }
-.home-lang-crawl a { color: var(--oros-body); }
-html[lang="en"] .home-en-back { display: none; }
 @media (max-width: 420px) {
   .landing-felt { height: 84px; }
   .landing-card.card { width: 38px; height: 56px; --face-w: 38px; }
@@ -3938,7 +3935,12 @@ html:has(#globby:not(.hidden) > #lobby-main:not(.hidden)) body {
   color: #111317;
 }
 #lobby-enter.is-signed-in #btn-shop { order: 5; }
-#lobby-enter.is-signed-in #landing-preview { order: 6; margin: 8px 0 2px; }
+/* The Play in English link shows only on /es/; the Espanol link moved to the toggle (Dec 31). */
+.home-lang-crawl { margin: 6px 0 0; text-align: center; font-size: 0.88rem; }
+.home-lang-crawl a { color: var(--oros-body); }
+html[lang="en"] .home-lang-crawl { display: none; }
+/* Dec 31, 2026 (Dannel): no card picture on the signed-in Home; it overlapped Shop. */
+#lobby-enter.is-signed-in #landing-preview { display: none; }
 #lobby-enter.is-signed-in .landing-felt {
   width: auto;
   height: auto;
@@ -3956,7 +3958,7 @@ html:has(#globby:not(.hidden) > #lobby-main:not(.hidden)) body {
   box-shadow: 0 6px 16px rgba(0,0,0,.45);
 }
 #lobby-enter.is-signed-in .landing-card .marca-mark { width: 32px; height: 32px; }
-#lobby-enter.is-signed-in .landing-links { order: 7; margin: 0 0 2px; }
+#globby #lobby-enter.is-signed-in .landing-links { order: 7; margin: 6px 0 14px; }
 #lobby-enter.is-signed-in #btn-signout {
   order: 8;
   background: #c0392b;
@@ -4261,3 +4263,47 @@ body:has(#globby.hidden) #home-guide {
 /* Dec 27, 2026: OAuth fast sign-up lives on the first landing page only (guests). */
 #lobby-enter.is-signed-in #auth-oauth { display: none; }
 #auth-signup-name-wrap.hidden { display: none; }
+
+/* Dec 31, 2026 (Dannel): room between "How to play" and Sign out on Home. */
+#globby:has(> #lobby-enter:not(.hidden)) #lobby-enter.is-signed-in .landing-links { margin: 6px 0 14px; }
+
+/* Dec 31, 2026 (Dannel): Quick Play is the solid yellow main choice, each mode has a
+   short line under it, and the lobby exit is a labelled "Leave lobby" button. */
+#lobby-main #lobby-players-panel .lobby-mode-grid button:has(.mode-sub) { height: auto; min-height: 54px; flex-direction: column; gap: 2px; }
+#lobby-main .lobby-mode-grid .mode-name { font-weight: 800; }
+#lobby-main .lobby-mode-grid .mode-sub { font-size: 0.72em; font-weight: 600; opacity: 0.8; }
+#lobby-main #btn-quick-play { background: var(--accent); color: #111317; border-color: var(--accent); }
+#btn-leave-lobby.lobby-exit-btn,
+#btn-leave-lobby.lobby-exit-btn:hover,
+#btn-leave-lobby.lobby-exit-btn:focus-visible { width: auto; height: 36px; padding: 0 14px; justify-content: center; }
+#btn-leave-lobby .lobby-exit-label,
+#btn-leave-lobby.lobby-exit-btn:hover .lobby-exit-label,
+#btn-leave-lobby.lobby-exit-btn:focus-visible .lobby-exit-label { max-width: none; margin: 0; opacity: 1; }
+
+/* Dec 31, 2026 (Dannel): spinner beside "Waiting for Grisel…" so the pause after a discard reads as working. */
+#turn-marker.waiting-other::before {
+  content: ""; display: inline-block; width: 0.8em; height: 0.8em; margin-right: 0.45em; vertical-align: -0.1em;
+  border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%;
+  animation: turn-wait-spin 0.9s linear infinite;
+}
+@keyframes turn-wait-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { #turn-marker.waiting-other::before { animation-duration: 2.4s; } }
+
+/* Dec 31, 2026 (Dannel): a light shimmer stands in for card art until it loads. */
+.sg-face:not(.loaded) {
+  background: linear-gradient(100deg, #eee9df 30%, #faf7f1 50%, #eee9df 70%) 0 0 / 300% 100%;
+  animation: sg-shimmer 1.2s ease-in-out infinite;
+}
+@keyframes sg-shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .sg-face:not(.loaded) { animation: none; } }
+
+/* Dec 31, 2026 (Dannel's review #11): Pause, Leave match and the audio
+   buttons get 40px tap targets with more space between them (desktop and
+   tablet; phone portrait keeps its compact header until the iPhone check). */
+@media (min-width: 641px) {
+#game .board-top-row { gap: 8px 12px; }
+#game .board-top-row > .sound-toggle { min-width: 46px; min-height: 40px; padding: 6px 12px; font-size: 1.05rem; }
+#game #btn-pause-match,
+#game #btn-leave-match { min-height: 40px; padding: 7px 16px; font-size: 0.88em; }
+#game #btn-pause-match { margin-right: 6px; }
+}

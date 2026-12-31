@@ -20,7 +20,13 @@
 .gt-loading-text { margin: 0; font-size: 0.95rem; color: var(--muted); }
 @keyframes gtSpin { to { transform: rotate(360deg); } }
 
-.gt-table { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.gt-table { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+/* Dec 31, 2026 (Dannel): the piles and the Table melds tray share one row, with
+   smaller tray cards, so the hand and Next lesson always stay on screen. */
+.gt-mid { display: flex; align-items: center; justify-content: center; gap: 18px; width: 100%; flex-wrap: wrap; }
+.gt-has-melds .gt-pile-card .card { --face-w: 56px; width: 56px; height: 81px; }
+.gt-has-melds .gt-center { padding: 0; }
+.gt-has-melds .gt-hand-wrap { margin-top: 0; padding-top: 0; gap: 6px; }
 
 /* Lesson 1 visual overview */
 .gt-visual { width: 100%; max-width: 640px; }
@@ -41,7 +47,7 @@
 .gt-bot-name { font-weight: 700; color: var(--text); }
 .gt-bot-note { color: var(--gold); min-height: 1.1em; }
 .gt-bot-cards { display: flex; gap: 4px; }
-.gt-bot-cards .card { --face-w: 36px; width: 36px; height: 52px; cursor: default; }
+.gt-bot-cards .card { --face-w: 30px; width: 30px; height: 44px; cursor: default; }
 #guided .card.back { background: #f7f3e9 var(--card-back) center/cover no-repeat; border: 1px solid #d8cfb8; }
 
 /* Centre piles */
@@ -54,14 +60,15 @@
 .gt-pile-count { font-size: 0.74rem; color: var(--muted); }
 
 /* Subtly tinted Table melds tray */
-.gt-melds-wrap { width: 100%; max-width: 660px; background: rgba(15, 42, 34, 0.52); border: 1px solid rgba(114, 212, 165, 0.28); border-radius: 14px; padding: 10px 14px 12px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.gt-melds-wrap { flex: 0 1 auto; max-width: 520px; background: rgba(15, 42, 34, 0.52); border: 1px solid rgba(114, 212, 165, 0.28); border-radius: 14px; padding: 10px 14px 12px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .gt-melds-title { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: rgba(182, 240, 210, 0.85); font-weight: 700; }
-.gt-melds { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; align-items: center; }
-.gt-meld { display: flex; gap: 4px; padding: 6px 8px; border-radius: 10px; background: rgba(0, 0, 0, 0.24); border: 1px solid rgba(255, 255, 255, 0.14); }
+.gt-melds { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; }
+.gt-meld { display: flex; gap: 3px; padding: 5px 6px; border-radius: 10px; background: rgba(0, 0, 0, 0.24); border: 1px solid rgba(255, 255, 255, 0.14); }
 .gt-meld.undo { cursor: pointer; }
 .gt-meld.undo:hover { border-color: var(--gold); }
-.gt-meld .card { --face-w: 58px; width: 58px; height: 84px; }
+.gt-meld .card { --face-w: 44px; width: 44px; height: 64px; }
 .gt-result { padding: 6px 14px; border-radius: 999px; background: var(--gold); color: #111317; font-weight: 800; font-size: 0.92rem; }
+.gt-result-banner { display: inline-block; margin: 0 0 8px; }
 .gt-result-chinchon { background: linear-gradient(135deg, var(--oros-body), var(--oros-gold)); box-shadow: 0 0 18px rgba(244, 190, 55, 0.65); }
 
 /* Lesson 3 Laying Off & 101 Scoreboard reveal */
@@ -137,4 +144,6 @@
   .gt-l1-grid { grid-template-columns: 1fr; }
   .gt-hand .card { --face-w: 62px; width: 62px; height: 90px; }
   .gt-center { gap: 18px; }
+  .gt-mid { gap: 10px; }
+  .gt-meld .card { --face-w: 38px; width: 38px; height: 55px; }
 }

@@ -82,9 +82,8 @@ test('Rules (circular i) sits next to Exit (circular X) in the top-right lobby c
   assert.match(block, /class="lobby-rules-label" data-i18n="rules">Rules</);
   assert.match(block, /id="btn-leave-lobby"/);
   assert.ok(block.indexOf('id="btn-rules-top"') < block.indexOf('id="btn-leave-lobby"'), 'i sits immediately left of X');
-  assert.match(block, /aria-label="Exit"/);
-  assert.match(block, /class="lobby-exit-icon" aria-hidden="true">✕</);
-  assert.match(block, /class="lobby-exit-label" data-i18n="lobbyExit">Exit</);
+  assert.match(block, /aria-label="Leave lobby"/);
+  assert.match(block, /class="lobby-exit-label" data-i18n="lobbyExit">Leave lobby</);
   assert.doesNotMatch(block, />Leave</);
   assert.strictEqual((HTML.match(/id="btn-rules-top"/g) || []).length, 1);
   assert.strictEqual((HTML.match(/id="btn-leave-lobby"/g) || []).length, 1);
@@ -103,8 +102,8 @@ test('Rules (circular i) sits next to Exit (circular X) in the top-right lobby c
   assert.match(APP, /lobbyExit\.setAttribute\('aria-label', t\('lobbyExit'\)\)/);
   assert.match(APP, /rules: 'Rules'/);
   assert.match(APP, /rules: 'Reglas'/);
-  assert.match(APP, /lobbyExit: 'Exit'/);
-  assert.match(APP, /lobbyExit: 'Salir'/);
+  assert.match(APP, /lobbyExit: 'Leave lobby'/);
+  assert.match(APP, /lobbyExit: 'Salir del lobby'/);
   // Shown only while the lobby is shown.
   assert.match(CSS, /#globby:has\(> #lobby-main:not\(\.hidden\)\) > \.lobby-corner \{ display: flex; \}/);
   // Header coin & user box inset matches the 1px panel border + 14px horizontal card padding of the inner mode buttons.
