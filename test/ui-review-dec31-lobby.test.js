@@ -36,3 +36,10 @@ test('The Red Table is solid red, and its i toggles the info only through .open'
   assert.match(CSS, /\.shuffled-play-wrap\.open #shuffled-play-explain \{ display: block; \}/);
   assert.doesNotMatch(CSS, /\.shuffled-play-wrap:(hover|focus-within) #shuffled-play-explain/);
 });
+
+test('card art already loaded renders as loaded, so redraws never flash the shimmer', () => {
+  assert.match(APP, /const sgLoaded = new Set\(\);/);
+  assert.match(APP, /sgLoaded\.add\(img\.getAttribute\('src'\)\)/);
+  assert.match(APP, /class="sg-face\$\{typeof sgLoaded !== 'undefined' && sgLoaded\.has\(src\) \? ' loaded' : ''\}"/);
+  assert.match(APP, /class="sg-face\$\{typeof sgLoaded !== 'undefined' && sgLoaded\.has\(sgSrc\) \? ' loaded' : ''\}"/);
+});
