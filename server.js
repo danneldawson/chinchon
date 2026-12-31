@@ -62,6 +62,10 @@ function isOwnerAccount(accountId) {
   return !!(accountId && accounts.isAdminAccount(accountId));
 }
 const SESSION_COOKIE = 'chinchon_sid';
+const IN_ROOM_MSG = {
+  en: 'You are still seated at another table. Finish or leave it first.',
+  es: 'Todavia estas sentado en otra mesa. Terminala o sal primero.',
+};
 
 // Coins (Dec 11, 2026): bought only, spent in the shop (src/coins.js). The
 // kill switch CHINCHON_COINS=off hides the shop and every buy route; free
@@ -330,6 +334,17 @@ function inLiveRoom(token) {
     if (room.players.some((pl) => !pl.isBot && pl.lobbyToken === token)) return true;
   }
   return false;
+}
+// Dec 31, 2026 (Dannel: "it says premier pass members only"): the live room a
+// lobby member still sits in, so the Red Table can put them back in their seat.
+function liveSeatOf(token) {
+  if (!token) return null;
+  for (const room of rooms.values()) {
+    if (room.gone || (room.match && room.match.gameOver)) continue;
+    const player = room.players.find((pl) => !pl.isBot && pl.lobbyToken === token);
+    if (player) return { room, player };
+  }
+  return null;
 }
 function pruneTable(now = Date.now()) {
   for (const [tok, pl] of lobby.placed) if (now - pl.at > PLACED_TTL_MS) lobby.placed.delete(tok);
@@ -3546,7 +3561,21 @@ function handleApi(req, res, url) {
       if (!me || !canUseShuffledPlay(me.id)) {
         return sendJson(res, 403, { error: shuffledPlay.PASS_MSG.en, code: 'needs-pass', message: shuffledPlay.PASS_MSG });
       }
-      if (inLiveRoom(member.token)) return sendJson(res, 409, { error: 'already in a room', code: 'in-room' });
+      if (inLiveRoom(member.token)) {
+        // Still seated at a Red Table (e.g. backed out of its waiting room):
+        // send them straight back to that seat instead of refusing.
+        const seat = liveSeatOf(member.token);
+        if (seat && seat.room.shuffledPlay && seat.player.sessionToken) {
+          const r = seat.room;
+          return sendJson(res, 200, {
+            ok: true, joined: true, rejoined: true, code: r.code, seatId: seat.player.id, token: seat.player.sessionToken,
+            roll: { gameMode: r.gameMode, deck: r.cardDeck, back: r.cardBack, table: shuffledPlay.FELT, size: r.maxPlayers, bots: r.players.filter((p) => p.isBot).length, targetScore: r.eliminationScore, botDifficulty: r.botDifficulty, winXp: r.winXp },
+            waitingForLive: humanSeats(r).length < shuffledPlay.MIN_HUMANS,
+            waitLiveMessage: shuffledPlay.WAIT_MSG,
+          });
+        }
+        return sendJson(res, 409, { error: 'already in a room', code: 'in-room', message: IN_ROOM_MSG });
+      }
       body.name = me.name;
       const roll = shuffledPlay.rollShuffledPlay();
       const existing = shuffledPlay.pickShuffledRoom(rooms.values(), { lobbyToken: member.token });

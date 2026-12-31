@@ -411,3 +411,25 @@ test('Shuffled Play never rolls Green, Blue or Rainbow felt', () => {
   assert.strictEqual(SP.FELT, 'red-hot');
   for (let i = 0; i < 80; i++) assert.strictEqual(SP.rollShuffledPlay().table, 'red-hot');
 });
+
+// Dec 31, 2026 (Dannel): backing out of a Red Table waiting room and tapping
+// The Red Table again said "Premier Pass members only". It now puts you back
+// in your seat; any other live seat gets a clear message, not the pass one.
+test('tapping The Red Table while still seated there rejoins that seat', () => H.withServer(createServer, async (base) => {
+  rooms.clear();
+  const a = await member(base, 'sp-rejoin@x.co', 'Rejoina');
+  const first = await H.api(base, 'POST', '/api/lobby/shuffled-play', { token: a.token }, a.cookie);
+  assert.strictEqual(first.status, 200, JSON.stringify(first.json));
+  const again = await H.api(base, 'POST', '/api/lobby/shuffled-play', { token: a.token }, a.cookie);
+  assert.strictEqual(again.status, 200, JSON.stringify(again.json));
+  assert.strictEqual(again.json.rejoined, true);
+  assert.strictEqual(again.json.code, first.json.code);
+  assert.strictEqual(again.json.seatId, first.json.seatId);
+  assert.strictEqual(again.json.token, first.json.token);
+  assert.strictEqual(rooms.get(first.json.code).players.filter((p) => !p.isBot).length, 1);
+}));
+
+test('the client only shows the pass message for a real pass refusal', () => {
+  assert.match(APP, /res\.code === 'needs-pass' \? t\('shuffledPlayLocked'\) : t\('shuffledPlayFailed'\)/);
+  assert.match(APP, /if \(!res\.rejoined\) showShuffledRoll\(res\.roll\);/);
+});
