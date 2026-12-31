@@ -73,3 +73,15 @@ test('CSS sizes horizontal badges at 38x24 and 96x60 for level-up banners', () =
   assert.match(APP, /levelBadgeSvg\(c\.level\)/);
   assert.match(APP, /levelBadgeSvg\(model\.level, \{ large: true \}\)/);
 });
+
+test('the level 0 badge is transparent: no background, outline and number only (Dec 31)', () => {
+  const { levelBadgeSvg } = loadBadgeFns();
+  const zero = levelBadgeSvg(0);
+  assert.match(zero, /level-badge-zero/);
+  assert.doesNotMatch(zero, /fill="#025b28"/);
+  assert.doesNotMatch(zero, /fill="#f4f1ea"\/>/);
+  assert.match(zero, />0<\/text>/);
+  const one = levelBadgeSvg(1);
+  assert.doesNotMatch(one, /level-badge-zero/);
+  assert.match(one, /fill="#025b28"/);
+});
