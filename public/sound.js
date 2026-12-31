@@ -454,10 +454,17 @@
     // or first view does not replay it. Game over already returned win/over.
     if (same && !next.gameOver && !next.snap) {
       if (Array.isArray(next.steps) && next.steps.some((s) => s && s.type === 'falseClose')) return 'falseClose';
-      const closed = Array.isArray(next.steps) && next.steps.some((s) => s && s.type === 'close');
+      const closeStep = Array.isArray(next.steps) ? next.steps.find((s) => s && s.type === 'close') : null;
       const wasLayoff = prev.phase === 'layoff' || !!(prev.layoff && prev.layoff.phase === 'layoff');
       const nowLayoff = next.phase === 'layoff' || !!(next.layoff && next.layoff.phase === 'layoff');
-      if (closed || (!wasLayoff && nowLayoff)) return 'close';
+      if (closeStep || (!wasLayoff && nowLayoff)) {
+        // Dec 31, 2026 (Dannel): the close beat is for everyone else at the table, not the closer.
+        const order = next.layoff && Array.isArray(next.layoff.order) ? next.layoff.order : null;
+        const closer = closeStep && typeof closeStep.seat === 'number' ? closeStep.seat : (order ? order[0] : null);
+        const me = Array.isArray(next.opponents) ? next.opponents.find((o) => o && o.isYou) : null;
+        if (me && typeof me.seat === 'number' && closer === me.seat) return null;
+        return 'close';
+      }
     }
     if (next.gameOver || next.roundEnd) return null;
     const hand = (next.roundHistory || []).length;
@@ -466,15 +473,31 @@
     if (!prev.gameOver && !prev.roundEnd && (prev.roundHistory || []).length === hand) return null;
     return 'chin';
   }
+  // The close beats are kept decoded, so they start the moment they are called for.
+  // Dec 31, 2026 (Dannel): the close beat must sound the instant the closer closes,
+  // so it is fetched and decoded ahead, as each hand's intro plays.
+  const beatBufs = {};
+  function beatBuffer(url) {
+    if (!beatBufs[url]) {
+      beatBufs[url] = fetch(url).then((r) => r.arrayBuffer()).then((b) => new Promise((ok, no) => ctx.decodeAudioData(b, ok, no)));
+      beatBufs[url].catch(() => { delete beatBufs[url]; });
+    }
+    return beatBufs[url];
+  }
+  function preloadCloseBeats() {
+    if (!ctx) return;
+    for (const url of [...BEATS.close, ...BEATS.falseClose]) beatBuffer(url).catch(() => {});
+  }
   function playBeat(kind) {
-    if (kind === 'chin') ambNextRound();
+    if (kind === 'chin') { ambNextRound(); preloadCloseBeats(); }
     if (muted || !ctx || !BEATS[kind]) return false;
     if (root.document && root.document.hidden) return false;
     ambStop();
     const url = nextBeat(kind);
     wake();
     beatPending++;
-    fetch(url).then((r) => r.arrayBuffer()).then((b) => new Promise((ok, no) => ctx.decodeAudioData(b, ok, no))).then((buf) => {
+    const kept = kind === 'close' || kind === 'falseClose'; // short; the long beats are not kept in memory
+    (kept ? beatBuffer(url) : fetch(url).then((r) => r.arrayBuffer()).then((b) => new Promise((ok, no) => ctx.decodeAudioData(b, ok, no)))).then((buf) => {
       if (muted || !ctx) return;
       if (beatNow) { try { beatNow.stop(); } catch (_) { /* already ended */ } }
       const src = ctx.createBufferSource();
