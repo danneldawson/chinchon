@@ -1549,6 +1549,14 @@ function applyLang() {
     const key = el.dataset.i18n;
     if (key) el.textContent = t(key);
   });
+  // Dec 31, 2026 (Dannel): the "play free" sentence sits on its own line
+  // under "Gin Rummy's Spanish-deck cousin".
+  const tagline = document.getElementById('tagline');
+  const tagParts = tagline && String(t('tagline')).match(/^(.*?)(?: \u2014 |: )(.*)$/);
+  if (tagParts && tagline.append) {
+    tagline.textContent = '';
+    tagline.append(tagParts[1], document.createElement('br'), tagParts[2].charAt(0).toUpperCase() + tagParts[2].slice(1));
+  }
   if (state.coins) renderCoins();
   fillGameModes();
   fillCountrySelects();

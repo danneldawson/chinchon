@@ -4375,3 +4375,17 @@ body.table-red-hot #game > #table .shuffled-felt-readout span:not(:last-child)::
     width: 76cqmin; bottom: calc(50% + 15cqmin); font-size: clamp(9px, 3.4cqmin, 13px);
   }
 }
+
+/* Dec 31, 2026 (Dannel): no Shop button on the start screen; the shop opens
+   from the lobby coins instead. */
+#lobby-enter #btn-shop { display: none !important; }
+
+/* Dec 31, 2026 (Dannel): the "Play Chinchon Online" heading is centred. The
+   mark moves into the heading line so the pair centres together. */
+#globby .brand-lockup > .brand-mark-yellow { display: none; }
+#globby .brand-lockup > div { flex: 1 1 auto; }
+#globby #title { text-align: center; }
+#globby #title::before {
+  content: ''; display: inline-block; width: 0.87em; height: 0.65em; margin-right: 0.22em;
+  background: url(/brand-mark-yellow.svg) center / contain no-repeat;
+}
