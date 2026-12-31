@@ -4433,7 +4433,7 @@ function renderShuffledFelt(v) {
   const lines = [
     deckNameOf(v.cardDeck),
     t(modeKey),
-    ...t('shuffledFeltLive').replace('{h}', String(live)).replace('{b}', String(bots)).split(' · '),
+    t('shuffledFeltLive').replace('{h}', String(live)).replace('{b}', String(bots)).replace(' · ', ', '),
     t('shuffledFeltOut').replace('{n}', String(out)),
     t('xpToWin').replace('{n}', String(win == null ? '' : win)),
     t('shuffledFeltAbandon'),

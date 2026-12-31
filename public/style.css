@@ -4353,19 +4353,19 @@ body:has(#globby.hidden) #home-guide {
 
 /* Dec 31, 2026 (Dannel): the Red Table has no brand mark; instead its felt
    prints that round's random rules in the same see-through grey as the mode
-   rules, left-aligned with a bullet between items, all just above the stock
+   rules, centred, with a bullet between items, all just above the stock
    and discard, behind the cards and seats. */
 #game > #table .shuffled-felt-readout { z-index: 0; }
 body.table-red-hot #game > #table .shuffled-felt-readout {
   left: 50%; right: auto; top: auto; bottom: calc(50% + 8cqmin); width: 64cqmin;
   transform: translateX(-50%);
   flex-direction: row; flex-wrap: wrap; align-items: baseline; align-content: flex-end;
-  justify-content: flex-start; gap: 0;
-  text-align: left; text-wrap: wrap;
+  justify-content: center; gap: 0;
+  text-align: center; text-wrap: wrap;
   color: rgba(214, 222, 232, 0.42); text-shadow: none;
   font-size: clamp(11px, 4.3cqmin, 28px); line-height: 1.2;
 }
-body.table-red-hot #game > #table .shuffled-felt-readout span { white-space: nowrap; margin-right: 0.4em; }
+body.table-red-hot #game > #table .shuffled-felt-readout span { white-space: nowrap; margin: 0 0.2em; }
 body.table-red-hot #game > #table .shuffled-felt-readout span:not(:last-child)::after {
   content: '\2022'; margin-left: 0.4em;
 }
