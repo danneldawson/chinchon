@@ -2889,7 +2889,7 @@ function cardFaceHtml(card, { mark = false, compact = false } = {}) {
   const src = usingStainedGlass() ? stainedGlassSrc(card) : '';
   if (src) {
     const alt = escapeHtml(card.rank + ' de ' + card.suit);
-    return `<img class="sg-face${typeof sgLoaded !== 'undefined' && sgLoaded.has(src) ? ' loaded' : ''}" alt="${alt}" src="${src}" draggable="false" decoding="async">` +
+    return `<img class="sg-face${typeof sgLoaded !== 'undefined' && sgLoaded.has(src) ? ' loaded' : ''}" alt="${alt}" src="${src}" draggable="false">` +
       (wild && mark ? '<span class="wild" title="wild (1 de Oros)">★</span>' : '');
   }
   if (wild) return marcaFaceHtml();
@@ -2939,12 +2939,26 @@ function marcaFaceHtml() {
     '<span class="sr-only">1 de Oros (wild)</span>';
 }
 
+// Dec 31, 2026 (Dannel: "cards go blank before loading the face"): the hand
+// is rebuilt on every 1.2s table poll. A brand-new <img> can paint blank for a
+// frame in Safari, so a rebuilt card takes back the already-painted image
+// element it showed before (moved, never reloaded) when that one is free.
+const sgImgPool = new Map();
+function reuseFaceImg(el) {
+  const fresh = el && el.querySelector && el.querySelector('img.sg-face');
+  if (!fresh) return;
+  const src = fresh.getAttribute('src');
+  const old = sgImgPool.get(src);
+  if (old && old !== fresh && !old.isConnected) fresh.replaceWith(old);
+  else sgImgPool.set(src, fresh);
+}
 // Full card as a styled element with a BIG number and the suit emblem.
 function renderCardEl(c, { clickable, onClick, reorderable } = {}) {
   const el = document.createElement('div');
   el.className = `card ${faceClass(c)}`;
   el.dataset.id = c.id;
   el.innerHTML = cardFaceHtml(c, { mark: true });
+  reuseFaceImg(el);
   if (onClick) el.onclick = onClick;            // wire the handler whenever one is given
   if (clickable) el.classList.add('clickable');
   else if (!onClick) el.classList.add('disabled'); // grey only if truly inert
@@ -3199,10 +3213,15 @@ function render() {
     }
   }
   if (v.discardTop) {
-    dt.innerHTML = cardFaceHtml(v.discardTop, { mark: true });
+    // Dec 31, 2026 (Dannel: "cards go blank before loading the face"): the
+    // table redraws every poll; keep the same face element when the top card
+    // has not changed, so Safari never repaints it blank.
+    const faceHtml = cardFaceHtml(v.discardTop, { mark: true });
+    if (dt.dataset.faceHtml !== faceHtml) { dt.innerHTML = faceHtml; dt.dataset.faceHtml = faceHtml; }
     dt.className = `discard-top ${faceClass(v.discardTop)}`;
   } else {
     dt.innerHTML = '';
+    dt.dataset.faceHtml = '';
     dt.className = 'discard-top';
   }
 
@@ -7170,7 +7189,7 @@ function deckFaceHtml(deck, card) {
     const nn = card.rank < 10 ? '0' + card.rank : String(card.rank);
     const bust = deck === 'hispania' ? '?v=20261223c' : '';
     const sgSrc = `/decks/${deck}/${nn}-${suit}.webp${bust}`;
-    return `<img class="sg-face${typeof sgLoaded !== 'undefined' && sgLoaded.has(sgSrc) ? ' loaded' : ''}" alt="${escapeHtml(card.rank + ' de ' + card.suit)}" src="${sgSrc}" draggable="false" decoding="async">` +
+    return `<img class="sg-face${typeof sgLoaded !== 'undefined' && sgLoaded.has(sgSrc) ? ' loaded' : ''}" alt="${escapeHtml(card.rank + ' de ' + card.suit)}" src="${sgSrc}" draggable="false">` +
       (wild ? '<span class="wild" title="wild (1 de Oros)">\u2605</span>' : '');
   }
   if (wild) return marcaFaceHtml();
