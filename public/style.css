@@ -4320,3 +4320,13 @@ body:has(#globby.hidden) #home-guide {
   font-size: 1.56rem; line-height: 1.2; color: var(--accent);
   -webkit-line-clamp: 4;
 }
+
+/* Dec 31, 2026 (Dannel): on desktop the just-drawn card sits under the hand,
+   on the side towards the table, instead of above it. Phones keep the slot
+   above the 7. */
+@media (min-width: 760px) and (orientation: landscape) {
+  #hand > .card.drawn-locked,
+  #hand::after { left: 8px; right: auto; top: calc(100% + 8px); bottom: auto; }
+  #hand:has(> .drawn-locked):not(.close-mode) { margin-bottom: calc(var(--hc-w) * 1.4545 + 14px); }
+  #action-slot { padding-right: 0; }
+}

@@ -64,3 +64,7 @@ test('table redraws keep painted card images (no blank flash in Safari)', () => 
   assert.match(APP, /el\.innerHTML = cardFaceHtml\(c, \{ mark: true \}\);\n  reuseFaceImg\(el\);/);
   assert.match(APP, /if \(dt\.dataset\.faceHtml !== faceHtml\)/);
 });
+
+test('desktop: the drawn card sits under the hand, towards the table (Dec 31)', () => {
+  assert.match(CSS, /@media \(min-width: 760px\) and \(orientation: landscape\) \{\n  #hand > \.card\.drawn-locked,\n  #hand::after \{ left: 8px; right: auto; top: calc\(100% \+ 8px\); bottom: auto; \}/);
+});
