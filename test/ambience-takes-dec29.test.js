@@ -19,7 +19,7 @@ test('every round plays the same take, chosen when the intro beat starts', () =>
   assert.equal(S.ambNextRound(), 0);
   assert.equal(S.ambNextRound(), 0);
   const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'sound.js'), 'utf8');
-  assert.match(src, /if \(kind === 'chin'\) ambNextRound\(\);/);
+  assert.match(src, /if \(kind === 'chin'\) \{ ambNextRound\(\);/);
   assert.doesNotMatch(src, /onended[^}]*ambIdx = /);
 });
 
@@ -46,4 +46,21 @@ test('ordinary waiting rooms loop the general waiting-room track; Red Hot rooms 
   assert.match(app, /return v\.shuffledPlay \? false : 'wait';/);
   const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'sound.js'), 'utf8');
   assert.match(src, /myAmb\.mode === 'wait' \? 0 : AMB_GAP_MS/);
+});
+
+test('the close beat plays for everyone at the table except the closer (Dec 31)', () => {
+  const base = { code: 'T', started: true, phase: 'play', scoreboard: [], roundHistory: [] };
+  const withSeat = (seat) => ({ ...base, opponents: [{ seat, isYou: true }] });
+  const closed = (seat) => ({ ...withSeat(seat), steps: [{ type: 'close', seat: 1 }] });
+  assert.equal(S.beatForView(withSeat(1), closed(1)), null);
+  assert.equal(S.beatForView(withSeat(0), closed(0)), 'close');
+  const lay = (seat) => ({ ...withSeat(seat), phase: 'layoff', layoff: { phase: 'layoff', order: [2, 0, 1] } });
+  assert.equal(S.beatForView(withSeat(2), lay(2)), null);
+  assert.equal(S.beatForView(withSeat(0), lay(0)), 'close');
+});
+
+test('the close beats are decoded ahead as each hand starts, so they play at once', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'sound.js'), 'utf8');
+  assert.match(src, /if \(kind === 'chin'\) \{ ambNextRound\(\); preloadCloseBeats\(\); \}/);
+  assert.match(src, /kept \? beatBuffer\(url\)/);
 });
