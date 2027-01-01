@@ -148,7 +148,7 @@ test('stand-in bots stay cautious and ignore family moods, levels and lost-kid p
     const human = room.players[0];
     human.standIn = true;
     const opts = _internals.botOptsFor(room, human);
-    assert.deepStrictEqual(opts, { skill: 'cautious', level: 0, risky: false, lostKid: false, recentTakenRanks: room.recentTakenRanks || [] });
+    assert.deepStrictEqual(opts, { skill: 'cautious', level: 0, risky: false, lostKid: false, beginner: false, recentTakenRanks: room.recentTakenRanks || [] });
     const family = room.players[1];
     family.botMood = { skill: 'aggressive', risky: true, lostKid: false };
     const famOpts = _internals.botOptsFor(room, family);

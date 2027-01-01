@@ -2,27 +2,42 @@
 
 // Bot policy. Draws sensibly, discards its worst card, closes when it can.
 // Base skills:
-//   - 'aggressive': dumps ANY legal close; grabs the discard pile whenever it
-//                   builds toward a set/run (even if deadwood stays flat).
+//   - 'aggressive': dumps ANY legal close.
 //   - 'balanced'  : dumps leftover 0-2 / clean / chinchon; holds leftover 3-5.
-//                   Draws discard only if it lowers deadwood.
 //   - 'cautious'  : only dumps chinchon or a clean -10; otherwise holds.
 //
 // Bots step 2 (Dec 18, 2026) adds optional `opts`:
-//   - lostKid: AnaLorena.Bot plays erratically (coin-flip draw, mostly random
-//              discard, rarely closes unless chinchon / clean -10).
+//   - lostKid: AnaLorena.Bot still discards and closes erratically, and once
+//              in a while throws a taken discard straight back.
 //   - risky  : occasional bold draw or close.
 //   - level  : 1+ remembers dead discards; 2+ closes a little earlier; 3+ avoids
 //              feeding ranks recently picked from discard. ~20% habit skip so
 //              anyone can still win.
+//
+// Jan 1, 2027: before taking the discard, the bot plays the rest of the turn
+// in its head. It only takes the card when that card would stay in the hand
+// and the kept seven are better than the current seven. Clumsy bots (lostKid
+// and the beginner fill bot) still throw a taken discard straight back about
+// CLUMSY_THROWBACK_CHANCE of their discard takes.
 
-const { cardValue, rankIndex, RANKS } = require('./cards');
+const { cardValue, rankIndex, isWild, RANKS } = require('./cards');
 const { bestSplit } = require('./scoring');
 const { canAttach } = require('./layoff');
 const { closeOptions, topOfDiscard } = require('./turn');
 
+// Share of a clumsy bot's discard takes that may still be thrown straight back.
+const CLUMSY_THROWBACK_CHANCE = 0.1;
+
 function normSkill(s) {
   return s === 'aggressive' || s === 'cautious' ? s : 'balanced';
+}
+
+function rngOf(opts) {
+  return (opts && typeof opts.rng === 'function') ? opts.rng : Math.random;
+}
+
+function isClumsy(opts) {
+  return !!(opts && (opts.lostKid || opts.beginner || opts.clumsy));
 }
 
 // Would taking this card improve the hand (lower deadwood)?
@@ -54,23 +69,52 @@ function useHabit(level, minLevel, rng) {
   return level >= minLevel && rng() >= 0.2;
 }
 
-// Decide draw source.
-function chooseDraw(state, skill, opts = null) {
-  const top = topOfDiscard(state);
-  if (!top) return 'stock';
-  const rng = (opts && typeof opts.rng === 'function') ? opts.rng : Math.random;
-  if (opts && opts.lostKid) {
-    // Coin-flip draw: still only stock or the face-up discard.
-    return rng() < 0.5 ? 'discard' : 'stock';
+function nearRunGap(a, b) {
+  if (!a || !b || a.suit !== b.suit || a.rank === b.rank) return null;
+  const ia = rankIndex(a.rank);
+  const ib = rankIndex(b.rank);
+  if (ia < 0 || ib < 0) return null;
+  const direct = Math.abs(ia - ib);
+  if (direct === 1 || direct === 2) return direct;
+  const ranks = [a.rank, b.rank];
+  if (ranks.includes(12) && ranks.includes(1)) return 1;
+  if (ranks.includes(11) && ranks.includes(1)) return 2;
+  return null;
+}
+
+function pairsAsPossible(a, b) {
+  if (!a || !b || a.id === b.id) return false;
+  if (isWild(a) || isWild(b)) return true;
+  if (a.rank === b.rank) return true;
+  const gap = nearRunGap(a, b);
+  return gap === 1 || gap === 2;
+}
+
+// Cards sitting in melds, plus leftover cards that already pair or sit next to
+// another leftover (near-melds). Used when deadwood stays flat.
+function meldAndNearCount(hand) {
+  const split = bestSplit(hand);
+  let n = 0;
+  for (const meld of split.melds || []) n += meld.length;
+  const leftovers = split.leftovers || [];
+  const near = new Set();
+  for (let i = 0; i < leftovers.length; i++) {
+    for (let j = i + 1; j < leftovers.length; j++) {
+      if (pairsAsPossible(leftovers[i], leftovers[j])) {
+        near.add(leftovers[i].id);
+        near.add(leftovers[j].id);
+      }
+    }
   }
-  skill = normSkill(skill);
-  const hand = state.hands[state.turn];
-  if (skill === 'aggressive') {
-    return (improvesHand(hand, top) || buildsToward(hand, top)) ? 'discard' : 'stock';
-  }
-  if (improvesHand(hand, top)) return 'discard';
-  if (opts && opts.risky && buildsToward(hand, top) && rng() < 0.25) return 'discard';
-  return 'stock';
+  return n + near.size;
+}
+
+function handIsBetter(after, before) {
+  const afterSplit = bestSplit(after);
+  const beforeSplit = bestSplit(before);
+  if (afterSplit.deadwood < beforeSplit.deadwood) return true;
+  if (afterSplit.deadwood > beforeSplit.deadwood) return false;
+  return meldAndNearCount(after) > meldAndNearCount(before);
 }
 
 // Count how many cards of the same rank or adjacent suit rank are already dead
@@ -87,42 +131,113 @@ function deadSupportCount(discardPile, card) {
   return dead;
 }
 
+function planningOpts(opts) {
+  return { ...(opts || {}), lostKid: false, planning: true };
+}
+
+function discardStateAfterTake(state, card) {
+  const turn = state.turn;
+  const hands = state.hands.map((h, i) => (i === turn ? h.concat([card]) : h));
+  return {
+    ...state,
+    hands,
+    lastDrawn: card,
+    lastDrawnFrom: 'discard',
+    phase: 'discard',
+  };
+}
+
+// Play the discard in the bot's head: take `card`, throw the planned discard,
+// and report whether `card` stayed and whether the kept seven improved.
+function planDiscardTake(state, card, opts = null) {
+  if (!card || !state || !Array.isArray(state.hands)) return { keep: false, better: false };
+  const hand = state.hands[state.turn];
+  if (!Array.isArray(hand)) return { keep: false, better: false };
+  const afterTake = discardStateAfterTake(state, card);
+  const thrown = chooseDiscard(afterTake, planningOpts(opts));
+  if (!thrown || thrown.id === card.id) return { keep: false, better: false, thrown };
+  const kept = afterTake.hands[state.turn].filter((c) => c.id !== thrown.id);
+  return { keep: true, better: handIsBetter(kept, hand), thrown, kept };
+}
+
+function wantsDiscardTake(state, top, opts) {
+  const plan = planDiscardTake(state, top, opts);
+  return !!(plan.keep && plan.better);
+}
+
+// Decide draw source.
+function chooseDraw(state, skill, opts = null) {
+  const top = topOfDiscard(state);
+  if (!top) return 'stock';
+  return wantsDiscardTake(state, top, opts) ? 'discard' : 'stock';
+}
+
+function tookDiscard(state) {
+  return !!(state && state.lastDrawn && state.lastDrawnFrom === 'discard');
+}
+
+function clumsyShouldThrowBack(state, opts) {
+  if (!isClumsy(opts) || !tookDiscard(state) || !state.lastDrawn) return false;
+  if (opts && opts.planning) return false;
+  return rngOf(opts)() < CLUMSY_THROWBACK_CHANCE;
+}
+
+function compareDiscard(a, b) {
+  if (a.deadwood !== b.deadwood) return a.deadwood - b.deadwood;
+  // Prefer throwing a card the pile has already seen.
+  if (a.dead !== b.dead) return b.dead - a.dead;
+  // Prefer a card that does not feed a rank just picked from discard.
+  if (a.feeds !== b.feeds) return a.feeds - b.feeds;
+  // Never throw a wild when an equal non-wild option exists.
+  if (a.wild !== b.wild) return a.wild - b.wild;
+  // Then dump the highest-value card.
+  if (a.value !== b.value) return b.value - a.value;
+  return 0;
+}
+
 // Pick the card to throw away: the one leaving the lowest deadwood.
-// Ties are broken by dumping the highest-value card (plus level habits).
+// Ties: dead cards first, then cards that do not feed recent pickups, then
+// a non-wild, then the highest value.
 function chooseDiscard(state, opts = null) {
   const hand = state.hands[state.turn];
-  const rng = (opts && typeof opts.rng === 'function') ? opts.rng : Math.random;
-  if (opts && opts.lostKid && hand.length > 1 && rng() < 0.6) {
-    const pool = state.lastDrawn ? hand.filter((c) => c.id !== state.lastDrawn.id) : hand;
+  const rng = rngOf(opts);
+  const lastDrawn = state.lastDrawn;
+  const fromDiscard = tookDiscard(state);
+  const planning = !!(opts && opts.planning);
+  const throwBack = !planning && fromDiscard && lastDrawn && clumsyShouldThrowBack(state, opts);
+  if (throwBack && hand.some((c) => c.id === lastDrawn.id)) return lastDrawn;
+
+  // After a real discard take, keep the planned card. During the keep-test
+  // simulation, leave every card eligible so a useless take can be rejected.
+  const protectLast = !planning && fromDiscard && lastDrawn && hand.some((c) => c.id === lastDrawn.id);
+
+  if (opts && opts.lostKid && !opts.planning && hand.length > 1 && rng() < 0.6) {
+    const pool = protectLast ? hand.filter((c) => c.id !== lastDrawn.id) : hand;
     const list = pool.length ? pool : hand;
     return list[Math.floor(rng() * list.length)];
   }
-  const level = opts ? (Number(opts.level) || 0) : 0;
-  const remember = useHabit(level, 1, rng);
-  const block = useHabit(level, 3, rng) && Array.isArray(opts && opts.recentTakenRanks) && opts.recentTakenRanks.length > 0;
-  const takenSet = block ? new Set(opts.recentTakenRanks) : null;
 
-  let best = null;
+  const takenSet = Array.isArray(opts && opts.recentTakenRanks) && opts.recentTakenRanks.length
+    ? new Set(opts.recentTakenRanks)
+    : null;
+
+  const candidates = [];
   for (let i = 0; i < hand.length; i++) {
     const card = hand[i];
+    if (protectLast && card.id === lastDrawn.id && hand.length > 1) continue;
     const kept = [...hand.slice(0, i), ...hand.slice(i + 1)];
-    const deadwood = bestSplit(kept).deadwood;
-    // Lower score is better to keep => higher penalty means we avoid throwing it.
-    let score = deadwood;
-    if (takenSet && takenSet.has(card.rank)) score += 2;
-    if (remember) score -= Math.min(2, deadSupportCount(state.discard, card) * 0.4);
-    const value = cardValue(card);
-
-    if (
-      best === null ||
-      score < best.score ||
-      (score === best.score && value > best.value)
-    ) {
-      best = { card, score, value };
-    }
+    candidates.push({
+      card,
+      deadwood: bestSplit(kept).deadwood,
+      dead: deadSupportCount(state.discard, card),
+      feeds: takenSet && takenSet.has(card.rank) ? 1 : 0,
+      wild: isWild(card) ? 1 : 0,
+      value: cardValue(card),
+    });
   }
 
-  return best ? best.card : hand[0];
+  candidates.sort(compareDiscard);
+  return candidates.length ? candidates[0].card : hand[0];
 }
 
 // Best close among opts, preferring chinchon then clean -10 then lowest leftover.
@@ -137,7 +252,7 @@ function pickBest(opts) {
 // Should this bot close, given its skill and optional level/mood?
 function shouldClose(state, skill, opts, botOpts = null) {
   if (opts.length === 0) return null;
-  const rng = (botOpts && typeof botOpts.rng === 'function') ? botOpts.rng : Math.random;
+  const rng = rngOf(botOpts);
   if (botOpts && botOpts.lostKid) {
     const chinchon = opts.find((o) => o.reason === 'chinchon');
     if (chinchon) return chinchon;
@@ -199,7 +314,11 @@ function findAttach(table, card, locked = null) {
 }
 
 module.exports = {
+  CLUMSY_THROWBACK_CHANCE,
   improvesHand,
+  buildsToward,
+  deadSupportCount,
+  planDiscardTake,
   chooseDraw,
   chooseDiscard,
   chooseTurn,

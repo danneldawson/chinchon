@@ -591,7 +591,7 @@ function seatHandCount(room, i) {
 
 function addFamilyBot(room) {
   const taken = new Set(room.players.map((p) => p.name));
-  const bot = pickFamilyBots(FAMILY_BOTS.length).find((fb) => !taken.has(fb.name));
+  const bot = pickFamilyBots(1, Math.random, [...taken])[0];
   if (!bot) return false;
   room.players.push({
     id: newSeatId(), name: bot.name, seat: room.players.length, isBot: true, connected: true,
@@ -791,10 +791,10 @@ function newSessionToken() {
 }
 
 // ----------------------------------------------------------- family bots
-// The 10 family bots. Solo games (placement a) draw 2 random opponents from
-// this roster. Each keeps its own name, look, and play-style; language mirrors
-// the last chat message (handled client-side).
-const { FAMILY_BOTS, CHIN_ONE, isBotName, rollBotMood, createBotRecords } = require('./src/family-bots');
+// The family bots. Solo games draw opponents from this roster, fewest
+// persisted games first. Each keeps its own name, look, and play-style;
+// language mirrors the last chat message (handled client-side).
+const { FAMILY_BOTS, CHIN_ONE, isBotName, rollBotMood, createBotRecords, pickFamilyBotsByGames } = require('./src/family-bots');
 const botRecords = createBotRecords();
 function shuffledBotMood(room, bot) {
   const mood = rollBotMood(bot);
@@ -819,20 +819,17 @@ function botOptsFor(room, p) {
     const rec = botRecords.get(p.bot.name);
     const mood = p.botMood || (p.botMood = shuffledBotMood(room, p.bot));
     const skill = room && room.shuffledPlay && room.botDifficulty ? shuffledPlay.difficultyOf(room.botDifficulty).skill : mood.skill;
-    return { skill, level: rec ? rec.level : 0, risky: !!mood.risky, lostKid: !!p.bot.lostKid, recentTakenRanks: room.recentTakenRanks || [] };
+    return { skill, level: rec ? rec.level : 0, risky: !!mood.risky, lostKid: !!p.bot.lostKid, beginner: false, recentTakenRanks: room.recentTakenRanks || [] };
   }
-  return { skill: seatSkill(p), level: 0, risky: false, lostKid: false, recentTakenRanks: [] };
+  return { skill: seatSkill(p), level: 0, risky: false, lostKid: false, beginner: !!(p && p.bot && p.bot.beginner), recentTakenRanks: [] };
 }
 const { checkPlayerName, NAME_MSGS } = require('./src/player-names');
 
-// Pick n distinct family bots at random (Fisher-Yates partial shuffle).
-function pickFamilyBots(n) {
-  const pool = FAMILY_BOTS.slice();
-  for (let i = pool.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [pool[i], pool[j]] = [pool[j], pool[i]];
-  }
-  return pool.slice(0, Math.max(1, Math.min(pool.length, n)));
+// Pick n distinct family bots: fewest persisted games first, ties broken
+// at random so every bot gets play over time. Records survive restarts in
+// the rooms snapshot (`familyBots`).
+function pickFamilyBots(n, rng = Math.random, exclude = []) {
+  return pickFamilyBotsByGames(n, { records: botRecords, rng, exclude });
 }
 
 // Visual deck for the room. card.deckId (0 or 1) is which physical copy a
@@ -5283,4 +5280,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { createServer, rooms, _internals: { guidedSessions, guidedSweep, GUIDED_TTL_MS, continueRound, finishLayoff, beginLayoffForRoom, seatHandCount, roomChatEnabled, createRoom, runBotTurns, maybeRedeal, serialize, sweepRooms, sweepLobby, sweepLobbyChat, runCleanup, CLEANUP, SOLO_PAUSE_MS, soloPauseActive, pausedSoloFor, humanSeats, verifySeatClaim, applySeatClaim, evaluateStandIn, evaluateWaiting, DROPPED_MS, STANDIN_WAIT_MS, lobbyRef: lobby, lobbyTable, quickPlay, shuffledPlay, pruneTable, saveRooms, loadRooms, snapshot, activitySummary, visitors, cardDeckOf, isCardDeck, unlockedDecksFor, requestedDeckForNewHost, CARD_DECKS, DEFAULT_CARD_DECK, DEFAULT_UNLOCKED_DECKS, HISPANIA_BACKS, hispaniaBackOf, nextHispaniaBack, hispaniaBackView, ensureHispaniaBack, rotateHispaniaBack, accounts, suspensions, announcements, promoCodes, translate: translateMod, setTranslateFetch: (fn) => { translateFetch = typeof fn === 'function' ? fn : ((...args) => globalThis.fetch(...args)); }, setQuickPlayNow, isOwnerAccount, enforceSuspension, suspensionRoutes, coinsRef: () => coins, coinsEnabled, canHostBigFor, canHostSmokingBreak, expireTurnClock, sweepTurnClocks, syncTurnClock, armTurnClock, turnClockView, hostLimits, buyEnabled, coinRoutes, mailer, awardMatchXp, playerOfMonth, playerPhotos, watchingCount, STANDIN_XP_ROUNDS, countStandInRounds, lostXpToStandIn, startStandIn, SESSION_COOKIE, isReservedName, FAMILY_BOTS, botRecords, botOptsFor, rollRoomBotMoods } };
+module.exports = { createServer, rooms, _internals: { guidedSessions, guidedSweep, GUIDED_TTL_MS, continueRound, finishLayoff, beginLayoffForRoom, seatHandCount, roomChatEnabled, createRoom, runBotTurns, maybeRedeal, serialize, sweepRooms, sweepLobby, sweepLobbyChat, runCleanup, CLEANUP, SOLO_PAUSE_MS, soloPauseActive, pausedSoloFor, humanSeats, verifySeatClaim, applySeatClaim, evaluateStandIn, evaluateWaiting, DROPPED_MS, STANDIN_WAIT_MS, lobbyRef: lobby, lobbyTable, quickPlay, shuffledPlay, pruneTable, saveRooms, loadRooms, snapshot, activitySummary, visitors, cardDeckOf, isCardDeck, unlockedDecksFor, requestedDeckForNewHost, CARD_DECKS, DEFAULT_CARD_DECK, DEFAULT_UNLOCKED_DECKS, HISPANIA_BACKS, hispaniaBackOf, nextHispaniaBack, hispaniaBackView, ensureHispaniaBack, rotateHispaniaBack, accounts, suspensions, announcements, promoCodes, translate: translateMod, setTranslateFetch: (fn) => { translateFetch = typeof fn === 'function' ? fn : ((...args) => globalThis.fetch(...args)); }, setQuickPlayNow, isOwnerAccount, enforceSuspension, suspensionRoutes, coinsRef: () => coins, coinsEnabled, canHostBigFor, canHostSmokingBreak, expireTurnClock, sweepTurnClocks, syncTurnClock, armTurnClock, turnClockView, hostLimits, buyEnabled, coinRoutes, mailer, awardMatchXp, playerOfMonth, playerPhotos, watchingCount, STANDIN_XP_ROUNDS, countStandInRounds, lostXpToStandIn, startStandIn, SESSION_COOKIE, isReservedName, FAMILY_BOTS, botRecords, botOptsFor, rollRoomBotMoods, pickFamilyBots } };

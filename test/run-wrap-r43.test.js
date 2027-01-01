@@ -10,7 +10,7 @@ const assert = require('node:assert');
 const { isValidRun, isValidMeld, orderRun } = require('../src/melds');
 const { canAttach } = require('../src/layoff');
 const { canClose, allCloseSplits } = require('../src/scoring');
-const { chooseDraw } = require('../src/bot');
+const { chooseDraw, buildsToward } = require('../src/bot');
 
 const c = (rank, suit, deckId = 0) => ({ rank, suit, deckId, id: `${rank}-${suit}-${deckId}` });
 const run = (ranks, suit = 'Copas') => ranks.map((r) => c(r, suit));
@@ -56,8 +56,8 @@ test('R43: a hand that needs 12-1-2 cannot close on it', () => {
 
 test('R43: the bot no longer treats a 2 as building toward a 12', () => {
   const hand = [c(12, 'Copas'), c(4, 'Bastos'), c(7, 'Espadas'), c(3, 'Oros'), c(10, 'Bastos'), c(6, 'Espadas'), c(11, 'Oros')];
-  const state = { hands: [hand], turn: 0, discard: [c(2, 'Copas')] };
-  assert.strictEqual(chooseDraw(state, 'aggressive'), 'stock');
-  state.discard = [c(1, 'Copas')]; // the 1 does sit next to the 12
+  assert.strictEqual(buildsToward(hand, c(2, 'Copas')), false);
+  const state = { hands: [hand], turn: 0, discard: [c(1, 'Copas')] }; // the 1 does sit next to the 12
+  assert.strictEqual(buildsToward(hand, c(1, 'Copas')), true);
   assert.strictEqual(chooseDraw(state, 'aggressive'), 'discard');
 });
