@@ -43,6 +43,7 @@
       document.getElementById('back').textContent = T.back;
       var params = new URLSearchParams(location.search);
       var isPass = params.get('pass') === '1';
+      var isTrial = params.get('trial') === '1';
       var sid = String(params.get('session_id') || '').trim();
       var rawVal = Number(params.get('v'));
       var convValue = Number.isFinite(rawVal) && rawVal > 0 ? rawVal : (isPass ? 8.99 : 1.99);
@@ -65,6 +66,14 @@
         fetch('/api/coins').then(function (r) { return r.json(); }).then(function (c) {
           var b = Number(c && c.balance) || 0;
           var last = c && c.history && c.history[0];
+          if (isTrial && c && c.pass && c.pass.trial && c.pass.trial.access) {
+            var when = c.pass.trial.chargeAt || c.pass.trial.endsAt;
+            var date = when ? new Date(Number(when)).toLocaleDateString(es ? 'es' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+            document.getElementById('msg').textContent = es
+              ? ('Listo. Tu prueba del Pase Premier está activa. $8.99 se cobra una vez el ' + date + ' por Acceso de por vida, salvo que canceles. Sin renovaciones.')
+              : ('Done. Your Premier Pass trial is active. $8.99 charged once on ' + date + ' for Lifetime access unless you cancel. No renewals.');
+            return;
+          }
           if (isPass && c && c.pass && c.pass.active) {
             document.getElementById('msg').textContent = es ? 'Listo. Tu Pase Premier esta activo.' : 'Done. Your Premier Pass is active.';
             firePurchaseConversion();

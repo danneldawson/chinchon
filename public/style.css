@@ -2933,6 +2933,13 @@ html[lang="es"] #btn-leave-lobby.lobby-exit-btn:focus-visible { width: 5.5rem; }
 .shop-item.pass-card .shop-act { margin-left: 0; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; max-width: 100%; }
 .shop-item.pass-card .pass-status { align-self: flex-start; max-width: 100%; overflow-wrap: anywhere; }
 .shop-tabpanel .pass-note { margin: 0 0 8px; max-width: 100%; overflow-wrap: anywhere; }
+.pass-trial-disclosure { max-width: 100%; overflow-wrap: anywhere; }
+.account-trial-countdown { margin: 0 0 6px; font-weight: 800; }
+#account-trial-row dd { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+#account-trial-row p { margin: 0; max-width: 100%; overflow-wrap: anywhere; }
+#btn-pass-trial, #btn-account-trial-cancel, #btn-account-trial-pay {
+  margin: 0; background: transparent; color: var(--accent); border: 1px solid var(--accent); font-weight: 700;
+}
 
 /* Shop card-back and felt swatches: real back photos and the same felt paints as the table. */
 .shop-back-swatch, .shop-felt-swatch { display: block; flex-shrink: 0; }

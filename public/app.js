@@ -361,6 +361,14 @@ const I18N = {
     passManageNote: 'Open the billing page for this account.',
     passSignIn: 'Sign in with email to get the pass.',
     passBuyOff: 'The pass is not on sale right now.',
+    passTrialStart: 'Start 7-day free trial',
+    passTrialDisclosure: '$8.99 charged once on {date} for Lifetime access unless you cancel. No renewals.',
+    passTrialDays: 'Trial: {n} days left',
+    passTrialDay: 'Trial: 1 day left',
+    passTrialCancel: 'Cancel trial',
+    passTrialCancelled: 'Trial cancelled. Access continues until day 7 ends, then no charge.',
+    passTrialConfirm: 'Confirm payment to keep Premier',
+    passTrialSignIn: 'Sign in with email to start the 7-day free trial.',
     passIncluded: 'Included in your pass',
     shopUnlockNote: 'One-time unlock. Host private rooms of 5 to 7 players and sit at the 7, 6 and 5 seat tables. Free for everyone: rooms of 2 to 4 and the 2, 3 and 4 seat tables.',
     tableLockedNote: 'Needs "Host live tables of 5 to 7 players".',
@@ -845,6 +853,14 @@ const I18N = {
     passManageNote: 'Abre la pagina de pagos de esta cuenta.',
     passSignIn: 'Inicia sesion con tu correo para obtener el pase.',
     passBuyOff: 'El pase no esta a la venta ahora.',
+    passTrialStart: 'Prueba gratis 7 días',
+    passTrialDisclosure: '$8.99 se cobra una vez el {date} por Acceso de por vida, salvo que canceles. Sin renovaciones.',
+    passTrialDays: 'Prueba: quedan {n} días',
+    passTrialDay: 'Prueba: queda 1 día',
+    passTrialCancel: 'Cancelar prueba',
+    passTrialCancelled: 'Prueba cancelada. El acceso sigue hasta el final del día 7 y no se cobra nada.',
+    passTrialConfirm: 'Confirma el pago para conservar Premier',
+    passTrialSignIn: 'Inicia sesión con tu correo para empezar la prueba gratis de 7 días.',
     passIncluded: 'Incluido en tu pase',
     shopUnlockNote: 'Se desbloquea una vez. Organiza salas privadas de 5 a 7 jugadores y sientate en las mesas de 7, 6 y 5. Gratis para todos: salas de 2 a 4 y las mesas de 2, 3 y 4.',
     tableLockedNote: 'Necesita "Organiza mesas en vivo de 5 a 7 jugadores".',
@@ -2691,7 +2707,11 @@ const TABLE_KEY = 'chinchon-table';
 const BACK_CLASS = { horizonte: 'back-alt', negro: 'back-negro', rosa: 'back-rosa' };
 function fullAccess() { return !!(state.account && state.account.fullAccess); }
 // R59: an active Premier Pass opens every deck, back and table.
-function passActive() { return !!(state.account && state.coins && state.coins.pass && state.coins.pass.active); }
+function passTrial() { return (state.coins && state.coins.pass && state.coins.pass.trial) || {}; }
+function passActive() {
+  const p = state.account && state.coins && state.coins.pass;
+  return !!(p && (p.active || (p.trial && p.trial.access)));
+}
 function allLooksOpen() { return fullAccess() || passActive(); }
 function ownedItems() { return state.account && state.coins && Array.isArray(state.coins.owned) ? state.coins.owned : []; }
 function openBacks() { return window.ChinchonShop.unlockedCardBacks(ownedItems(), allLooksOpen()); }
@@ -7116,8 +7136,63 @@ function renderShopHeader(c) {
 function membershipLine() {
   if (state.account && state.account.admin) return t('accountAdmin');
   const m = state.membership || (state.coins && state.coins.pass) || {};
-  if (m.active) return t('accountMember');
+  if (m.active || passActive()) return t('accountMember');
   return t('accountFree');
+}
+function trialDaysLabel(n) {
+  return Number(n) === 1 ? t('passTrialDay') : t('passTrialDays').replace('{n}', String(n));
+}
+function trialDisclosureText(chargeAt) {
+  const date = chargeAt ? passDate(chargeAt) : '';
+  return t('passTrialDisclosure').replace('{date}', date);
+}
+async function cancelPassTrial(btn) {
+  if (btn) btn.disabled = true;
+  const res = await postJson('/api/pass/trial/cancel', {}).then((r) => r.json()).catch(() => null);
+  if (btn) btn.disabled = false;
+  if (res && res.ok) {
+    await refreshCoins();
+    renderAccountModal();
+    if (state.shopTab === 'pass') renderShop();
+    return;
+  }
+  shopMsg('shopError');
+}
+function renderAccountTrial() {
+  const row = $('account-trial-row');
+  if (!row) return;
+  const signed = !!state.account;
+  const tr = passTrial();
+  const owned = !!(state.coins && state.coins.pass && state.coins.pass.active);
+  const showAccess = signed && tr.access;
+  const showConfirm = signed && tr.needsConfirm && !owned;
+  row.classList.toggle('hidden', !(showAccess || showConfirm));
+  if ($('account-trial-countdown')) {
+    $('account-trial-countdown').textContent = showAccess ? trialDaysLabel(tr.daysLeft) : '';
+  }
+  if ($('account-trial-disclosure')) {
+    $('account-trial-disclosure').textContent = showAccess ? trialDisclosureText(tr.chargeAt || tr.endsAt) : '';
+    $('account-trial-disclosure').classList.toggle('hidden', !showAccess);
+  }
+  if ($('account-trial-cancelled')) {
+    $('account-trial-cancelled').textContent = t('passTrialCancelled');
+    $('account-trial-cancelled').classList.toggle('hidden', !(showAccess && tr.cancelled));
+  }
+  const cancelBtn = $('btn-account-trial-cancel');
+  if (cancelBtn) {
+    cancelBtn.textContent = t('passTrialCancel');
+    cancelBtn.classList.toggle('hidden', !(showAccess && !tr.cancelled));
+  }
+  const confirmNote = $('account-trial-confirm');
+  if (confirmNote) {
+    confirmNote.textContent = t('passTrialConfirm');
+    confirmNote.classList.toggle('hidden', !showConfirm);
+  }
+  const confirmBtn = $('btn-account-trial-pay');
+  if (confirmBtn) {
+    confirmBtn.textContent = t('passTrialConfirm');
+    confirmBtn.classList.toggle('hidden', !showConfirm);
+  }
 }
 function accountOwnedGroups() {
   const c = state.coins || {};
@@ -7240,6 +7315,7 @@ function renderAccountModal() {
   if ($('account-detail-email')) $('account-detail-email').textContent = signed ? String(a.emailFull || a.email || t('accountNotProvided')) : t('accountNotProvided');
   renderAccountPin(signed, a);
   if ($('account-detail-membership')) $('account-detail-membership').textContent = signed ? membershipLine() : t('guestWord');
+  renderAccountTrial();
   renderAccountItems(signed);
   if ($('account-guest-note')) $('account-guest-note').classList.toggle('hidden', signed);
   if ($('btn-account-signin')) $('btn-account-signin').classList.toggle('hidden', signed);
@@ -7567,17 +7643,35 @@ function renderPassTab(panel, c) {
   card.appendChild(shopEl('h4', 'pass-card-title', t('passTitle')));
   card.appendChild(shopEl('span', 'pass-price', t('passPriceLine').replace('{price}', ps.price || '$8.99')));
   const act = shopEl('div', 'shop-act');
+  const tr = ps.trial || {};
   if (ps.active) {
     card.appendChild(shopEl('span', 'shop-inuse pass-status', t('passActiveLifetime')));
+  } else if (tr.access) {
+    card.appendChild(shopEl('span', 'shop-inuse pass-status', trialDaysLabel(tr.daysLeft)));
   } else if (c.signedIn && ps.status === 'ended') {
     card.appendChild(shopEl('span', 'dim pass-status', t('passEnded')));
   }
-  if (!ps.active) {
+  if (!ps.active && !tr.access) {
     const b = shopEl('button', 'small primary', t('passGet'));
     b.type = 'button';
     b.disabled = !c.signedIn || !ps.buyEnabled;
     b.addEventListener('click', () => passGo('/api/pass/checkout', b));
     act.appendChild(b);
+  }
+  if (!ps.active && !tr.access && !tr.used && !(state.account && state.account.admin)) {
+    const tb = shopEl('button', 'small outline', t('passTrialStart'));
+    tb.type = 'button';
+    tb.id = 'btn-pass-trial';
+    tb.disabled = !c.signedIn || !tr.eligible;
+    tb.addEventListener('click', () => passGo('/api/pass/trial', tb));
+    act.appendChild(tb);
+  }
+  if (tr.needsConfirm && !ps.active) {
+    const cb = shopEl('button', 'small primary', t('passTrialConfirm'));
+    cb.type = 'button';
+    cb.id = 'btn-pass-trial-confirm';
+    cb.addEventListener('click', () => passGo('/api/pass/checkout', cb));
+    act.appendChild(cb);
   }
   if (c.signedIn && ps.canManage && (ps.active || ps.status === 'ended')) {
     const m = shopEl('button', 'small', t('passManage'));
@@ -7587,6 +7681,19 @@ function renderPassTab(panel, c) {
   }
   card.appendChild(act);
   panel.appendChild(card);
+  if (!ps.active && !tr.access && !tr.used && !(state.account && state.account.admin)) {
+    const chargeAt = Date.now() + 7 * 24 * 60 * 60 * 1000;
+    const disc = shopEl('p', 'dim pass-note pass-trial-disclosure', trialDisclosureText(chargeAt));
+    disc.id = 'pass-trial-disclosure';
+    panel.appendChild(disc);
+  }
+  if (tr.access) {
+    const disc = shopEl('p', 'dim pass-note pass-trial-disclosure', trialDisclosureText(tr.chargeAt || tr.endsAt));
+    disc.id = 'pass-trial-disclosure';
+    panel.appendChild(disc);
+    if (tr.cancelled) panel.appendChild(shopEl('p', 'dim pass-note', t('passTrialCancelled')));
+  }
+  if (tr.needsConfirm && !ps.active) panel.appendChild(shopEl('p', 'dim pass-note', t('passTrialConfirm')));
   if (ps.canManage && ps.active) panel.appendChild(shopEl('p', 'dim pass-note', t('passManageNote')));
   if (!c.signedIn) panel.appendChild(shopEl('p', 'dim pass-note', t('passSignIn')));
   else if (!ps.active && !ps.buyEnabled) panel.appendChild(shopEl('p', 'dim pass-note', t('passBuyOff')));
@@ -7789,6 +7896,8 @@ if ($('shop-account-link')) $('shop-account-link').addEventListener('click', (e)
 if ($('btn-account-back')) $('btn-account-back').addEventListener('click', () => setAccountOpen(false));
 if ($('account-panel')) $('account-panel').addEventListener('click', (e) => { if (e.target === $('account-panel')) setAccountOpen(false); });
 if ($('btn-account-signin')) $('btn-account-signin').addEventListener('click', () => { setAccountOpen(false); setShopOpen(false); openAuth('auth-email'); });
+if ($('btn-account-trial-cancel')) $('btn-account-trial-cancel').addEventListener('click', () => cancelPassTrial($('btn-account-trial-cancel')));
+if ($('btn-account-trial-pay')) $('btn-account-trial-pay').addEventListener('click', () => passGo('/api/pass/checkout', $('btn-account-trial-pay')));
 if ($('shop-coin-flip')) {
   const coin = $('shop-coin-flip');
   const flip = () => { coin.classList.remove('flipped'); void coin.offsetWidth; coin.classList.add('flipped'); };

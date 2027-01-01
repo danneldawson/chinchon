@@ -50,6 +50,14 @@ function consoleMailer() {
       }
       return { ok: true };
     },
+    async sendPlain({ to, subject, text }) {
+      outbox.push({ to, subject, text, kind: 'plain', at: Date.now() });
+      if (outbox.length > 40) outbox.shift();
+      if (process.env.NODE_ENV !== 'test' && !process.env.CHINCHON_QUIET_MAIL) {
+        console.log(`[mail:console] ${subject} for ${to}`);
+      }
+      return { ok: true };
+    },
   };
 }
 
@@ -58,7 +66,24 @@ const SEND_TIMEOUT_MS = 10000;
 // One HTTP provider. Never throws: a network error, a timeout (10s) or a
 // non-2xx answer all come back as { ok: false }, so the server answers
 // "mail-failed" instead of hanging or crashing. The API key is never logged.
-function httpMailer(name, url, headers, bodyFor, fetchImpl, timeoutMs = SEND_TIMEOUT_MS) {
+function httpMailer(name, url, headers, bodyFor, fetchImpl, timeoutMs = SEND_TIMEOUT_MS, from = '') {
+  async function post(body) {
+    let r;
+    try {
+      const signal = typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(timeoutMs) : undefined;
+      r = await fetchImpl(url, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...headers }, body: JSON.stringify(body), signal });
+    } catch (e) {
+      console.error(`[mail:${name}] send failed: ${e && e.name === 'TimeoutError' ? 'timed out' : (e && e.message) || e}`);
+      return { ok: false, error: 'network' };
+    }
+    if (!r || !r.ok) {
+      let detail = '';
+      try { detail = (await r.text()).slice(0, 200); } catch { /* ignore */ }
+      console.error(`[mail:${name}] send failed ${r && r.status} ${detail}`);
+      return { ok: false, status: r && r.status };
+    }
+    return { ok: true };
+  }
   return {
     name,
     async send(msg) {
@@ -66,21 +91,14 @@ function httpMailer(name, url, headers, bodyFor, fetchImpl, timeoutMs = SEND_TIM
       const code = msg && msg.code;
       const locale = msg && msg.locale;
       const kind = kindOf(msg && msg.kind);
-      let r;
-      try {
-        const signal = typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(timeoutMs) : undefined;
-        r = await fetchImpl(url, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...headers }, body: JSON.stringify(bodyFor(to, code, locale, kind)), signal });
-      } catch (e) {
-        console.error(`[mail:${name}] send failed: ${e && e.name === 'TimeoutError' ? 'timed out' : (e && e.message) || e}`);
-        return { ok: false, error: 'network' };
-      }
-      if (!r || !r.ok) {
-        let detail = '';
-        try { detail = (await r.text()).slice(0, 200); } catch { /* ignore */ }
-        console.error(`[mail:${name}] send failed ${r && r.status} ${detail}`);
-        return { ok: false, status: r && r.status };
-      }
-      return { ok: true };
+      return post(bodyFor(to, code, locale, kind));
+    },
+    async sendPlain(msg) {
+      const to = msg && msg.to;
+      const subject = msg && msg.subject;
+      const text = msg && msg.text;
+      if (name === 'postmark') return post({ From: from, To: to, Subject: subject, TextBody: text, MessageStream: 'outbound' });
+      return post({ from, to: [to], subject, text });
     },
   };
 }
@@ -99,7 +117,7 @@ function createMailer(env = process.env, fetchImpl = globalThis.fetch, opts = {}
     const key = envOf(env, 'RESEND_API_KEY');
     if (key && fromOk && fetchImpl) {
       return httpMailer('resend', 'https://api.resend.com/emails', { Authorization: `Bearer ${key}` },
-        (to, code, locale, kind) => ({ from, to: [to], subject: subjectFor(locale, kind), text: textFor(code, locale, kind) }), fetchImpl, opts.timeoutMs);
+        (to, code, locale, kind) => ({ from, to: [to], subject: subjectFor(locale, kind), text: textFor(code, locale, kind) }), fetchImpl, opts.timeoutMs, from);
     }
     warn(`[mail] resend is not fully configured (${[!key && 'RESEND_API_KEY', !fromOk && 'CHINCHON_MAIL_FROM'].filter(Boolean).join(', ') || 'fetch'} missing or invalid); codes go to the server log instead.`);
     return consoleMailer();
@@ -108,7 +126,7 @@ function createMailer(env = process.env, fetchImpl = globalThis.fetch, opts = {}
     const token = envOf(env, 'POSTMARK_SERVER_TOKEN');
     if (token && fromOk && fetchImpl) {
       return httpMailer('postmark', 'https://api.postmarkapp.com/email', { 'X-Postmark-Server-Token': token },
-        (to, code, locale, kind) => ({ From: from, To: to, Subject: subjectFor(locale, kind), TextBody: textFor(code, locale, kind), MessageStream: 'outbound' }), fetchImpl, opts.timeoutMs);
+        (to, code, locale, kind) => ({ From: from, To: to, Subject: subjectFor(locale, kind), TextBody: textFor(code, locale, kind), MessageStream: 'outbound' }), fetchImpl, opts.timeoutMs, from);
     }
     warn(`[mail] postmark is not fully configured (${[!token && 'POSTMARK_SERVER_TOKEN', !fromOk && 'CHINCHON_MAIL_FROM'].filter(Boolean).join(', ') || 'fetch'} missing or invalid); codes go to the server log instead.`);
     return consoleMailer();
