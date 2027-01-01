@@ -49,12 +49,12 @@ test('no caption or legend text is rendered for a watched draw', () => {
 
 test('reduced motion skips travel and keeps an instant highlight', () => {
   const still = W.__watchDrawMotion(true, 800);
-  assert.deepStrictEqual(still, { travelMs: 0, instant: true, travel: false });
+  assert.deepStrictEqual(still, { travelMs: 0, instant: true, travel: false, liftMs: 0 });
   const fresh = W.__watchDrawMotion(false, 800);
   assert.strictEqual(fresh.travel, true);
-  assert.ok(fresh.travelMs >= 600 && fresh.travelMs <= 900, 'fresh draw travel is 600-900ms');
+  assert.ok(fresh.travelMs >= 900, 'fresh draw travel is at least 900ms so a phone can read it');
   const catchup = W.__watchDrawMotion(false, 250);
-  assert.ok(catchup.travelMs < 600, 'catch-up stays shorter than a watched draw');
+  assert.ok(catchup.travelMs >= 900, 'catch-up draws stay at least 900ms, including a taken discard');
   assert.match(APP, /prefers-reduced-motion: reduce/);
   assert.match(CSS, /@media \(prefers-reduced-motion: reduce\) \{\s*\.fly-card \{ transition: none !important; \}/);
 });
@@ -71,6 +71,7 @@ test('playWatch uses the draw helpers, keeps stock faces hidden, and does not bl
   assert.match(pw, /window\.__watchDrawFrom\(step\)/);
   assert.match(pw, /window\.__watchDrawMotion\(reducedMotion\(\), delay\)/);
   assert.match(pw, /beginDrawFx\(fromKind, step\.seat, fromKind === 'discard' && drawMotion\.travel\)/);
+  assert.match(pw, /if \(fromKind === 'discard'\) \{\s*armDiscardTakeFailsafe[\s\S]*render\(\);/, 'a take uncovers the card underneath before the flight');
   assert.match(pw, /faceDown \? null : taken/, 'stock flyer never receives a card face');
   assert.match(pw, /gold: fromKind === 'discard'/, 'a taken discard flies with the gold highlight');
   assert.match(pw, /const spectator = !!\(state\.view && state\.view\.spectator\);/);
@@ -83,7 +84,8 @@ test('playWatch uses the draw helpers, keeps stock faces hidden, and does not bl
   assert.doesNotMatch(pw, /canAct\s*=/, 'the replay itself never locks controls');
   assert.match(CSS, /\.fly-card \{[^}]*pointer-events: none/);
   assert.match(CSS, /\.fly-card\.gold-lift/);
-  assert.match(CSS, /#discard-top\.draw-lifted/);
+  assert.match(CSS, /#discard-top\.draw-lifted \{ opacity: 1; \}/);
+  assert.doesNotMatch(CSS, /#discard-top\.draw-lifted \{ opacity: 0; \}/);
   assert.match(APP, /const STEP_MS = 800;/);
   assert.match(APP, /const CATCHUP_MS = 250;/);
   assert.match(APP, /void flyer\.getBoundingClientRect\(\);/, 'start pose is forced before the flight');

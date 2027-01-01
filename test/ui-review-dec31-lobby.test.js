@@ -62,7 +62,8 @@ test('table redraws keep painted card images (no blank flash in Safari)', () => 
   assert.doesNotMatch(APP, /class="sg-face[^`]*decoding="async"/);
   assert.match(APP, /function reuseFaceImg\(el\)/);
   assert.match(APP, /el\.innerHTML = cardFaceHtml\(c, \{ mark: true \}\);\n  reuseFaceImg\(el\);/);
-  assert.match(APP, /if \(dt\.dataset\.faceHtml !== faceHtml\)/);
+  assert.match(APP, /if \(dt\.dataset\.faceHtml !== faceKey\)/);
+  assert.match(APP, /function facePaintKey\(html\)/);
 });
 
 test('desktop: the drawn card sits under the hand, towards the table (Dec 31)', () => {

@@ -56,11 +56,13 @@ test('shuffle plays on a new deal only, never on a first view or a refresh', () 
   assert.strictEqual(S.shouldShuffle(v({ phase: 'roundEnd', roundEnd: true }), v({ phase: 'discard' })), true, 'a bot already drew');
   assert.strictEqual(S.shouldShuffle(v({ gameOver: true }), v({})), true, 'rematch deal');
   assert.strictEqual(S.shouldShuffle(null, v({})), false, 'fresh tab / reconnect');
+  assert.strictEqual(S.shouldShuffle(null, v({}), { firstDeal: true }), true, 'first deal of a match this tab just started');
   assert.strictEqual(S.shouldShuffle(v({}), v({})), false, 'same round re-poll');
   assert.strictEqual(S.shouldShuffle(v({ phase: 'discard' }), v({})), false, 'ordinary turn change');
   assert.strictEqual(S.shouldShuffle(v({ phase: 'layoff' }), v({ phase: 'roundEnd', roundEnd: true })), false, 'lay-off ends: pause, no deal yet');
   assert.strictEqual(S.shouldShuffle(v({ roundEnd: true }), v({ roundEnd: true })), false, 'still paused');
-  assert.strictEqual(S.shouldShuffle(v({ started: false }), v({})), false, 'match start (the deal-in covers it)');
+  assert.strictEqual(S.shouldShuffle(v({ started: false }), v({})), true, 'match start plays the shuffle');
+  assert.strictEqual(S.shouldShuffle(v({ started: false }), v({}), { firstDeal: true }), true, 'first deal from a pre-start view');
   assert.strictEqual(S.shouldShuffle(v({ code: 'SOL', roundEnd: true }), v({})), false, 'a different room');
   assert.strictEqual(S.shouldShuffle(v({ roundEnd: true }), v({ gameOver: true })), false, 'game over');
 });
@@ -103,7 +105,7 @@ test('client wiring: steps sound once in playWatch, shuffle is gated, non-intera
   const pw = APP.slice(APP.indexOf('async function playWatch'), APP.indexOf('function ingestSteps'));
   assert.ok(/soundForStep\(step\)/.test(pw), 'sound picked per dequeued step');
   assert.ok(/await state\.shuffleGate/.test(pw), 'replay waits for the shuffle');
-  assert.ok(/shouldShuffle\(prevView, res\)/.test(APP), 'shuffle edge-triggered from the previous view');
+  assert.ok(/shouldShuffle\(prevView, res, \{ firstDeal \}\)/.test(APP), 'shuffle edge-triggered from the previous view, including the first deal');
   const ps = APP.slice(APP.indexOf('function playShuffle'), APP.indexOf('function renderSoundToggle'));
   assert.ok(/reducedMotion\(\)/.test(ps), 'reduced motion skips the animation');
   assert.ok(/SHUFFLE_MS/.test(ps) && /\.animate\(/.test(ps), 'Web Animations, fixed length');

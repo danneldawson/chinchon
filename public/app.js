@@ -2036,6 +2036,10 @@ async function enterGame() {
   clearInterval(state.pollTimer);
   state.pollTimer = setInterval(poll, 1200);
   startTurnClockTicker();
+  // A brand-new deal in this tab starts the step cursor at 0 so the opening
+  // draws replay. A refresh restores the saved cursor and must not reshuffle.
+  state.freshDeal = stepCursor() == null;
+  if (state.freshDeal) saveStepCursor(0);
   await poll();
 }
 
@@ -2247,11 +2251,14 @@ window.__watchDrawFrom = (step) => {
   return step.from === 'discard' ? 'discard' : 'stock';
 };
 window.__watchDrawMotion = (reduced, delay) => {
-  if (reduced) return { travelMs: 0, instant: true, travel: false };
+  if (reduced) return { travelMs: 0, instant: true, travel: false, liftMs: 0 };
+  // Draws stay slow enough to read on a phone, including catch-up. A taken
+  // discard has to leave the pile, land on the seat, and uncover the card
+  // underneath; 120ms catch-up flights were invisible in real games.
   const d = Number(delay);
   const catchup = Number.isFinite(d) && d > 0 && d < 500;
-  const travelMs = catchup ? Math.max(120, Math.round(d * 0.55)) : 750;
-  return { travelMs, instant: false, travel: true };
+  const travelMs = catchup ? 900 : 900;
+  return { travelMs, instant: false, travel: true, liftMs: 180 };
 };
 window.__watchDrawFaceDown = (step) => window.__watchDrawFrom(step) === 'stock';
 
@@ -2263,18 +2270,61 @@ function applyDrawFx() {
   const top = document.getElementById('discard-top');
   if (stock) stock.classList.toggle('draw-from', !!(fx && fx.from === 'stock'));
   if (discard) discard.classList.toggle('draw-taken', !!(fx && fx.from === 'discard'));
-  if (top) top.classList.toggle('draw-lifted', !!(fx && fx.lift));
+  // Never hide the real discard face. A stuck draw-lifted class made the
+  // card you just threw vanish from the pile (live BOCA, Jan 1).
+  if (top) top.classList.remove('draw-lifted');
   document.querySelectorAll('.seat.drew-card').forEach((el) => el.classList.remove('drew-card'));
   const seatNode = fx ? seatEl(fx.seat) : null;
   if (seatNode) seatNode.classList.add('drew-card');
 }
-function beginDrawFx(from, seat, lift) {
-  state.drawFx = { from, seat, lift: !!lift };
+function discardUnderTop(shadow) {
+  const hist = shadow && Array.isArray(shadow.discardHistory) ? shadow.discardHistory : [];
+  return hist.length > 1 ? hist[hist.length - 2] : null;
+}
+function clearDiscardTakeFx(opts = {}) {
+  clearTimeout(state.drawFxFailsafe);
+  state.drawFxFailsafe = null;
+  if (!state.drawFx) {
+    applyDrawFx();
+    return;
+  }
+  if (opts.keepSeat) {
+    state.drawFx = { ...state.drawFx, lift: false, showUnder: false, takeActive: false };
+  } else {
+    state.drawFx = null;
+  }
   applyDrawFx();
+}
+function armDiscardTakeFailsafe(ms) {
+  clearTimeout(state.drawFxFailsafe);
+  state.drawFxFailsafe = setTimeout(() => {
+    state.drawFxFailsafe = null;
+    if (state.drawFx && (state.drawFx.takeActive || state.drawFx.showUnder || state.drawFx.lift)) {
+      clearDiscardTakeFx({ keepSeat: true });
+      if (typeof render === 'function') render();
+    }
+  }, ms);
+}
+function beginDrawFx(from, seat, lift) {
+  const showUnder = from === 'discard';
+  state.drawFx = {
+    from,
+    seat,
+    lift: false,
+    showUnder,
+    takeActive: showUnder,
+    under: showUnder ? discardUnderTop(state.shadow) : undefined,
+  };
+  applyDrawFx();
+  if (showUnder) armDiscardTakeFailsafe(1200);
 }
 function endDrawFx() {
   const fx = state.drawFx;
-  state.drawFx = fx ? { ...fx, lift: false } : null;
+  // The take is over: the pile must show the real top again, not stay on the
+  // under-card or a hidden face. Seat gold can linger for the highlight.
+  state.drawFx = fx ? { ...fx, lift: false, showUnder: false, takeActive: false } : null;
+  clearTimeout(state.drawFxFailsafe);
+  state.drawFxFailsafe = null;
   applyDrawFx();
   if (!fx) return;
   const hold = state.drawFx;
@@ -2285,18 +2335,33 @@ function endDrawFx() {
     }
   }, DRAW_HIGHLIGHT_MS);
 }
+function paintFlyerFace(flyer, fromEl, card) {
+  flyer.innerHTML = cardFaceHtml(card);
+  const dest = flyer.querySelector('img.sg-face');
+  const painted = fromEl && fromEl.querySelector && fromEl.querySelector('img.sg-face');
+  if (dest && painted && painted.getAttribute('src') === dest.getAttribute('src')) {
+    dest.replaceWith(painted.cloneNode(true));
+    const cloned = flyer.querySelector('img.sg-face');
+    if (cloned) cloned.classList.add('loaded');
+  } else {
+    reuseFaceImg(flyer);
+  }
+  const img = flyer.querySelector('img.sg-face');
+  if (img && img.complete && img.naturalWidth > 0) img.classList.add('loaded');
+}
 function flyCard(fromEl, toEl, card, faceDown, travel, opts = {}) {
   return new Promise((resolve) => {
     if (reducedMotion() || !fromEl || !toEl || !travel) { resolve(); return; }
     const isBack = faceDown || !card;
     const flyer = document.createElement('div');
     flyer.className = 'fly-card' + (isBack ? ' face-down' : ' ' + faceClass(card)) + (opts.gold ? ' gold-lift' : '');
-    flyer.innerHTML = isBack ? '' : cardFaceHtml(card);
+    if (isBack) flyer.innerHTML = '';
+    else paintFlyerFace(flyer, fromEl, card);
     const a = fromEl.getBoundingClientRect();
     const b = toEl.getBoundingClientRect();
     const w = Math.max(46, Math.round(a.width) || 46);
     const h = Math.max(66, Math.round((a.width ? a.width * 1.43 : 66)) || 66);
-    const at = (r) => `translate(${Math.round(r.left + r.width / 2 - w / 2)}px, ${Math.round(r.top + r.height / 2 - h / 2)}px)`;
+    const at = (r, lift) => `translate(${Math.round(r.left + r.width / 2 - w / 2)}px, ${Math.round(r.top + r.height / 2 - h / 2 - (lift || 0))}px)`;
     flyer.style.width = w + 'px';
     flyer.style.height = h + 'px';
     flyer.style.setProperty('--face-w', w + 'px');
@@ -2305,11 +2370,24 @@ function flyCard(fromEl, toEl, card, faceDown, travel, opts = {}) {
     // Force the start pose to paint before the destination transform, otherwise
     // the card jumps to the seat and the pile it left is unreadable.
     void flyer.getBoundingClientRect();
-    requestAnimationFrame(() => {
+    const liftMs = Math.max(0, Number(opts.liftMs) || 0);
+    const startFlight = () => {
       flyer.style.transition = `transform ${travel}ms ease-in-out, opacity ${travel}ms ease-in-out`;
       flyer.style.transform = at(b);
-    });
-    setTimeout(() => { flyer.remove(); resolve(); }, travel);
+      setTimeout(() => { flyer.remove(); resolve(); }, travel);
+    };
+    const afterLift = () => {
+      if (!liftMs) { requestAnimationFrame(startFlight); return; }
+      flyer.style.transition = `transform ${liftMs}ms ease-out`;
+      flyer.style.transform = at(a, 22);
+      setTimeout(() => requestAnimationFrame(startFlight), liftMs);
+    };
+    const img = flyer.querySelector('img.sg-face');
+    if (img && !(img.complete && img.naturalWidth > 0) && typeof img.decode === 'function') {
+      Promise.race([img.decode().catch(() => {}), new Promise((r) => setTimeout(r, 140))]).then(afterLift, afterLift);
+    } else {
+      requestAnimationFrame(afterLift);
+    }
   });
 }
 function seatEl(seat) {
@@ -2339,9 +2417,17 @@ async function playWatch() {
       const snd = window.ChinchonSound ? window.ChinchonSound.soundForStep(step) : null;
       if (mine && step.type !== 'falseClose' && step.type !== 'lay' && step.type !== 'attach') {
         playSound(snd);
+        // Your own discard must land on the visible pile. A leftover take
+        // highlight from the previous draw must not keep showing the under-card.
+        if (step.type === 'discard' || step.type === 'draw') clearDiscardTakeFx();
         applyWatchStep(state.shadow, step);
         saveStepCursor(step.seq);
         render();
+        // Leave your discard on the pile long enough to read before the next
+        // seat's take animation starts. Otherwise the throw looks like it vanished.
+        if (step.type === 'discard' && !reducedMotion()) {
+          await new Promise((r) => setTimeout(r, 420));
+        }
         continue;
       }
       state.shadow.turnSeat = step.seat;
@@ -2368,8 +2454,15 @@ async function playWatch() {
         const taken = fromKind === 'discard' ? (step.card || (state.shadow && state.shadow.discardTop) || null) : null;
         playSound(snd); // the card leaves the pile
         beginDrawFx(fromKind, step.seat, fromKind === 'discard' && drawMotion.travel);
-        await flyCard(from, seatEl(step.seat), faceDown ? null : taken, faceDown, drawMotion.travelMs, { gold: fromKind === 'discard' });
-        endDrawFx();
+        if (fromKind === 'discard') {
+          armDiscardTakeFailsafe((drawMotion.travelMs || 0) + (drawMotion.liftMs || 0) + 100);
+          render(); // uncover the card under the taken discard
+        }
+        try {
+          await flyCard(from, seatEl(step.seat), faceDown ? null : taken, faceDown, drawMotion.travelMs, { gold: fromKind === 'discard', liftMs: drawMotion.liftMs });
+        } finally {
+          endDrawFx();
+        }
       } else if (step.type === 'discard') {
         await flyCard(seatEl(step.seat), $('discard'), step.card, false, travel);
       }
@@ -2378,7 +2471,7 @@ async function playWatch() {
       applyWatchStep(state.shadow, step);
       saveStepCursor(step.seq);
       render();
-      const used = step.type === 'draw' ? drawMotion.travelMs : travel;
+      const used = step.type === 'draw' ? (drawMotion.travelMs + (drawMotion.liftMs || 0)) : travel;
       const left = delay - used;
       if (left > 0) await new Promise((r) => setTimeout(r, left));
     }
@@ -2392,6 +2485,7 @@ async function playWatch() {
       maybeArmTurnClock();
     } else {
       state.watchPlaying = false;
+      clearDiscardTakeFx();
     }
   }
 }
@@ -2401,6 +2495,7 @@ function ingestSteps(v) {
     state.watchQueue = [];
     state.shadow = null;
     state.watchPlaying = false;
+    clearDiscardTakeFx();
     saveStepCursor(v.stepSeq || 0);
     return;
   }
@@ -2486,16 +2581,22 @@ async function poll() {
   }
   const prevView = state.view;
   state.view = res;
+  // A fresh server view always restores the real discard face. A take still
+  // in flight may show the card underneath until that flight ends.
+  if (!state.watchPlaying) clearDiscardTakeFx();
   if (res.goldenCrownAccountId !== undefined || res.silverBadgeAccountId !== undefined) notePodium(res);
   if (res.hispaniaBack) state.hispaniaBack = res.hispaniaBack;
   else if (res.cardDeck !== 'hispania') state.hispaniaBack = null;
   if (res.shuffledPlay) applyShuffledLook({ deck: res.cardDeck, back: shuffledLook && shuffledLook.back, table: 'red-hot', redHot: true, botDifficulty: res.botDifficulty, hispaniaBack: res.hispaniaBack });
   else applyHispaniaTableBack();
-  if (window.ChinchonSound && window.ChinchonSound.shouldShuffle(prevView, res)) {
+  const firstDeal = !!state.freshDeal && (!prevView || !prevView.started);
+  if (firstDeal) state.freshDeal = false;
+  if (window.ChinchonSound && window.ChinchonSound.shouldShuffle(prevView, res, { firstDeal })) {
     state.shownTable = null;
     state.shadow = null;
     state.watchQueue = [];
     state.watchPlaying = false;
+    clearDiscardTakeFx();
     playShuffle();
   }
   playBeatFor(prevView, res);
@@ -2628,8 +2729,11 @@ function playShuffle() {
   // Shuffle first, then deal (Dannel, Nov 27): the new hands stay hidden
   // while the deck is shuffled and only appear as the cards are dealt out.
   table.classList.add('dealing');
+  const game = $('game');
+  if (game) game.classList.add('dealing');
   state.shuffleGate.then(() => {
     table.classList.remove('dealing');
+    if (game) game.classList.remove('dealing');
     onceAnimate($('hand'), 'deal-anim');
   });
   const tr = table.getBoundingClientRect();
@@ -3098,9 +3202,20 @@ function reuseFaceImg(el) {
   const fresh = el && el.querySelector && el.querySelector('img.sg-face');
   if (!fresh) return;
   const src = fresh.getAttribute('src');
-  const old = sgImgPool.get(src);
-  if (old && old !== fresh && !old.isConnected) fresh.replaceWith(old);
-  else sgImgPool.set(src, fresh);
+  const pool = sgImgPool.get(src) || [];
+  const old = pool.find((img) => img && img !== fresh && !img.isConnected);
+  if (old) {
+    fresh.replaceWith(old);
+    old.classList.add('loaded');
+    sgImgPool.set(src, pool.filter((img) => img !== old && img !== fresh).concat(old));
+  } else {
+    if (fresh.complete && fresh.naturalWidth > 0) fresh.classList.add('loaded');
+    pool.push(fresh);
+    sgImgPool.set(src, pool.filter((img, i, arr) => img && arr.indexOf(img) === i).slice(-10));
+  }
+}
+function facePaintKey(html) {
+  return String(html || '').replace(/ loaded/g, '');
 }
 // Full card as a styled element with a BIG number and the suit emblem.
 function renderCardEl(c, { clickable, onClick, reorderable } = {}) {
@@ -3350,12 +3465,17 @@ function render() {
     clearTimeout(_animState.reshuffleTimer);
     _animState.reshuffleTimer = setTimeout(() => rn.classList.add('hidden'), 3000);
   }
-  renderDiscardTray(v);
+  const takeActive = !!(state.drawFx && state.drawFx.takeActive && state.drawFx.showUnder);
+  const shownTop = takeActive ? (state.drawFx.under || null) : v.discardTop;
+  const trayView = takeActive
+    ? { ...v, discardHistory: (v.discardHistory || []).slice(0, -1), discardTop: shownTop }
+    : v;
+  renderDiscardTray(trayView);
   const dt = $('discard-top');
-  const dtKey = v.discardTop ? `${v.discardTop.suit}-${v.discardTop.rank}` : null;
+  const dtKey = shownTop ? `${shownTop.suit}-${shownTop.rank}` : null;
   if (dtKey !== _animState.discardId) {
     _animState.discardId = dtKey;
-    if (v.discardTop) {
+    if (shownTop) {
       // Edge-triggered: YOUR own discard (pendingThrow set in doDiscard) pops
       // with a throw; anyone else's new top just slides in. Keyed on dtKey, so
       // it never replays on the 1.2s poll. The flag is one-shot.
@@ -3364,13 +3484,20 @@ function render() {
       onceAnimate(dt, cls);
     }
   }
-  if (v.discardTop) {
+  if (shownTop) {
     // Dec 31, 2026 (Dannel: "cards go blank before loading the face"): the
     // table redraws every poll; keep the same face element when the top card
-    // has not changed, so Safari never repaints it blank.
-    const faceHtml = cardFaceHtml(v.discardTop, { mark: true });
-    if (dt.dataset.faceHtml !== faceHtml) { dt.innerHTML = faceHtml; dt.dataset.faceHtml = faceHtml; }
-    dt.className = `discard-top ${faceClass(v.discardTop)}`;
+    // has not changed, so Safari never repaints it blank. The loaded class is
+    // not part of the key: adding it after the first paint used to rebuild
+    // the image and flash a blank card.
+    const faceHtml = cardFaceHtml(shownTop, { mark: true });
+    const faceKey = facePaintKey(faceHtml);
+    if (dt.dataset.faceHtml !== faceKey) {
+      dt.innerHTML = faceHtml;
+      dt.dataset.faceHtml = faceKey;
+      reuseFaceImg(dt);
+    }
+    dt.className = `discard-top ${faceClass(shownTop)}`;
   } else {
     dt.innerHTML = '';
     dt.dataset.faceHtml = '';

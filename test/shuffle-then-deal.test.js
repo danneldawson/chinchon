@@ -20,7 +20,8 @@ test('the shuffle hides the hands, then deals them in when it ends', () => {
 });
 
 test('the CSS hides cards while dealing and the deal-in targets the real hand', () => {
-  assert.match(css, /#table\.dealing #hand \.card, #table\.dealing \.seat-fan \{ visibility: hidden; \}/);
+  assert.match(css, /#table\.dealing #hand \.card, #table\.dealing \.seat-fan,/);
+  assert.match(css, /#game\.dealing #hand \.card, #game\.dealing \.seat-fan \{ visibility: hidden; \}/);
   assert.match(css, /#hand\.deal-anim \.card \{ animation: dealIn/);
 });
 
