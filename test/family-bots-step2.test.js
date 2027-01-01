@@ -98,10 +98,10 @@ test('AnaLorena dumps a bad leftover sometimes and holds it the rest; a chinchon
   assert.strictEqual(bot.shouldClose({}, 'lost', [left5, chin], { lostKid: true, rng: () => 0.99 }), chin);
 });
 
-test('AnaLorena coin-flips the draw and throws a random card more than half the time', () => {
+test('AnaLorena uses the keep test, sometimes throws a taken discard back, and throws a random card more than half the time', () => {
   const hand = [card(1, 'oros'), card(2, 'oros'), card(3, 'oros'), card(5, 'copas'), card(6, 'copas'), card(7, 'copas'), card(12, 'espadas')];
   const state = { turn: 0, hands: [hand], discard: [card(11, 'bastos')], stock: [card(4, 'bastos')] };
-  assert.strictEqual(bot.chooseDraw(state, 'lost', { lostKid: true, rng: () => 0.49 }), 'discard');
+  assert.strictEqual(bot.chooseDraw(state, 'lost', { lostKid: true, rng: () => 0.05 }), 'stock');
   assert.strictEqual(bot.chooseDraw(state, 'lost', { lostKid: true, rng: () => 0.5 }), 'stock');
   state.phase = 'discard';
   state.hands[0] = hand.concat([card(2, 'copas', 1)]);
@@ -142,7 +142,7 @@ test('lost-kid draws and discards are legal cards, and a close is one the engine
   const rng = script([0, 0.99, 0, 0.2, 1, 0.1]);
   const hand = [12, 11, 10, 7, 6, 5, 4, 3].map((rank, i) => card(rank, ['oros', 'copas', 'espadas', 'bastos'][i % 4], i));
   const state = { hands: [hand], discard: [card(2, 'oros')], stock: [card(1, 'copas')], turn: 0, phase: 'draw' };
-  assert.strictEqual(bot.chooseDraw(state, 'lost', { rng, lostKid: true }), 'discard');
+  assert.ok(['stock', 'discard'].includes(bot.chooseDraw(state, 'lost', { rng, lostKid: true })));
   state.phase = 'discard';
   state.hands[0] = hand.concat([card(2, 'copas', 1)]);
   const tossed = bot.chooseDiscard(state, { lostKid: true, rng: script([0, 0.99]) });

@@ -96,6 +96,20 @@ function rollBotMood(bot, rng = Math.random) {
 
 // Persistent records (games, wins, XP, level) for family bots only.
 // ChinOne.Bot is never tracked. Uses the same XP ladder as human accounts.
+// Pick family bots with the fewest persisted games first. Equal game counts
+// are broken with `rng` so the order is not a fixed roster walk. Wanape.Bot
+// is not on this roster: R65 and free solo keep that named fill bot.
+function pickFamilyBotsByGames(n, { records = null, rng = Math.random, exclude = [] } = {}) {
+  const taken = new Set(exclude || []);
+  const pool = FAMILY_BOTS.filter((b) => !taken.has(b.name)).map((bot) => {
+    const rec = records && typeof records.get === 'function' ? records.get(bot.name) : null;
+    return { bot, games: rec ? (Number(rec.games) || 0) : 0, tie: rng() };
+  });
+  pool.sort((a, b) => a.games - b.games || a.tie - b.tie);
+  const want = Math.max(1, Math.min(pool.length, Number(n) || 1));
+  return pool.slice(0, want).map((row) => row.bot);
+}
+
 function createBotRecords() {
   const map = new Map();
   function ensure(name) {
@@ -164,4 +178,5 @@ module.exports = {
   findFamilyBot,
   rollBotMood,
   createBotRecords,
+  pickFamilyBotsByGames,
 };
