@@ -38,14 +38,21 @@
   }
 
   // A new deal in the same room: the round-over pause (roundEnd) gave way to
-  // a live round, or a rematch dealt after a game over. Never on the first
-  // view (a fresh tab or a reconnect), so joining late or refreshing does not
-  // replay a shuffle; never on an ordinary poll of the same round.
-  function shouldShuffle(prev, next) {
-    if (!prev || !next || !prev.started || !next.started) return false;
-    if (prev.code !== next.code || next.gameOver || next.roundEnd) return false;
+  // a live round, a rematch dealt after a game over, or the first deal of a
+  // match this tab just started. Never on a reconnect or refresh (no firstDeal
+  // flag), so joining late does not replay a shuffle; never on an ordinary
+  // poll of the same round.
+  function shouldShuffle(prev, next, opts = {}) {
+    if (!next || !next.started) return false;
+    if (next.gameOver || next.roundEnd) return false;
     if (next.phase !== 'draw' && next.phase !== 'discard') return false;
-    return !!prev.roundEnd || !!prev.gameOver;
+    if (prev && prev.code && next.code && prev.code !== next.code) return false;
+    if (prev && prev.started && prev.code === next.code && (prev.roundEnd || prev.gameOver)) return true;
+    // First deal: the waiting-room / pre-start view gave way to a live hand,
+    // or this tab opened the match with no previous view and asked for it.
+    if (opts && opts.firstDeal && (!prev || !prev.started)) return true;
+    if (prev && !prev.started && prev.code === next.code) return true;
+    return false;
   }
 
   // ---- synthesis (works on any BaseAudioContext, offline included) ----

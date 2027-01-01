@@ -502,7 +502,8 @@ button:hover:not(:disabled) { transform: translateY(-1px); }
 @keyframes dealIn { from { opacity: 0; transform: translateY(14px) scale(.96); } to { opacity: 1; transform: none; } }
 #hand.deal-anim .card { animation: dealIn .26s ease both; }
 /* While the deck is shuffled, nobody's new cards or previous discards show yet. */
-#table.dealing #hand .card, #table.dealing .seat-fan { visibility: hidden; }
+#table.dealing #hand .card, #table.dealing .seat-fan,
+#game.dealing #hand .card, #game.dealing .seat-fan { visibility: hidden; }
 #table.dealing #discard-tray, #table.dealing #discard-top { visibility: hidden; }
 #hand.deal-anim .card:nth-child(2) { animation-delay: .04s; }
 #hand.deal-anim .card:nth-child(3) { animation-delay: .08s; }
@@ -1246,7 +1247,7 @@ button, .card, .pile, input { touch-action: manipulation; }
    discard and a seat. Transform only. It never takes a tap, and the hand
    sits above it so a flight cannot cover or block your cards. */
 .fly-card {
-  position: fixed; left: 0; top: 0; z-index: 35; pointer-events: none;
+  position: fixed; left: 0; top: 0; z-index: 45; pointer-events: none;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   width: 46px; height: 66px; border-radius: 6px; background: #f7f3e8; color: #222;
   box-shadow: 0 8px 18px rgba(0,0,0,.4); font-weight: 800;
@@ -1271,14 +1272,24 @@ button, .card, .pile, input { touch-action: manipulation; }
   box-shadow: 0 0 0 3px #F4BE37, 0 0 16px rgba(244, 190, 55, 0.75);
   border-radius: 10px;
 }
-#discard-top.draw-lifted { opacity: 0; }
+#discard-top.draw-lifted { opacity: 1; }
+.seat.drew-card {
+  box-shadow: 0 0 0 3px #F4BE37, 0 0 18px rgba(244, 190, 55, 0.95);
+  animation: drew-pulse 0.9s ease-out;
+}
 .seat.drew-card .seat-name {
   box-shadow: 0 0 0 2px #F4BE37, 0 0 12px rgba(244, 190, 55, 0.8);
   border-radius: 999px;
 }
+@keyframes drew-pulse {
+  0% { transform: translate(-50%, -50%) scale(1); }
+  40% { transform: translate(-50%, -50%) scale(1.08); }
+  100% { transform: translate(-50%, -50%) scale(1); }
+}
 #your-area, #controls, #layoff-area { position: relative; z-index: 36; }
 @media (prefers-reduced-motion: reduce) {
   .fly-card { transition: none !important; }
+  .seat.drew-card { animation: none; }
 }
 
 /* Voice-call link (Nov 3, 2026): waiting-room field + in-game button.

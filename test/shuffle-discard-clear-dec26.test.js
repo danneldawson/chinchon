@@ -16,7 +16,7 @@ test('previous round discards are cleared on new shuffle and hidden while dealin
   );
   assert.match(
     APP,
-    /shouldShuffle\(prevView, res\)\)\s*\{\s*state\.shownTable = null;\s*state\.shadow = null;\s*state\.watchQueue = \[\];\s*state\.watchPlaying = false;\s*playShuffle\(\);\s*\}/,
+    /shouldShuffle\(prevView, res, \{ firstDeal \}\)\)\s*\{\s*state\.shownTable = null;\s*state\.shadow = null;\s*state\.watchQueue = \[\];\s*state\.watchPlaying = false;\s*clearDiscardTakeFx\(\);\s*playShuffle\(\);\s*\}/,
     'new round clears previous round shownTable and shadow before ingestSteps runs',
   );
 });
