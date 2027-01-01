@@ -4811,6 +4811,63 @@ function tableBusyAnimating() {
 function turnClockClientReady(live) {
   return window.__turnClockClientReady(live || state.view, tableBusyAnimating());
 }
+function tableTurnClockSeatEl(live) {
+  if (!live || live.turnSeat == null) return null;
+  return seatEl(live.turnSeat);
+}
+function tableClockRectsOverlap(a, b, pad) {
+  const p = pad || 0;
+  return !(a.right <= b.left + p || b.right <= a.left + p || a.bottom <= b.top + p || b.bottom <= a.top + p);
+}
+function placeTableTurnClock(live) {
+  const el = typeof document !== 'undefined' ? document.getElementById('table-turn-clock') : null;
+  const table = typeof document !== 'undefined' ? document.getElementById('table') : null;
+  if (!el || !table || !el.style || el.classList.contains('hidden')) return;
+  const view = live || state.view;
+  const seat = tableTurnClockSeatEl(view);
+  if (!seat || !seat.getBoundingClientRect || !table.getBoundingClientRect) return;
+  const tr = table.getBoundingClientRect();
+  const sr = seat.getBoundingClientRect();
+  if (!tr.width || !sr.width) return;
+  const size = el.offsetWidth || 48;
+  const gap = 6;
+  const scx = sr.left + sr.width / 2;
+  const scy = sr.top + sr.height / 2;
+  const tcx = tr.left + tr.width / 2;
+  const tcy = tr.top + tr.height / 2;
+  const dx = tcx - scx;
+  const dy = tcy - scy;
+  const len = Math.hypot(dx, dy) || 1;
+  // Prefer directly above the active seat badge. If that leaves the table or
+  // would cover a pile or another seat, step inward toward the felt centre.
+  const aboveY = sr.top - gap - size / 2;
+  const candidates = [
+    { x: scx, y: aboveY },
+    { x: scx + size * 0.7, y: aboveY },
+    { x: scx - size * 0.7, y: aboveY },
+    { x: scx + (dx / len) * (Math.max(sr.width, sr.height) / 2 + gap + size / 2), y: scy + (dy / len) * (Math.max(sr.width, sr.height) / 2 + gap + size / 2) },
+    { x: scx, y: sr.bottom + gap + size / 2 },
+  ];
+  const blockers = [];
+  const addBlock = (node) => {
+    if (!node || node === seat || !node.getBoundingClientRect) return;
+    const r = node.getBoundingClientRect();
+    if (r.width && r.height) blockers.push(r);
+  };
+  addBlock(document.querySelector('#stock .card-back.top') || document.getElementById('stock'));
+  addBlock(document.getElementById('discard-top') || document.getElementById('discard'));
+  document.querySelectorAll('#opponents .seat, #me-seat').forEach(addBlock);
+  const fits = (c) => {
+    const r = { left: c.x - size / 2, right: c.x + size / 2, top: c.y - size / 2, bottom: c.y + size / 2 };
+    if (r.left < tr.left + 2 || r.right > tr.right - 2 || r.top < tr.top + 2 || r.bottom > tr.bottom - 2) return false;
+    if (tableClockRectsOverlap(r, sr, 1)) return false;
+    return !blockers.some((b) => tableClockRectsOverlap(r, b, 2));
+  };
+  const pick = candidates.find(fits) || candidates[0];
+  el.style.left = `${Math.round(pick.x - tr.left)}px`;
+  el.style.top = `${Math.round(pick.y - tr.top)}px`;
+  el.dataset.seat = view && view.turnSeat != null ? String(view.turnSeat) : '';
+}
 function renderTableTurnClock(v) {
   const el = typeof document !== 'undefined' ? document.getElementById('table-turn-clock') : null;
   if (!el) return;
@@ -4830,6 +4887,7 @@ function renderTableTurnClock(v) {
   const frac = window.__tableTurnClockFrac(live, Date.now());
   if (el.style && el.style.setProperty) el.style.setProperty('--clock-frac', String(frac == null ? 0 : frac));
   el.classList.toggle('hot', left != null && left <= 5);
+  placeTableTurnClock(live);
 }
 function renderTurnClock(v) {
   const live = v || state.view;
@@ -4972,6 +5030,7 @@ function renderTableSeats(v) {
     const area = $('your-area');
     if (area && area.classList) area.classList.toggle('my-turn', myTurn);
   }
+  placeTableTurnClock(state.view);
 }
 
 // Re-place the seats when the screen turns between the side-seat layout and

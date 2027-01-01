@@ -1,8 +1,8 @@
 'use strict';
 
-// Jan 1, 2027: Smoking Break's table countdown has to be readable on the felt.
-// The clock was already ticking in the DOM; the 0.22 wash disappeared on a
-// phone, so the print sits above the felt and under the piles, seats, and melds.
+// Jan 1, 2027: Smoking Break's table countdown is a compact solid badge
+// above the active player's seat. The giant numeral sat behind the stock
+// and discard and was hard to read. Same show/hide/pause rules as before.
 
 const test = require('node:test');
 const assert = require('node:assert');
@@ -20,33 +20,35 @@ function overlayBlock() {
   return CSS.slice(start, CSS.indexOf('.mode-badge', start));
 }
 
-function alphaOf(css, re) {
-  const m = css.match(re);
-  assert.ok(m, String(re));
-  return Number(m[1]);
-}
-
-test('table countdown sits on the felt and stays under piles, seats, and melds', () => {
+test('table countdown is a compact badge above the active seat and ignores taps', () => {
   const css = overlayBlock();
-  assert.match(css, /#game > #table \.table-turn-clock \{[\s\S]*z-index:\s*1/);
+  assert.match(css, /#game > #table \.table-turn-clock \{[\s\S]*z-index:\s*3/);
+  assert.match(css, /width:\s*48px;\s*height:\s*48px/);
+  assert.match(css, /@media \(min-width: 800px\)[\s\S]*width:\s*56px;\s*height:\s*56px/);
   assert.match(CSS, /#game > #table #felt-melds,[\s\S]*#game > #table #center \{ z-index: 2; \}/);
   assert.match(css, /pointer-events:\s*none/);
+  assert.match(css, /position:\s*absolute/);
+  assert.doesNotMatch(css, /width:\s*100cqmin/);
+  assert.doesNotMatch(css, /top:\s*calc\(50% - 8cqmin\)/);
   const table = HTML.slice(HTML.indexOf('id="table"'), HTML.indexOf('id="reshuffle-note"'));
-  assert.ok(table.indexOf('id="table-turn-clock"') < table.indexOf('id="center"'), 'clock is painted before the piles');
+  assert.ok(table.includes('id="table-turn-clock"'), 'badge stays inside #table');
+  assert.match(APP, /function placeTableTurnClock/);
+  assert.match(APP, /tableTurnClockSeatEl/);
+  assert.match(APP, /seatEl\(live\.turnSeat\)/);
+  assert.match(APP, /sr\.top - gap - size \/ 2/);
+  assert.match(APP, /placeTableTurnClock\(state\.view\)/);
 });
 
-test('table countdown numerals and ring are strong enough to read while ticking', () => {
+test('badge uses a draining Oros gold ring and a dark high-contrast number', () => {
   const css = overlayBlock();
-  const num = alphaOf(css, /\.table-turn-clock-num \{[\s\S]*?color:\s*rgba\(236,\s*236,\s*236,\s*(0\.\d+)\)/);
-  const ring = alphaOf(css, /\.table-turn-clock-ring \{[\s\S]*?rgba\(236,\s*236,\s*236,\s*(0\.\d+)\)/);
-  const hot = alphaOf(css, /\.table-turn-clock\.hot \.table-turn-clock-num \{[\s\S]*?color:\s*rgba\(244,\s*190,\s*55,\s*(0\.\d+)\)/);
-  assert.ok(num >= 0.55, `numeral alpha ${num} must read on the blue felt`);
-  assert.ok(ring >= 0.5, `ring alpha ${ring} must read on the blue felt`);
-  assert.ok(hot >= 0.6, `hot numeral alpha ${hot} must read in the last seconds`);
+  assert.match(css, /\.table-turn-clock-ring \{[\s\S]*#F4BE37/);
+  assert.match(css, /\.table-turn-clock-num \{[\s\S]*color:\s*#111317/);
+  assert.match(css, /background:\s*#f4efe2/);
+  assert.match(css, /\.table-turn-clock\.hot \.table-turn-clock-num \{ color:\s*#b42318/);
+  assert.match(css, /\.table-turn-clock\.hot \{[\s\S]*animation:\s*tableClockPulse/);
+  assert.match(CSS, /@keyframes tableClockPulse/);
   assert.doesNotMatch(css, /rgba\(200,\s*200,\s*200,\s*0\.22\)/);
-  const oro = CSS.slice(CSS.indexOf('body.table-oro-felt .table-turn-clock-num'), CSS.indexOf('body.table-oro-felt .table-turn-clock.hot'));
-  const oroNum = alphaOf(oro, /color:\s*rgba\(17,\s*19,\s*23,\s*(0\.\d+)\)/);
-  assert.ok(oroNum >= 0.55, `oro numeral alpha ${oroNum} must read on the gold felt`);
+  assert.doesNotMatch(css, /font-size:\s*min\(82cqh/);
 });
 
 test('table countdown still hides on hold, round end, game over, and busy deal, and stays on pause', () => {
@@ -77,4 +79,5 @@ test('table countdown still hides on hold, round end, game over, and busy deal, 
   assert.strictEqual(show({ ...live, paused: true }, true), true, 'pause keeps the frozen overlay');
   assert.match(APP, /renderTableTurnClock\(live\)/);
   assert.match(APP, /function startTurnClockTicker[\s\S]*renderTurnClock\(state\.view\)/);
+  assert.match(APP, /el\.classList\.toggle\('hot', left != null && left <= 5\)/);
 });

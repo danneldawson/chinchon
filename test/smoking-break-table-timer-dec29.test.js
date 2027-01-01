@@ -1,8 +1,8 @@
 'use strict';
 
-// Smoking Break table timer (Dec 29, 2026): remaining seconds fill the felt
-// as a translucent halo. Client-only; turn length comes from turnDeadline /
-// turnSeconds, never a hardcoded 30 or 17.
+// Smoking Break table timer (Dec 29, 2026; compact badge Jan 1, 2027):
+// remaining seconds sit on the felt as a solid countdown badge. Client-only;
+// turn length comes from turnDeadline / turnSeconds, never a hardcoded 30 or 17.
 
 const test = require('node:test');
 const assert = require('node:assert');
@@ -48,8 +48,9 @@ test('table overlay markup sits on the felt inside #table and stays inert', () =
   const css = overlayCss();
   assert.match(css, /pointer-events:\s*none/);
   assert.match(css, /font-family:\s*"Baloo 2"/);
-  assert.match(css, /z-index:\s*1/);
-  assert.match(css, /rgba\(236,\s*236,\s*236,\s*0\.6[0-9]?\)/);
+  assert.match(css, /z-index:\s*3/);
+  assert.match(css, /#F4BE37/);
+  assert.match(css, /color:\s*#111317/);
   assert.match(CSS, /#game > #table #center \{ z-index: 2; \}|#game > #table #center \{ z-index: 2/);
   assert.match(CSS, /@media \(prefers-reduced-motion: reduce\)[\s\S]*\.table-turn-clock/);
 });
