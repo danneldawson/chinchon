@@ -4282,6 +4282,7 @@ body:has(#globby.hidden) #home-guide {
 }
 .poker-tickets { display: block; flex: 1 1 100%; margin-top: 2px; }
 .poker-deck-note { display: block; flex: 1 1 100%; margin-top: 2px; }
+.poker-hand-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex: 1 1 100%; margin-top: 4px; }
 .poker-pot {
   font-family: "Baloo 2", sans-serif;
   font-weight: 800;

@@ -28,6 +28,13 @@ test('Play solo and Create list Chin-Poquer as a regular Game mode option', () =
   assert.match(HTML, /id="poker-knockout"/);
   assert.match(HTML, /id="solo-poker-deck"/);
   assert.match(HTML, /id="create-poker-deck"/);
+  assert.match(HTML, /id="solo-poker-hand"/);
+  assert.match(HTML, /id="create-poker-hand"/);
+  assert.match(APP, /pokerHandSize: 'Hand size'/);
+  assert.match(APP, /pokerHandSize: 'Tamaño de mano'/);
+  assert.match(APP, /pokerBadge5: 'Chin-Poquer · 5 cards'/);
+  assert.match(APP, /pokerBadge5: 'Chin-Poquer · 5 cartas'/);
+  assert.match(APP, /payload\.handSize = selectedPokerHandSize/);
 });
 
 test('Chin-Poquer setup shows Classic deck and the client renders Classic faces', () => {

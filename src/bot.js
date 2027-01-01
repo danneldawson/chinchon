@@ -226,9 +226,10 @@ function chooseDiscard(state, opts = null) {
     const card = hand[i];
     if (protectLast && card.id === lastDrawn.id && hand.length > 1) continue;
     const kept = [...hand.slice(0, i), ...hand.slice(i + 1)];
+    const five = state && state.gameMode === 'poker' && kept.length === 5;
     candidates.push({
       card,
-      deadwood: bestSplit(kept).deadwood,
+      deadwood: five ? require('./poker').bestFiveSplit(kept).deadwood : bestSplit(kept).deadwood,
       dead: deadSupportCount(state.discard, card),
       feeds: takenSet && takenSet.has(card.rank) ? 1 : 0,
       wild: isWild(card) ? 1 : 0,
@@ -252,6 +253,15 @@ function pickBest(opts) {
 // Should this bot close, given its skill and optional level/mood?
 function shouldClose(state, skill, opts, botOpts = null) {
   if (opts.length === 0) return null;
+  if (state && state.gameMode === 'poker' && state.handSize === 5) {
+    const chinchon = opts.find((o) => o.reason === 'chinchon');
+    if (chinchon) return chinchon;
+    const rng = rngOf(botOpts);
+    const limit = skill === 'cautious' ? 8 : 14;
+    const decent = opts.filter((o) => o.score <= limit);
+    if (!decent.length) return rng() < 0.15 ? pickBest(opts) : null;
+    return pickBest(decent);
+  }
   const rng = rngOf(botOpts);
   if (botOpts && botOpts.lostKid) {
     const chinchon = opts.find((o) => o.reason === 'chinchon');

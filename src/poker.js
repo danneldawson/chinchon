@@ -7,6 +7,8 @@
 // meld / scoring engine.
 
 const scoring = require('./scoring');
+const melds = require('./melds');
+const { cardValue } = require('./cards');
 
 const MODE_ID = 'poker';
 const DISPLAY_NAME = 'Chin-Poquer';
@@ -17,6 +19,75 @@ const RAISE_LARGE = 100;
 const MAX_RAISES = 2;
 const HANDS_PER_RUN = 5;
 const DAILY_TICKETS = 3;
+const DEFAULT_HAND_SIZE = 7;
+
+function normalizeHandSize(value) {
+  return Number(value) === 5 ? 5 : DEFAULT_HAND_SIZE;
+}
+
+// 5-card Chinchón: all five cards in one same-suit run. Same wild rule as the
+// 7-card Chinchón meld: at most one substitute 1 of Oros, and a natural 1 of
+// Oros in an Oros run is allowed. Five of a kind is a legal close, not this top hand.
+function isFiveCardChinchon(hand) {
+  return Array.isArray(hand) && hand.length === 5 && melds.isValidRun(hand);
+}
+
+function fiveDeadwood(cards) {
+  return (cards || []).reduce((sum, card) => sum + cardValue(card), 0);
+}
+
+function bestFiveSplit(hand) {
+  const cards = Array.isArray(hand) ? hand.slice() : [];
+  if (isFiveCardChinchon(cards)) {
+    return { melds: [cards], leftovers: [], deadwood: 0, chinchon: true };
+  }
+  let best = { melds: [], leftovers: cards.slice(), deadwood: fiveDeadwood(cards), chinchon: false };
+  const found = scoring.allMelds(cards);
+  for (const meld of found) {
+    const ids = new Set(meld.map((c) => c.id));
+    const leftovers = cards.filter((c) => !ids.has(c.id));
+    const deadwood = fiveDeadwood(leftovers);
+    if (deadwood < best.deadwood || (deadwood === best.deadwood && leftovers.length < best.leftovers.length)) {
+      best = { melds: [meld], leftovers, deadwood, chinchon: false };
+    }
+  }
+  return best;
+}
+
+function canCloseFive(kept) {
+  if (!Array.isArray(kept) || kept.length !== 5) return { ok: false, reason: 'a close needs 5 kept cards' };
+  const split = bestFiveSplit(kept);
+  if (split.chinchon) return { ok: true, reason: 'chinchon', score: 0, split };
+  if (!split.melds.length || split.melds[0].length < 3) return { ok: false, reason: 'need a meld of 3', split };
+  return { ok: true, reason: 'closed with leftover', score: split.deadwood, split };
+}
+
+function validateFiveClose(kept, groups) {
+  if (!Array.isArray(kept) || kept.length !== 5) return { ok: false, reason: 'a close needs 5 kept cards' };
+  if (!Array.isArray(groups) || !groups.length) return { ok: false, reason: 'no combinations declared' };
+  const keptIds = new Set(kept.map((c) => c.id));
+  const used = new Set();
+  for (const group of groups) {
+    if (!Array.isArray(group) || group.length < 3) return { ok: false, reason: 'need a meld of 3' };
+    for (const card of group) {
+      if (!card || !keptIds.has(card.id)) return { ok: false, reason: 'a declared card is not in the kept hand' };
+      if (used.has(card.id)) return { ok: false, reason: 'a card is in two combinations' };
+      used.add(card.id);
+    }
+    if (!melds.isValidMeld(group)) return { ok: false, reason: 'combination is not valid' };
+  }
+  const leftovers = kept.filter((c) => !used.has(c.id));
+  const chinchon = groups.length === 1 && groups[0].length === 5 && melds.isValidRun(groups[0]);
+  return {
+    ok: true,
+    kind: chinchon ? 'chinchon' : 'leftover',
+    reason: chinchon ? 'chinchon' : 'closed with leftover',
+    score: chinchon ? 0 : fiveDeadwood(leftovers),
+    melds: groups.map((g) => [...g]),
+    leftovers,
+    split: { melds: groups, leftovers, deadwood: fiveDeadwood(leftovers), chinchon },
+  };
+}
 
 const ACTIONS = Object.freeze(['check', 'call', 'raise50', 'raise100', 'allin', 'fold']);
 
@@ -41,9 +112,10 @@ function falses(n) {
   return Array.from({ length: n }, () => false);
 }
 
-function createRun(playerCount) {
+function createRun(playerCount, handSize) {
   const n = Math.max(2, Math.min(7, playerCount | 0));
   return {
+    handSize: normalizeHandSize(handSize),
     chips: Array.from({ length: n }, () => STARTING_CHIPS),
     pot: 0,
     hand: 0,
@@ -315,8 +387,14 @@ function startMidRaise(run, seat, size) {
   return { ok: true, toAct: run.toAct, stage: 'mid' };
 }
 
-function handScore(hand) {
+function handScore(hand, handSize) {
   const cards = Array.isArray(hand) ? hand : [];
+  const size = normalizeHandSize(handSize || (cards.length > 0 && cards.length <= 6 ? 5 : 7));
+  if (size === 5) {
+    const kept = cards.length === 6 ? bestKeptFive(cards) : cards;
+    const split = bestFiveSplit(kept);
+    return { deadwood: split.deadwood, chinchon: !!split.chinchon, split };
+  }
   const split = scoring.bestSplit(cards);
   return {
     deadwood: split.deadwood,
@@ -325,13 +403,27 @@ function handScore(hand) {
   };
 }
 
+function bestKeptFive(hand) {
+  let best = hand.slice(0, 5);
+  let bestScore = Infinity;
+  for (let i = 0; i < hand.length; i++) {
+    const kept = hand.slice(0, i).concat(hand.slice(i + 1));
+    const score = bestFiveSplit(kept).deadwood;
+    if (score < bestScore) {
+      bestScore = score;
+      best = kept;
+    }
+  }
+  return best;
+}
+
 function showdown(run, hands) {
   const contenders = stillInHand(run);
   if (contenders.length <= 1) return scoop(run, contenders[0]);
 
   const scores = run.chips.map((_, i) => {
     if (run.folded[i] || !contenders.includes(i)) return { deadwood: null, chinchon: false };
-    return handScore(hands[i] || []);
+    return handScore(hands[i] || [], run.handSize);
   });
 
   const chin = contenders.filter((i) => scores[i].chinchon);
@@ -415,25 +507,29 @@ function chooseBotBet(run, seat, hand, rng = Math.random) {
     if (canStillBet(run, seat) && run.chips[seat] <= Math.max(0, run.currentBet - run.contrib[seat])) return 'allin';
     return legal[0] || 'fold';
   }
-  const score = handScore(hand || []);
+  const score = handScore(hand || [], run.handSize);
   const dw = score.deadwood;
+  const five = normalizeHandSize(run.handSize) === 5;
+  const strong = five ? 6 : 8;
+  const weakMid = five ? 12 : 15;
+  const foldMid = five ? 16 : 20;
   const toCall = Math.max(0, run.currentBet - run.contrib[seat]);
   const roll = typeof rng === 'function' ? rng() : Math.random();
 
   if (run.stage === 'mid') {
-    if (score.chinchon || dw <= 8) return legal.includes('call') ? 'call' : (legal.includes('allin') ? 'allin' : 'fold');
-    if (toCall >= 100 && dw >= 15 && roll < 0.7) return 'fold';
-    if (dw >= 20 && roll < 0.55) return 'fold';
+    if (score.chinchon || dw <= strong) return legal.includes('call') ? 'call' : (legal.includes('allin') ? 'allin' : 'fold');
+    if (toCall >= 100 && dw >= weakMid && roll < 0.7) return 'fold';
+    if (dw >= foldMid && roll < 0.55) return 'fold';
     return legal.includes('call') ? 'call' : (legal.includes('allin') ? 'allin' : 'fold');
   }
 
-  if (score.chinchon || dw <= 4) {
+  if (score.chinchon || dw <= (five ? 4 : 4)) {
     if (legal.includes('raise100') && roll < 0.35) return 'raise100';
     if (legal.includes('raise50') && roll < 0.7) return 'raise50';
     if (legal.includes('check')) return 'check';
     if (legal.includes('call')) return 'call';
   }
-  if (dw <= 10) {
+  if (dw <= (five ? 8 : 10)) {
     if (toCall === 0) {
       if (legal.includes('raise50') && roll < 0.2) return 'raise50';
       return legal.includes('check') ? 'check' : legal[0];
@@ -454,11 +550,12 @@ function chooseBotBet(run, seat, hand, rng = Math.random) {
 
 function chooseBotMidRaise(run, seat, hand, rng = Math.random) {
   if (run.stage !== 'play' || run.midRaiseUsed || !canStillBet(run, seat)) return null;
-  const score = handScore(hand || []);
+  const score = handScore(hand || [], run.handSize);
+  const five = normalizeHandSize(run.handSize) === 5;
   const roll = typeof rng === 'function' ? rng() : Math.random();
-  if (score.chinchon || score.deadwood <= 3) return roll < 0.55 ? 50 : 100;
-  if (score.deadwood <= 6 && roll < 0.2) return 50;
-  if (score.deadwood >= 18 && roll < 0.08) return 50; // rare bluff
+  if (score.chinchon || score.deadwood <= (five ? 3 : 3)) return roll < 0.55 ? 50 : 100;
+  if (score.deadwood <= (five ? 5 : 6) && roll < 0.2) return 50;
+  if (score.deadwood >= (five ? 14 : 18) && roll < 0.08) return 50; // rare bluff
   return null;
 }
 
@@ -466,6 +563,7 @@ function viewFor(run, viewerSeat) {
   if (!run) return null;
   return {
     name: DISPLAY_NAME,
+    handSize: normalizeHandSize(run.handSize),
     pot: run.pot,
     hand: run.hand,
     handsPerRun: HANDS_PER_RUN,
@@ -500,6 +598,12 @@ module.exports = {
   MAX_RAISES,
   HANDS_PER_RUN,
   DAILY_TICKETS,
+  DEFAULT_HAND_SIZE,
+  normalizeHandSize,
+  isFiveCardChinchon,
+  bestFiveSplit,
+  canCloseFive,
+  validateFiveClose,
   ACTIONS,
   utcDay,
   weekId,
@@ -517,6 +621,7 @@ module.exports = {
   playersLeft,
   finishingOrder,
   handScore,
+  bestKeptFive,
   chooseBotBet,
   chooseBotMidRaise,
   viewFor,

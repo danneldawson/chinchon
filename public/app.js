@@ -78,6 +78,11 @@ const I18N = {
     pokerNewWeekBest: 'New weekly best',
     pokerClassicDeck: 'Card deck: Classic',
     pokerClassicDeckNote: 'Chin-Poquer uses the Classic deck for now.',
+    pokerHandSize: 'Hand size',
+    pokerHand5: '5 cards',
+    pokerHand7: '7 cards',
+    pokerBadge5: 'Chin-Poquer · 5 cards',
+    pokerBadge7: 'Chin-Poquer · 7 cards',
     pokerShowdown: 'Showdown',
     modeExplainClassic: 'Standard family rules — close at leftover ≤ 5, clean close −10, Chinchón wins the match, out at 101.',
     modeExplainMinus10: 'Clean −10 closes only, out at 51, reach −50 to win; bad close exposes your hand.',
@@ -1083,6 +1088,11 @@ const I18N = {
     pokerNewWeekBest: 'Nuevo record semanal',
     pokerClassicDeck: 'Baraja: Clasica',
     pokerClassicDeckNote: 'Chin-Poquer usa la baraja Clasica por ahora.',
+    pokerHandSize: 'Tamaño de mano',
+    pokerHand5: '5 cartas',
+    pokerHand7: '7 cartas',
+    pokerBadge5: 'Chin-Poquer · 5 cartas',
+    pokerBadge7: 'Chin-Poquer · 7 cartas',
     pokerShowdown: 'Showdown',
     modeExplainClassic: 'Reglas familiares estandar: cierra con sobrante ≤ 5, cierre limpio −10, el Chinchon gana la partida, fuera a 101.',
     modeExplainMinus10: 'Solo cierres limpios −10, fuera a 51, llega a −50 para ganar; un cierre malo muestra tu mano.',
@@ -1692,6 +1702,17 @@ function renderPokerDeckLock() {
   }
   const soloLine = $('deck-picker-solo');
   if (pokerModeSelected('solo') && soloLine) soloLine.classList.add('hidden');
+  for (const kind of ['solo', 'create']) {
+    const row = $(kind + '-poker-hand-row');
+    if (row) row.classList.toggle('hidden', !pokerModeSelected(kind));
+  }
+}
+function selectedPokerHandSize(kind) {
+  const sel = $((kind === 'solo' ? 'solo' : 'create') + '-poker-hand');
+  return sel && sel.value === '5' ? 5 : 7;
+}
+function pokerHandTarget(v) {
+  return v && v.gameMode === 'poker' && Number(v.handSize) === 5 ? 5 : 7;
 }
 function fillSoloBots() {
   const sel = $('solo-bots');
@@ -1893,7 +1914,10 @@ async function createRoom(visibility, bots, mode = 'multi', deck) {
   if (deck && deckIsUnlocked(deck)) {
     payload.deck = deck;
   }
-  if (payload.gameMode === 'poker') payload.deck = 'classic';
+  if (payload.gameMode === 'poker') {
+    payload.deck = 'classic';
+    payload.handSize = selectedPokerHandSize(mode);
+  }
   const res = await postJson('/api/room/new', payload).then((r) => r.json()).catch(() => null);
   if (!res || !res.code) {
     const msg = res && res.message && (res.message[lang] || res.message.en);
@@ -3670,6 +3694,7 @@ function render() {
   // is just your own discard, and replaying it there looked like a reshuffle
   // (Dec 9, 2026). The order itself never changed; only the animation did.
   if (handLen === 7 && _animState.handLen !== 7 && _animState.handLen !== 8) onceAnimate(handWrap, 'deal-anim');
+  if (handLen === 5 && _animState.handLen !== 5 && _animState.handLen !== 6) onceAnimate(handWrap, 'deal-anim');
   _animState.handLen = handLen;
 
   const drawn = v.lastDrawnId ? v.yourHand.find((c) => c.id === v.lastDrawnId) : null;
@@ -3687,11 +3712,13 @@ function render() {
   // button sits alone above the hand. Close then asks for the throw, sets
   // that card aside, and the player builds melds; Confirm calls the server.
   const discarding = canAct && phase === 'discard';
-  const pendingClose = !!(state.closeMode && state.closeMode.pendingDiscard && discarding && v.yourHand.length === 8);
-  const pickingThrow = !!(state.closeMode && state.closeMode.pickingThrow && !state.closeMode.pendingDiscard && discarding && v.yourHand.length === 8);
+  const drawnLen = pokerHandTarget(v) + 1;
+  const pendingClose = !!(state.closeMode && state.closeMode.pendingDiscard && discarding && (v.yourHand.length === 8 || v.yourHand.length === drawnLen));
+  const pickingThrow = !!(state.closeMode && state.closeMode.pickingThrow && !state.closeMode.pendingDiscard && discarding && (v.yourHand.length === 8 || v.yourHand.length === drawnLen));
   const arranging = (canAct && phase === 'arrange') || pendingClose || pickingThrow;
   const alwaysClose = v.gameMode === 'minus10' || v.gameMode === 'chinchon' || v.gameMode === 'oneKillerRound';
   const pickClose = discarding && v.yourHand.length === 8 && (!!v.canClose || alwaysClose) && !pendingClose && !pickingThrow;
+  const pickCloseFive = discarding && v.gameMode === 'poker' && v.handSize === 5 && v.yourHand.length === 6 && !!v.canClose && !pendingClose && !pickingThrow;
   const handKey = v.yourHand.map((c) => c.id).sort().join(',');
   if (arranging) {
     if (!state.closeMode || !state.closeMode.arrange || (state.closeMode.handKey !== handKey && !pendingClose && !pickingThrow)) {
@@ -3713,7 +3740,7 @@ function render() {
   } else if (state.closeMode) {
     state.closeMode = null;
   }
-  if (!pickClose && !pickingThrow) state.closePick = null;
+  if (!pickClose && !pickCloseFive && !pickingThrow) state.closePick = null;
   else if (state.closePick && !v.yourHand.some((c) => c.id === state.closePick)) state.closePick = null;
   const cm = state.closeMode;
   const grouped = new Set(cm ? cm.groups.flat() : []);
@@ -3775,6 +3802,10 @@ function render() {
   const actionBar = $('close-actions');
   if (actionBar && actionBar.classList) {
     if (pickClose) {
+      actionBar.classList.remove('hidden');
+      actionBar.innerHTML = '';
+      actionBar.appendChild(closeThrowControl(v));
+    } else if (pickCloseFive) {
       actionBar.classList.remove('hidden');
       actionBar.innerHTML = '';
       actionBar.appendChild(closeThrowControl(v));
@@ -4055,6 +4086,7 @@ function arrangeComplete(cm, hand) {
   if (state.view && (state.view.gameMode === 'minus10' || state.view.gameMode === 'chinchon' || state.view.gameMode === 'oneKillerRound')) return true;
   if (!cm.groups.length) return false;
   const loose = looseCards(cm, hand);
+  if (state.view && state.view.gameMode === 'poker' && pokerHandTarget(state.view) === 5) return true;
   return loose.length === 0 || (loose.length === 1 && closeCardValue(loose[0]) <= 5);
 }
 
@@ -4133,7 +4165,7 @@ function closeThrowControl(v) {
 
 function startClosePick() {
   const v = state.view;
-  if (!v || v.yourHand.length !== 8) return;
+  if (!v || v.yourHand.length !== pokerHandTarget(v) + 1) return;
   const handKey = v.yourHand.map((c) => c.id).sort().join(',');
   state.closeMode = { groups: [], sel: new Set(), handKey, msg: '', arrange: true, pickingThrow: true, pendingDiscard: null };
   state.closePick = null;
@@ -5198,13 +5230,16 @@ function renderModeBadge(v) {
   const over = $('go-mode');
   const mode = v && v.gameMode;
   const killer = mode === 'oneKillerRound';
-  const text = killer ? (modeLabelOf(mode) + ' · ' + t('xpToWinKiller')) : '';
+  const pokerTable = mode === 'poker';
+  const text = killer
+    ? (modeLabelOf(mode) + ' · ' + t('xpToWinKiller'))
+    : (pokerTable ? t(pokerHandTarget(v) === 5 ? 'pokerBadge5' : 'pokerBadge7') : '');
   const xpEl = $('xp-to-win');
-  if (xpEl) xpEl.classList.toggle('hidden', !!killer || isGuestSoloTable(v));
+  if (xpEl) xpEl.classList.toggle('hidden', !!killer || pokerTable || isGuestSoloTable(v));
   for (const el of [header, waiting, over]) {
     if (!el) continue;
     el.textContent = text;
-    el.classList.toggle('hidden', !killer);
+    el.classList.toggle('hidden', !(killer || pokerTable));
   }
 }
 
@@ -5259,7 +5294,7 @@ function renderTableSeats(v) {
       (closing ? `<div class="closing-badge">${t('closingBadge')}</div>` : '') +
       `<div class="seat-fan">${fan}</div>` +
       `<div class="seat-name">${avatar}${escapeHtml(dn(o))}</div>` +
-      seatLevelHtml(o, 'div') +
+      (v.gameMode === 'poker' ? '' : seatLevelHtml(o, 'div')) +
       (o.out ? `<div class="seat-count">${t('out')}</div>` : '') +
       pokerSeatHtml(o) +
       awayTagHtml(o);
@@ -5288,7 +5323,7 @@ function renderTableSeats(v) {
     }
     const lv = $('me-seat-level');
     if (lv) {
-      if (me && me.level != null) {
+      if (me && me.level != null && v.gameMode !== 'poker') {
         const label = levelAriaLabel(me.level);
         const crown = !!(me.goldenCrown || wearsGoldenCrown(me.accountId));
         const medal = crown ? '' : podiumMedalOf(me.accountId, me.podiumMedal);

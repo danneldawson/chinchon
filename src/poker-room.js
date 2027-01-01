@@ -23,8 +23,13 @@ function skippedSeat(room, seat) {
   return !!room.poker.folded[seat];
 }
 
+function handSizeOf(room) {
+  return poker.normalizeHandSize(room && (room.pokerHandSize || (room.poker && room.poker.handSize) || (room.state && room.state.handSize)));
+}
+
 function startMatch(room) {
-  room.poker = poker.createRun(room.players.length);
+  room.pokerHandSize = handSizeOf(room);
+  room.poker = poker.createRun(room.players.length, room.pokerHandSize);
   room.pokerTicketsConsumed = false;
 }
 
@@ -51,12 +56,15 @@ function beginHand(room, { startNext = false, dealRng = Math.random } = {}) {
     endRun(room);
     return;
   }
+  const handSize = handSizeOf(room);
   if (startNext && room.state) {
+    room.state.handSize = handSize;
     room.state = turn.startNextRound(room.state, room.players.length, dealRng, active);
   } else {
-    room.state = turn.startRound(room.players.length, dealRng, null, active);
+    room.state = turn.startRound(room.players.length, dealRng, null, active, handSize);
   }
   room.state.gameMode = modes.POKER;
+  room.state.handSize = handSize;
   const started = poker.startHand(room.poker, room.state.turn);
   if (!started.ok) {
     endRun(room);
@@ -204,6 +212,7 @@ function view(room, viewerSeat, extras = {}) {
   const base = poker.viewFor(room.poker, viewerSeat);
   return {
     ...base,
+    handSize: handSizeOf(room),
     tickets: extras.tickets || null,
     leaderboard: extras.leaderboard || null,
     summary: room.match && room.match.gameOver ? {
@@ -227,6 +236,7 @@ function canPlayCards(room) {
 
 module.exports = {
   isPokerRoom,
+  handSizeOf,
   bettingNow,
   skippedSeat,
   startMatch,

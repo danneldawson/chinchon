@@ -3,6 +3,7 @@
 const { buildDeck, shuffle, cardValue, isWild } = require('./cards');
 const { canClose, byDiscardPreference, bestSplit } = require('./scoring');
 const modes = require('./game-modes');
+const poker = require('./poker');
 
 // TURN ENGINE
 //
@@ -32,7 +33,20 @@ function nextActiveTurn(state) {
 
 // Start a fresh round. `active` is the list of seat indices still in the game;
 // eliminated seats get an empty hand and are skipped by the deal and the turns.
-function startRound(playerCount, rng = Math.random, dealer = null, active = null) {
+function handSizeOf(state) {
+  return poker.normalizeHandSize(state && state.handSize);
+}
+
+function fiveCardPoker(state) {
+  return !!(state && modes.isPoker(state.gameMode) && handSizeOf(state) === 5);
+}
+
+function closeCheck(state, kept) {
+  if (fiveCardPoker(state)) return poker.canCloseFive(kept);
+  return canClose(kept, totalOf(state), modeOf(state));
+}
+
+function startRound(playerCount, rng = Math.random, dealer = null, active = null, handSize = HAND_SIZE) {
   if (playerCount < 2 || playerCount > 7) {
     throw new Error('Chinchon takes 2 to 7 players');
   }
@@ -57,7 +71,7 @@ function startRound(playerCount, rng = Math.random, dealer = null, active = null
 
   const hands = new Array(playerCount);
   for (let seat = 0; seat < playerCount; seat++) {
-    hands[seat] = active.includes(seat) ? deck.splice(0, HAND_SIZE) : [];
+    hands[seat] = active.includes(seat) ? deck.splice(0, poker.normalizeHandSize(handSize)) : [];
   }
 
   // One card is turned face up beside the stock. Anyone may take it.
@@ -75,6 +89,7 @@ function startRound(playerCount, rng = Math.random, dealer = null, active = null
     lastDrawn: null,
     lastDrawnFrom: null,
     gameMode: modes.CLASSIC,
+    handSize: poker.normalizeHandSize(handSize),
   };
 }
 
@@ -93,8 +108,9 @@ function startNextRound(prev, playerCount, rng = Math.random, active = null) {
   }
   const from = Number.isInteger(prev && prev.dealer) ? prev.dealer % playerCount : playerCount - 1;
   const dealer = nextActiveFrom(active, from, playerCount);
-  const next = startRound(playerCount, rng, dealer, active);
+  const next = startRound(playerCount, rng, dealer, active, prev && prev.handSize);
   next.gameMode = modes.normalize(prev && prev.gameMode);
+  next.handSize = poker.normalizeHandSize(prev && prev.handSize);
   return next;
 }
 
@@ -173,7 +189,7 @@ function discardCard(state, card, declareClose = false, verdict = null) {
   const kept = [...hand.slice(0, idx), ...hand.slice(idx + 1)];
 
   if (declareClose) {
-    const check = verdict || canClose(kept, totalOf(state), modeOf(state));
+    const check = verdict || closeCheck(state, kept);
     if (!check.ok) {
       // FALSE CLOSE: hand is exposed, nobody scores, play continues.
       const closer = state.turn;
@@ -241,9 +257,11 @@ function highestValueCard(hand) {
 }
 
 // Leftover points of the cards kept after throwing `card`. Lower is better.
-function keptDeadwood(hand, card) {
+function keptDeadwood(hand, card, state) {
   const kept = hand.filter((c) => c.id !== card.id);
-  return kept.length ? bestSplit(kept).deadwood : 0;
+  if (!kept.length) return 0;
+  if (fiveCardPoker(state)) return poker.bestFiveSplit(kept).deadwood;
+  return bestSplit(kept).deadwood;
 }
 
 // Smoking Break timeout on the discard phase (R67, 29 Dec 2026).
@@ -258,8 +276,8 @@ function timeoutDiscardChoice(state) {
   if (!pool.length) return highestValueCard(hand);
   const lastId = state && state.lastDrawn ? state.lastDrawn.id : null;
   pool.sort((a, b) => {
-    const deadA = keptDeadwood(hand, a);
-    const deadB = keptDeadwood(hand, b);
+    const deadA = keptDeadwood(hand, a, state);
+    const deadB = keptDeadwood(hand, b, state);
     if (deadA !== deadB) return deadA - deadB;
     const aLast = lastId && a.id === lastId && (allWild || !isWild(a));
     const bLast = lastId && b.id === lastId && (allWild || !isWild(b));
@@ -301,7 +319,7 @@ function closeOptions(state) {
   const options = [];
   for (let i = 0; i < hand.length; i++) {
     const kept = [...hand.slice(0, i), ...hand.slice(i + 1)];
-    const check = canClose(kept, totalOf(state), modeOf(state));
+    const check = closeCheck(state, kept);
     if (check.ok) options.push({ discard: hand[i], reason: check.reason, score: check.score });
   }
   // Best close first: lowest score, then (Nov 3, 2026) the HIGHEST-value
