@@ -4451,13 +4451,26 @@ body.table-red-hot #game > #table .shuffled-felt-readout span:not(:last-child)::
   border-radius: 999px; padding: 6px 12px; font-weight: 800;
 }
 .potm-slot.on { background: #111317; color: #F7DC8C; }
-.potm-agreed, .lobby-potm-banner { font-weight: 800; margin: 8px 0 0; }
+.potm-agreed, .lobby-potm-banner, .potm-deadline { font-weight: 800; margin: 8px 0 0; }
+.potm-second { display: flex; align-items: center; gap: 8px; }
+.potm-second-mark { font-weight: 800; color: #C9951E; }
 .lobby-potm-banner {
   margin: 8px 0; padding: 10px 12px; border-radius: 12px;
   background: #111317; color: #F7DC8C;
 }
-.lobby-potm-lead { display: flex; align-items: center; gap: 8px; font-weight: 700; flex-wrap: wrap; }
-.lobby-potm-lead .potm-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; width: 100%; }
+.lobby-potm-lead { display: flex; flex-direction: column; align-items: stretch; gap: 4px; font-weight: 700; }
+.lobby-potm-lead .potm-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; width: 100%; }
+.potm-place {
+  min-width: 2.1em; text-align: center; border-radius: 999px; padding: 1px 6px;
+  font-size: 0.72em; font-weight: 800; color: #111317;
+}
+.potm-place-1 { background: #F4BE37; box-shadow: inset 0 0 0 1px #C9951E; }
+.potm-place-2 { background: #d5d8de; box-shadow: inset 0 0 0 1px #8d939e; }
+.potm-place-3 { background: #d7a06a; box-shadow: inset 0 0 0 1px #8a5a32; }
+.potm-place-crown {
+  display: inline-block; width: 0.85em; height: 0.7em; margin-right: 2px; vertical-align: -1px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 24'%3E%3Cpath d='M2 8 L8 16 L16 4 L24 16 L30 8 L28 22 L4 22 Z' fill='%23111317'/%3E%3C/svg%3E") center / contain no-repeat;
+}
 .lobby-potm-lead .potm-xp { margin-left: auto; white-space: nowrap; }
 .level-badge-svg.level-badge-crown { overflow: visible; }
 .potm-avatar {

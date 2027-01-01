@@ -397,7 +397,7 @@ function waitingRoomWithHandles(room, seatId) {
   if (view && Array.isArray(view.seatCards)) {
     view.seatCards = view.seatCards.map((c) => {
       const p = (room.players || []).find((x) => x.seat === c.seat);
-      return { ...c, handle: p ? mentionHandleFor(p) : null, accountId: p && p.accountId ? p.accountId : null, goldenCrown: wearsGoldenCrown(p && p.accountId) };
+      return { ...c, handle: p ? mentionHandleFor(p) : null, accountId: p && p.accountId ? p.accountId : null, goldenCrown: wearsGoldenCrown(p && p.accountId), podiumMedal: podiumMedal(p && p.accountId) };
     });
   }
   return view;
@@ -437,7 +437,7 @@ function lobbyState(token, canBig) {
     build: assetVersion(),
     v: lobbyRevision(),
     members: lobbyNames(token),
-    goldenCrownAccountId: goldenCrownAccountId(),
+    ...podiumPayload(),
     total: lobby.members.size,
     youIn: !!(token && lobby.members.has(token)),
     chat: lobby.chat.map(lobbyChatOut),
@@ -2161,6 +2161,21 @@ function goldenCrownAccountId() {
 function wearsGoldenCrown(accountId) {
   return !!(accountId && accountId === goldenCrownAccountId());
 }
+function podiumMedal(accountId) {
+  if (!accountId) return null;
+  const podium = playerOfMonth.reigningPodium();
+  if (accountId === podium.second) return 'silver';
+  if (accountId === podium.third) return 'bronze';
+  return null;
+}
+function podiumPayload() {
+  const podium = playerOfMonth.reigningPodium();
+  return {
+    goldenCrownAccountId: podium.first,
+    silverBadgeAccountId: podium.second,
+    bronzeBadgeAccountId: podium.third,
+  };
+}
 function recordMonthlyMatch(room, key, awards) {
   if (!room || room.potmTiebreak || !room.match) return;
   const xpByAccount = {};
@@ -2190,6 +2205,7 @@ function awardMatchXp(room) {
     match.xp = [];
     if (Number.isInteger(match.winner) && room.players[match.winner] && room.players[match.winner].accountId) {
       playerOfMonth.crownTiebreakWinner(room.potmMonth, room.players[match.winner].accountId);
+      payGoldenCrownPrizes();
     }
     if (!match.botXp) match.botXp = botRecords.recordMatch(match, room.players);
     return match.xp;
@@ -2411,6 +2427,7 @@ function serialize(room, seatId, since, clockOpts) {
               level: (p.accountId && !p.isBot) ? accounts.levelOf(p.accountId) : null,
               accountId: (!p.isBot && p.accountId) ? p.accountId : null,
               goldenCrown: wearsGoldenCrown(p.accountId),
+    podiumMedal: podiumMedal(p.accountId),
               out: false,
               spectator: !!p.spectator,
               away: false,
@@ -2470,7 +2487,7 @@ function serialize(room, seatId, since, clockOpts) {
         spectator: !!viewer && !!viewer.spectator,
         potmTiebreak: !!room.potmTiebreak,
         watchingCount: watchingCount(room),
-        goldenCrownAccountId: goldenCrownAccountId(),
+        ...podiumPayload(),
         voiceLink: room.voiceLink || null,
         waiting: waitingView(room),
         ...pauseView(room),
@@ -2522,6 +2539,7 @@ function serialize(room, seatId, since, clockOpts) {
     level: (p.accountId && !p.isBot) ? accounts.levelOf(p.accountId) : (p.isBot && p.bot && !p.bot.beginner ? (botRecords.get(p.bot.name) || { level: 0 }).level : null),
     accountId: (!p.isBot && p.accountId) ? p.accountId : null,
     goldenCrown: wearsGoldenCrown(p.accountId),
+    podiumMedal: podiumMedal(p.accountId),
     botCard: (p.isBot && p.bot && !p.bot.beginner) ? (() => { const rec = botRecords.get(p.bot.name) || { games: 0, wins: 0, xp: 0, level: 0 }; return { name: p.bot.name, emoji: p.bot.emoji, color: p.bot.color, level: rec.level, games: rec.games, wins: rec.wins, xp: rec.xp, bio: p.bot.bio || null }; })() : null,
     out: match.players[i].out,
     spectator: !!p.spectator,
@@ -2611,7 +2629,7 @@ function serialize(room, seatId, since, clockOpts) {
     spectator: !!viewer && !!viewer.spectator,
     potmTiebreak: !!room.potmTiebreak,
     watchingCount: watchingCount(room),
-    goldenCrownAccountId: goldenCrownAccountId(),
+    ...podiumPayload(),
     voiceLink: room.voiceLink || null,
     closingSeat: closingSeatOf(room),
     finalTable: (match.gameOver || state.phase === 'roundEnd') && room.lastTable ? room.lastTable : null,
@@ -3034,7 +3052,7 @@ function handleAuth(req, res, p, method) {
         pinSet: accounts.pinIsSet(a.id),
       };
       return sendJson(res, 200, {
-        signedIn: true, account: { ...account, goldenCrown: wearsGoldenCrown(a.id) }, goldenCrownAccountId: goldenCrownAccountId(), unlockedDecks: unlockedDecksFor({ accountId: a.id }),
+        signedIn: true, account: { ...account, goldenCrown: wearsGoldenCrown(a.id), podiumMedal: podiumMedal(a.id) }, ...podiumPayload(), unlockedDecks: unlockedDecksFor({ accountId: a.id }),
         coins: coinsEnabled() ? coins.balance(a.id) : null,
         membership: { active: st.active, status: st.status, renewsAt: st.renewsAt, endsAt: st.endsAt },
       });
@@ -3392,12 +3410,32 @@ function suspendedSeatReply(room, seatId) {
   return { status: 403, body: { error: 'account-suspended', suspended: true, message: live || p.suspension || SUSPENDED_GONE_MSG } };
 }
 
+function crownPrizeKey(month, accountId) {
+  return `golden-crown:${month}:${accountId}`;
+}
+function payGoldenCrownPrizes() {
+  const crowns = playerOfMonth._data().crowns || {};
+  for (const [month, rec] of Object.entries(crowns)) {
+    if (!rec || rec.status !== 'crowned' || !rec.accountId) continue;
+    if (potmConfig.isExcludedAccountId(rec.accountId)) continue;
+    if (!accounts.get(rec.accountId)) continue;
+    const key = crownPrizeKey(month, rec.accountId);
+    if (rec.prizeKey === key) continue;
+    accounts.addXp(rec.accountId, potmConfig.CONFIG.crownPrizeXp, key);
+    rec.prizeKey = key;
+    rec.prizeXp = potmConfig.CONFIG.crownPrizeXp;
+    playerOfMonth.persist();
+  }
+}
 function potmBoardView(req) {
+  playerOfMonth.board({ lookup: potmLookup, realXpOf: potmRealXp });
+  payGoldenCrownPrizes();
   const board = playerOfMonth.board({
     lookup: potmLookup,
     photoUrl: (id) => playerPhotos.urlFor(id),
     realXpOf: potmRealXp,
   });
+  if (board.crowned) board.crowned.prizeXp = potmConfig.CONFIG.crownPrizeXp;
   if (board.tiebreak && board.tiebreak.status === 'pending' && board.tiebreak.agreedAt) {
     const room = ensureTiebreakRoom(board);
     if (room) {
@@ -3500,7 +3538,8 @@ function handlePlayerOfMonthApi(req, res, url, method, p) {
       if (!(board.tiebreak.players || []).some((p) => p.accountId === me.id)) {
         return sendJson(res, 403, { error: 'only tied players can pick a time' });
       }
-      playerOfMonth.pickTiebreakSlots(board.tiebreak.month, me.id, body && body.slots);
+      const picked = playerOfMonth.pickTiebreakSlots(board.tiebreak.month, me.id, body && body.slots);
+      if (picked && picked.pickError) return sendJson(res, 400, { error: 'choose exactly 2 times' });
       return sendJson(res, 200, potmBoardView(req));
     });
   }

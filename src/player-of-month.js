@@ -110,11 +110,24 @@ function slotScore(ms, zones) {
   return score;
 }
 
-// Two start times on the PT last day, at least 2 hours apart and before midnight.
+function nextDayEndMs(dayStart, timeZone = CONFIG.timeZone) {
+  const day = zonedDay(dayStart, timeZone);
+  let lo = dayStart + 20 * 60 * 60 * 1000;
+  let hi = dayStart + 36 * 60 * 60 * 1000;
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (zonedDay(mid, timeZone) === day) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
+
+// Three start times on the next PT day, at least 3 hours apart.
 // Prefer hours that land between 10:00 and 22:00 in every tied player's zone.
 function proposeSlots(dayStart, dayEnd, zones, at = dayStart) {
   const list = (zones && zones.length) ? zones.map(validTimeZone) : [CONFIG.timeZone];
   const gap = CONFIG.tiebreak.slotGapHours * 60 * 60 * 1000;
+  const need = CONFIG.tiebreak.slotCount;
   const hours = [];
   for (let t = dayStart; t < dayEnd; t += 60 * 60 * 1000) {
     if (t > at) hours.push(t);
@@ -123,13 +136,17 @@ function proposeSlots(dayStart, dayEnd, zones, at = dayStart) {
   for (let i = 0; i < hours.length; i++) {
     for (let j = i + 1; j < hours.length; j++) {
       if (hours[j] - hours[i] < gap) continue;
-      const score = slotScore(hours[i], list) + slotScore(hours[j], list);
-      if (!best || score > best.score || (score === best.score && hours[i] < best.slots[0])) {
-        best = { score, slots: [hours[i], hours[j]] };
+      for (let k = j + 1; k < hours.length; k++) {
+        if (hours[k] - hours[j] < gap) continue;
+        const slots = [hours[i], hours[j], hours[k]];
+        const score = slots.reduce((sum, slot) => sum + slotScore(slot, list), 0);
+        if (!best || score > best.score || (score === best.score && slots[0] < best.slots[0])) {
+          best = { score, slots };
+        }
       }
     }
   }
-  return best ? best.slots : [];
+  return best && best.slots.length === need ? best.slots : [];
 }
 
 function compareFallback(a, b) {
@@ -296,7 +313,6 @@ function createStore(opts = {}) {
       return { ok: false, error: 'bad-match' };
     }
     const month = monthKey(t);
-    ensureFreeze(month, t);
     const bucket = monthBucket(month);
     let counted = 0;
     seats.forEach((seat, i) => {
@@ -326,7 +342,6 @@ function createStore(opts = {}) {
     const t = Number.isFinite(Number(at)) ? Number(at) : now();
     const amount = cleanInt(delta);
     if (!amount) return { ok: false, error: 'zero' };
-    ensureFreeze(monthKey(t), t);
     const row = touchRow(monthBucket(monthKey(t)), id, t);
     applyXp(row, amount, t);
     remember(awardKey);
@@ -363,6 +378,12 @@ function createStore(opts = {}) {
 
   function setCrown(month, rec) {
     if (!data.crowns) data.crowns = {};
+    if (rec && rec.status === 'crowned' && rec.accountId) {
+      const ranked = rankMonth(monthData(month), { excludeAccountIds: CONFIG.excludeAccountIds });
+      const runner = rec.runnerUpAccountId || runnerUpOf(ranked, rec.accountId);
+      const third = ranked.find((r) => r.accountId !== rec.accountId && r.accountId !== runner);
+      rec = { ...rec, runnerUpAccountId: runner || null, thirdAccountId: third ? third.accountId : null };
+    }
     data.crowns[month] = rec;
     persist();
     return rec;
@@ -382,108 +403,127 @@ function createStore(opts = {}) {
     return validTimeZone(row && row.timeZone);
   }
 
-  // Freeze uses the standings at 00:00 PT on the last day. Call this before any
-  // last-day XP write so later play cannot change the frozen crown decision.
-  function ensureFreeze(month, at = now()) {
-    if (!month || at < lastDayStartMs(month)) return null;
-    if (!data.freezes) data.freezes = {};
-    const prior = data.freezes[month];
-    if (prior && prior.accounts && Object.keys(prior.accounts).length) return prior;
-    const dayStart = lastDayStartMs(month);
-    const accounts = {};
-    const live = monthData(month).accounts || {};
-    for (const [id, row] of Object.entries(live)) {
-      const clean = sanitizeAccountRow(row);
-      // A freeze taken before the month file was loaded can be empty. Rebuild
-      // from rows whose total was reached before 00:00 PT on the last day.
-      if (clean && (!prior || clean.reachedAt < dayStart)) accounts[id] = clean;
-    }
-    if (prior && !Object.keys(accounts).length) return prior;
-    data.freezes[month] = { at: lastDayStartMs(month), accounts };
-    persist();
-    return data.freezes[month];
-  }
-
-  function frozenMonth(month) {
-    const freeze = data.freezes && data.freezes[month];
-    return freeze && freeze.accounts ? { accounts: freeze.accounts } : monthData(month);
+  function runnerUpOf(ranked, winnerId) {
+    const rest = ranked.filter((r) => r.accountId !== winnerId);
+    return rest[0] ? rest[0].accountId : null;
   }
 
   function crownFallback(month, tied, at, reason) {
-    const winner = [...tied].sort(compareFallback)[0];
+    const ordered = [...tied].sort(compareFallback);
+    const winner = ordered[0];
     return setCrown(month, {
       status: 'crowned', month, accountId: winner.accountId,
-      reason: reason || 'fallback', xp: winner.xp, at, tied: tied.map((r) => r.accountId),
+      reason: reason || 'fallback', xp: winner.xp, at,
+      tied: tied.map((r) => r.accountId),
+      runnerUpAccountId: ordered[1] ? ordered[1].accountId : null,
     });
   }
 
-  function agreedSlot(rec) {
-    if (!rec || !Array.isArray(rec.slots) || !rec.tied) return null;
-    const picks = rec.picks || {};
-    const common = rec.slots.filter((slot) => rec.tied.every((id) => (picks[id] || []).includes(slot)));
-    return common.length ? Math.min(...common) : null;
+  function crownOne(month, winner, tied, at, reason, runnerUpAccountId) {
+    return setCrown(month, {
+      status: 'crowned', month, accountId: winner.accountId,
+      reason, xp: winner.xp, at, tied: tied.map((r) => r.accountId),
+      runnerUpAccountId: runnerUpAccountId || null,
+    });
   }
 
-  // Last-day Tiebreak: freeze at 00:00 PT, propose two hours, crown the agreed
-  // match winner, or fall back to most wins and then reached-first.
+  function chooseMatchSlot(slots, playerIds, picks) {
+    const common = slots.filter((slot) => playerIds.every((id) => (picks[id] || []).includes(slot)));
+    if (common.length) return Math.min(...common);
+    if (playerIds.length < 3) return null;
+    let best = null;
+    for (const slot of slots) {
+      const count = playerIds.filter((id) => (picks[id] || []).includes(slot)).length;
+      if (!best || count > best.count || (count === best.count && slot < best.slot)) best = { slot, count };
+    }
+    return best && best.count ? best.slot : null;
+  }
+
+  // The month closes at 00:00 PT on the 1st. A full-month XP tie proposes three
+  // times that next day. Each tied player chooses exactly two.
   function settleMonth(month, { at = now(), lookup, realXpOf } = {}) {
     const existing = crownRecord(month);
     if (existing && existing.status === 'crowned') return existing;
-    if (at < lastDayStartMs(month)) return existing;
-    ensureFreeze(month, at);
+    if (at < monthEndMs(month)) return existing;
     const rankOpts = { lookup, requireAccount: !!lookup, excludeAccountIds: CONFIG.excludeAccountIds };
-    // Crown uses the 00:00 PT freeze. If nobody had XP at the freeze, last-day
-    // play is the only record, so the decision waits for the live month totals.
-    const frozenRanked = rankMonth(frozenMonth(month), rankOpts);
-    const ranked = frozenRanked.length ? frozenRanked : (at >= monthEndMs(month) ? rankMonth(monthData(month), rankOpts) : []);
+    const ranked = rankMonth(monthData(month), rankOpts);
     const tied = tiedLeaders(ranked);
     if (!tied.length) return existing;
     if (tied.length === 1) {
       return setCrown(month, {
         status: 'crowned', month, accountId: tied[0].accountId,
         reason: 'unique', xp: tied[0].xp, at,
+        runnerUpAccountId: runnerUpOf(ranked, tied[0].accountId),
       });
     }
-    const dayEnd = monthEndMs(month);
-    if (at >= dayEnd || (existing && existing.forceFallback)) {
-      return crownFallback(month, tied, at, 'fallback');
-    }
+    if (existing && existing.forceFallback) return crownFallback(month, tied, at, 'fallback');
+    const dayStart = monthEndMs(month);
+    const dayEnd = nextDayEndMs(dayStart);
     const zones = tied.map((r) => timeZoneOf(r.accountId));
-    const slots = (existing && existing.slotsLocked && existing.slots)
+    const slots = (existing && existing.slots && existing.slots.length === 3)
       ? existing.slots
-      : proposeSlots(lastDayStartMs(month), dayEnd, zones, Math.max(at, lastDayStartMs(month)));
-    if (!slots.length) return crownFallback(month, tied, at, 'fallback');
+      : proposeSlots(dayStart, dayEnd, zones, Math.max(at, dayStart));
+    if (slots.length !== 3) return crownFallback(month, tied, at, 'fallback');
+    const deadlineAt = slots[0] - CONFIG.tiebreak.respondHoursBefore * 60 * 60 * 1000;
     const picks = (existing && existing.picks) || {};
-    const agreedAt = agreedSlot({ slots, tied: tied.map((r) => r.accountId), picks });
-    if (!agreedAt && at >= slots[0]) return crownFallback(month, tied, at, 'fallback');
     const present = (existing && existing.present) || {};
-    if (agreedAt && at >= agreedAt + CONFIG.tiebreak.forfeitMinutes * 60 * 1000) {
-      const shown = tied.filter((r) => present[r.accountId]);
-      if (shown.length === 1) {
-        return setCrown(month, {
-          status: 'crowned', month, accountId: shown[0].accountId,
-          reason: 'forfeit', xp: shown[0].xp, at, tied: tied.map((r) => r.accountId),
-        });
+    let active = (existing && existing.active && existing.active.length) ? existing.active.slice() : tied.map((r) => r.accountId);
+    const forfeited = new Set((existing && existing.forfeited) || []);
+    if (at >= deadlineAt) {
+      for (const id of active) {
+        if (!picks[id] || picks[id].length !== CONFIG.tiebreak.chooseCount) forfeited.add(id);
       }
-      if (shown.length === 0) return crownFallback(month, tied, at, 'fallback');
+      active = active.filter((id) => !forfeited.has(id));
     }
-    const host = pickHost(tied, realXpOf);
+    if (!active.length) return crownFallback(month, tied, at, 'fallback');
+    if (active.length === 1 && forfeited.size) {
+      const winner = tied.find((r) => r.accountId === active[0]);
+      const second = [...forfeited][0];
+      return crownOne(month, winner, tied, at, 'forfeit', second);
+    }
+    const responded = active.filter((id) => picks[id] && picks[id].length === CONFIG.tiebreak.chooseCount);
+    let agreedAt = existing && existing.agreedAt ? existing.agreedAt : null;
+    if (!agreedAt && responded.length === active.length && responded.length >= 2) {
+      agreedAt = chooseMatchSlot(slots, active, picks);
+      if (agreedAt) {
+        const unavailable = active.filter((id) => !(picks[id] || []).includes(agreedAt));
+        for (const id of unavailable) forfeited.add(id);
+        active = active.filter((id) => !forfeited.has(id));
+        if (!active.length) return crownFallback(month, tied, at, 'fallback');
+        if (active.length === 1) {
+          const winner = tied.find((r) => r.accountId === active[0]);
+          return crownOne(month, winner, tied, at, 'forfeit', [...forfeited][0]);
+        }
+      }
+    }
+    if (agreedAt && at >= agreedAt + CONFIG.tiebreak.forfeitMinutes * 60 * 1000) {
+      const shown = active.filter((id) => present[id]);
+      for (const id of active) if (!present[id]) forfeited.add(id);
+      if (!shown.length) return crownFallback(month, tied, at, 'fallback');
+      if (shown.length === 1) {
+        const winner = tied.find((r) => r.accountId === shown[0]);
+        return crownOne(month, winner, tied, at, 'forfeit', [...forfeited][0] || null);
+      }
+      active = shown;
+    }
+    const activeRows = tied.filter((r) => active.includes(r.accountId));
+    const host = pickHost(activeRows.length ? activeRows : tied, realXpOf);
     const next = {
-      status: 'pending', month, tied: tied.map((r) => r.accountId),
-      hostAccountId: host && host.accountId, frozenAt: lastDayStartMs(month),
-      dayEnd, xp: tied[0].xp, slots, picks, agreedAt,
-      slotsLocked: true,
-      present,
+      status: 'pending', month, tied: tied.map((r) => r.accountId), active,
+      forfeited: [...forfeited],
+      hostAccountId: host && host.accountId, xp: tied[0].xp,
+      slots, picks, agreedAt, deadlineAt, present,
       roomCode: existing && existing.roomCode ? existing.roomCode : null,
     };
     if (existing && existing.status === 'pending'
       && existing.hostAccountId === next.hostAccountId
-      && String(existing.tied) === String(next.tied)
+      && String(existing.active) === String(next.active)
       && String(existing.slots) === String(next.slots)
       && existing.agreedAt === next.agreedAt
       && existing.roomCode === next.roomCode
       && JSON.stringify(existing.picks || {}) === JSON.stringify(next.picks)
-      && JSON.stringify(existing.present || {}) === JSON.stringify(next.present)) return existing;
+      && JSON.stringify(existing.present || {}) === JSON.stringify(next.present)
+      && JSON.stringify(existing.forfeited || []) === JSON.stringify(next.forfeited)) return existing;
     return setCrown(month, next);
   }
 
@@ -497,12 +537,12 @@ function createStore(opts = {}) {
   function pickTiebreakSlots(month, accountId, slots, at = now()) {
     const rec = settleMonth(month, { at });
     if (!rec || rec.status !== 'pending' || !rec.tied.includes(accountId)) return rec;
+    if (rec.deadlineAt && at >= rec.deadlineAt) return rec;
     const chosen = [...new Set((slots || []).map(Number))].filter((slot) => rec.slots.includes(slot));
-    if (!chosen.length) return rec;
+    if (chosen.length !== CONFIG.tiebreak.chooseCount) return { ...rec, pickError: 'choose-two' };
     rec.picks = { ...(rec.picks || {}), [accountId]: chosen };
-    rec.slotsLocked = true;
-    rec.agreedAt = agreedSlot(rec);
-    return setCrown(month, rec);
+    setCrown(month, rec);
+    return settleMonth(month, { at });
   }
 
   function noteTiebreakPresence(month, accountId, at = now()) {
@@ -517,8 +557,10 @@ function createStore(opts = {}) {
     const rec = crownRecord(month);
     if (!rec || rec.status === 'crowned') return rec;
     if (!rec.tied || !rec.tied.includes(accountId)) return rec;
+    const runnerUpAccountId = (rec.active || rec.tied).find((id) => id !== accountId) || null;
     return setCrown(month, {
       status: 'crowned', month, accountId, reason: 'tiebreak', xp: rec.xp, at, tied: rec.tied,
+      runnerUpAccountId,
     });
   }
 
@@ -538,16 +580,31 @@ function createStore(opts = {}) {
 
   // The winner of month M wears the crown through month M+1 (PT). If the next
   // month is still in Tiebreak, the previous reign continues until it is crowned.
-  function reigningAccountId(at = now()) {
+  function reigningRecord(at = now()) {
     const current = monthKey(at);
     const prev = previousMonthKey(current);
     const rec = crownRecord(prev);
-    if (rec && rec.status === 'crowned' && rec.accountId) return rec.accountId;
+    if (rec && rec.status === 'crowned' && rec.accountId) return rec;
     if (rec && rec.status === 'pending') {
       const older = crownRecord(previousMonthKey(prev));
-      if (older && older.status === 'crowned' && older.accountId) return older.accountId;
+      if (older && older.status === 'crowned' && older.accountId) return older;
     }
     return null;
+  }
+
+  function reigningAccountId(at = now()) {
+    const rec = reigningRecord(at);
+    return rec ? rec.accountId : null;
+  }
+
+  function reigningPodium(at = now()) {
+    const rec = reigningRecord(at);
+    if (!rec) return { first: null, second: null, third: null };
+    return {
+      first: rec.accountId || null,
+      second: rec.runnerUpAccountId || null,
+      third: rec.thirdAccountId || null,
+    };
   }
 
   function board({ at = now(), lookup, photoUrl, realXpOf } = {}) {
@@ -565,12 +622,29 @@ function createStore(opts = {}) {
       : (liveTie && liveTie.status === 'crowned' ? liveTie : null);
     if (decided) {
       const profile = lookup ? lookup(decided.accountId) : null;
-      const row = rankMonth(frozenMonth(decided.month), rankOpts).find((r) => r.accountId === decided.accountId)
+      const monthRows = rankMonth(monthData(decided.month), rankOpts);
+      const row = monthRows.find((r) => r.accountId === decided.accountId)
         || { accountId: decided.accountId, xp: decided.xp, wins: 0, games: 0, name: (profile && profile.name) || decided.accountId, level: (profile && profile.level) || 0 };
-      crowned = { ...decorate(row, photoUrl), month: decided.month, reason: decided.reason };
+      const secondId = decided.runnerUpAccountId || runnerUpOf(monthRows, decided.accountId);
+      const secondRow = secondId ? monthRows.find((r) => r.accountId === secondId) : null;
+      const secondProfile = secondId && lookup ? lookup(secondId) : null;
+      const thirdId = decided.thirdAccountId || (monthRows.find((r) => r.accountId !== decided.accountId && r.accountId !== secondId) || {}).accountId || null;
+      const thirdRow = thirdId ? monthRows.find((r) => r.accountId === thirdId) : null;
+      const thirdProfile = thirdId && lookup ? lookup(thirdId) : null;
+      const placeRow = (id, found, profile) => decorate(found || {
+        accountId: id, xp: 0, wins: 0, games: 0,
+        name: (profile && profile.name) || id,
+        level: (profile && profile.level) || 0,
+      }, photoUrl);
+      crowned = {
+        ...decorate(row, photoUrl), month: decided.month, reason: decided.reason,
+        runnerUp: secondId ? placeRow(secondId, secondRow, secondProfile) : null,
+        third: thirdId ? placeRow(thirdId, thirdRow, thirdProfile) : null,
+      };
     }
     if (pending) {
-      const ranked = rankMonth(frozenMonth(pending.month), rankOpts);
+      const ranked = rankMonth(monthData(pending.month), rankOpts);
+      const active = pending.active || pending.tied;
       tiebreak = {
         status: 'pending',
         month: pending.month,
@@ -579,8 +653,9 @@ function createStore(opts = {}) {
         slots: pending.slots || [],
         picks: pending.picks || {},
         agreedAt: pending.agreedAt || null,
-        dayEnd: pending.dayEnd || monthEndMs(pending.month),
-        players: ranked.filter((r) => pending.tied.includes(r.accountId)).map((r) => decorate(r, photoUrl)),
+        deadlineAt: pending.deadlineAt || null,
+        forfeited: pending.forfeited || [],
+        players: ranked.filter((r) => active.includes(r.accountId)).map((r) => decorate(r, photoUrl)),
       };
     }
     return {
@@ -593,6 +668,7 @@ function createStore(opts = {}) {
       tiebreak,
       topN: CONFIG.topN,
       reigningAccountId: reigningAccountId(at),
+      podium: reigningPodium(at),
       now: at,
     };
   }
@@ -605,7 +681,7 @@ function createStore(opts = {}) {
   return {
     file, load, persist, recordMatch, recordPlayXp, board, monthData, monthKey, snapshot,
     settleClosedMonth, settleMonth, crownTiebreakWinner, forceFallback, noteTiebreakRoom, crownRecord, pickHost, tiedLeaders, reigningAccountId,
-    noteTimeZone, timeZoneOf, pickTiebreakSlots, noteTiebreakPresence, ensureFreeze, frozenMonth,
+    noteTimeZone, timeZoneOf, pickTiebreakSlots, noteTiebreakPresence, reigningPodium,
     setNow: (fn) => { now = typeof fn === 'function' ? fn : () => Date.now(); },
     _data: () => data,
   };
@@ -629,6 +705,7 @@ module.exports = {
   previousMonthKey,
   nextMonthKey,
   proposeSlots,
+  nextDayEndMs,
   validTimeZone,
   rankMonth,
   compareRows,

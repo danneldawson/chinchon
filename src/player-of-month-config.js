@@ -7,8 +7,10 @@ const { ADMIN_ACCOUNT_ID } = require('./accounts');
 
 const CONFIG = {
   timeZone: 'America/Los_Angeles',
-  topN: 5,
+  topN: 3,
   rankBy: 'monthlyPlayXp',
+  // Prize for the crowned winner. Account XP only; never monthly Golden Crown XP.
+  crownPrizeXp: 1500,
   // Any finished game counts, including solo vs bots. Test-level boosts and
   // other non-play bonuses never enter the monthly total.
   countSoloGames: true,
@@ -16,9 +18,12 @@ const CONFIG = {
   // The owner is keyed by account id because the display name and handle change.
   excludeAccountIds: [ADMIN_ACCOUNT_ID],
   tiebreak: {
-    // Last-day Tiebreak (Jan 1, 2027): freeze at 00:00 PT, two proposed hours,
-    // then most wins and reached-first if the match does not decide it.
-    slotGapHours: 2,
+    // After the month closes at 00:00 PT, a tie proposes 3 times the next day.
+    // Each tied player chooses exactly 2. No response or no-show forfeits to 2nd.
+    slotCount: 3,
+    chooseCount: 2,
+    slotGapHours: 3,
+    respondHoursBefore: 1,
     localFromHour: 10,
     localToHour: 22,
     forfeitMinutes: 10,

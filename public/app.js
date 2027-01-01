@@ -196,6 +196,8 @@ const I18N = {
     potmCrownTitle: 'The Golden Crown',
     potmTitle: 'Player of the Month',
     goldenCrownAria: 'The Golden Crown, Player of the Month',
+    silverBadgeAria: '2nd place, Player of the Month',
+    bronzeBadgeAria: '3rd place, Player of the Month',
     potmEmpty: 'No monthly XP yet.',
     potmXp: '{n} XP',
     potmGames: '{w} wins · {g} games',
@@ -207,9 +209,15 @@ const I18N = {
     potmPhotoAdd: 'Add photo',
     potmPhotoChange: 'Change photo',
     potmCrowned: 'Last month: {name}',
+    potmPrize: '+{n} XP',
     potmTiebreak: 'Tiebreak',
     potmTiebreakPending: 'Tiebreak pending',
-    potmPickSlots: 'Pick one or both times',
+    potmPickSlots: 'Choose exactly 2 of the 3 times',
+    potmDeadline: 'Choose by {time}',
+    potmSecond: '2nd',
+    potmPlace1: '1st',
+    potmPlace2: '2nd',
+    potmPlace3: '3rd',
     potmAgreed: 'Tiebreak at {time}',
     potmCountdown: 'Starts in {time}',
     potmBanner: 'Your Tiebreak starts at {time}',
@@ -671,6 +679,8 @@ const I18N = {
     potmCrownTitle: 'La Corona de Oro',
     potmTitle: 'Jugador del Mes',
     goldenCrownAria: 'La Corona de Oro, Jugador del Mes',
+    silverBadgeAria: '2.º puesto, Jugador del Mes',
+    bronzeBadgeAria: '3.er puesto, Jugador del Mes',
     potmEmpty: 'Todavía no hay XP de este mes.',
     potmXp: '{n} XP',
     potmGames: '{w} victorias · {g} partidas',
@@ -682,9 +692,15 @@ const I18N = {
     potmPhotoAdd: 'Añadir foto',
     potmPhotoChange: 'Cambiar foto',
     potmCrowned: 'Mes pasado: {name}',
+    potmPrize: '+{n} XP',
     potmTiebreak: 'Desempate',
     potmTiebreakPending: 'Desempate pendiente',
-    potmPickSlots: 'Elige una o las dos horas',
+    potmPickSlots: 'Elige exactamente 2 de las 3 horas',
+    potmDeadline: 'Elige antes de {time}',
+    potmSecond: '2.º',
+    potmPlace1: '1.º',
+    potmPlace2: '2.º',
+    potmPlace3: '3.º',
     potmAgreed: 'Desempate a las {time}',
     potmCountdown: 'Empieza en {time}',
     potmBanner: 'Tu desempate empieza a las {time}',
@@ -2403,7 +2419,7 @@ async function poll() {
   }
   const prevView = state.view;
   state.view = res;
-  if (res.goldenCrownAccountId !== undefined) noteGoldenCrown(res.goldenCrownAccountId);
+  if (res.goldenCrownAccountId !== undefined || res.silverBadgeAccountId !== undefined) notePodium(res);
   if (res.hispaniaBack) state.hispaniaBack = res.hispaniaBack;
   else if (res.cardDeck !== 'hispania') state.hispaniaBack = null;
   if (res.shuffledPlay) applyShuffledLook({ deck: res.cardDeck, back: shuffledLook && shuffledLook.back, table: 'red-hot', redHot: true, botDifficulty: res.botDifficulty, hispaniaBack: res.hispaniaBack });
@@ -4451,26 +4467,29 @@ function levelBadgeSvg(level, opts) {
   const large = !!(opts && opts.large);
   const fs = s.length <= 1 ? 36 : s.length === 2 ? 34 : s.length === 3 ? 29 : 23;
   // Dec 31, 2026 (Dannel): the level 0 badge is transparent, only its outline and number show.
-  const zero = n === 0 && !(opts && opts.solid);
-  const bg = zero ? '' : b.rim
-    ? `<rect x="1" y="1" width="94" height="58" rx="10" fill="#f4f1ea"/><rect x="2.6" y="2.6" width="90.8" height="54.8" rx="8.6" fill="${b.fill}"/>`
-    : `<rect x="2" y="2" width="92" height="56" rx="9" fill="${b.fill}"/>`;
+  const medal = opts && (opts.medal === 'silver' || opts.medal === 'bronze') ? opts.medal : '';
+  const zero = n === 0 && !(opts && opts.solid) && !medal;
+  const fill = medal === 'silver' ? '#e4e7ec' : medal === 'bronze' ? '#e0a36a' : b.fill;
+  const ink = medal ? '#111317' : b.stroke;
+  const bg = zero ? '' : (b.rim && !medal)
+    ? `<rect x="1" y="1" width="94" height="58" rx="10" fill="#f4f1ea"/><rect x="2.6" y="2.6" width="90.8" height="54.8" rx="8.6" fill="${fill}"/>`
+    : `<rect x="2" y="2" width="92" height="56" rx="9" fill="${fill}"/>`;
   const inner = b.dbl
-    ? `<rect x="10.5" y="10.5" width="75" height="39" rx="3.5" fill="none" stroke="${b.stroke}" stroke-width="1"/>`
+    ? `<rect x="10.5" y="10.5" width="75" height="39" rx="3.5" fill="none" stroke="${ink}" stroke-width="1"/>`
     : '';
   const dots = b.dots
-    ? `<circle cx="15.5" cy="15.5" r="1.8" fill="${b.stroke}"/><circle cx="15.5" cy="44.5" r="1.8" fill="${b.stroke}"/><circle cx="80.5" cy="15.5" r="1.8" fill="${b.stroke}"/><circle cx="80.5" cy="44.5" r="1.8" fill="${b.stroke}"/>`
+    ? `<circle cx="15.5" cy="15.5" r="1.8" fill="${ink}"/><circle cx="15.5" cy="44.5" r="1.8" fill="${ink}"/><circle cx="80.5" cy="15.5" r="1.8" fill="${ink}"/><circle cx="80.5" cy="44.5" r="1.8" fill="${ink}"/>`
     : '';
   const crown = !!(opts && opts.crown);
   const crownMark = crown
     ? `<g class="golden-crown-mark"><path d="M62 4 L68 14 L76 6 L84 14 L90 4 L88 20 L64 20 Z" fill="#F4BE37" stroke="#8a6410" stroke-width="1.4"/><circle cx="62" cy="4" r="2.2" fill="#F7DC8C"/><circle cx="76" cy="6" r="2.2" fill="#F7DC8C"/><circle cx="90" cy="4" r="2.2" fill="#F7DC8C"/></g>`
     : '';
-  const cls = `level-badge-svg level-badge-${b.band}${zero ? ' level-badge-zero' : ''}${large ? ' level-badge-lg' : ''}${crown ? ' level-badge-crown' : ''}`;
+  const cls = `level-badge-svg level-badge-${b.band}${zero ? ' level-badge-zero' : ''}${large ? ' level-badge-lg' : ''}${crown ? ' level-badge-crown' : ''}${medal ? ' level-badge-' + medal : ''}`;
   return `<svg class="${cls}" viewBox="0 0 96 60" width="${large ? 96 : 38}" height="${large ? 60 : 24}" aria-hidden="true">` +
     bg +
-    `<rect x="7" y="7" width="82" height="46" rx="5.5" fill="none" stroke="${b.stroke}" stroke-width="${b.outerW}"/>` +
+    `<rect x="7" y="7" width="82" height="46" rx="5.5" fill="none" stroke="${ink}" stroke-width="${b.outerW}"/>` +
     inner + dots + crownMark +
-    `<text x="48" y="31.5" text-anchor="middle" dominant-baseline="central" fill="${b.stroke}" font-family="'Baloo 2', sans-serif" font-weight="800" font-size="${fs}">${s}</text>` +
+    `<text x="48" y="31.5" text-anchor="middle" dominant-baseline="central" fill="${ink}" font-family="'Baloo 2', sans-serif" font-weight="800" font-size="${fs}">${s}</text>` +
     `</svg>`;
 }
 function wearsGoldenCrown(accountId) {
@@ -4479,15 +4498,37 @@ function wearsGoldenCrown(accountId) {
 function noteGoldenCrown(id) {
   if (id !== undefined) state.goldenCrownAccountId = id || null;
 }
-function levelAriaLabel(level, crown) {
+function notePodium(payload) {
+  if (!payload) return;
+  if (payload.goldenCrownAccountId !== undefined) noteGoldenCrown(payload.goldenCrownAccountId);
+  if (payload.silverBadgeAccountId !== undefined) state.silverBadgeAccountId = payload.silverBadgeAccountId || null;
+  if (payload.bronzeBadgeAccountId !== undefined) state.bronzeBadgeAccountId = payload.bronzeBadgeAccountId || null;
+  if (payload.podium) {
+    noteGoldenCrown(payload.podium.first || null);
+    state.silverBadgeAccountId = payload.podium.second || null;
+    state.bronzeBadgeAccountId = payload.podium.third || null;
+  }
+}
+function podiumMedalOf(accountId, hinted) {
+  if (hinted === 'silver' || hinted === 'bronze') return hinted;
+  if (!accountId || typeof state === 'undefined' || !state) return '';
+  if (accountId === state.silverBadgeAccountId) return 'silver';
+  if (accountId === state.bronzeBadgeAccountId) return 'bronze';
+  return '';
+}
+function levelAriaLabel(level, crown, medal) {
   const base = `${t('levelWord')} ${Math.max(0, Math.floor(Number(level) || 0))}`;
-  return crown ? `${base}. ${t('goldenCrownAria')}` : base;
+  if (crown) return `${base}. ${t('goldenCrownAria')}`;
+  if (medal === 'silver') return `${base}. ${t('silverBadgeAria')}`;
+  if (medal === 'bronze') return `${base}. ${t('bronzeBadgeAria')}`;
+  return base;
 }
 function seatLevelHtml(o, tag) {
   if (!o || o.level == null) return '';
   const crown = !!(o.goldenCrown || wearsGoldenCrown(o.accountId));
-  const label = escapeHtml(levelAriaLabel(o.level, crown));
-  return `<${tag} class="seat-level" aria-label="${label}" title="${label}">${levelBadgeSvg(o.level, { crown })}</${tag}>`;
+  const medal = crown ? '' : podiumMedalOf(o.accountId, o.podiumMedal);
+  const label = escapeHtml(levelAriaLabel(o.level, crown, medal));
+  return `<${tag} class="seat-level" aria-label="${label}" title="${label}">${levelBadgeSvg(o.level, { crown, medal })}</${tag}>`;
 }
 function renderFeltRules(v) {
   const el = $('felt-rules');
@@ -4711,8 +4752,9 @@ function renderTableSeats(v) {
       if (me && me.level != null) {
         const label = levelAriaLabel(me.level);
         const crown = !!(me.goldenCrown || wearsGoldenCrown(me.accountId));
-        lv.innerHTML = levelBadgeSvg(me.level, { crown });
-        const crowned = levelAriaLabel(me.level, crown);
+        const medal = crown ? '' : podiumMedalOf(me.accountId, me.podiumMedal);
+        lv.innerHTML = levelBadgeSvg(me.level, { crown, medal });
+        const crowned = levelAriaLabel(me.level, crown, medal);
         lv.setAttribute('aria-label', crowned);
         lv.setAttribute('title', crowned);
         lv.classList.remove('hidden');
@@ -5631,7 +5673,7 @@ async function lobbyPoll() {
   // Nothing changed since the last full reply: keep what is on screen (R50).
   if (res.same) return;
   if (Array.isArray(res.members)) state.lobbyMembers = res.members;
-  if (res.goldenCrownAccountId !== undefined) noteGoldenCrown(res.goldenCrownAccountId);
+  if (res.goldenCrownAccountId !== undefined || res.silverBadgeAccountId !== undefined) notePodium(res);
   if (Array.isArray(res.gameModeCatalog)) state.gameModeCatalog = res.gameModeCatalog;
   // Removed for being idle 30 min (Nov 3, 2026): back to the start screen,
   // with a note, instead of the self-heal below quietly re-entering.
@@ -6643,7 +6685,7 @@ function closeAuth() {
 }
 function renderAccount(me) {
   state.account = me && me.signedIn ? me.account : null;
-  if (me && me.goldenCrownAccountId !== undefined) noteGoldenCrown(me.goldenCrownAccountId);
+  if (me) notePodium(me);
   state.membership = me && me.signedIn ? (me.membership || null) : null;
   const a = state.account;
   if (!a) state.coins = state.coins && { ...state.coins, balance: 0, owned: [], equipped: null, history: [] };
@@ -6827,8 +6869,9 @@ function renderCoins() {
       if (signed) {
         const n = Number(state.account.level) || 0;
         const crown = !!(state.account && (state.account.goldenCrown || wearsGoldenCrown(state.account.id)));
-        lv.innerHTML = levelBadgeSvg(n, { crown });
-        const label = levelAriaLabel(n, crown);
+        const medal = crown ? '' : podiumMedalOf(state.account && state.account.id, state.account && state.account.podiumMedal);
+        lv.innerHTML = levelBadgeSvg(n, { crown, medal });
+        const label = levelAriaLabel(n, crown, medal);
         lv.setAttribute('aria-label', label);
         lv.setAttribute('title', label);
       } else {
@@ -8184,7 +8227,7 @@ function seatCardHtml(c) {
   if (c.isHost) tags.push(`<span class="sc-tag host">👑 ${escapeHtml(t('hostTag'))}</span>`);
   if (c.isYou) tags.push(`<span class="sc-tag you">${escapeHtml(t('youTag'))}</span>`);
   const level = typeof c.level === 'number'
-    ? `<span class="sc-level" aria-label="${escapeHtml(levelAriaLabel(c.level, !!(c.goldenCrown || wearsGoldenCrown(c.accountId))))}" title="${escapeHtml(levelAriaLabel(c.level, !!(c.goldenCrown || wearsGoldenCrown(c.accountId))))}">${levelBadgeSvg(c.level, { crown: !!(c.goldenCrown || wearsGoldenCrown(c.accountId)) })}</span>` : '';
+    ? (() => { const crown = !!(c.goldenCrown || wearsGoldenCrown(c.accountId)); const medal = crown ? '' : podiumMedalOf(c.accountId, c.podiumMedal); const label = levelAriaLabel(c.level, crown, medal); return `<span class="sc-level" aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}">${levelBadgeSvg(c.level, { crown, medal })}</span>`; })() : '';
   const xp = typeof c.xpPct === 'number'
     ? `<span class="sc-xp" title="${escapeHtml(String(c.xp))} XP"><span class="sc-xp-fill" style="width:${Math.max(0, Math.min(100, c.xpPct))}%"></span></span>` : '';
   return `<span class="sc-dot" aria-hidden="true"></span>` +
@@ -8481,12 +8524,24 @@ function potmCountLabel(n, oneKey, manyKey) {
 function potmGamesLabel(row) {
   return `${potmCountLabel(row && row.wins, 'potmWinOne', 'potmWinMany')} · ${potmCountLabel(row && row.games, 'potmGameOne', 'potmGameMany')}`;
 }
+function potmPlaceMark(place) {
+  const n = Math.max(1, Math.min(3, Math.floor(Number(place) || 0)));
+  if (!n) return '';
+  const label = t(n === 1 ? 'potmPlace1' : n === 2 ? 'potmPlace2' : 'potmPlace3');
+  const crown = n === 1 ? '<span class="potm-place-crown" aria-hidden="true"></span>' : '';
+  return `<span class="potm-place potm-place-${n}" title="${escapeHtml(label)}">${crown}${escapeHtml(label)}</span>`;
+}
 function potmRowHtml(row, extra) {
   if (!row) return '';
   const games = potmGamesLabel(row);
   const crown = wearsGoldenCrown(row.accountId);
-  const badge = `<span class="potm-badge" title="${escapeHtml(levelAriaLabel(row.level || 0, crown))}" aria-label="${escapeHtml(levelAriaLabel(row.level || 0, crown))}">${levelBadgeSvg(row.level || 0, { crown, solid: true })}</span>`;
-  return `<span class="potm-row">${potmAvatarHtml(row)}<span>${escapeHtml(row.name || '')}</span>${badge}<span class="dim">${escapeHtml(games)}</span><span class="potm-xp">${escapeHtml(t('potmXp').replace('{n}', String(row.xp || 0)))}</span>${extra || ''}</span>`;
+  const medal = crown ? '' : podiumMedalOf(row.accountId, row.podiumMedal);
+  const badge = `<span class="potm-badge" title="${escapeHtml(levelAriaLabel(row.level || 0, crown, medal))}" aria-label="${escapeHtml(levelAriaLabel(row.level || 0, crown, medal))}">${levelBadgeSvg(row.level || 0, { crown, medal, solid: true })}</span>`;
+  const place = row.place ? potmPlaceMark(row.place) : '';
+  return `<span class="potm-row">${place}${potmAvatarHtml(row)}<span>${escapeHtml(row.name || '')}</span>${badge}<span class="dim">${escapeHtml(games)}</span><span class="potm-xp">${escapeHtml(t('potmXp').replace('{n}', String(row.xp || 0)))}</span>${extra || ''}</span>`;
+}
+function potmPlaceRows(rows) {
+  return (rows || []).slice(0, 3).map((row, i) => ({ ...row, place: i + 1 }));
 }
 function potmMonthName(key) {
   const m = /^(\d{4})-(\d{2})$/.exec(String(key || ''));
@@ -8507,14 +8562,14 @@ function potmCountdown(ms) {
 function potmSlotPickerHtml(tb, me) {
   if (!tb || !Array.isArray(tb.slots) || !tb.slots.length) return '';
   const mine = (me && tb.picks && tb.picks[me]) || [];
-  const canPick = !!(me && (tb.players || []).some((p) => p.accountId === me) && !tb.agreedAt);
+  const canPick = !!(me && (tb.players || []).some((p) => p.accountId === me) && !tb.agreedAt && (!tb.deadlineAt || (potmState && potmState.now) < tb.deadlineAt));
   const buttons = tb.slots.map((slot) => {
     const on = mine.includes(slot);
     return `<button type="button" class="potm-slot${on ? ' on' : ''}" data-potm-slot="${slot}" ${canPick ? '' : 'disabled'}>${escapeHtml(potmLocalTime(slot))}</button>`;
   }).join('');
   const agreed = tb.agreedAt
     ? `<p class="potm-agreed">${escapeHtml(t('potmAgreed').replace('{time}', potmLocalTime(tb.agreedAt)))} · ${escapeHtml(t('potmCountdown').replace('{time}', potmCountdown(tb.agreedAt)))}</p>`
-    : `<p class="dim">${escapeHtml(t('potmPickSlots'))}</p>`;
+    : `<p class="dim">${escapeHtml(t('potmPickSlots'))}</p>` + (tb.deadlineAt ? `<p class="potm-deadline">${escapeHtml(t('potmDeadline').replace('{time}', potmLocalTime(tb.deadlineAt)))}</p>` : '');
   return `<div class="potm-slots">${buttons}</div>${agreed}`;
 }
 async function loadPlayerOfMonth() {
@@ -8523,7 +8578,7 @@ async function loadPlayerOfMonth() {
   const res = await fetch('/api/player-of-month').then((r) => r.json()).catch(() => null);
   if (res) {
     potmState = res;
-    noteGoldenCrown(res.reigningAccountId || null);
+    notePodium(res);
   }
   return potmState;
 }
@@ -8532,8 +8587,8 @@ async function renderPlayerOfMonth() {
   const lead = $('lobby-potm-lead');
   const tb = $('lobby-potm-tiebreak');
   if (!lead) return;
-  const top = board && board.leaders && board.leaders[0];
-  lead.innerHTML = top ? potmRowHtml(top) : escapeHtml(t('potmEmpty'));
+  const top = potmPlaceRows(board && board.leaders);
+  lead.innerHTML = top.length ? top.map((row) => potmRowHtml(row)).join('') : escapeHtml(t('potmEmpty'));
   if (tb) {
     const pending = board && board.tiebreak && board.tiebreak.status === 'pending';
     tb.classList.toggle('hidden', !pending);
@@ -8564,7 +8619,14 @@ function paintPotmPanel(board) {
   const crowned = $('potm-crowned');
   if (board.crowned) {
     crowned.classList.remove('hidden');
-    crowned.innerHTML = `<strong>${escapeHtml(t('potmCrowned').replace('{name}', board.crowned.name || ''))}</strong>` + (board.crowned.month ? ` <span class="dim">${escapeHtml(potmMonthName(board.crowned.month))}</span>` : '') + potmRowHtml(board.crowned);
+    const second = board.crowned.runnerUp
+      ? `<div class="potm-second">${potmRowHtml({ ...board.crowned.runnerUp, place: 2 })}</div>`
+      : '';
+    const third = board.crowned.third
+      ? `<div class="potm-third">${potmRowHtml({ ...board.crowned.third, place: 3 })}</div>`
+      : '';
+    const prize = board.crowned.prizeXp ? ` <span class="potm-prize">${escapeHtml(t('potmPrize').replace('{n}', String(board.crowned.prizeXp)))}</span>` : '';
+    crowned.innerHTML = `<strong>${escapeHtml(t('potmCrowned').replace('{name}', board.crowned.name || ''))}</strong>` + prize + (board.crowned.month ? ` <span class="dim">${escapeHtml(potmMonthName(board.crowned.month))}</span>` : '') + potmRowHtml({ ...board.crowned, place: 1 }) + second + third;
   } else crowned.classList.add('hidden');
   const fullTb = $('potm-tiebreak-full');
   if (board.tiebreak && board.tiebreak.status === 'pending') {
@@ -8575,7 +8637,7 @@ function paintPotmPanel(board) {
   } else fullTb.classList.add('hidden');
   if ($('potm-month-label')) $('potm-month-label').textContent = t('potmThisMonth');
   const list = $('potm-leaders');
-  list.innerHTML = (board.leaders || []).map((row) => {
+  list.innerHTML = potmPlaceRows(board.leaders).map((row) => {
     const adminBtn = board.you && board.you.admin && row.hasPhoto
       ? `<button class="small" type="button" data-potm-admin-remove="${escapeHtml(row.accountId)}">${escapeHtml(t('potmPhotoRemove'))}</button>`
       : '';
@@ -8615,10 +8677,15 @@ document.addEventListener('click', async (ev) => {
   const me = potmState && potmState.you && potmState.you.accountId;
   if (!tb || !me) return;
   const mine = new Set((tb.picks && tb.picks[me]) || []);
-  if (mine.has(slot)) mine.delete(slot); else mine.add(slot);
-  if (!mine.size) mine.add(slot);
-  await postJson('/api/player-of-month/pick', { slots: [...mine] });
-  await renderPlayerOfMonth();
+  if (mine.has(slot)) mine.delete(slot);
+  else if (mine.size < 2) mine.add(slot);
+  tb.picks = { ...(tb.picks || {}), [me]: [...mine] };
+  if (mine.size === 2) await postJson('/api/player-of-month/pick', { slots: [...mine] });
+  if (mine.size === 2) await renderPlayerOfMonth();
+  else {
+    if ($('lobby-potm-slots')) $('lobby-potm-slots').innerHTML = potmSlotPickerHtml(tb, me);
+    if ($('potm-tiebreak-full') && !$('potm-panel').classList.contains('hidden')) paintPotmPanel(potmState);
+  }
 });
 if ($('btn-potm-sit')) $('btn-potm-sit').onclick = async () => {
   const res = await postJson('/api/player-of-month/sit', { lobbyToken: state.lobbyToken }).then((r) => r.json()).catch(() => null);
