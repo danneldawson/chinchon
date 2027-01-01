@@ -4486,8 +4486,15 @@ body.table-red-hot #game > #table .shuffled-felt-readout span:not(:last-child)::
   background: #111317; color: #F7DC8C;
 }
 .lobby-potm-prize, .potm-prize-line {
-  display: block; margin: 4px 0 0; font-size: 0.86em; font-weight: 800;
-  color: #C9951E; line-height: 1.25;
+  display: block; margin: 4px 0 0; font-size: 1em; font-weight: 800;
+  color: #F4BE37; line-height: 1.25;
+  -webkit-text-stroke: 1px #111317;
+  paint-order: stroke fill;
+  text-shadow:
+    -1px -1px 0 #111317,
+     1px -1px 0 #111317,
+    -1px  1px 0 #111317,
+     1px  1px 0 #111317;
 }
 .lobby-potm-launch, .potm-launch { display: block; margin: 6px 0 0; font-size: 0.82em; font-weight: 700; }
 .lobby-potm-launch.hidden, .potm-launch.hidden { display: none; }
