@@ -73,6 +73,7 @@ function startRound(playerCount, rng = Math.random, dealer = null, active = null
     phase: 'draw',    // 'draw' | 'discard' | 'closed' | 'over'
     closerIndex: null,
     lastDrawn: null,
+    lastDrawFrom: null,
     gameMode: modes.CLASSIC,
   };
 }
@@ -138,6 +139,7 @@ function drawFromStock(state, rng = Math.random) {
   const card = state.stock.pop();
   state.hands[state.turn].push(card);
   state.lastDrawn = card;
+  state.lastDrawFrom = 'stock';
   state.phase = 'discard';
   return { ok: true, card, reshuffled };
 }
@@ -150,6 +152,7 @@ function drawFromDiscard(state) {
 
   state.hands[state.turn].push(card);
   state.lastDrawn = card;
+  state.lastDrawFrom = 'discard';
   state.phase = 'discard';
   return { ok: true, card };
 }
@@ -185,6 +188,7 @@ function discardCard(state, card, declareClose = false, verdict = null) {
       };
       state.discard.push(card);
       state.lastDrawn = null;
+      state.lastDrawFrom = null;
       state.phase = 'draw';
       state.turn = nextActiveTurn(state);
       return {
@@ -212,6 +216,7 @@ function discardCard(state, card, declareClose = false, verdict = null) {
     state.falseClose = null;
   }
   state.lastDrawn = null;
+  state.lastDrawFrom = null;
   state.phase = 'draw';
   state.turn = nextActiveTurn(state);
   return { ok: true, nextPlayer: state.turn };
