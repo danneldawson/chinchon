@@ -2314,20 +2314,20 @@ body.table-oro-felt .shuffled-felt-readout {
   text-shadow: none;
 }
 body.table-oro-felt .table-turn-clock-num {
-  color: rgba(17, 19, 23, 0.38);
+  color: rgba(17, 19, 23, 0.62);
   text-shadow:
-    0 0 0.12em rgba(17, 19, 23, 0.22),
-    0 0 0.38em rgba(17, 19, 23, 0.12);
+    0 0 0.12em rgba(17, 19, 23, 0.28),
+    0 0 0.38em rgba(17, 19, 23, 0.16);
 }
 body.table-oro-felt .table-turn-clock-ring {
   background: conic-gradient(
     from -90deg,
-    rgba(17, 19, 23, 0.38) 0 calc(var(--clock-frac, 1) * 1turn),
-    rgba(17, 19, 23, 0.08) 0
+    rgba(17, 19, 23, 0.58) 0 calc(var(--clock-frac, 1) * 1turn),
+    rgba(17, 19, 23, 0.12) 0
   );
 }
 body.table-oro-felt .table-turn-clock.hot .table-turn-clock-num {
-  color: rgba(17, 19, 23, 0.5);
+  color: rgba(17, 19, 23, 0.72);
 }
 .coin-line { margin: 6px 0 2px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 /* Lobby coin line (Dec 13, 2026): compact, under the Multiplayer / Join room /
@@ -3098,10 +3098,11 @@ html[lang="es"] #btn-leave-lobby.lobby-exit-btn:focus-visible { width: 5.5rem; }
 .mode-banner.hidden, .turn-clock.hidden { display: none; }
 
 /* Smoking Break (Dec 29, 2026, Dannel): the remaining seconds ARE the table.
-   Huge translucent grey numerals fill the round felt, with a thin halo ring
-   that drains as the live deadline runs out. pointer-events none so taps,
-   drags, lay-offs, zoom, Close and Arrange stay on the cards. Sits on the
-   felt (::before) and under seats, piles and melds. */
+   Huge grey numerals fill the round felt, with a thin halo ring that drains
+   as the live deadline runs out. pointer-events none so taps, drags, lay-offs,
+   zoom, Close and Arrange stay on the cards. Sits on the felt (::before) and
+   under seats, piles and melds. Jan 1, 2027: the 0.22 wash was invisible on a
+   phone, so the print is strong enough to read while the clock ticks. */
 #game > #table .table-turn-clock {
   position: absolute; left: 50%; top: 50%;
   width: 100cqmin; height: 100cqmin;
@@ -3109,7 +3110,7 @@ html[lang="es"] #btn-leave-lobby.lobby-exit-btn:focus-visible { width: 5.5rem; }
   border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
   pointer-events: none; user-select: none;
-  z-index: 0;
+  z-index: 1;
   overflow: hidden;
   container-type: size;
 }
@@ -3123,8 +3124,8 @@ html[lang="es"] #btn-leave-lobby.lobby-exit-btn:focus-visible { width: 5.5rem; }
   pointer-events: none;
   background: conic-gradient(
     from -90deg,
-    rgba(200, 200, 200, 0.34) 0 calc(var(--clock-frac, 1) * 1turn),
-    rgba(200, 200, 200, 0.07) 0
+    rgba(236, 236, 236, 0.58) 0 calc(var(--clock-frac, 1) * 1turn),
+    rgba(236, 236, 236, 0.14) 0
   );
   -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 7px), #000 calc(100% - 6px));
   mask: radial-gradient(farthest-side, transparent calc(100% - 7px), #000 calc(100% - 6px));
@@ -3136,25 +3137,25 @@ html[lang="es"] #btn-leave-lobby.lobby-exit-btn:focus-visible { width: 5.5rem; }
   font-size: min(82cqh, 64cqw);
   line-height: 0.82;
   letter-spacing: -0.04em;
-  color: rgba(200, 200, 200, 0.22);
+  color: rgba(236, 236, 236, 0.62);
   text-shadow:
-    0 0 0.12em rgba(200, 200, 200, 0.28),
-    0 0 0.38em rgba(200, 200, 200, 0.16),
-    0 0 0.7em rgba(180, 180, 180, 0.10);
+    0 0 0.10em rgba(0, 0, 0, 0.28),
+    0 1px 0 rgba(0, 0, 0, 0.18),
+    0 0 0.38em rgba(236, 236, 236, 0.18);
   pointer-events: none;
 }
 .table-turn-clock.hot .table-turn-clock-num {
-  color: rgba(244, 190, 55, 0.24);
+  color: rgba(244, 190, 55, 0.72);
   text-shadow:
-    0 0 0.12em rgba(244, 190, 55, 0.28),
-    0 0 0.38em rgba(244, 190, 55, 0.16),
-    0 0 0.7em rgba(244, 190, 55, 0.10);
+    0 0 0.10em rgba(0, 0, 0, 0.28),
+    0 1px 0 rgba(0, 0, 0, 0.18),
+    0 0 0.38em rgba(244, 190, 55, 0.22);
 }
 .table-turn-clock.hot .table-turn-clock-ring {
   background: conic-gradient(
     from -90deg,
-    rgba(244, 190, 55, 0.32) 0 calc(var(--clock-frac, 1) * 1turn),
-    rgba(244, 190, 55, 0.07) 0
+    rgba(244, 190, 55, 0.62) 0 calc(var(--clock-frac, 1) * 1turn),
+    rgba(244, 190, 55, 0.14) 0
   );
 }
 .table-turn-clock.paused .table-turn-clock-num { opacity: 0.92; }

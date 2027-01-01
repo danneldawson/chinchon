@@ -48,7 +48,9 @@ test('table overlay markup sits on the felt inside #table and stays inert', () =
   const css = overlayCss();
   assert.match(css, /pointer-events:\s*none/);
   assert.match(css, /font-family:\s*"Baloo 2"/);
-  assert.match(css, /rgba\(200,\s*200,\s*200,\s*0\.2[0-5]?\)/);
+  assert.match(css, /z-index:\s*1/);
+  assert.match(css, /rgba\(236,\s*236,\s*236,\s*0\.6[0-9]?\)/);
+  assert.match(CSS, /#game > #table #center \{ z-index: 2; \}|#game > #table #center \{ z-index: 2/);
   assert.match(CSS, /@media \(prefers-reduced-motion: reduce\)[\s\S]*\.table-turn-clock/);
 });
 
