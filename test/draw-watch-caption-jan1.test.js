@@ -81,6 +81,13 @@ test('reduced motion skips travel and keeps an instant highlight plus caption', 
   assert.match(CSS, /@media \(prefers-reduced-motion: reduce\) \{\s*\.fly-card \{ transition: none !important; \}/);
 });
 
+function tableCanAct() {
+  const render = APP.slice(APP.indexOf('function render() {'), APP.indexOf('function renderReveal('));
+  const m = render.match(/const canAct = ([^;]+);/);
+  assert.ok(m, 'render computes whether the local player can act');
+  return new Function('live', `return (${m[1]});`);
+}
+
 test('playWatch uses the draw helpers, keeps stock faces hidden, and does not block taps', () => {
   const pw = APP.slice(APP.indexOf('async function playWatch()'), APP.indexOf('function ingestSteps('));
   assert.match(pw, /window\.__watchDrawFrom\(step\)/);
@@ -89,7 +96,11 @@ test('playWatch uses the draw helpers, keeps stock faces hidden, and does not bl
   assert.match(pw, /faceDown \? null : taken/, 'stock flyer never receives a card face');
   assert.match(pw, /const spectator = !!\(state\.view && state\.view\.spectator\);/);
   assert.match(pw, /const mine = !spectator && mySeat\(\) === step\.seat;/);
-  assert.match(APP, /const canAct = !!live\.isYourTurn;/);
+  const canAct = tableCanAct();
+  assert.strictEqual(canAct({ isYourTurn: true, spectator: false }), true, 'your live turn stays tappable');
+  assert.strictEqual(canAct({ isYourTurn: false, spectator: false }), false);
+  assert.strictEqual(canAct({ isYourTurn: true, spectator: true }), false, 'a spectator cannot tap');
+  assert.doesNotMatch(pw, /canAct\s*=/, 'the replay itself never locks controls');
   assert.match(CSS, /\.fly-card \{[^}]*pointer-events: none/);
   assert.match(CSS, /\.draw-caption \{[^}]*pointer-events: none/);
   assert.ok(HTML.includes('id="draw-caption"'), 'caption lives on the table');
