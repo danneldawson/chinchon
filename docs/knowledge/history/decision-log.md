@@ -648,7 +648,6 @@ that **have not been made yet** (see "Pending code changes" in `../README.md`).
 - Fix: rematch deals with `startMatchRound`, which continues R12 from the previous match's last dealer. A brand-new table still starts with seat 0. No new numbered ruling. Tests: `test/dealer-rotation-modes-dec29.test.js`.
 
 ### Fri Jan 1, 2027: level badge colour bands are 25 levels each
-- **D:** "Do it 25 each." Then clarified: green is levels **1-24**, not 0-24. Level **0** keeps its transparent outline-only badge (#149).
-- Bands, in order: **0** transparent outline; **1-24** green (Bastos); **25-49** red (Copas); **50-74** blue (Espadas); **75-99** gold (Oros); **100+** black Chinchon badge with gold rim. Each colour keeps its existing Version 2 fill and rim/double-line/dots. Golden Crown, silver, and bronze badges are unchanged.
+- **D:** "Do it 25 each." Then: green is **1-25**, not 0-24. Final bands, exactly 25 levels each: **0** transparent outline-only (#149); **1-25** green (Bastos); **26-50** red (Copas); **51-75** blue (Espadas); **76-100** gold (Oros); **101+** black Chinchon badge with gold rim. Each colour keeps its existing Version 2 fill and rim/double-line/dots. Golden Crown, silver, and bronze badges are unchanged.
 - Previous bands were 0-9 green, 10-24 red, 25-49 blue, 50-99 gold, 100+ black.
 - *Code status:* in code on branch `cursor/level-badge-bands-25-ab2a`, not merged, not deployed. Source of truth: `levelBadgeBand` in `public/app.js`. Tests: `test/level-badges-dec27.test.js`. Full `npm test` on Node 24: 1614 pass, 0 fail.

@@ -25,7 +25,7 @@ function loadBadgeFns() {
 test('levelBadgeBand maps 25-level colour bands with exact Version 2 hexes', () => {
   const { levelBadgeBand } = loadBadgeFns();
   assert.deepStrictEqual(
-    [0, 1, 24, 25, 49, 50, 74, 75, 99, 100].map((n) => {
+    [0, 1, 25, 26, 50, 51, 75, 76, 100, 101].map((n) => {
       const b = levelBadgeBand(n);
       return [b.band, b.fill, b.stroke, b.rim, b.dbl, b.dots];
     }),
@@ -50,15 +50,15 @@ test('badge SVG fills follow the Jan 1 2027 band boundaries', () => {
   assert.match(zero, /level-badge-zero/);
   assert.doesNotMatch(zero, /fill="#025b28"/);
   assert.match(levelBadgeSvg(1), /fill="#f4f1ea".*fill="#025b28"/);
-  assert.match(levelBadgeSvg(24), /fill="#f4f1ea".*fill="#025b28"/);
-  assert.match(levelBadgeSvg(25), /fill="#6e0006"/);
-  assert.match(levelBadgeSvg(49), /fill="#6e0006"/);
-  assert.match(levelBadgeSvg(50), /fill="#002e72"/);
-  assert.match(levelBadgeSvg(74), /fill="#002e72"/);
-  assert.match(levelBadgeSvg(75), /fill="#735308"/);
-  assert.match(levelBadgeSvg(99), /fill="#735308"/);
-  assert.match(levelBadgeSvg(100), /fill="#1a1d24"/);
-  assert.match(levelBadgeSvg(100), /stroke="#F4BE37"/);
+  assert.match(levelBadgeSvg(25), /fill="#f4f1ea".*fill="#025b28"/);
+  assert.match(levelBadgeSvg(26), /fill="#6e0006"/);
+  assert.match(levelBadgeSvg(50), /fill="#6e0006"/);
+  assert.match(levelBadgeSvg(51), /fill="#002e72"/);
+  assert.match(levelBadgeSvg(75), /fill="#002e72"/);
+  assert.match(levelBadgeSvg(76), /fill="#735308"/);
+  assert.match(levelBadgeSvg(100), /fill="#735308"/);
+  assert.match(levelBadgeSvg(101), /fill="#1a1d24"/);
+  assert.match(levelBadgeSvg(101), /stroke="#F4BE37"/);
 });
 
 test('levelBadgeSvg renders horizontal 96x60 viewBox at 38x24 and 96x60 with dynamic numbers', () => {
@@ -69,12 +69,12 @@ test('levelBadgeSvg renders horizontal 96x60 viewBox at 38x24 and 96x60 with dyn
   assert.match(s4, /fill="#f4f1ea".*fill="#025b28"/);
   assert.match(s4, />4<\/text>/);
 
-  const s100 = levelBadgeSvg(100, { large: true });
-  assert.match(s100, /width="96" height="60"/);
-  assert.match(s100, /level-badge-lg/);
-  assert.match(s100, /fill="#1a1d24"/);
-  assert.match(s100, /stroke="#F4BE37" stroke-width="2\.2"/);
-  assert.match(s100, />100<\/text>/);
+  const s101 = levelBadgeSvg(101, { large: true });
+  assert.match(s101, /width="96" height="60"/);
+  assert.match(s101, /level-badge-lg/);
+  assert.match(s101, /fill="#1a1d24"/);
+  assert.match(s101, /stroke="#F4BE37" stroke-width="2\.2"/);
+  assert.match(s101, />101<\/text>/);
 
   const seat = seatLevelHtml({ level: 37 }, 'div');
   assert.match(seat, /^<div class="seat-level" aria-label="Level 37" title="Level 37"><svg /);
