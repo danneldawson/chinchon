@@ -59,7 +59,16 @@ test('lobby card sits directly under The Red Table and copy covers EN/ES', () =>
   assert.match(APP, /potmTiebreak: 'Desempate'/);
   assert.match(APP, /potmWatching: '\{n\} watching'/);
   assert.match(APP, /potmWatching: '\{n\} mirando'/);
-  assert.match(APP, /levelBadgeSvg\(row\.level \|\| 0, \{ crown \}\)/);
+  assert.match(APP, /levelBadgeSvg\(row\.level \|\| 0, \{ crown, solid: true \}\)/);
+  assert.match(APP, /potmWinOne: 'win'/);
+  assert.match(APP, /potmGameOne: 'partida'/);
+  assert.match(HTML, /id="btn-potm-photo-pick"/);
+  assert.match(HTML, /class="potm-photo-input"/);
+  assert.match(APP, /potmPhotoAdd: 'Add photo'/);
+  assert.match(APP, /potmPhotoAdd: 'Añadir foto'/);
+  assert.match(APP, /potmPhotoChange: 'Change photo'/);
+  assert.match(APP, /potmPhotoChange: 'Cambiar foto'/);
+  assert.match(CSS, /\.potm-watch-btn/);
   assert.match(CSS, /#F4BE37/);
   assert.match(CSS, /#111317/);
   assert.match(HTML, /id="lobby-potm-watching"/);

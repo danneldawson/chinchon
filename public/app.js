@@ -199,6 +199,13 @@ const I18N = {
     potmEmpty: 'No monthly XP yet.',
     potmXp: '{n} XP',
     potmGames: '{w} wins · {g} games',
+    potmWinOne: 'win',
+    potmWinMany: 'wins',
+    potmGameOne: 'game',
+    potmGameMany: 'games',
+    potmThisMonth: 'This month',
+    potmPhotoAdd: 'Add photo',
+    potmPhotoChange: 'Change photo',
     potmCrowned: 'Last month: {name}',
     potmTiebreak: 'Tiebreak',
     potmTiebreakPending: 'Tiebreak pending',
@@ -663,6 +670,13 @@ const I18N = {
     potmEmpty: 'Todavía no hay XP de este mes.',
     potmXp: '{n} XP',
     potmGames: '{w} victorias · {g} partidas',
+    potmWinOne: 'victoria',
+    potmWinMany: 'victorias',
+    potmGameOne: 'partida',
+    potmGameMany: 'partidas',
+    potmThisMonth: 'Este mes',
+    potmPhotoAdd: 'Añadir foto',
+    potmPhotoChange: 'Cambiar foto',
     potmCrowned: 'Mes pasado: {name}',
     potmTiebreak: 'Desempate',
     potmTiebreakPending: 'Desempate pendiente',
@@ -4429,7 +4443,7 @@ function levelBadgeSvg(level, opts) {
   const large = !!(opts && opts.large);
   const fs = s.length <= 1 ? 36 : s.length === 2 ? 34 : s.length === 3 ? 29 : 23;
   // Dec 31, 2026 (Dannel): the level 0 badge is transparent, only its outline and number show.
-  const zero = n === 0;
+  const zero = n === 0 && !(opts && opts.solid);
   const bg = zero ? '' : b.rim
     ? `<rect x="1" y="1" width="94" height="58" rx="10" fill="#f4f1ea"/><rect x="2.6" y="2.6" width="90.8" height="54.8" rx="8.6" fill="${b.fill}"/>`
     : `<rect x="2" y="2" width="92" height="56" rx="9" fill="${b.fill}"/>`;
@@ -8452,11 +8466,18 @@ function potmAvatarHtml(row) {
   if (row && row.photoUrl) return `<img class="potm-avatar" src="${escapeHtml(row.photoUrl)}" alt="">`;
   return `<span class="potm-avatar" aria-hidden="true">${initial}</span>`;
 }
+function potmCountLabel(n, oneKey, manyKey) {
+  const count = Math.max(0, Math.floor(Number(n) || 0));
+  return `${count} ${t(count === 1 ? oneKey : manyKey)}`;
+}
+function potmGamesLabel(row) {
+  return `${potmCountLabel(row && row.wins, 'potmWinOne', 'potmWinMany')} · ${potmCountLabel(row && row.games, 'potmGameOne', 'potmGameMany')}`;
+}
 function potmRowHtml(row, extra) {
   if (!row) return '';
-  const games = t('potmGames').replace('{w}', String(row.wins || 0)).replace('{g}', String(row.games || 0));
+  const games = potmGamesLabel(row);
   const crown = wearsGoldenCrown(row.accountId);
-  const badge = `<span class="potm-badge" title="${escapeHtml(levelAriaLabel(row.level || 0, crown))}" aria-label="${escapeHtml(levelAriaLabel(row.level || 0, crown))}">${levelBadgeSvg(row.level || 0, { crown })}</span>`;
+  const badge = `<span class="potm-badge" title="${escapeHtml(levelAriaLabel(row.level || 0, crown))}" aria-label="${escapeHtml(levelAriaLabel(row.level || 0, crown))}">${levelBadgeSvg(row.level || 0, { crown, solid: true })}</span>`;
   return `<span class="potm-row">${potmAvatarHtml(row)}<span>${escapeHtml(row.name || '')}</span>${badge}<span class="dim">${escapeHtml(games)}</span><span class="potm-xp">${escapeHtml(t('potmXp').replace('{n}', String(row.xp || 0)))}</span>${extra || ''}</span>`;
 }
 async function loadPlayerOfMonth() {
@@ -8484,13 +8505,15 @@ async function renderPlayerOfMonth() {
       const me = board.you && board.you.accountId;
       const canSit = !!(me && (board.tiebreak.players || []).some((p) => p.accountId === me));
       $('btn-potm-sit').classList.toggle('hidden', !canSit);
+      $('btn-potm-sit').disabled = !canSit;
     }
   }
   if ($('potm-panel') && !$('potm-panel').classList.contains('hidden')) paintPotmPanel(board);
 }
 function paintPotmPanel(board) {
   if (!board) return;
-  $('potm-title').textContent = t('potmCrownTitle');
+  const titleText = $('potm-title') && $('potm-title').querySelector('[data-i18n="potmCrownTitle"]');
+  if (titleText) titleText.textContent = t('potmCrownTitle');
   if ($('potm-subtitle')) $('potm-subtitle').textContent = t('potmTitle');
   const crowned = $('potm-crowned');
   if (board.crowned) {
@@ -8500,9 +8523,10 @@ function paintPotmPanel(board) {
   const fullTb = $('potm-tiebreak-full');
   if (board.tiebreak && board.tiebreak.status === 'pending') {
     fullTb.classList.remove('hidden');
-    fullTb.innerHTML = `<strong>${escapeHtml(t('potmTiebreakPending'))}</strong>` + (board.tiebreak.players || []).map((p) => potmRowHtml(p)).join('')
+    fullTb.innerHTML = `<strong>${escapeHtml(t('potmTiebreakPending'))}</strong>` + (board.tiebreak.month ? `<span class="dim"> · ${escapeHtml(board.tiebreak.month)}</span>` : '') + (board.tiebreak.players || []).map((p) => potmRowHtml(p)).join('')
       + `<p class="potm-watching">${escapeHtml(potmWatchingLabel(board.tiebreak.watchingCount))}</p>`;
   } else fullTb.classList.add('hidden');
+  if ($('potm-month-label')) $('potm-month-label').textContent = t('potmThisMonth');
   const list = $('potm-leaders');
   list.innerHTML = (board.leaders || []).map((row) => {
     const adminBtn = board.you && board.you.admin && row.hasPhoto
@@ -8511,7 +8535,23 @@ function paintPotmPanel(board) {
     return `<li>${potmRowHtml(row, adminBtn)}</li>`;
   }).join('') || `<li class="dim">${escapeHtml(t('potmEmpty'))}</li>`;
   const box = $('potm-photo-box');
-  box.classList.toggle('hidden', !(board.you && board.you.signedIn));
+  const signed = !!(board.you && board.you.signedIn);
+  box.classList.toggle('hidden', !signed);
+  if (signed) paintPotmPhotoBox(board.you);
+}
+function paintPotmPhotoBox(you) {
+  const hasPhoto = !!(you && you.hasPhoto && you.photoUrl);
+  const preview = $('potm-photo-preview');
+  if (preview) {
+    preview.innerHTML = hasPhoto
+      ? `<img class="potm-avatar" src="${escapeHtml(you.photoUrl)}" alt="">`
+      : '';
+    preview.classList.toggle('hidden', !hasPhoto);
+  }
+  const pick = $('btn-potm-photo-pick');
+  if (pick) pick.textContent = hasPhoto ? t('potmPhotoChange') : t('potmPhotoAdd');
+  const remove = $('btn-potm-photo-remove');
+  if (remove) remove.classList.toggle('hidden', !hasPhoto);
 }
 async function openPotmPanel() {
   await loadPlayerOfMonth();
@@ -8527,6 +8567,9 @@ if ($('btn-potm-sit')) $('btn-potm-sit').onclick = async () => {
 if ($('btn-potm-watch')) $('btn-potm-watch').onclick = async () => {
   const res = await postJson('/api/player-of-month/watch', { lobbyToken: state.lobbyToken, name: state.lobbyName }).then((r) => r.json()).catch(() => null);
   if (res && res.code && res.seatId) enterTableRoom(res.code, res.seatId);
+};
+if ($('btn-potm-photo-pick')) $('btn-potm-photo-pick').onclick = () => {
+  if ($('potm-photo-input')) $('potm-photo-input').click();
 };
 if ($('potm-photo-input')) $('potm-photo-input').onchange = async () => {
   const file = $('potm-photo-input').files && $('potm-photo-input').files[0];

@@ -4393,8 +4393,8 @@ body.table-red-hot #game > #table .shuffled-felt-readout span:not(:last-child)::
 /* Player of the Month (Jan 1, 2027): Spanish Oros Gold, under The Red Table. */
 #lobby-main #lobby-potm,
 #lobby-main #lobby-potm-tiebreak {
-  margin: var(--lobby-section-gap) 0;
-  padding: var(--lobby-card-pad);
+  margin: 8px 0;
+  padding: 10px 12px;
   border-radius: 12px;
   background: linear-gradient(180deg, #F7DC8C, #F4BE37);
   color: #111317;
@@ -4405,17 +4405,46 @@ body.table-red-hot #game > #table .shuffled-felt-readout span:not(:last-child)::
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 4px;
+  gap: 2px;
   background: transparent;
   border: 0;
   color: #111317;
   padding: 0;
   text-align: left;
 }
-.lobby-potm-kicker { font-weight: 800; letter-spacing: 0.02em; }
+.lobby-potm-kicker, .potm-heading h3 {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-weight: 800; letter-spacing: 0.01em;
+  font-size: 1.35rem; line-height: 1.15; color: #111317;
+}
+.potm-crown-icon {
+  width: 1.15em; height: 0.9em; flex: 0 0 auto;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 24'%3E%3Cpath d='M2 8 L8 16 L16 4 L24 16 L30 8 L28 22 L4 22 Z' fill='%23C9951E' stroke='%238a6410' stroke-width='1.4'/%3E%3Ccircle cx='2' cy='8' r='2' fill='%23F4BE37'/%3E%3Ccircle cx='16' cy='4' r='2' fill='%23F4BE37'/%3E%3Ccircle cx='30' cy='8' r='2' fill='%23F4BE37'/%3E%3C/svg%3E") center / contain no-repeat;
+}
 .lobby-potm-sub, .potm-subtitle { font-size: 0.82em; font-weight: 600; opacity: 0.86; }
 .potm-heading { display: flex; flex-direction: column; gap: 2px; }
 .potm-heading h3 { margin: 0; }
+.potm-month-label { margin: 10px 0 0; font-weight: 800; }
+.potm-badge .level-badge-svg { opacity: 1; }
+.potm-watch-btn, #btn-potm-sit {
+  background: #111317; color: #F7DC8C; border: 2px solid #111317;
+  font-weight: 800; border-radius: 999px; padding: 6px 14px;
+}
+#btn-potm-sit { background: #fffaf0; color: #111317; }
+.potm-photo-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+.potm-photo-input {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+.potm-photo-add {
+  background: #F4BE37; color: #111317; border: 1px solid #C9951E;
+  font-weight: 800; border-radius: 999px; padding: 8px 14px;
+}
+.potm-photo-remove {
+  background: transparent; color: #111317; border: 0; padding: 4px 0;
+  font-weight: 700; text-decoration: underline; cursor: pointer;
+}
+.potm-photo-preview.hidden { display: none; }
 .lobby-potm-lead { display: flex; align-items: center; gap: 8px; font-weight: 700; flex-wrap: wrap; }
 .lobby-potm-lead .potm-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; width: 100%; }
 .lobby-potm-lead .potm-xp { margin-left: auto; white-space: nowrap; }

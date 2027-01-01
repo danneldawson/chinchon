@@ -88,4 +88,8 @@ test('the level 0 badge is transparent: no background, outline and number only (
   const one = levelBadgeSvg(1);
   assert.doesNotMatch(one, /level-badge-zero/);
   assert.match(one, /fill="#025b28"/);
+  const solidZero = levelBadgeSvg(0, { solid: true, crown: true });
+  assert.doesNotMatch(solidZero, /level-badge-zero/);
+  assert.match(solidZero, /fill="#025b28"/);
+  assert.match(solidZero, /golden-crown-mark/);
 });
