@@ -22,26 +22,43 @@ function loadBadgeFns() {
   return ctx;
 }
 
-test('levelBadgeBand maps all 5 locked bands with exact Version 2 hexes', () => {
+test('levelBadgeBand maps 25-level colour bands with exact Version 2 hexes', () => {
   const { levelBadgeBand } = loadBadgeFns();
   assert.deepStrictEqual(
-    [0, 9, 10, 24, 25, 49, 50, 99, 100, 250].map((n) => {
+    [0, 1, 24, 25, 49, 50, 74, 75, 99, 100].map((n) => {
       const b = levelBadgeBand(n);
       return [b.band, b.fill, b.stroke, b.rim, b.dbl, b.dots];
     }),
     [
       ['bastos', '#025b28', '#f4f1ea', true, false, false],
       ['bastos', '#025b28', '#f4f1ea', true, false, false],
+      ['bastos', '#025b28', '#f4f1ea', true, false, false],
       ['copas', '#6e0006', '#f4f1ea', false, true, false],
       ['copas', '#6e0006', '#f4f1ea', false, true, false],
       ['espadas', '#002e72', '#f4f1ea', false, true, true],
       ['espadas', '#002e72', '#f4f1ea', false, true, true],
       ['oros', '#735308', '#f4f1ea', false, true, true],
       ['oros', '#735308', '#f4f1ea', false, true, true],
-      ['chinchon', '#1a1d24', '#F4BE37', false, true, true],
       ['chinchon', '#1a1d24', '#F4BE37', false, true, true],
     ],
   );
+});
+
+test('badge SVG fills follow the Jan 1 2027 band boundaries', () => {
+  const { levelBadgeSvg } = loadBadgeFns();
+  const zero = levelBadgeSvg(0);
+  assert.match(zero, /level-badge-zero/);
+  assert.doesNotMatch(zero, /fill="#025b28"/);
+  assert.match(levelBadgeSvg(1), /fill="#f4f1ea".*fill="#025b28"/);
+  assert.match(levelBadgeSvg(24), /fill="#f4f1ea".*fill="#025b28"/);
+  assert.match(levelBadgeSvg(25), /fill="#6e0006"/);
+  assert.match(levelBadgeSvg(49), /fill="#6e0006"/);
+  assert.match(levelBadgeSvg(50), /fill="#002e72"/);
+  assert.match(levelBadgeSvg(74), /fill="#002e72"/);
+  assert.match(levelBadgeSvg(75), /fill="#735308"/);
+  assert.match(levelBadgeSvg(99), /fill="#735308"/);
+  assert.match(levelBadgeSvg(100), /fill="#1a1d24"/);
+  assert.match(levelBadgeSvg(100), /stroke="#F4BE37"/);
 });
 
 test('levelBadgeSvg renders horizontal 96x60 viewBox at 38x24 and 96x60 with dynamic numbers', () => {
@@ -61,7 +78,7 @@ test('levelBadgeSvg renders horizontal 96x60 viewBox at 38x24 and 96x60 with dyn
 
   const seat = seatLevelHtml({ level: 37 }, 'div');
   assert.match(seat, /^<div class="seat-level" aria-label="Level 37" title="Level 37"><svg /);
-  assert.match(seat, /fill="#002e72"/);
+  assert.match(seat, /fill="#6e0006"/);
   assert.match(seat, />37<\/text>/);
   assert.strictEqual(seatLevelHtml({ level: null }, 'div'), '');
   const crowned = levelBadgeSvg(4, { crown: true });

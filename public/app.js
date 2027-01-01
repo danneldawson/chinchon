@@ -4646,12 +4646,13 @@ if (typeof document !== "undefined") {
 }
 
 // Horizontal coloured-background level card badges (Dec 27, 2026, Dannel locked Version 2).
-// 5 bands: 0-9 Bastos, 10-24 Espadas, 25-49 Copas, 50-99 Oros, 100+ Chinchon.
+// Jan 1, 2027 (Dannel): 25-level colour bands. Level 0 stays the transparent outline (#149).
+// 1-24 Bastos (green), 25-49 Copas (red), 50-74 Espadas (blue), 75-99 Oros (gold), 100+ Chinchon.
 function levelBadgeBand(level) {
   const n = Math.max(0, Math.floor(Number(level) || 0));
-  if (n < 10) return { band: 'bastos', fill: '#025b28', stroke: '#f4f1ea', outerW: 1.8, rim: true, dbl: false, dots: false };
-  if (n < 25) return { band: 'copas', fill: '#6e0006', stroke: '#f4f1ea', outerW: 1.8, rim: false, dbl: true, dots: false };
-  if (n < 50) return { band: 'espadas', fill: '#002e72', stroke: '#f4f1ea', outerW: 1.8, rim: false, dbl: true, dots: true };
+  if (n < 25) return { band: 'bastos', fill: '#025b28', stroke: '#f4f1ea', outerW: 1.8, rim: true, dbl: false, dots: false };
+  if (n < 50) return { band: 'copas', fill: '#6e0006', stroke: '#f4f1ea', outerW: 1.8, rim: false, dbl: true, dots: false };
+  if (n < 75) return { band: 'espadas', fill: '#002e72', stroke: '#f4f1ea', outerW: 1.8, rim: false, dbl: true, dots: true };
   if (n < 100) return { band: 'oros', fill: '#735308', stroke: '#f4f1ea', outerW: 1.8, rim: false, dbl: true, dots: true };
   return { band: 'chinchon', fill: '#1a1d24', stroke: '#F4BE37', outerW: 2.2, rim: false, dbl: true, dots: true };
 }
