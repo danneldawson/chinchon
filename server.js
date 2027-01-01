@@ -43,6 +43,9 @@ const promoCodesMod = require('./src/promo-codes');
 const translateMod = require('./src/translate');
 const mailerMod = require('./src/mailer');
 const guided = require('./src/guided-tutorial'); // scripted three-lesson tutorial (Dec 13, 2026)
+const potmMod = require('./src/player-of-month');
+const potmPhotoMod = require('./src/player-photo');
+const potmConfig = require('./src/player-of-month-config');
 
 // Accounts (Nov 29, 2026): email code sign-in, one permanent name, XP. Stored
 // in accounts.json beside rooms.json (Railway volume). Guests play as before.
@@ -56,6 +59,9 @@ const announcements = announcementsMod.createStore({ file: announcementsMod.anno
 if (announcements.file) announcements.load();
 const promoCodes = promoCodesMod.createStore({ file: promoCodesMod.promoCodesFileFromEnv() });
 promoCodes.load();
+const playerOfMonth = potmMod.createStore({ file: potmMod.playerOfMonthFileFromEnv() });
+if (playerOfMonth.file) playerOfMonth.load();
+const playerPhotos = potmPhotoMod.createPhotoStore({ dir: potmPhotoMod.photoDirFromEnv() });
 const mailer = mailerMod.createMailer();
 let translateFetch = (...args) => globalThis.fetch(...args);
 function isOwnerAccount(accountId) {
@@ -391,7 +397,7 @@ function waitingRoomWithHandles(room, seatId) {
   if (view && Array.isArray(view.seatCards)) {
     view.seatCards = view.seatCards.map((c) => {
       const p = (room.players || []).find((x) => x.seat === c.seat);
-      return { ...c, handle: p ? mentionHandleFor(p) : null };
+      return { ...c, handle: p ? mentionHandleFor(p) : null, accountId: p && p.accountId ? p.accountId : null, goldenCrown: wearsGoldenCrown(p && p.accountId) };
     });
   }
   return view;
@@ -431,6 +437,7 @@ function lobbyState(token, canBig) {
     build: assetVersion(),
     v: lobbyRevision(),
     members: lobbyNames(token),
+    goldenCrownAccountId: goldenCrownAccountId(),
     total: lobby.members.size,
     youIn: !!(token && lobby.members.has(token)),
     chat: lobby.chat.map(lobbyChatOut),
@@ -484,6 +491,7 @@ function seatHoldsPlayer(room, { accountId = null, lobbyToken = null } = {}) {
 
 function rejectShuffledWithoutPass(req, res, room, body = {}) {
   if (!room || !room.shuffledPlay) return false;
+  if (room.potmTiebreak) return false;
   const me = requestAccount(req);
   if (me && canUseShuffledPlay(me.id)) return false;
   // A signed-in free account already seated by Quick Play keeps that seat
@@ -671,7 +679,15 @@ function startFreshMatch(room) {
     if (room.pending) room.pending.until = Date.now() + MULTI_COUNTDOWN_MS;
     return true;
   }
-  if (room.shuffledPlay) fillShuffledBots(room, { finishing: true });
+  if (room.potmTiebreak) {
+    const need = (room.potmTiedIds || []).length;
+    const seatedIds = humans.map((p) => p.accountId).filter(Boolean);
+    if (seatedIds.length < need || !(room.potmTiedIds || []).every((id) => seatedIds.includes(id))) {
+      if (room.pending) room.pending.hold = true;
+      return true;
+    }
+  }
+  if (room.shuffledPlay && !room.potmTiebreak) fillShuffledBots(room, { finishing: true });
   // R65 (Dec 28, 2026): a lone host at countdown expiry gets one default bot
   // (Wanape.Bot, the free Play solo bot) and the match starts in the room's
   // chosen mode and deck. A second human joining before expiry still plays
@@ -688,7 +704,10 @@ function startFreshMatch(room) {
   }
   // Solo mode rooms are started immediately in createRoom, so we should never get here.
   room.match = matchMod.createMatch(room.players.map((p) => p.name), roomGameMode(room), roomEliminationScore(room));
-  room.state = turn.startRound(room.players.length, dealRng);
+  // Tiebreak: the high-XP host deals. The engine's mano is the next seat, so
+  // the dealer cannot also lead.
+  const dealerSeat = room.potmTiebreak ? Math.max(0, room.players.findIndex((p) => p.id === room.hostId)) : null;
+  room.state = turn.startRound(room.players.length, dealRng, dealerSeat);
   stampGameMode(room);
   stampElimination(room);
   rotateHispaniaBack(room);
@@ -2061,8 +2080,18 @@ function shuffledMatchLive(room) {
 
 function chargeShuffledAbandon(room, seat) {
   if (!shuffledMatchLive(room) || !seat || seat.isBot || !seat.accountId) return null;
+  // Tiebreak tables never charge the Red Table abandon penalty.
+  if (room.potmTiebreak) return null;
   const key = `shuffled-abandon:${room.code}:${room.startedAt || 0}`;
-  return accounts.addXp(seat.accountId, -shuffledPlay.ABANDON_XP, key);
+  const before = accounts.get(seat.accountId);
+  const beforeXp = before ? (before.xp || 0) : 0;
+  const result = accounts.addXp(seat.accountId, -shuffledPlay.ABANDON_XP, key);
+  const after = accounts.get(seat.accountId);
+  const delta = after ? (after.xp || 0) - beforeXp : 0;
+  if (result && !result.duplicate && delta) {
+    playerOfMonth.recordPlayXp({ accountId: seat.accountId, delta, at: Date.now(), key });
+  }
+  return result;
 }
 
 function pruneClosedShuffled(now = Date.now()) {
@@ -2103,6 +2132,9 @@ function closeShuffledRoomByHost(room, hostSeat) {
   if (!room || !room.shuffledPlay) return null;
   const others = (room.players || []).filter((p) => p && !p.isBot && (!hostSeat || p.id !== hostSeat.id));
   const abandon = hostSeat ? chargeShuffledAbandon(room, hostSeat) : null;
+  if (room.potmTiebreak && room.potmMonth) {
+    playerOfMonth.forceFallback(room.potmMonth, Date.now(), potmLookup);
+  }
   room.gone = true;
   closedShuffled.set(room.code, { at: Date.now(), hostLeft: true });
   rooms.delete(room.code);
@@ -2113,19 +2145,65 @@ function closeShuffledRoomByHost(room, hostSeat) {
   return { abandon, others: others.length };
 }
 
+function potmLookup(accountId) {
+  const a = accounts.get(accountId);
+  if (!a) return null;
+  return { name: a.name, handle: a.handle || null, level: accounts.levelOf(accountId) };
+}
+function potmRealXp(accountId) {
+  const a = accounts.get(accountId);
+  return a ? Math.max(0, Math.floor(Number(a.xp) || 0)) : 0;
+}
+function goldenCrownAccountId() {
+  playerOfMonth.board({ lookup: potmLookup, realXpOf: potmRealXp });
+  return playerOfMonth.reigningAccountId();
+}
+function wearsGoldenCrown(accountId) {
+  return !!(accountId && accountId === goldenCrownAccountId());
+}
+function recordMonthlyMatch(room, key, awards) {
+  if (!room || room.potmTiebreak || !room.match) return;
+  const xpByAccount = {};
+  for (const a of awards || []) {
+    if (a && a.accountId) xpByAccount[a.accountId] = a.xp;
+  }
+  playerOfMonth.recordMatch({
+    matchKey: key,
+    at: Date.now(),
+    winnerSeat: room.match.winner,
+    seats: room.players.map((pl, i) => ({
+      accountId: pl.accountId,
+      isBot: !!pl.isBot,
+      spectator: !!pl.spectator,
+      skip: !!(pl.suspended || lostXpToStandIn(room.match, i)),
+    })),
+    xpByAccount,
+  });
+}
+
 function awardMatchXp(room) {
   const match = room.match;
   if (!match || !match.gameOver || match.xp) return match && match.xp;
+  const key = `${room.code}:${room.startedAt || 0}`;
+  // Tiebreak crowns the winner and writes no lifetime or monthly XP.
+  if (room.potmTiebreak) {
+    match.xp = [];
+    if (Number.isInteger(match.winner) && room.players[match.winner] && room.players[match.winner].accountId) {
+      playerOfMonth.crownTiebreakWinner(room.potmMonth, room.players[match.winner].accountId);
+    }
+    if (!match.botXp) match.botXp = botRecords.recordMatch(match, room.players);
+    return match.xp;
+  }
   // A suspended player's seat earns no XP; nor does a seat a stand-in bot
   // played STANDIN_XP_ROUNDS rounds for (Dec 14, 2026).
   const awardOpts = {};
   if (room.shuffledPlay && shuffledPlay.isWinXpTier(room.winXp)) awardOpts.winXp = room.winXp;
   const awards = xpMod.matchAwards(match, room.players.map((pl, i) => (pl.suspended || lostXpToStandIn(match, i) ? { ...pl, accountId: null } : pl)), awardOpts);
-  const key = `${room.code}:${room.startedAt || 0}`;
   match.xp = awards.map((a) => {
     const r = accounts.addXp(a.accountId, a.xp, key) || {};
     return { seat: a.seat, accountId: a.accountId, xp: a.xp, reason: a.reason, total: r.xp || 0, level: r.level || 0, levelUp: !!r.levelUp };
   });
+  recordMonthlyMatch(room, key, awards);
   if (!match.botXp) match.botXp = botRecords.recordMatch(match, room.players);
   return match.xp;
 }
@@ -2288,6 +2366,19 @@ function assetVersion() {
   } catch { return '1'; }
 }
 
+function roomViewer(room, seatId) {
+  if (!room || !seatId) return null;
+  const seated = (room.players || []).find((p) => p.id === seatId);
+  if (seated) return seated;
+  return (room.watchers || []).find((w) => w.id === seatId) || null;
+}
+
+// Live Tiebreak audience: connected watchers only, never the seated players.
+function watchingCount(room, now = Date.now()) {
+  if (!room || !room.potmTiebreak) return 0;
+  return (room.watchers || []).filter((w) => w && now - (w.lastSeen || 0) < CONNECTED_MS).length;
+}
+
 function serialize(room, seatId, since, clockOpts) {
   // Auto-start a pending room once its window elapses (no hold). Handles both
   // rematch pending and a freshly created room's countdown.
@@ -2305,10 +2396,10 @@ function serialize(room, seatId, since, clockOpts) {
   if (room.gone) return { gone: true, code: room.code };
   noteGameOver(room);
   if (!state) {
-      const viewer = players.find((p) => p.id === seatId);
+      const viewer = roomViewer(room, seatId);
       // No seat (or an unknown one) sees no private cards: -1 matches nobody.
       // It used to fall back to seat 0, which handed out that player's hand.
-      const viewerSeat = viewer ? viewer.seat : -1;
+      const viewerSeat = viewer && !viewer.spectator ? viewer.seat : -1;
       const opponents = players.map((p, i) => ({
               seat: p.seat,
               name: p.name,
@@ -2318,6 +2409,8 @@ function serialize(room, seatId, since, clockOpts) {
               botEmoji: p.bot ? (p.bot.emoji || '') : '',
               botColor: p.bot ? p.bot.color : (/\\.Bot$/i.test(p.name || '') ? '#7c4dff' : ''),
               level: (p.accountId && !p.isBot) ? accounts.levelOf(p.accountId) : null,
+              accountId: (!p.isBot && p.accountId) ? p.accountId : null,
+              goldenCrown: wearsGoldenCrown(p.accountId),
               out: false,
               spectator: !!p.spectator,
               away: false,
@@ -2375,6 +2468,9 @@ function serialize(room, seatId, since, clockOpts) {
         hostId: null,
         isHost: !!viewer && viewer.id === room.hostId,
         spectator: !!viewer && !!viewer.spectator,
+        potmTiebreak: !!room.potmTiebreak,
+        watchingCount: watchingCount(room),
+        goldenCrownAccountId: goldenCrownAccountId(),
         voiceLink: room.voiceLink || null,
         waiting: waitingView(room),
         ...pauseView(room),
@@ -2405,11 +2501,12 @@ function serialize(room, seatId, since, clockOpts) {
         ...steps.stepsFor(room, since, viewerSeat),
       };
     }
-  const viewer = players.find((p) => p.id === seatId);
+  const viewer = roomViewer(room, seatId);
   // Dec 9, 2026: no seat, or a seat id not in this room, sees no private cards
   // (hand, lay-off cards, own stock draws). The old fallback was seat 0, so
   // anyone with the room code could read the first player's hand.
-  const viewerSeat = viewer ? viewer.seat : -1;
+  // Watch-only spectators reuse the same rule: they never receive a hidden hand.
+  const viewerSeat = viewer && !viewer.spectator ? viewer.seat : -1;
   const hand = viewerSeat >= 0 ? (state.hands[viewerSeat] || []) : [];
 
   const opponents = players.map((p, i) => ({
@@ -2423,6 +2520,8 @@ function serialize(room, seatId, since, clockOpts) {
     // Dec 9 (Dannel): a signed-in player's level shows under their name.
     // Dec 18 (Dannel): family bots show their level and seat card too (ChinOne never levels).
     level: (p.accountId && !p.isBot) ? accounts.levelOf(p.accountId) : (p.isBot && p.bot && !p.bot.beginner ? (botRecords.get(p.bot.name) || { level: 0 }).level : null),
+    accountId: (!p.isBot && p.accountId) ? p.accountId : null,
+    goldenCrown: wearsGoldenCrown(p.accountId),
     botCard: (p.isBot && p.bot && !p.bot.beginner) ? (() => { const rec = botRecords.get(p.bot.name) || { games: 0, wins: 0, xp: 0, level: 0 }; return { name: p.bot.name, emoji: p.bot.emoji, color: p.bot.color, level: rec.level, games: rec.games, wins: rec.wins, xp: rec.xp, bio: p.bot.bio || null }; })() : null,
     out: match.players[i].out,
     spectator: !!p.spectator,
@@ -2510,6 +2609,9 @@ function serialize(room, seatId, since, clockOpts) {
     hostId: null, // never broadcast — isHost below is the only signal clients need
     isHost: !!viewer && viewer.id === room.hostId,
     spectator: !!viewer && !!viewer.spectator,
+    potmTiebreak: !!room.potmTiebreak,
+    watchingCount: watchingCount(room),
+    goldenCrownAccountId: goldenCrownAccountId(),
     voiceLink: room.voiceLink || null,
     closingSeat: closingSeatOf(room),
     finalTable: (match.gameOver || state.phase === 'roundEnd') && room.lastTable ? room.lastTable : null,
@@ -2766,6 +2868,25 @@ function sendPublicFile(req, res, filePath, data) {
 // already answers 400/404 for missing fields. A body over 1 MB is refused with
 // 413 (via the catch in createServer) instead of hanging the request.
 const MAX_BODY_CHARS = 1e6;
+function readRawBody(req, maxBytes) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let n = 0;
+    let tooBig = false;
+    req.on('data', (c) => {
+      if (tooBig) return;
+      n += c.length;
+      if (n > maxBytes) {
+        tooBig = true;
+        reject(Object.assign(new Error('request body too large'), { status: 413 }));
+        return;
+      }
+      chunks.push(c);
+    });
+    req.on('end', () => { if (!tooBig) resolve(Buffer.concat(chunks)); });
+    req.on('error', reject);
+  });
+}
 function readBody(req) {
   return new Promise((resolve, reject) => {
     let data = '';
@@ -2913,7 +3034,7 @@ function handleAuth(req, res, p, method) {
         pinSet: accounts.pinIsSet(a.id),
       };
       return sendJson(res, 200, {
-        signedIn: true, account, unlockedDecks: unlockedDecksFor({ accountId: a.id }),
+        signedIn: true, account: { ...account, goldenCrown: wearsGoldenCrown(a.id) }, goldenCrownAccountId: goldenCrownAccountId(), unlockedDecks: unlockedDecksFor({ accountId: a.id }),
         coins: coinsEnabled() ? coins.balance(a.id) : null,
         membership: { active: st.active, status: st.status, renewsAt: st.renewsAt, endsAt: st.endsAt },
       });
@@ -3269,6 +3390,150 @@ function suspendedSeatReply(room, seatId) {
   if (!p || !p.suspended) return null;
   const live = suspensionMessageFor(p.accountId);
   return { status: 403, body: { error: 'account-suspended', suspended: true, message: live || p.suspension || SUSPENDED_GONE_MSG } };
+}
+
+function potmBoardView(req) {
+  const board = playerOfMonth.board({
+    lookup: potmLookup,
+    photoUrl: (id) => playerPhotos.urlFor(id),
+    realXpOf: potmRealXp,
+  });
+  if (board.tiebreak && board.tiebreak.status === 'pending') {
+    const room = ensureTiebreakRoom(board);
+    if (room) {
+      board.tiebreak.roomCode = room.code;
+      board.tiebreak.watchingCount = watchingCount(room);
+    }
+  }
+  const me = requestAccount(req);
+  board.you = me ? {
+    accountId: me.id,
+    signedIn: true,
+    admin: accounts.isAdminAccount(me.id),
+    hasPhoto: playerPhotos.has(me.id),
+    photoUrl: playerPhotos.urlFor(me.id),
+    canUpload: true,
+  } : { signedIn: false, canUpload: false };
+  return board;
+}
+
+function ensureTiebreakRoom(board) {
+  const tb = board && board.tiebreak;
+  if (!tb || tb.status !== 'pending') return null;
+  if (tb.roomCode && rooms.get(tb.roomCode) && !rooms.get(tb.roomCode).gone) return rooms.get(tb.roomCode);
+  const tied = tb.players || [];
+  if (tied.length < 2 || tied.length > 7) return null;
+  const roll = shuffledPlay.rollShuffledPlay();
+  const room = createRoom({
+    mode: 'multi', name: 'Tiebreak', deck: roll.deck, maxPlayers: tied.length, gameMode: roll.gameMode,
+  });
+  room.players = [];
+  room.hostId = null;
+  room.shuffledPlay = true;
+  room.potmTiebreak = true;
+  room.potmMonth = tb.month;
+  room.potmTiedIds = tied.map((p) => p.accountId);
+  room.potmHostAccountId = tb.hostAccountId;
+  room.shuffledBots = 0;
+  room.eliminationScore = roll.targetScore;
+  room.botDifficulty = roll.botDifficulty;
+  room.winXp = roll.winXp;
+  room.cardBack = roll.back;
+  room.cardDeck = cardDeckOf(roll.deck);
+  room.maxPlayers = tied.length;
+  room.watchers = [];
+  room.openHosted = false;
+  room.visibility = 'public';
+  if (room.pending) { room.pending.hold = true; room.pending.until = Date.now() + 365 * 24 * 60 * 60 * 1000; }
+  ensureHispaniaBack(room);
+  playerOfMonth.noteTiebreakRoom(tb.month, room.code);
+  lobby.rev++;
+  return room;
+}
+
+function handlePlayerOfMonthApi(req, res, url, method, p) {
+  if (method === 'GET' && p === '/api/player-of-month') {
+    return sendJson(res, 200, potmBoardView(req));
+  }
+  if (method === 'POST' && p === '/api/player-of-month/sit') {
+    return readBody(req).then((body) => {
+      const me = requestAccount(req);
+      if (!me) return sendJson(res, 401, { error: 'sign in to sit the Tiebreak' });
+      const board = potmBoardView(req);
+      const room = board.tiebreak && ensureTiebreakRoom(board);
+      if (!room) return sendJson(res, 404, { error: 'no Tiebreak pending' });
+      if (!(room.potmTiedIds || []).includes(me.id)) return sendJson(res, 403, { error: 'only tied players can sit' });
+      const existing = room.players.find((pl) => pl.accountId === me.id);
+      if (existing) return sendJson(res, 200, { ok: true, code: room.code, seatId: existing.id, token: existing.sessionToken });
+      if (room.players.length >= (room.maxPlayers || 7)) return sendJson(res, 400, { error: 'room full' });
+      const seat = {
+        id: newSeatId(), name: me.name, seat: room.players.length, isBot: false, connected: true,
+        lastSeen: Date.now(), lastActive: Date.now(), lobbyToken: body.lobbyToken || null,
+        sessionToken: newSessionToken(), accountId: me.id,
+      };
+      room.players.push(seat);
+      if (me.id === room.potmHostAccountId || !room.hostId) room.hostId = seat.id;
+      if (me.id === room.potmHostAccountId) room.hostId = seat.id;
+      lobbyRoom.noteJoin(room, seat);
+      lobby.rev++;
+      return sendJson(res, 200, { ok: true, code: room.code, seatId: seat.id, token: seat.sessionToken });
+    });
+  }
+  if (method === 'POST' && p === '/api/player-of-month/watch') {
+    return readBody(req).then((body) => {
+      const board = potmBoardView(req);
+      const room = board.tiebreak && ensureTiebreakRoom(board);
+      if (!room) return sendJson(res, 404, { error: 'no Tiebreak pending' });
+      if (!room.watchers) room.watchers = [];
+      const me = requestAccount(req);
+      const watcher = {
+        id: newSeatId(),
+        name: (me && me.name) || String(body.name || 'Watcher').slice(0, 20),
+        spectator: true,
+        lastSeen: Date.now(),
+        accountId: me ? me.id : null,
+      };
+      room.watchers.push(watcher);
+      return sendJson(res, 200, { ok: true, code: room.code, seatId: watcher.id, spectator: true });
+    });
+  }
+  if (method === 'GET' && p.startsWith('/api/player-photo/')) {
+    const id = decodeURIComponent(p.slice('/api/player-photo/'.length));
+    const buf = playerPhotos.read(id);
+    if (!buf) return sendJson(res, 404, { error: 'no photo' });
+    res.writeHead(200, {
+      'Content-Type': 'image/jpeg',
+      'Content-Length': buf.length,
+      'Cache-Control': 'public, max-age=300',
+      'X-Content-Type-Options': 'nosniff',
+      'Content-Disposition': 'inline; filename="photo.jpg"',
+      'Cross-Origin-Resource-Policy': 'same-origin',
+    });
+    return res.end(buf);
+  }
+  if (method === 'POST' && p === '/api/player-photo') {
+    const me = requestAccount(req);
+    if (!me) return sendJson(res, 401, { error: 'sign in to upload a photo' });
+    return readRawBody(req, potmConfig.CONFIG.photo.maxBytes).then((buf) => {
+      const limited = playerPhotos.rateLimit(me.id);
+      if (limited.error) return sendJson(res, 429, { error: 'too many uploads' });
+      const saved = playerPhotos.save(me.id, buf);
+      if (saved.error === 'too-large') return sendJson(res, 413, { error: 'photo too large' });
+      if (saved.error) return sendJson(res, 400, { error: saved.error });
+      return sendJson(res, 200, saved);
+    });
+  }
+  if ((method === 'DELETE' && p === '/api/player-photo') || (method === 'POST' && p === '/api/player-photo/remove')) {
+    const me = requestAccount(req);
+    if (!me) return sendJson(res, 401, { error: 'sign in to remove a photo' });
+    const run = (targetId) => {
+      if (!playerPhotos.canRemove(me.id, targetId)) return sendJson(res, 403, { error: 'cannot remove that photo' });
+      return sendJson(res, 200, playerPhotos.remove(targetId));
+    };
+    if (method === 'DELETE') return run(me.id);
+    return readBody(req).then((body) => run(String(body.accountId || me.id)));
+  }
+  return sendJson(res, 404, { error: 'not found' });
 }
 
 function handleApi(req, res, url) {
@@ -3628,14 +3893,21 @@ function handleApi(req, res, url) {
     if (STATE_FILE && stateDirty) safeSave();
     visitors.save();
     const files = {};
-    for (const f of [accounts.file, STATE_FILE, visitors.file]) {
+    for (const f of [accounts.file, STATE_FILE, visitors.file, playerOfMonth.file]) {
       if (!f) continue;
       try { files[path.basename(f)] = fs.readFileSync(f, 'utf8'); } catch (e) { files[path.basename(f)] = null; }
     }
-    return sendJson(res, 200, { createdAt: new Date().toISOString(), files }, { 'Cache-Control': 'no-store' });
+    // Photos stay out of this JSON bundle: they are binary, already small, and
+    // the nightly volume backup copies player-photos/. A restore of this JSON
+    // keeps the monthly XP log; photos can be re-uploaded.
+    return sendJson(res, 200, { createdAt: new Date().toISOString(), files, photosExcluded: true }, { 'Cache-Control': 'no-store' });
   }
   if (method === 'GET' && p === '/api/activity') {
     return sendJson(res, 200, activitySummary());
+  }
+
+  if (p === '/api/player-of-month' || p.startsWith('/api/player-of-month/') || p === '/api/player-photo' || p.startsWith('/api/player-photo')) {
+    return handlePlayerOfMonthApi(req, res, url, method, p);
   }
   // Visitor counter: distinct real visitors per day (Pacific time) and who is
   // here now. Read-only, counts only (see src/visitors.js). ?days=N (1-90).
@@ -3694,6 +3966,10 @@ function handleApi(req, res, url) {
     const sus = suspendedSeatReply(room, seat);
     if (sus) return sendJson(res, sus.status, sus.body);
     if (seat) stampSeen(room, seat, url.searchParams.get('act') === '1');
+    if (seat && room.watchers) {
+      const w = room.watchers.find((x) => x.id === seat);
+      if (w) w.lastSeen = Date.now();
+    }
     if (seat) linkSignedInSeat(req, room, seat);
     const clockOpts = { clockReady: url.searchParams.get('clockReady') === '1', seatId: seat };
     evaluateWaiting(room, Date.now(), clockOpts);
@@ -3836,6 +4112,12 @@ function handleApi(req, res, url) {
       // Dec 14, 2026 (Dannel): say why in the player's language. A solo game
       // starts at once, so its code never lets anyone else in.
       if (room.started && room.mode === 'solo') return sendJson(res, 400, { error: 'private solo game', code: 'solo-private', message: SOLO_PRIVATE_MSG });
+      if (room.potmTiebreak) {
+        const acc = requestAccount(req);
+        if (!acc || !(room.potmTiedIds || []).includes(acc.id)) {
+          return sendJson(res, 403, { error: 'only tied players can sit at the Tiebreak table', code: 'tiebreak-seat' });
+        }
+      }
       if (room.started) return sendJson(res, 400, { error: 'game already started', code: 'game-started', message: GAME_STARTED_MSG });
       // Code join to a Red Table still needs a Pass, unless this player is
       // already seated (Quick Play fill, then a later reclaim without seatId).
@@ -4108,6 +4390,14 @@ function handleApi(req, res, url) {
   // A player leaves the room. Allowed any time.
   if (method === 'POST' && p === '/api/room/leave') {
     return withRoom((body, room) => {
+      if (room.watchers) {
+        const before = room.watchers.length;
+        room.watchers = room.watchers.filter((w) => w.id !== body.seat);
+        if (room.watchers.length !== before) {
+          lobby.rev++;
+          return sendJson(res, 200, { ok: true, spectator: true, watchingCount: watchingCount(room) });
+        }
+      }
       const viewer = room.players.find((pl) => pl.id === body.seat);
       if (!viewer) return sendJson(res, 404, { error: 'not in this room' });
       if (room.shuffledPlay && viewer.id === room.hostId) {
@@ -4894,6 +5184,7 @@ if (require.main === module) {
   if (accounts.file) console.log(`Accounts ${accounts.file}: ${accounts.load() ? 'restored' : 'new'}`);
   if (announcements.file) console.log(`Announcements ${announcements.file}: ${announcements.load() ? 'restored' : 'new'}`);
   if (promoCodes.file) console.log(`Promo codes ${promoCodes.file}: ${promoCodes.load() ? 'restored' : 'new'}`);
+  if (playerOfMonth.file) console.log(`Player of the Month ${playerOfMonth.file}: ${playerOfMonth.load() ? 'restored' : 'new'}`);
   else promoCodes.load();
   if (suspensions.file) console.log(`Suspensions ${suspensions.file}: ${suspensions.load() ? 'restored' : 'none yet'}`);
   else console.warn('Accounts: no CHINCHON_STATE_FILE / CHINCHON_ACCOUNTS_FILE, so accounts live in memory only (lost on restart).');
@@ -4903,7 +5194,7 @@ if (require.main === module) {
   // Daily backups of the volume (coins.db + accounts.json), newest 30 kept.
   if (STATE_FILE || process.env.CHINCHON_BACKUP_DIR) {
     const dir = process.env.CHINCHON_BACKUP_DIR || path.join(path.dirname(STATE_FILE), 'backups');
-    backupsMod.scheduleBackups({ dir, coins: coins && coins.file !== ':memory:' ? coins : null, accountsFile: accounts.file, extraFiles: [suspensions.file, announcements.file, promoCodes.file].filter(Boolean) });
+    backupsMod.scheduleBackups({ dir, coins: coins && coins.file !== ':memory:' ? coins : null, accountsFile: accounts.file, extraFiles: [suspensions.file, announcements.file, promoCodes.file, playerOfMonth.file].filter(Boolean), extraDirs: [playerPhotos.dir].filter(Boolean) });
   }
   if (visitors.file) console.log(`Visitor counter ${visitors.file}: ${visitors.load() ? 'restored' : 'new'}`);
   if (STATE_FILE) console.log(`State file ${STATE_FILE}: restored ${restored} room(s), ${lobby.members.size} lobby member(s)`);
@@ -4927,4 +5218,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { createServer, rooms, _internals: { guidedSessions, guidedSweep, GUIDED_TTL_MS, continueRound, finishLayoff, beginLayoffForRoom, seatHandCount, roomChatEnabled, createRoom, runBotTurns, maybeRedeal, serialize, sweepRooms, sweepLobby, sweepLobbyChat, runCleanup, CLEANUP, SOLO_PAUSE_MS, soloPauseActive, pausedSoloFor, humanSeats, verifySeatClaim, applySeatClaim, evaluateStandIn, evaluateWaiting, DROPPED_MS, STANDIN_WAIT_MS, lobbyRef: lobby, lobbyTable, quickPlay, shuffledPlay, pruneTable, saveRooms, loadRooms, snapshot, activitySummary, visitors, cardDeckOf, isCardDeck, unlockedDecksFor, requestedDeckForNewHost, CARD_DECKS, DEFAULT_CARD_DECK, DEFAULT_UNLOCKED_DECKS, HISPANIA_BACKS, hispaniaBackOf, nextHispaniaBack, hispaniaBackView, ensureHispaniaBack, rotateHispaniaBack, accounts, suspensions, announcements, promoCodes, translate: translateMod, setTranslateFetch: (fn) => { translateFetch = typeof fn === 'function' ? fn : ((...args) => globalThis.fetch(...args)); }, setQuickPlayNow, isOwnerAccount, enforceSuspension, suspensionRoutes, coinsRef: () => coins, coinsEnabled, canHostBigFor, canHostSmokingBreak, expireTurnClock, sweepTurnClocks, syncTurnClock, armTurnClock, turnClockView, hostLimits, buyEnabled, coinRoutes, mailer, awardMatchXp, STANDIN_XP_ROUNDS, countStandInRounds, lostXpToStandIn, startStandIn, SESSION_COOKIE, isReservedName, FAMILY_BOTS, botRecords, botOptsFor, rollRoomBotMoods } };
+module.exports = { createServer, rooms, _internals: { guidedSessions, guidedSweep, GUIDED_TTL_MS, continueRound, finishLayoff, beginLayoffForRoom, seatHandCount, roomChatEnabled, createRoom, runBotTurns, maybeRedeal, serialize, sweepRooms, sweepLobby, sweepLobbyChat, runCleanup, CLEANUP, SOLO_PAUSE_MS, soloPauseActive, pausedSoloFor, humanSeats, verifySeatClaim, applySeatClaim, evaluateStandIn, evaluateWaiting, DROPPED_MS, STANDIN_WAIT_MS, lobbyRef: lobby, lobbyTable, quickPlay, shuffledPlay, pruneTable, saveRooms, loadRooms, snapshot, activitySummary, visitors, cardDeckOf, isCardDeck, unlockedDecksFor, requestedDeckForNewHost, CARD_DECKS, DEFAULT_CARD_DECK, DEFAULT_UNLOCKED_DECKS, HISPANIA_BACKS, hispaniaBackOf, nextHispaniaBack, hispaniaBackView, ensureHispaniaBack, rotateHispaniaBack, accounts, suspensions, announcements, promoCodes, translate: translateMod, setTranslateFetch: (fn) => { translateFetch = typeof fn === 'function' ? fn : ((...args) => globalThis.fetch(...args)); }, setQuickPlayNow, isOwnerAccount, enforceSuspension, suspensionRoutes, coinsRef: () => coins, coinsEnabled, canHostBigFor, canHostSmokingBreak, expireTurnClock, sweepTurnClocks, syncTurnClock, armTurnClock, turnClockView, hostLimits, buyEnabled, coinRoutes, mailer, awardMatchXp, playerOfMonth, playerPhotos, watchingCount, STANDIN_XP_ROUNDS, countStandInRounds, lostXpToStandIn, startStandIn, SESSION_COOKIE, isReservedName, FAMILY_BOTS, botRecords, botOptsFor, rollRoomBotMoods } };

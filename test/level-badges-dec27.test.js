@@ -64,13 +64,17 @@ test('levelBadgeSvg renders horizontal 96x60 viewBox at 38x24 and 96x60 with dyn
   assert.match(seat, /fill="#002e72"/);
   assert.match(seat, />37<\/text>/);
   assert.strictEqual(seatLevelHtml({ level: null }, 'div'), '');
+  const crowned = levelBadgeSvg(4, { crown: true });
+  assert.match(crowned, /golden-crown-mark/);
+  assert.match(crowned, /level-badge-crown/);
+  assert.doesNotMatch(levelBadgeSvg(4), /golden-crown-mark/);
 });
 
 test('CSS sizes horizontal badges at 38x24 and 96x60 for level-up banners', () => {
   assert.match(CSS, /\.level-badge-svg\s*\{[^}]*width:\s*38px;\s*height:\s*24px;/);
   assert.match(CSS, /\.level-badge-svg\.level-badge-lg\s*\{[^}]*width:\s*96px;\s*height:\s*60px;/);
-  assert.match(APP, /levelBadgeSvg\(me\.level\)/);
-  assert.match(APP, /levelBadgeSvg\(c\.level\)/);
+  assert.match(APP, /levelBadgeSvg\(me\.level/);
+  assert.match(APP, /levelBadgeSvg\(c\.level/);
   assert.match(APP, /levelBadgeSvg\(model\.level, \{ large: true \}\)/);
 });
 

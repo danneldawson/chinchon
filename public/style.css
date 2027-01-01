@@ -4389,3 +4389,58 @@ body.table-red-hot #game > #table .shuffled-felt-readout span:not(:last-child)::
   content: ''; display: inline-block; width: 0.87em; height: 0.65em; margin-right: 0.22em;
   background: url(/brand-mark-yellow.svg) center / contain no-repeat;
 }
+
+/* Player of the Month (Jan 1, 2027): Spanish Oros Gold, under The Red Table. */
+#lobby-main #lobby-potm,
+#lobby-main #lobby-potm-tiebreak {
+  margin: var(--lobby-section-gap) 0;
+  padding: var(--lobby-card-pad);
+  border-radius: 12px;
+  background: linear-gradient(180deg, #F7DC8C, #F4BE37);
+  color: #111317;
+  border: 1px solid #C9951E;
+}
+.lobby-potm-card {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  background: transparent;
+  border: 0;
+  color: #111317;
+  padding: 0;
+  text-align: left;
+}
+.lobby-potm-kicker { font-weight: 800; letter-spacing: 0.02em; }
+.lobby-potm-sub, .potm-subtitle { font-size: 0.82em; font-weight: 600; opacity: 0.86; }
+.potm-heading { display: flex; flex-direction: column; gap: 2px; }
+.potm-heading h3 { margin: 0; }
+.lobby-potm-lead { display: flex; align-items: center; gap: 8px; font-weight: 700; flex-wrap: wrap; }
+.lobby-potm-lead .potm-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; width: 100%; }
+.lobby-potm-lead .potm-xp { margin-left: auto; white-space: nowrap; }
+.level-badge-svg.level-badge-crown { overflow: visible; }
+.potm-avatar {
+  width: 36px; height: 36px; border-radius: 50%;
+  object-fit: cover; background: #D4A12A; color: #111317;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-weight: 800; flex: 0 0 36px;
+}
+.potm-sheet { background: #fffaf0; color: #111317; }
+.potm-leaders { list-style: none; padding: 0; margin: 12px 0; }
+.potm-row {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 0; border-bottom: 1px solid #F7DC8C;
+}
+.potm-row .potm-xp { margin-left: auto; font-weight: 800; color: #C9951E; }
+.potm-crowned, .potm-tiebreak-full {
+  background: #F7DC8C; border-radius: 10px; padding: 10px; margin: 8px 0;
+}
+.lobby-potm-tiebreak-actions { display: flex; gap: 8px; margin-top: 8px; }
+.potm-photo-box { margin-top: 12px; }
+.potm-watching {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-weight: 700; color: #111317;
+}
+.potm-watching::before { content: "👁"; }
+#game .potm-watching { color: #F7DC8C; }

@@ -351,6 +351,24 @@
           <p id="shuffled-play-roll" class="shuffled-play-roll hidden" aria-live="polite"></p>
         </section>
 
+        <!-- Jan 1, 2027: Player of the Month sits directly under The Red Table. -->
+        <section id="lobby-potm" class="lobby-potm" aria-live="polite">
+          <button id="btn-potm-open" class="lobby-potm-card" type="button">
+            <span class="lobby-potm-kicker" data-i18n="potmCrownTitle">The Golden Crown</span>
+            <span class="lobby-potm-sub" data-i18n="potmTitle">Player of the Month</span>
+            <span id="lobby-potm-lead" class="lobby-potm-lead"></span>
+          </button>
+        </section>
+        <section id="lobby-potm-tiebreak" class="lobby-potm-tiebreak hidden" aria-live="polite">
+          <p id="lobby-potm-tiebreak-title" data-i18n="potmTiebreakPending">Tiebreak pending</p>
+          <p id="lobby-potm-tiebreak-players" class="dim"></p>
+          <p id="lobby-potm-watching" class="potm-watching hidden"></p>
+          <div class="lobby-potm-tiebreak-actions">
+            <button id="btn-potm-sit" class="primary hidden" type="button" data-i18n="potmSit">Sit and play</button>
+            <button id="btn-potm-watch" class="outline" type="button" data-i18n="potmWatch">Watch</button>
+          </div>
+        </section>
+
         <!-- Dec 21, 2026: compact Coming Soon / Próximamente board. Hidden for
              players when empty; Dannel still sees a small edit pill. -->
         <section id="lobby-soon" class="lobby-soon hidden" aria-live="polite">
@@ -613,6 +631,7 @@
           <div class="sr-row sr-xp" data-slot="xp"><span class="sr-label" data-i18n="shuffleRevealXp">Winning XP</span><b class="sr-value"></b></div>
         </div>
         <p id="room-waiting" class="dim"></p>
+        <p id="room-watching" class="potm-watching hidden"></p>
         <div id="ready-row" class="ready-row hidden">
           <button id="btn-ready" class="primary" type="button" aria-pressed="false" data-i18n="readyUp">Ready</button>
           <span id="ready-count" class="dim"></span>
@@ -636,6 +655,7 @@
       <header id="board-top">
         <div class="board-top-row">
           <div id="room-code-tag" class="dim"></div>
+          <span id="table-watching" class="potm-watching hidden"></span>
           <span id="mode-badge" class="mode-badge dim hidden"></span>
           <span id="xp-to-win" class="xp-to-win dim"></span>
           <span id="mode-banner" class="mode-banner hidden"></span>
@@ -915,6 +935,27 @@
     <p id="shop-rules" class="dim shop-rules" data-i18n="shopRules">Coins are only available to buy here. They never expire and can't be cashed out or sent to other players. A coin pack can be refunded within 14 days only if none of its coins have been used. No partial refunds. Coins can't be transferred to another account.</p>
     <p id="shop-support" class="dim shop-support"><span data-i18n="shopSupportLabel">Need help?</span> <a id="shop-support-link" class="shop-support-link" href="mailto:support@playchinchon.com">support@playchinchon.com</a></p>
     <p id="shop-billing" class="shop-billing">Payments, receipts, and applicable taxes are processed securely by Stripe on behalf of Play Chinchón. The Premier Pass is $8.99 · Lifetime access.</p>
+  </div>
+</div>
+
+<div id="potm-panel" class="shop-modal potm-modal hidden" role="dialog" aria-modal="true" aria-labelledby="potm-title">
+  <div class="shop-sheet potm-sheet">
+    <div class="shop-head">
+      <button id="btn-potm-back" class="shop-back" type="button" aria-label="Back">←</button>
+      <div class="potm-heading">
+        <h3 id="potm-title" data-i18n="potmCrownTitle">The Golden Crown</h3>
+        <p id="potm-subtitle" class="potm-subtitle" data-i18n="potmTitle">Player of the Month</p>
+      </div>
+    </div>
+    <div id="potm-crowned" class="potm-crowned hidden"></div>
+    <div id="potm-tiebreak-full" class="potm-tiebreak-full hidden"></div>
+    <ol id="potm-leaders" class="potm-leaders"></ol>
+    <div id="potm-photo-box" class="potm-photo-box hidden">
+      <p data-i18n="potmPhotoHint">Add a photo next to your name on the board.</p>
+      <input id="potm-photo-input" type="file" accept="image/jpeg,image/png,image/webp" />
+      <button id="btn-potm-photo-remove" class="small" type="button" data-i18n="potmPhotoRemove">Remove photo</button>
+      <p id="potm-photo-msg" class="msg" aria-live="polite"></p>
+    </div>
   </div>
 </div>
 

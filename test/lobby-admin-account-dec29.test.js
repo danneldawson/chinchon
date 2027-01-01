@@ -32,11 +32,11 @@ function grantPass(accountId) {
 test('lobby header paints the table-style horizontal level card, not a text square', () => {
   assert.match(APP, /function renderCoins\(/);
   const render = APP.slice(APP.indexOf('function renderCoins('), APP.indexOf('function renderShopHeader('));
-  assert.match(render, /levelBadgeSvg\(n\)/);
-  assert.match(render, /levelAriaLabel\(n\)/);
+  assert.match(render, /levelBadgeSvg\(n/);
+  assert.match(render, /levelAriaLabel\(n/);
   assert.match(CSS, /#lobby-main \.lobby-header \.lobby-player-level \.level-badge-svg/);
   assert.match(CSS, /\.level-badge-svg\s*\{[^}]*width:\s*38px;\s*height:\s*24px;/);
-  assert.match(APP, /lv\.innerHTML = levelBadgeSvg\(me\.level\)/);
+  assert.match(APP, /lv\.innerHTML = levelBadgeSvg\(me\.level/);
 });
 
 test('account tier strings include Admin / Administrador and membershipLine prefers admin', () => {
