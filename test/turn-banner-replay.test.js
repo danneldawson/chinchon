@@ -35,7 +35,7 @@ test('render() drives banner and marker from the held value, controls from the s
   assert.match(head, /\} else if \(mineShown\) \{\s*const phaseLabel/, 'turn banner waits');
   assert.match(head, /renderTurnMarker\(v, mineShown, replaying\);/, 'marker waits');
   assert.ok(!/else if \(v\.isYourTurn/.test(head), 'no indicator reads the live isYourTurn directly');
-  assert.match(head, /const canAct = !!live\.isYourTurn;/, 'controls still follow the server');
+  assert.match(head, /const canAct = !!live\.isYourTurn && !live\.spectator;/, 'controls still follow the server');
   const marker = APP.slice(APP.indexOf('function renderTurnMarker('), APP.indexOf('function renderLayoff('));
   assert.match(marker, /const mine = lo \? !!lo\.isYourTurn && !replaying : !!mineShown;/);
 });

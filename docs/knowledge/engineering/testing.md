@@ -135,9 +135,10 @@ the browser shows no Close button, the problem is the client or the cache.
     until it's true, up to about 100 × 1s, or pass `countdownMs` to `/api/room/new` for
     a short one in tests.
   - Or call `/api/room/start` with 2+ humans. Since R48 (Dec 4, 2026) a lone host gets a
-    400 and **no bots** (only a `learning` room still bot-fills). For a quick bot game in
-    a test use `mode: 'solo'`. Multi rooms with fewer than 2 humans are deleted when the
-    countdown ends.
+    400 and **no bots** on Start. For a quick bot game in a test use `mode: 'solo'`.
+    **R65 (Dec 28, 2026):** when the countdown ends with only the host seated, one
+    Wanape.Bot is added and the match starts. A human joining before expiry still
+    plays humans-only.
 - A full sweep in late Aug ran 3 solo and 2 two-human matches to game over with **no
   engine bugs**. It also exercised the away rule: hold, then auto-end at 8 minutes.
 

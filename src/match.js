@@ -176,6 +176,8 @@ function applyRound(match, roundResult) {
 }
 
 // Convenience: resolve a round from hands and immediately apply it.
+// resolveRound is a single lay-off pass (closer last). Interactive 3+ player
+// hands still take two passes; a hand with 2 active seats takes one (Dec 28).
 function playRound(match, hands, closerIndex) {
   const active = match.players.map((p, i) => i).filter((i) => !match.players[i].out);
   const result = resolveRound(hands, closerIndex, active, null, matchMode(match));

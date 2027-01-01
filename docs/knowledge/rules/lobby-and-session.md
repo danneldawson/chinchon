@@ -79,7 +79,7 @@ noted alongside.
 | Type | Behaviour |
 |---|---|
 | **Solo** (vs bots, **Play solo**) | Picks random family bots from the roster and **starts immediately** (Sep 7). **Dec 19, 2026:** the solo player can **Pause** a live game for **24 hours**. While paused, bot turns, stand-in/away clocks and idle cleanup freeze. Resume from the table overlay, crash-rejoin, or the lobby banner. After 24 hours from the pause timestamp the room is cleaned up. Multiplayer rooms cannot pause this way. Tests: `test/solo-pause-dec19.test.js`. | **Dec 19, 2026 (R64):** Solo and Create room offer a Game mode picker, Classic (default), Minus 10, or Chinchon. Public lobby tables stay Classic. Classic is free. Minus 10 and Chinchon need the 300-coin Extras pack `game-modes` (EN `Extra Game Modes`, ES `Modos de Juego`); the host's pack unlocks the room for joiners. Coins off: every mode is open. **Dec 14, 2026 (Dannel; sandbox only, not on main):** free solo is **1 bot**; the one-time unlock **Play solo with up to 6 bots** (`more-bots`, 300 coins, shop tab Extras) adds a picker of 1 to 6 bots (R9: 7 players at most). With coins off, the picker is open. The server clamps the request (`src/host-limits.js` `soloBotsFor`). Tests: `test/solo-bots-dec14.test.js`. The **only** way to play against bots (R48). |
-| **Create room** (multi, humans only) | **One** button, **Create room** / **Crear sala** (R48, Dec 4, 2026). Opens the waiting room: code, seat cards, Ready, the R40 60s countdown, and a host **Start** that appears once two humans are seated. Joined by code or room link only. Visibility is always `private` (the code is never published by `/api/activity`). No bots, ever. Countdown expiry with fewer than two humans deletes the room. Before Dec 4 this was two buttons, Create public room and Create private room. |
+| **Create room** (multi, humans only until the countdown ends) | **One** button, **Create room** / **Crear sala** (R48, Dec 4, 2026). Opens the waiting room: code, seat cards, Ready, the R40 60s countdown, and a host **Start** that appears once two humans are seated. Joined by code or room link only. Visibility is always `private` (the code is never published by `/api/activity`). If a second human joins before the countdown ends, the table stays humans-only. **R65 (Dec 28, 2026):** if the countdown ends with only the host seated, the server adds one Wanape.Bot and starts the match in the room's mode and deck; the host is not returned to the lobby. Before Dec 4 this was two buttons, Create public room and Create private room. |
 | **Guided tutorial** (Dec 13, 2026, Dannel; branch guided-tutorial, not deployed) | The **Start tutorial** / **Empezar tutorial** button, on the landing page (under Join lobby) and at the top of the Rules overlay, opens three short scripted lessons instead of a whole game: (1) win with a Chinchon, (2) close for −10, (3) two melds of 3 plus one leftover worth 5 or less (R19). Fixed decks, one scripted opponent (Grisel.Bot draws the stock top and throws it), every meld and close judged by the real engine. It is **not a room**: solo, private, never in the lobby, not saved, no XP or coins. Skip tutorial at any time; the end screen returns to the lobby. Code: `src/guided-tutorial.js`, `/api/guided/new` and `/api/guided/act` in `server.js`, `public/guided-tutorial*.{js,css}`. Tests: `test/guided-tutorial-dec13.test.js`. No new house rule. |
 | **Tutorial / Learning session** (old practice match) | **Dropped Dec 13, 2026 (Dannel)** and replaced by the guided tutorial. The tutorial room, its rule-by-rule pauses, the /api/tutorial/ack route (now 404) and the R48 lone-host bot-start exception are removed; learning/tutorial flags on /api/room/new are ignored. |
 
@@ -94,7 +94,7 @@ noted alongside.
   - Decided Aug 18: **60s** for both public and private rooms; Dannel confirmed 60s on
     Oct 2, 2026.
   - The server runs 60s for both (`6ef221e`; checked Oct 8, 2026). The rematch window
-    is a separate 90s.
+    is a separate 15s (R66, Dec 29, 2026).
 
 ## 3b. Rulings R48-R49 (Dec 4, 2026)
 
@@ -102,7 +102,8 @@ noted alongside.
 and Create private room buttons are replaced by a single **Create room** / **Crear sala**.
 Dannel: Play solo is the only bot path; someone who picks Create room does not want to
 play solo. A Create room game is humans only, there is **no lone-host bot fill**, and the room
-uses private visibility.
+uses private visibility. **Amended Dec 28, 2026 by R65:** countdown expiry with only the
+host seated now adds one Wanape.Bot and starts; host Start still needs two humans.
 - Join by code or room link (as before; public rooms had been code-only since Nov 29).
 - R40 stays: 60s countdown. Ready and host Start work as before; Start needs **2+ humans**
   (server answers 400 for a lone host).
@@ -367,7 +368,9 @@ variables and the self-test: `docs/COINS.md`.
 - **Shop (R52).** Catalog in `public/deck-levels.js` (one entry per design). Decks 500, backs 200,
   tables 200, theme pack 800. Free: Classic, Dos esquinas, Negro, Rosa, blue table. For coins:
   Stained Glass, Birra, Horizonte Glow, green felt, Birra theme pack. (Prices and the theme pack
-  superseded by R58, Dec 13, 2026: decks 200, backs 100, tables 50, no bundles.) The real-money value is shown
+  superseded by R58, Dec 13, 2026: decks 200, backs 100, tables 50, no bundles.
+  Dec 28, 2026: Stained Glass and Doce (`classic`) are free; Stained Glass is the
+  default; Birra is removed.) The real-money value is shown
   beside each price. Levels are status only.
 - **The shop is the single place to choose (Dannel, Dec 11).** Deck, back and table pickers
   elsewhere were removed. The solo screen and the waiting room show the current deck with an
@@ -389,16 +392,16 @@ variables and the self-test: `docs/COINS.md`.
 
 
 - **When a match ends,** the game-over screen offers **Rematch** and **Leave**.
-- **Rematch** opens a **90-second pending window**.
+- **Rematch** opens a **15-second pending window** (R66, Dec 29, 2026; was 90s).
   - It does not restart instantly, and there is deliberately **no "start now"**
     button.
-  - The lobby announces "A new game in room XXXX starts in 90s — join the rematch!".
+  - The lobby announces "A new game in room XXXX starts in 15s — join the rematch!".
   - People watching the lobby can join the rematch, up to 7 humans.
 - **Hold toggle:** only the human who started the rematch can use it, and **never a
   bot**.
   - The first tap pauses the countdown, and the lobby shows that the room is held by
     the host.
-  - A second tap resumes it with a fresh 90s.
+  - A second tap resumes it with a fresh 15s.
   - The countdown fires inside `serialize()`, since there's no scheduler.
 - **Sweeps** run every 5 minutes (`sweepRooms`/`sweepLobby`, Sep 3 and Sep 7). A room
   is evicted only when **all** of its humans are idle:

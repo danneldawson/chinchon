@@ -57,7 +57,7 @@ create ──► pending (countdown; code shown in lobby if public) ──► st
    │            │  host Start / timer expiry / (solo: immediate)        │
    │            └─ every start path: room.pending = null; room.started = true
    ▼                                                                    ▼
- solo: 2 random family bots, starts immediately            game over ──► Rematch (90 s pending, Hold)
+ solo: 2 random family bots, starts immediately            game over ──► Rematch (15 s pending, Hold)
 ```
 
 **Countdown without a scheduler.**
@@ -65,17 +65,19 @@ create ──► pending (countdown; code shown in lobby if public) ──► st
 - On each `serialize`, if `!hold && now >= until`, it calls
   `startFreshMatch`/`startPendingMatch`, then destructures `room.state`. The order
   matters, because the reverse gives a black screen.
-- Hold sets `hold=true`. Resume sets `until = now + 90s`. There is intentionally **no
+- Hold sets `hold=true`. Resume sets `until = now + 15s` (R66, Dec 29, 2026). There is intentionally **no
   start-now endpoint** for a rematch.
 - **Pre-start countdown length:** the Sep code runs about 90s. Dannel's Oct 2, 2026
-  ruling is **60s** (house rule R40), so the server still needs changing. (The 90s
-  rematch window above is a separate timer and isn't affected.)
+  ruling is **60s** (house rule R40), so the server still needs changing. (The
+  rematch window above is a separate timer: 15s as of R66, Dec 29, 2026.)
 
-**Lone human in a multi room.** Settled by R48 (Dec 4, 2026): no bots, a lone host cannot
-start (the history below is kept for context); see the lobby doc, section 3b.
+**Lone human in a multi room.** R48 (Dec 4, 2026): host Start still needs two humans.
+**R65 (Dec 28, 2026):** if the R40 countdown ends with only the host seated,
+`startFreshMatch` adds one Wanape.Bot and starts the match. A human joining before
+expiry still plays humans-only. The host is not returned to the lobby.
 - The Sep 11 code gave a lone host 2 bots.
 - The Sep 14 audit made `startFreshMatch` delete multi rooms that have fewer than 2
-  humans.
+  humans. R65 replaces that delete-on-expiry path for a seated lone host.
 
 ## 4. Turn engine and closing
 
@@ -123,7 +125,13 @@ start (the history below is kept for context); see the lobby doc, section 3b.
 - **Bots confirm in the same visit they act** (`runBotLayoffTurns`), which gives up the
   wrap by design. The human `/api/layoff/auto` route was removed on Oct 8, 2026.
 - **Chinchon mode (Dec 19, 2026):** `layoffTurns` is 1. One Ready counts the hand.
-  Classic and Minus 10 stay at 2 (`LAYOFF_TURNS`).
+  Classic and Minus 10 stay at 2 (`LAYOFF_TURNS`) when 3+ players are still in
+  the hand.
+- **2-player hands (Dec 28, 2026):** `beginLayoff` sets `layoffTurns` to 1 when
+  `order` has 2 seats (a 2-seat game, or a match reduced to 2 active players).
+  The first Ready counts; `yourLastTurn` is true, so the table shows
+  **Ready — score my hand** / **Listo — contadme**. The closer with a leftover
+  still gets the wrap (R29).
 - `resolveRound` (greedy, used by bots and the soak) still scores others first and the
   closer last. That's fine, because turn order and scoring order are separate concerns.
 - **No timer.** Dannel confirmed on Oct 2, 2026 that there's no lay-off timer, nudge

@@ -127,14 +127,32 @@ function beginLayoff(hands, closerIndex, active = null, declared = null, mode = 
     // player gets two turns (laying the close was the closer's first), and is
     // counted when their second turn ends. Replaces "Not yet" (R28).
     // openPastCloser() spends the closer's first turn on the close itself.
+    // Dec 28, 2026 (Dannel): with only 2 active players in the hand there is
+    // no other opponent who can extend the table, so one pass is enough.
     turns: hands.map(() => 0),
     scores: hands.map(() => null),
     gameOver: false,
     declared: !!verdict,
     gameMode: modes.normalize(mode),
     allowLayoffs: modes.allowLayoffs(mode),
-    layoffTurns: modes.layoffTurns(mode),
+    layoffTurns: layoffTurnsForOrder(
+      [closerIndex, ...layoffOrder(hands.length, closerIndex, active)],
+      mode,
+    ),
   };
+}
+
+// Count seats still in this hand from the lay-off order (closer + others).
+function activeSeatsInHand(state) {
+  if (state && Array.isArray(state.order) && state.order.length) return state.order.length;
+  if (state && Array.isArray(state.hands) && state.hands.length) return state.hands.length;
+  return 0;
+}
+
+function layoffTurnsForOrder(order, mode) {
+  const seats = Array.isArray(order) ? order.length : 0;
+  if (seats > 0 && seats <= 2) return 1;
+  return modes.layoffTurns(mode);
 }
 
 function closerCleanScore(state) {
@@ -287,11 +305,21 @@ function attachCard(state, card, meldIndex) {
 // someone closes"). Ending a turn counts you only on your second turn, or at
 // once if your hand is empty; otherwise you wait for the second round.
 // Chinchon mode has no lay-offs, so one turn is enough (Dec 19, 2026).
+// Two active players in the hand: one turn is enough (Dec 28, 2026).
 const LAYOFF_TURNS = 2;
 
 function layoffTurnsFor(state) {
+  if (activeSeatsInHand(state) > 0 && activeSeatsInHand(state) <= 2) return 1;
   if (state && Number.isInteger(state.layoffTurns)) return state.layoffTurns;
   return modes.layoffTurns(state && state.gameMode);
+}
+
+// The closer's close is turn 1. With a leftover they still get the wrap
+// (R29 last word), even when a 2-player hand gives everyone else one pass.
+function turnsNeededFor(state, p) {
+  const n = layoffTurnsFor(state);
+  if (p === state.closerIndex && closerLeftoversOf(state).length > 0) return Math.max(n, 2);
+  return n;
 }
 
 function turnsOf(state) {
@@ -310,7 +338,8 @@ function countPlayer(state, p) {
     : stuck.reduce((s, c) => s + cardValue(c), 0);
 }
 
-// End your lay-off turn. "Done" on the first round, "count me" on the second.
+// End your lay-off turn. "Done — one more round" on the first of two, then
+// "Ready — score my hand". A 2-player hand counts you on this first Done.
 function declareReady(state) {
   const p = currentPlayer(state);
   if (p === null) return { ok: false, reason: 'lay-off is over' };
@@ -318,7 +347,7 @@ function declareReady(state) {
   ensureWorking(state, p);
   const turns = turnsOf(state);
   turns[p] += 1;
-  const counted = turns[p] >= layoffTurnsFor(state) || state.remaining[p].length === 0;
+  const counted = turns[p] >= turnsNeededFor(state, p) || state.remaining[p].length === 0;
   if (counted) countPlayer(state, p);
 
   advance(state);
@@ -365,5 +394,7 @@ module.exports = {
   suggest,
   LAYOFF_TURNS,
   layoffTurnsFor,
+  turnsNeededFor,
+  activeSeatsInHand,
   hasCards,
 };

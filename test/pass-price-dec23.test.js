@@ -53,27 +53,32 @@ test('Stripe Checkout sends inline unit_amount 899 when no pass Price id is set'
     assert.strictEqual(form.get('line_items[0][price_data][recurring][interval]'), null);
     assert.strictEqual(form.get('line_items[0][price]'), null);
     assert.strictEqual(form.get('line_items[0][price_data][product_data][name]'), 'Chinchón Premier Pass');
-    assert.strictEqual(form.get('line_items[0][price_data][product_data][description]'), 'One-time payment · Lifetime access');
+    assert.strictEqual(form.get('line_items[0][price_data][product_data][description]'), 'Lifetime access');
   } finally {
     stripe.setFetch(null);
   }
 }));
 
-test('Pass tab EN/ES copy and shop fallbacks show $8.99 one-time lifetime', () => {
-  assert.match(APP, /passPriceLine: '\{price\} one-time · Lifetime access'/);
-  assert.match(APP, /passPriceLine: '\{price\} pago único · Acceso de por vida'/);
+test('Pass tab EN/ES copy and shop fallbacks show $8.99 lifetime access', () => {
+  assert.match(APP, /passPriceLine: '\{price\} · Lifetime access'/);
+  assert.match(APP, /passPriceLine: '\{price\} · Acceso de por vida'/);
+  assert.doesNotMatch(APP, /one-time · Lifetime access/);
+  assert.doesNotMatch(APP, /pago único · Acceso de por vida/);
   assert.match(APP, /ps\.price \|\| '\$8\.99'/);
   assert.doesNotMatch(APP, /passCompareSave/);
   assert.doesNotMatch(APP, /\$6\.99/);
   assert.doesNotMatch(APP, /\|\| 6\.99/);
 });
 
-test('EN and ES billing, terms, and refunds copy show $8.99 one-time lifetime', () => {
-  assert.match(HTML, /The Premier Pass is \$8\.99 one-time · Lifetime access\./);
-  assert.match(LEGAL, /The Premier Pass is \$8\.99 one-time · Lifetime access\./);
-  assert.match(LEGAL, /El Pase Premier es \$8\.99 pago único · Acceso de por vida\./);
-  assert.match(PAGES, /The Premier Pass is \$8\.99 one-time · Lifetime access/);
-  assert.match(PAGES, /El Pase Premier es \$8\.99 pago único · Acceso de por vida/);
+test('EN and ES billing, terms, and refunds copy show $8.99 lifetime access', () => {
+  assert.match(HTML, /The Premier Pass is \$8\.99 · Lifetime access\./);
+  assert.match(LEGAL, /The Premier Pass is \$8\.99 · Lifetime access\./);
+  assert.match(LEGAL, /El Pase Premier es \$8\.99 · Acceso de por vida\./);
+  assert.match(PAGES, /The Premier Pass is \$8\.99 · Lifetime access/);
+  assert.match(PAGES, /El Pase Premier es \$8\.99 · Acceso de por vida/);
+  assert.doesNotMatch(HTML, /one-time · Lifetime access/);
+  assert.doesNotMatch(LEGAL, /one-time · Lifetime access/);
+  assert.doesNotMatch(PAGES, /one-time · Lifetime access/);
   assert.doesNotMatch(HTML, /\$6\.99/);
   assert.doesNotMatch(LEGAL, /\$6\.99/);
   assert.doesNotMatch(PAGES, /\$6\.99/);

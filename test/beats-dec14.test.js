@@ -13,15 +13,16 @@ const v = (o) => ({ code: 'ABCD', started: true, gameOver: false, roundEnd: fals
 
 test('every beat file exists', () => {
   for (const f of [...S.BEATS.chin, ...S.BEATS.over, ...S.BEATS.close]) assert.ok(fs.existsSync(path.join(__dirname, '..', 'public', f)), f);
-  assert.strictEqual(S.BEATS.chin.length, 19);
+  assert.strictEqual(S.BEATS.chin.length, 16);
   assert.strictEqual(S.BEATS.over.length, 3);
   assert.deepStrictEqual([...S.BEATS.close], ['beats/close-01.m4a']);
 });
 
-test('chin shuffle bag is chin-01.m4a through chin-19.m4a, each present and non-empty', () => {
-  const expected = Array.from({ length: 19 }, (_, i) => 'beats/chin-' + String(i + 1).padStart(2, '0') + '.m4a');
+// Dec 31, 2026: Dannel deleted chin-08 (same as chin-07), chin-13 and chin-17.
+test('chin shuffle bag is chin-01.m4a through chin-19.m4a without chin-08, 13 and 17, each present and non-empty', () => {
+  const expected = Array.from({ length: 19 }, (_, i) => 'beats/chin-' + String(i + 1).padStart(2, '0') + '.m4a').filter((f) => !['beats/chin-08.m4a', 'beats/chin-13.m4a', 'beats/chin-17.m4a'].includes(f));
   assert.deepStrictEqual([...S.BEATS.chin], expected);
-  assert.strictEqual(S.BEATS.chin.length, 19);
+  assert.strictEqual(S.BEATS.chin.length, 16);
   for (const f of S.BEATS.chin) {
     const full = path.join(__dirname, '..', 'public', f);
     assert.ok(fs.existsSync(full), f);
@@ -45,7 +46,7 @@ test('a close triggers the close beat, unless the close also ends the match', ()
   assert.strictEqual(S.beatForView(v({ phase: 'discard' }), v({ phase: 'roundEnd', roundEnd: true, roundHistory: [{}], steps: [{ type: 'close', seat: 0 }] })), 'close');
   assert.strictEqual(S.beatForView(v({ phase: 'layoff', layoff }), v({ phase: 'layoff', layoff })), null); // later lay-off poll
   assert.strictEqual(S.beatForView(null, v({ phase: 'layoff', layoff, roundHistory: [{}] })), null); // refresh mid lay-off
-  assert.strictEqual(S.beatForView(v({ phase: 'discard' }), v({ phase: 'discard', steps: [{ type: 'falseClose', seat: 0 }] })), null);
+  assert.strictEqual(S.beatForView(v({ phase: 'discard' }), v({ phase: 'discard', steps: [{ type: 'falseClose', seat: 0 }] })), 'falseClose'); // Dec 29: Dannel's own false-close beat
   const opps = (mine) => [0, 1, 2].map((seat) => ({ seat, name: 'P' + seat, isYou: seat === mine }));
   const overClose = { gameOver: true, winner: 'P0', winnerSeat: 0, scoreboard: sb([0, 0, 0]), steps: [{ type: 'close', seat: 0 }], opponents: opps(0) };
   assert.strictEqual(S.beatForView(v({ opponents: opps(0) }), v(overClose)), 'win', 'winning close plays win, not close');

@@ -20,7 +20,13 @@
 .gt-loading-text { margin: 0; font-size: 0.95rem; color: var(--muted); }
 @keyframes gtSpin { to { transform: rotate(360deg); } }
 
-.gt-table { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.gt-table { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+/* Dec 31, 2026 (Dannel): the piles and the Table melds tray share one row, with
+   smaller tray cards, so the hand and Next lesson always stay on screen. */
+.gt-mid { display: flex; align-items: center; justify-content: center; gap: 18px; width: 100%; flex-wrap: wrap; }
+.gt-has-melds .gt-pile-card .card { --face-w: 56px; width: 56px; height: 81px; }
+.gt-has-melds .gt-center { padding: 0; }
+.gt-has-melds .gt-hand-wrap { margin-top: 0; padding-top: 0; gap: 6px; }
 
 /* Lesson 1 visual overview */
 .gt-visual { width: 100%; max-width: 640px; }
@@ -41,7 +47,7 @@
 .gt-bot-name { font-weight: 700; color: var(--text); }
 .gt-bot-note { color: var(--gold); min-height: 1.1em; }
 .gt-bot-cards { display: flex; gap: 4px; }
-.gt-bot-cards .card { --face-w: 36px; width: 36px; height: 52px; cursor: default; }
+.gt-bot-cards .card { --face-w: 30px; width: 30px; height: 44px; cursor: default; }
 #guided .card.back { background: #f7f3e9 var(--card-back) center/cover no-repeat; border: 1px solid #d8cfb8; }
 
 /* Centre piles */
@@ -54,19 +60,20 @@
 .gt-pile-count { font-size: 0.74rem; color: var(--muted); }
 
 /* Subtly tinted Table melds tray */
-.gt-melds-wrap { width: 100%; max-width: 660px; background: rgba(15, 42, 34, 0.52); border: 1px solid rgba(114, 212, 165, 0.28); border-radius: 14px; padding: 10px 14px 12px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.gt-melds-wrap { flex: 0 1 auto; max-width: 520px; background: rgba(15, 42, 34, 0.52); border: 1px solid rgba(114, 212, 165, 0.28); border-radius: 14px; padding: 10px 14px 12px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .gt-melds-title { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: rgba(182, 240, 210, 0.85); font-weight: 700; }
-.gt-melds { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; align-items: center; }
-.gt-meld { display: flex; gap: 4px; padding: 6px 8px; border-radius: 10px; background: rgba(0, 0, 0, 0.24); border: 1px solid rgba(255, 255, 255, 0.14); }
+.gt-melds { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; }
+.gt-meld { display: flex; gap: 3px; padding: 5px 6px; border-radius: 10px; background: rgba(0, 0, 0, 0.24); border: 1px solid rgba(255, 255, 255, 0.14); }
 .gt-meld.undo { cursor: pointer; }
 .gt-meld.undo:hover { border-color: var(--gold); }
-.gt-meld .card { --face-w: 58px; width: 58px; height: 84px; }
-.gt-result { padding: 6px 14px; border-radius: 999px; background: var(--gold); color: #1a1400; font-weight: 800; font-size: 0.92rem; }
-.gt-result-chinchon { background: linear-gradient(135deg, #ffe066, #f5b700); box-shadow: 0 0 18px rgba(245, 198, 72, 0.65); }
+.gt-meld .card { --face-w: 44px; width: 44px; height: 64px; }
+.gt-result { padding: 6px 14px; border-radius: 999px; background: var(--gold); color: #111317; font-weight: 800; font-size: 0.92rem; }
+.gt-result-banner { display: inline-block; margin: 0 0 8px; }
+.gt-result-chinchon { background: linear-gradient(135deg, var(--oros-body), var(--oros-gold)); box-shadow: 0 0 18px rgba(244, 190, 55, 0.65); }
 
 /* Lesson 3 Laying Off & 101 Scoreboard reveal */
 .gt-layoff { width: 100%; max-width: 620px; }
-.gt-layoff-card { background: rgba(0, 0, 0, 0.26); border: 1px solid rgba(245, 198, 72, 0.35); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+.gt-layoff-card { background: rgba(0, 0, 0, 0.26); border: 1px solid rgba(244, 190, 55, 0.35); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
 .gt-layoff-copy { margin: 0; font-size: 0.88rem; line-height: 1.4; color: #f6f8f7; }
 .gt-layoff-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center; }
 .gt-layoff-row .card { --face-w: 54px; width: 54px; height: 78px; cursor: default; }
@@ -75,9 +82,9 @@
 .gt-scoreboard { padding: 6px 14px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.16); font-size: 0.86rem; font-weight: 700; color: var(--gold); }
 
 /* Coach prompt — one crisp sentence */
-.gt-coach { width: 100%; max-width: 620px; padding: 12px 16px; border-radius: 12px; background: rgba(0, 0, 0, 0.3); border: 1px solid rgba(245, 198, 72, 0.42); text-align: center; }
+.gt-coach { width: 100%; max-width: 620px; padding: 12px 16px; border-radius: 12px; background: rgba(0, 0, 0, 0.3); border: 1px solid rgba(244, 190, 55, 0.42); text-align: center; }
 .gt-say { margin: 0; font-size: 0.98rem; line-height: 1.45; color: #fff; }
-.gt-hint { margin: 8px 0 0; font-size: 0.88rem; line-height: 1.38; color: #ffd180; }
+.gt-hint { margin: 8px 0 0; font-size: 0.88rem; line-height: 1.38; color: var(--oros-body); }
 .gt-tip { margin: 6px 0 0; font-size: 0.8rem; color: var(--muted); }
 
 /* Deadwood / Leftover status pill */
@@ -86,12 +93,12 @@
 
 /* Role chips (used inside Lesson 1 visual guide) */
 .gt-legend-chip { font-size: 0.74rem; font-weight: 600; padding: 2px 9px; border-radius: 999px; background: rgba(0, 0, 0, 0.28); color: #f4f4f4; }
-.gt-legend-chip.gt-role-meld { border: 2px solid #f5c648; color: #ffe799; }
+.gt-legend-chip.gt-role-meld { border: 2px solid var(--oros-gold); color: var(--oros-body); }
 .gt-legend-chip.gt-role-possible { border: 2px dashed #66b8ff; color: #b8e0ff; }
 .gt-legend-chip.gt-role-deadwood { border: 2px solid #ef5350; color: #ffb4b2; }
 
 /* Card role highlights */
-#guided .card.gt-role-meld { box-shadow: 0 0 0 2.5px #f5c648; }
+#guided .card.gt-role-meld { box-shadow: 0 0 0 2.5px var(--oros-gold); }
 #guided .card.gt-role-possible { outline: 2.5px dashed #66b8ff; outline-offset: 2px; }
 #guided .card.gt-role-deadwood { box-shadow: 0 0 0 2.5px #ef5350; }
 #guided .card .gt-pts { position: absolute; top: -7px; right: -7px; padding: 1px 6px; border-radius: 999px; background: #c62828; color: #fff; font-size: 0.68rem; font-weight: 800; line-height: 1.3; pointer-events: none; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45); }
@@ -104,15 +111,15 @@
 .gt-hand .card.picked { transform: translateY(-10px); box-shadow: 0 10px 18px rgba(0, 0, 0, 0.45), 0 0 0 2px var(--gold); }
 .gt-hand .card.close-discard { transform: translateY(-8px); box-shadow: 0 0 0 2px #ff8a65; }
 .gt-hand .card[data-tag] { position: relative; }
-.gt-hand .card[data-tag]::after { content: attr(data-tag); position: absolute; left: 50%; bottom: -9px; transform: translateX(-50%); padding: 1px 6px; border-radius: 999px; background: #1e2a24; color: var(--gold); border: 1px solid rgba(245, 198, 72, 0.6); font-size: 0.64rem; font-weight: 700; white-space: nowrap; }
+.gt-hand .card[data-tag]::after { content: attr(data-tag); position: absolute; left: 50%; bottom: -9px; transform: translateX(-50%); padding: 1px 6px; border-radius: 999px; background: #1e2a24; color: var(--gold); border: 1px solid rgba(244, 190, 55, 0.6); font-size: 0.64rem; font-weight: 700; white-space: nowrap; }
 
 .gt-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; min-height: 40px; }
 
 /* Gentle glow on the suggested next tap (only on guided steps or Hint) */
-.gt-glow { box-shadow: 0 0 0 3px rgba(245, 198, 72, 0.88), 0 0 18px rgba(245, 198, 72, 0.45); animation: gtPulse 1.6s ease-in-out infinite; }
+.gt-glow { box-shadow: 0 0 0 3px rgba(244, 190, 55, 0.88), 0 0 18px rgba(244, 190, 55, 0.45); animation: gtPulse 1.6s ease-in-out infinite; }
 @keyframes gtPulse {
-  0%, 100% { box-shadow: 0 0 0 2px rgba(245, 198, 72, 0.72), 0 0 10px rgba(245, 198, 72, 0.3); }
-  50%      { box-shadow: 0 0 0 4px rgba(245, 198, 72, 0.98), 0 0 22px rgba(245, 198, 72, 0.65); }
+  0%, 100% { box-shadow: 0 0 0 2px rgba(244, 190, 55, 0.72), 0 0 10px rgba(244, 190, 55, 0.3); }
+  50%      { box-shadow: 0 0 0 4px rgba(244, 190, 55, 0.98), 0 0 22px rgba(244, 190, 55, 0.65); }
 }
 
 .gt-wobble { animation: gtPulse 1.6s ease-in-out infinite, gtWobble 1.9s ease-in-out infinite; }
@@ -137,4 +144,6 @@
   .gt-l1-grid { grid-template-columns: 1fr; }
   .gt-hand .card { --face-w: 62px; width: 62px; height: 90px; }
   .gt-center { gap: 18px; }
+  .gt-mid { gap: 10px; }
+  .gt-meld .card { --face-w: 38px; width: 38px; height: 55px; }
 }

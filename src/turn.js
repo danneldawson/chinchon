@@ -1,7 +1,7 @@
 'use strict';
 
-const { buildDeck, shuffle, cardValue } = require('./cards');
-const { canClose, byDiscardPreference } = require('./scoring');
+const { buildDeck, shuffle, cardValue, isWild } = require('./cards');
+const { canClose, byDiscardPreference, bestSplit } = require('./scoring');
 const modes = require('./game-modes');
 
 // TURN ENGINE
@@ -73,6 +73,7 @@ function startRound(playerCount, rng = Math.random, dealer = null, active = null
     phase: 'draw',    // 'draw' | 'discard' | 'closed' | 'over'
     closerIndex: null,
     lastDrawn: null,
+    lastDrawnFrom: null,
     gameMode: modes.CLASSIC,
   };
 }
@@ -93,6 +94,18 @@ function startNextRound(prev, playerCount, rng = Math.random, active = null) {
   const from = Number.isInteger(prev && prev.dealer) ? prev.dealer % playerCount : playerCount - 1;
   const dealer = nextActiveFrom(active, from, playerCount);
   const next = startRound(playerCount, rng, dealer, active);
+  next.gameMode = modes.normalize(prev && prev.gameMode);
+  return next;
+}
+
+// First deal of a match. A brand-new table uses the default dealer (last seat),
+// so seat 0 leads. A rematch continues R12 from the previous match's last
+// dealer, so the same seat (often the host) is not first every game.
+function startMatchRound(playerCount, rng = Math.random, prev = null, active = null) {
+  if (prev && Number.isInteger(prev.dealer)) {
+    return startNextRound(prev, playerCount, rng, active);
+  }
+  const next = startRound(playerCount, rng, null, active);
   next.gameMode = modes.normalize(prev && prev.gameMode);
   return next;
 }
@@ -126,6 +139,7 @@ function drawFromStock(state, rng = Math.random) {
   const card = state.stock.pop();
   state.hands[state.turn].push(card);
   state.lastDrawn = card;
+  state.lastDrawnFrom = 'stock';
   state.phase = 'discard';
   return { ok: true, card, reshuffled };
 }
@@ -138,6 +152,7 @@ function drawFromDiscard(state) {
 
   state.hands[state.turn].push(card);
   state.lastDrawn = card;
+  state.lastDrawnFrom = 'discard';
   state.phase = 'discard';
   return { ok: true, card };
 }
@@ -173,6 +188,7 @@ function discardCard(state, card, declareClose = false, verdict = null) {
       };
       state.discard.push(card);
       state.lastDrawn = null;
+      state.lastDrawnFrom = null;
       state.phase = 'draw';
       state.turn = nextActiveTurn(state);
       return {
@@ -186,6 +202,8 @@ function discardCard(state, card, declareClose = false, verdict = null) {
 
     state.hands[state.turn] = kept;
     state.discard.push(card);
+    state.lastDrawn = null;
+    state.lastDrawnFrom = null;
     state.falseClose = null;
     state.closerIndex = state.turn;
     state.phase = 'closed';
@@ -200,6 +218,7 @@ function discardCard(state, card, declareClose = false, verdict = null) {
     state.falseClose = null;
   }
   state.lastDrawn = null;
+  state.lastDrawnFrom = null;
   state.phase = 'draw';
   state.turn = nextActiveTurn(state);
   return { ok: true, nextPlayer: state.turn };
@@ -221,14 +240,57 @@ function highestValueCard(hand) {
   return hand.slice().sort((a, b) => cardValue(b) - cardValue(a) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))[0];
 }
 
-// Smoking Break timeout on the discard phase: throw lastDrawn when it is
-// still in hand, otherwise the highest-value card.
+// Leftover points of the cards kept after throwing `card`. Lower is better.
+function keptDeadwood(hand, card) {
+  const kept = hand.filter((c) => c.id !== card.id);
+  return kept.length ? bestSplit(kept).deadwood : 0;
+}
+
+// Smoking Break timeout on the discard phase (R67, 29 Dec 2026).
+// Never throw a wild (1 de Oros) unless every card in hand is wild.
+// Prefer the discard that leaves the lowest leftover on the kept hand;
+// ties go to the last-drawn non-wild card, then the highest-value card.
 function timeoutDiscardChoice(state) {
   const hand = (state && state.hands && state.hands[state.turn]) || [];
-  if (state && state.lastDrawn && hand.some((c) => c.id === state.lastDrawn.id)) {
-    return hand.find((c) => c.id === state.lastDrawn.id);
+  if (!hand.length) return null;
+  const allWild = hand.every(isWild);
+  const pool = allWild ? hand.slice() : hand.filter((c) => !isWild(c));
+  if (!pool.length) return highestValueCard(hand);
+  const lastId = state && state.lastDrawn ? state.lastDrawn.id : null;
+  pool.sort((a, b) => {
+    const deadA = keptDeadwood(hand, a);
+    const deadB = keptDeadwood(hand, b);
+    if (deadA !== deadB) return deadA - deadB;
+    const aLast = lastId && a.id === lastId && (allWild || !isWild(a));
+    const bLast = lastId && b.id === lastId && (allWild || !isWild(b));
+    if (aLast !== bLast) return aLast ? -1 : 1;
+    return cardValue(b) - cardValue(a) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+  });
+  return pool[0];
+}
+
+// Best legal close at timeout, using the same mode / R47 gate as closeOptions.
+// Returns null when the 8-card hand cannot close, so a timeout never false-closes.
+function timeoutCloseChoice(state) {
+  const opts = closeOptions(state);
+  return opts.length ? opts[0] : null;
+}
+
+// Discard-phase timeout: close with the engine's best legal close when one
+// exists; otherwise throw timeoutDiscardChoice. Never declares a false close.
+function timeoutDiscardPlay(state) {
+  if (!state || state.phase !== 'discard') return { ok: false, reason: 'not the discard phase' };
+  const close = timeoutCloseChoice(state);
+  if (close) {
+    // closeOptions already required canClose on the kept seven, so this
+    // declareClose cannot become a false close.
+    const res = discardCard(state, close.discard, true);
+    return { ...res, card: close.discard };
   }
-  return highestValueCard(hand);
+  const card = timeoutDiscardChoice(state);
+  if (!card) return { ok: false, reason: 'no card to discard' };
+  const res = discardCard(state, card, false);
+  return { ...res, card };
 }
 
 // Could the current player close if they discarded this card?
@@ -252,6 +314,7 @@ module.exports = {
   HAND_SIZE,
   startRound,
   startNextRound,
+  startMatchRound,
   topOfDiscard,
   replenishStock,
   nextDealer,
@@ -262,4 +325,6 @@ module.exports = {
   closeOptions,
   highestValueCard,
   timeoutDiscardChoice,
+  timeoutCloseChoice,
+  timeoutDiscardPlay,
 };

@@ -18,6 +18,12 @@ test('env parsing folds names and drops junk', () => {
   assert.deepStrictEqual(acc.testLevelsFromEnv({}), {});
 });
 
+test('env parsing keeps account-id keys so a rename cannot drop the override', () => {
+  const parsed = acc.testLevelsFromEnv({ CHINCHON_TEST_LEVELS: 'acc_qwGdennNIah0:20, Dannel:20' });
+  assert.strictEqual(parsed.dannel, 20);
+  assert.strictEqual(parsed.acc_qwGdennNIah0, 20);
+});
+
 test('a test level adds bonus XP on top of real XP, others unchanged', () => {
   const s = acc.createStore({ testLevels: { dannel: 20 } });
   const d = signUp(s, 'dannel@example.com', 'Dannel');

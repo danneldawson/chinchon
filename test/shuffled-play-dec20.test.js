@@ -308,8 +308,8 @@ test('lobby UI shows The Red Table in English and Spanish beside Quick Play and 
   assert.match(CSS, /body\.table-red-hot #game > #table::before/);
   assert.match(CSS, /#c43b32|#8e1e22|#4a0d12/);
   assert.match(CSS, /#lobby-table #shuffled-play-explain \{[^}]*display:\s*none/);
-  assert.match(CSS, /\.shuffled-play-wrap:hover #shuffled-play-explain/);
-  assert.match(CSS, /\.shuffled-play-wrap:focus-within #shuffled-play-explain/);
+  assert.doesNotMatch(CSS, /\.shuffled-play-wrap:hover #shuffled-play-explain/);
+  assert.doesNotMatch(CSS, /\.shuffled-play-wrap:focus-within #shuffled-play-explain/);
   assert.match(CSS, /\.shuffled-play-wrap\.open #shuffled-play-explain/);
   assert.match(CSS, /#lobby-table #btn-shuffled-play \{[^}]*#d4483c/);
   assert.match(CSS, /#lobby-table #btn-shuffled-play:active \{[^}]*#e4453a/);
@@ -323,8 +323,9 @@ test('Shuffled Play is a Pass perk, not a coin shop item', () => {
   const shop = require('../public/deck-levels.js');
   assert.ok(!shop.CATALOG.some((it) => /shuffl/i.test(it.id) || /shuffl/i.test(it.en)));
   assert.doesNotMatch(APP, /id: 'shuffled/);
-  assert.match(APP, /passShuffledPerk: 'Includes exclusive Shuffled Play'/);
-  assert.match(APP, /passShuffledPerk: 'Incluye Partida aleatoria exclusiva'/);
+  assert.doesNotMatch(APP, /passShuffledPerk/);
+  assert.match(APP, /passCompareRedHot: 'Host The Red Table'/);
+  assert.match(APP, /passCompareRedHot: 'Organiza La Mesa Roja'/);
   assert.match(APP, /setShopOpen\(true, 'pass'\)/);
   assert.match(APP, /function canShuffledPlay\(\) \{ return fullAccess\(\) \|\| passActive\(\); \}/);
   const tap = APP.slice(APP.indexOf('async function tapShuffledPlay('), APP.indexOf('if ($(\'btn-shuffled-play\'))'));
@@ -340,8 +341,8 @@ test('free accounts can hover or tap the Pandora box to read the teaser; enter s
   assert.doesNotMatch(CSS, /#btn-shuffled-play[^{]*\{[^}]*pointer-events:\s*none/);
   assert.doesNotMatch(CSS, /#btn-shuffled-info[^{]*\{[^}]*pointer-events:\s*none/);
   assert.doesNotMatch(CSS, /#btn-shuffled-play\.locked[^{]*\{[^}]*pointer-events:\s*none/);
-  assert.match(CSS, /\.shuffled-play-wrap:hover #shuffled-play-explain/);
-  assert.match(CSS, /\.shuffled-play-wrap:focus-within #shuffled-play-explain/);
+  assert.doesNotMatch(CSS, /\.shuffled-play-wrap:hover #shuffled-play-explain/);
+  assert.doesNotMatch(CSS, /\.shuffled-play-wrap:focus-within #shuffled-play-explain/);
   assert.match(APP, /btn\.disabled = false/);
   assert.match(APP, /info\.disabled = false/);
   const tap = APP.slice(APP.indexOf('async function tapShuffledPlay('), APP.indexOf('if ($(\'btn-shuffled-play\'))'));
@@ -374,8 +375,8 @@ test('Red Hot felt readout shows mode, live players, outing point, win XP and -2
   assert.match(HTML, /id="shuffled-felt-readout"/);
   assert.match(APP, /function renderShuffledFelt/);
   assert.match(APP, /renderShuffledFelt\(v\)/);
-  assert.match(APP, /shuffledFeltTitle: 'Shuffled Play · Red Hot'/);
-  assert.match(APP, /shuffledFeltTitle: 'Partida aleatoria · Al rojo vivo'/);
+  assert.match(APP, /shuffledFeltTitle: 'Red Hot'/);
+  assert.match(APP, /shuffledFeltTitle: 'Al rojo vivo'/);
   assert.match(APP, /shuffledFeltLive: '\{h\} live · \{b\} bots'/);
   assert.match(APP, /shuffledFeltLive: '\{h\} reales · \{b\} bots'/);
   assert.match(APP, /shuffledFeltOut: 'Out at \{n\}'/);
@@ -397,7 +398,7 @@ test('Red Hot felt readout shows mode, live players, outing point, win XP and -2
   const apply = APP.slice(APP.indexOf('function applyShuffledLook('), APP.indexOf('function clearShuffledLook('));
   assert.match(apply, /table: 'red-hot'/);
   assert.match(apply, /classList.add\('table-red-hot'\)/);
-  assert.match(apply, /classList.remove\('table-green-felt', 'table-rainbow-felt'\)/);
+  assert.match(apply, /classList.remove\('table-green-felt', 'table-rainbow-felt', 'table-oro-felt'\)/);
   assert.doesNotMatch(apply, /roll\.table/);
   assert.match(CSS, /body\.table-red-hot #game > #table::before/);
   assert.doesNotMatch(CSS, /body\.table-red-hot[\s\S]{0,80}table-green-felt/);
@@ -409,4 +410,26 @@ test('Shuffled Play never rolls Green, Blue or Rainbow felt', () => {
   assert.doesNotMatch(src, /pick\(catalogIds\('table'\)/);
   assert.strictEqual(SP.FELT, 'red-hot');
   for (let i = 0; i < 80; i++) assert.strictEqual(SP.rollShuffledPlay().table, 'red-hot');
+});
+
+// Dec 31, 2026 (Dannel): backing out of a Red Table waiting room and tapping
+// The Red Table again said "Premier Pass members only". It now puts you back
+// in your seat; any other live seat gets a clear message, not the pass one.
+test('tapping The Red Table while still seated there rejoins that seat', () => H.withServer(createServer, async (base) => {
+  rooms.clear();
+  const a = await member(base, 'sp-rejoin@x.co', 'Rejoina');
+  const first = await H.api(base, 'POST', '/api/lobby/shuffled-play', { token: a.token }, a.cookie);
+  assert.strictEqual(first.status, 200, JSON.stringify(first.json));
+  const again = await H.api(base, 'POST', '/api/lobby/shuffled-play', { token: a.token }, a.cookie);
+  assert.strictEqual(again.status, 200, JSON.stringify(again.json));
+  assert.strictEqual(again.json.rejoined, true);
+  assert.strictEqual(again.json.code, first.json.code);
+  assert.strictEqual(again.json.seatId, first.json.seatId);
+  assert.strictEqual(again.json.token, first.json.token);
+  assert.strictEqual(rooms.get(first.json.code).players.filter((p) => !p.isBot).length, 1);
+}));
+
+test('the client only shows the pass message for a real pass refusal', () => {
+  assert.match(APP, /res\.code === 'needs-pass' \? t\('shuffledPlayLocked'\) : t\('shuffledPlayFailed'\)/);
+  assert.match(APP, /if \(!res\.rejoined\) showShuffledRoll\(res\.roll\);/);
 });

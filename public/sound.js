@@ -38,14 +38,21 @@
   }
 
   // A new deal in the same room: the round-over pause (roundEnd) gave way to
-  // a live round, or a rematch dealt after a game over. Never on the first
-  // view (a fresh tab or a reconnect), so joining late or refreshing does not
-  // replay a shuffle; never on an ordinary poll of the same round.
-  function shouldShuffle(prev, next) {
-    if (!prev || !next || !prev.started || !next.started) return false;
-    if (prev.code !== next.code || next.gameOver || next.roundEnd) return false;
+  // a live round, a rematch dealt after a game over, or the first deal of a
+  // match this tab just started. Never on a reconnect or refresh (no firstDeal
+  // flag), so joining late does not replay a shuffle; never on an ordinary
+  // poll of the same round.
+  function shouldShuffle(prev, next, opts = {}) {
+    if (!next || !next.started) return false;
+    if (next.gameOver || next.roundEnd) return false;
     if (next.phase !== 'draw' && next.phase !== 'discard') return false;
-    return !!prev.roundEnd || !!prev.gameOver;
+    if (prev && prev.code && next.code && prev.code !== next.code) return false;
+    if (prev && prev.started && prev.code === next.code && (prev.roundEnd || prev.gameOver)) return true;
+    // First deal: the waiting-room / pre-start view gave way to a live hand,
+    // or this tab opened the match with no previous view and asked for it.
+    if (opts && opts.firstDeal && (!prev || !prev.started)) return true;
+    if (prev && !prev.started && prev.code === next.code) return true;
+    return false;
   }
 
   // ---- synthesis (works on any BaseAudioContext, offline included) ----
@@ -285,29 +292,46 @@
   const AMB_KEY = 'chinchon-ambience-off';
   const AMB_GAIN = 0.125; // Dec 16: Dannel asked for half the loudness (was 0.25)
   const AMB_GAP_MS = 20000; // Dec 18: 20 s of silence between each repeat
+  // Dec 31, 2026 (Dannel): after the round's intro beat, the background comes in
+  // as a crescendo from silence, over AMB_FADE_IN_S seconds. Later repeats play as made.
+  const AMB_FADE_IN_S = 8;
   const AMB_URL = 'ambience.m4a';
+  // Dec 29, 2026 (Dannel): Morning Meditation takes alternate by round, one take
+  // repeating for the whole round after the intro beat. Dec 31: he deleted take 3
+  // (ambience-2.m4a), so every round now plays take 2.
+  const AMB_URLS = [AMB_URL];
+  // Dec 29, 2026 (Dannel): ordinary (not Red Hot) waiting rooms loop his general
+  // waiting-room track with no gap. The lobby, shop and landing stay silent.
+  const AMB_WAIT_URL = 'wait-room.m4a';
+  function ambUrlFor(mode) { return mode === 'wait' ? AMB_WAIT_URL : AMB_URLS[ambIdx]; }
+  let ambIdx = 0;
+  let ambRounds = 0;
+  function ambNextRound() {
+    if (ambRounds++ > 0) ambIdx = (ambIdx + 1) % AMB_URLS.length;
+    if (ctx) loadAmb(ctx, AMB_URLS[ambIdx]);
+    return ambIdx;
+  }
+  const ambBufs = {};
+  const ambLoads = {};
   let ambOff = false;
   try { ambOff = root.localStorage && root.localStorage.getItem(AMB_KEY) === '1'; } catch (_) { /* private mode */ }
   let ambWanted = () => false;
   let amb = null;      // { bus, src, timer }
-  let ambBuf = null;
-  let ambLoading = null;
-
-  function loadAmb(c) {
-    if (ambBuf || ambLoading || !root.fetch) return ambLoading;
-    ambLoading = root.fetch(AMB_URL).then((r) => r.arrayBuffer())
+  function loadAmb(c, url) {
+    if (ambBufs[url] || ambLoads[url] || !root.fetch) return ambLoads[url];
+    ambLoads[url] = root.fetch(url).then((r) => r.arrayBuffer())
       .then((b) => new Promise((ok, no) => c.decodeAudioData(b, ok, no)))
-      .then((buf) => { ambBuf = buf; })
-      .catch(() => { ambLoading = null; }); // offline: try again next time
-    return ambLoading;
+      .then((buf) => { ambBufs[url] = buf; })
+      .catch(() => { ambLoads[url] = null; }); // offline: try again next time
+    return ambLoads[url];
   }
   function ambStart() {
     if (amb || !ctx) return;
-    loadAmb(ctx);
+    loadAmb(ctx, ambUrlFor(ambWanted()));
     const bus = ctx.createGain();
     bus.gain.value = AMB_GAIN;
     bus.connect(master);
-    amb = { bus, src: null, timer: null, gapTimer: null };
+    amb = { bus, src: null, timer: null, gapTimer: null, mode: null, played: false };
     amb.timer = setInterval(ambTick, 500);
     ambTick();
   }
@@ -315,8 +339,19 @@
   // with AMB_GAP_MS of silence before each repeat.
   function ambTick() {
     if (!amb || !ctx) return;
-    if (!ambWanted()) { ambStop(); return; }
+    const wanted = ambWanted();
+    if (!wanted) { ambStop(); return; }
+    const mode = wanted === 'wait' ? 'wait' : 'hand';
+    if (amb.mode !== mode) {
+      // Waiting room to table (or back): drop the old track at once.
+      if (amb.src) { try { amb.src.onended = null; amb.src.stop(); } catch (_) {} amb.src = null; }
+      clearTimeout(amb.gapTimer); amb.gapTimer = null;
+      amb.mode = mode;
+    }
     if (amb.gapTimer) return;
+    const url = ambUrlFor(mode);
+    const ambBuf = ambBufs[url];
+    if (!ambBuf) loadAmb(ctx, url);
     if (amb.src || !ambBuf || beatBusy()) return;
     const myAmb = amb;
     const src = ctx.createBufferSource();
@@ -329,9 +364,17 @@
         if (amb !== myAmb) return;
         myAmb.gapTimer = null;
         ambTick();
-      }, AMB_GAP_MS);
+      }, myAmb.mode === 'wait' ? 0 : AMB_GAP_MS);
     };
-    src.start(ctx.currentTime + 0.05);
+    const at = ctx.currentTime + 0.05;
+    if (mode === 'hand' && !myAmb.played) {
+      const g = myAmb.bus.gain;
+      g.cancelScheduledValues(at);
+      g.setValueAtTime(0.0001, at);
+      g.exponentialRampToValueAtTime(AMB_GAIN, at + AMB_FADE_IN_S);
+    }
+    myAmb.played = true;
+    src.start(at);
     myAmb.src = src;
     clearInterval(myAmb.timer); myAmb.timer = setInterval(ambTick, 2000); // only checks it is still wanted
   }
@@ -370,14 +413,16 @@
   // kind is a shuffled bag: no fixed order and no repeat until every beat has
   // played. One file is fetched only when it is about to play (public/beats/*.m4a).
   const BEATS = {
-    chin: ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19'].map((n) => 'beats/chin-' + n + '.m4a'),
+    chin: ['01', '02', '03', '04', '05', '06', '07', '09', '10', '11', '12', '14', '15', '16', '18', '19'].map((n) => 'beats/chin-' + n + '.m4a'),
     over: ['01', '02', '03'].map((n) => 'beats/over-' + n + '.m4a'),
     win: ['01', '02', '03'].map((n) => 'beats/win-' + n + '.m4a'),
     close: ['beats/close-01.m4a'],
+    // Dec 29, 2026 (Dannel): his own beat when anyone at the table makes a false close.
+    falseClose: ['beats/false-close-01.m4a'],
   };
   const BEAT_GAIN = 0.55;
-  const beatBags = { chin: [], over: [], win: [], close: [] };
-  let beatLast = { chin: null, over: null, win: null, close: null };
+  const beatBags = { chin: [], over: [], win: [], close: [], falseClose: [] };
+  let beatLast = { chin: null, over: null, win: null, close: null, falseClose: null };
   let beatNow = null;
   let beatPending = 0; // a beat is being fetched
   function beatBusy() { return !!beatNow || beatPending > 0; }
@@ -427,10 +472,18 @@
     // Legal close: the close step, or the table entering lay-off. A refresh
     // or first view does not replay it. Game over already returned win/over.
     if (same && !next.gameOver && !next.snap) {
-      const closed = Array.isArray(next.steps) && next.steps.some((s) => s && s.type === 'close');
+      if (Array.isArray(next.steps) && next.steps.some((s) => s && s.type === 'falseClose')) return 'falseClose';
+      const closeStep = Array.isArray(next.steps) ? next.steps.find((s) => s && s.type === 'close') : null;
       const wasLayoff = prev.phase === 'layoff' || !!(prev.layoff && prev.layoff.phase === 'layoff');
       const nowLayoff = next.phase === 'layoff' || !!(next.layoff && next.layoff.phase === 'layoff');
-      if (closed || (!wasLayoff && nowLayoff)) return 'close';
+      if (closeStep || (!wasLayoff && nowLayoff)) {
+        // Dec 31, 2026 (Dannel): the close beat is for everyone else at the table, not the closer.
+        const order = next.layoff && Array.isArray(next.layoff.order) ? next.layoff.order : null;
+        const closer = closeStep && typeof closeStep.seat === 'number' ? closeStep.seat : (order ? order[0] : null);
+        const me = Array.isArray(next.opponents) ? next.opponents.find((o) => o && o.isYou) : null;
+        if (me && typeof me.seat === 'number' && closer === me.seat) return null;
+        return 'close';
+      }
     }
     if (next.gameOver || next.roundEnd) return null;
     const hand = (next.roundHistory || []).length;
@@ -439,14 +492,31 @@
     if (!prev.gameOver && !prev.roundEnd && (prev.roundHistory || []).length === hand) return null;
     return 'chin';
   }
+  // The close beats are kept decoded, so they start the moment they are called for.
+  // Dec 31, 2026 (Dannel): the close beat must sound the instant the closer closes,
+  // so it is fetched and decoded ahead, as each hand's intro plays.
+  const beatBufs = {};
+  function beatBuffer(url) {
+    if (!beatBufs[url]) {
+      beatBufs[url] = fetch(url).then((r) => r.arrayBuffer()).then((b) => new Promise((ok, no) => ctx.decodeAudioData(b, ok, no)));
+      beatBufs[url].catch(() => { delete beatBufs[url]; });
+    }
+    return beatBufs[url];
+  }
+  function preloadCloseBeats() {
+    if (!ctx) return;
+    for (const url of [...BEATS.close, ...BEATS.falseClose]) beatBuffer(url).catch(() => {});
+  }
   function playBeat(kind) {
+    if (kind === 'chin') { ambNextRound(); preloadCloseBeats(); }
     if (muted || !ctx || !BEATS[kind]) return false;
     if (root.document && root.document.hidden) return false;
     ambStop();
     const url = nextBeat(kind);
     wake();
     beatPending++;
-    fetch(url).then((r) => r.arrayBuffer()).then((b) => new Promise((ok, no) => ctx.decodeAudioData(b, ok, no))).then((buf) => {
+    const kept = kind === 'close' || kind === 'falseClose'; // short; the long beats are not kept in memory
+    (kept ? beatBuffer(url) : fetch(url).then((r) => r.arrayBuffer()).then((b) => new Promise((ok, no) => ctx.decodeAudioData(b, ok, no)))).then((buf) => {
       if (muted || !ctx) return;
       if (beatNow) { try { beatNow.stop(); } catch (_) { /* already ended */ } }
       const src = ctx.createBufferSource();
@@ -795,7 +865,7 @@
   if (root.document && root.document.addEventListener) root.document.addEventListener('visibilitychange', onVisibility);
 
   const api = { soundForStep, shouldShuffle, shouldTimeUpChime, schedule, play, isMuted, setMuted, unlock, NAMES, MUTE_KEY,
-    setAmbienceWanted, isAmbienceOff, isAmbiencePlaying, setAmbienceOff, ambSync, AMB_KEY, AMB_GAIN, AMB_GAP_MS, AMB_URL,
+    setAmbienceWanted, isAmbienceOff, isAmbiencePlaying, setAmbienceOff, ambSync, AMB_KEY, AMB_GAIN, AMB_GAP_MS, AMB_FADE_IN_S, AMB_URL, AMB_URLS, AMB_WAIT_URL, ambNextRound, AMB_URLS,
     BEATS, beatForView, nextBeat, playBeat,
     RED_HOT_WAIT_TRACKS, RED_HOT_WAIT_CUES, RED_HOT_WAIT_GAIN, RED_HOT_WAIT_FADE_MS,
     isRedHotWaitingView, pickRedHotWaitTrack, cuesForRedHotWaitTrack, syncRedHotWait, stopRedHotWait,

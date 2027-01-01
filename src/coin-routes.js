@@ -19,7 +19,6 @@ const coinsMod = require('./coins');
 const stripeMod = require('./stripe');
 const passMod = require('./pass');
 const { createAdminAuth, tokenMatches } = require('./admin-auth');
-const { nameKey } = require('./accounts');
 const suspensionsMod = require('./suspensions');
 
 const MAX_WEBHOOK_BYTES = 512 * 1024;
@@ -377,10 +376,10 @@ function createCoinRoutes(deps) {
 
   // ---- admin refund ----------------------------------------------------
   const isAdmin = (req) => adminAuth.isAdmin(req);
-  // Family access-code admin: Bearer token, or the signed-in Dannel owner.
+  // Family access-code admin: Bearer token, or the signed-in owner account id.
   const isDannelOwner = (req) => {
     const a = requestAccount ? requestAccount(req) : null;
-    return !!(a && nameKey(a.name) === 'dannel');
+    return !!(a && accounts.isAdminAccount && accounts.isAdminAccount(a.id));
   };
   function denyAccessCodeAdmin(req, res) {
     const a = requestAccount ? requestAccount(req) : null;

@@ -38,7 +38,7 @@ test('refund within 14 days of a pack with coins used is refused (R57); Stripe i
     assert.strictEqual(lots.length, 1);
     assert.strictEqual(lots[0].refundableNow, 600);
     // R60: new accounts hold 200 welcome coins, spent first; 300 uses them and 100 of the pack.
-    await H.api(base, 'POST', '/api/shop/buy', { item: 'stained-glass' }, u.cookie);
+    await H.api(base, 'POST', '/api/shop/buy', { item: 'hispania' }, u.cookie);
     await H.api(base, 'POST', '/api/shop/buy', { item: 'horizonte' }, u.cookie);
     const after = (await H.api(base, 'GET', `/api/admin/coins?account=${u.id}`, null, null, AUTH)).json.lots;
     assert.strictEqual(after[0].refundableNow, 0);

@@ -51,7 +51,7 @@ test('4-digit PIN remains available inside Account', () => {
 test('Sign-in skips the signed-in landing page straight to Lobby and formats signed-in users as @user', () => {
   assert.match(app, /async function goStraightToLobbyAfterAuth\(\)\s*\{[\s\S]*?await enterLobby\(\);/);
   assert.match(app, /async function finishSignedInAuth\(\)\s*\{[\s\S]*?goStraightToLobbyAfterAuth\(\)/);
-  assert.match(app, /const atName = '@' \+ String\(a\.name\)\.replace\(\/\^@\/, ''\);/);
+  assert.match(app, /const atName = \('@' \+ String\(a\.handle \|\| a\.name \|\| ''\)\.replace\(\/\^@\/, ''\)\);/);
   assert.match(app, /nameInput\.value = atName;/);
   assert.match(app, /\$\('account-name'\)\.textContent = atName;/);
   assert.match(app, /refreshAccount\(\)\.then\(\(me\) => \{[\s\S]*?enterLobby\(\);/);

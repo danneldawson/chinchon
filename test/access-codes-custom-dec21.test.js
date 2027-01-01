@@ -17,6 +17,7 @@ const os = require('node:os');
 const path = require('node:path');
 const http = require('node:http');
 const { createStore } = require('../src/accounts');
+const { adoptAdminAccountId } = require('./admin-account-helpers');
 const { createCoinStore } = require('../src/coins');
 const { createCoinRoutes } = require('../src/coin-routes');
 const { createServer, _internals } = require('../server');
@@ -192,7 +193,8 @@ test('HTTP: Dannel owner can manage access codes; guests and other accounts cann
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'chinchon-custom-auth-'));
   const accounts = createStore({ file: path.join(dir, 'accounts.json') });
   const coins = createCoinStore({ file: path.join(dir, 'coins.sqlite') });
-  const owner = makeAccount(accounts, 'custom-owner@example.com', 'Dannel');
+  const owner = makeAccount(accounts, 'custom-owner@example.com', 'Dan');
+  adoptAdminAccountId(accounts, owner);
   const player = makeAccount(accounts, 'custom-player@example.com', 'CustomPlay');
   const lorena = makeAccount(accounts, 'custom-lorena@example.com', 'Lorena');
   const family = makeAccount(accounts, 'custom-family@example.com', 'CustomFam');
@@ -248,7 +250,10 @@ async function signedIn(base, email, name) {
 
 let dannelAccount = null;
 async function asDannel(base) {
-  if (!dannelAccount) dannelAccount = await signedIn(base, 'dannel-custom-codes@example.com', 'Dannel');
+  if (!dannelAccount) {
+    dannelAccount = await signedIn(base, 'dannel-custom-codes@example.com', 'Dan');
+    adoptAdminAccountId(_internals.accounts, dannelAccount);
+  }
   return dannelAccount;
 }
 

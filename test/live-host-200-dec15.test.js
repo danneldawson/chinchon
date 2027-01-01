@@ -35,9 +35,8 @@ test('welcome coins stop for accounts created from 31 Jan 2027 (midnight Pacific
   assert.strictEqual(s.balance('early'), 200, 'the early account keeps its coins');
 });
 
-test('the landing sign-in line drops the coins after the cut-off, with the same date as the server', () => {
-  assert.match(APP, /var WELCOME_UNTIL = Date\.parse\('2027-01-31T08:00:00Z'\);/);
-  assert.match(APP, /Date\.now\(\) >= WELCOME_UNTIL\) signInBtn\.dataset\.i18n = 'signInXpOnly'/);
-  assert.match(APP, /signInXpOnly: 'Sign in and earn XP as you play'/);
-  assert.match(APP, /signInXpOnly: 'Entra y gana XP al jugar'/);
+test('the guest landing sign-up button no longer promises welcome coins', () => {
+  assert.match(APP, /signUpToEarnXp: 'Sign up to earn XP'/);
+  assert.match(APP, /signUpToEarnXp: 'Registrate para ganar XP'/);
+  assert.doesNotMatch(APP, /signInXpOnly:/);
 });

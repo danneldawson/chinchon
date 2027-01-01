@@ -63,12 +63,12 @@ test('the last seat fills the table: it is handed back in tap order and clears f
 
 test('the deck pick rides along with the seat (host deck is read from the first name)', () => {
   const b = T.createBoard();
-  T.boardJoin(b, 5, 'a', null, 'birra');
+  T.boardJoin(b, 5, 'a', null, 'hispania');
   T.boardJoin(b, 5, 'b');
   T.boardJoin(b, 5, 'c');
   T.boardJoin(b, 5, 'd');
   const r = T.boardJoin(b, 5, 'e');
-  assert.strictEqual(r.filled[0].deck, 'birra');
+  assert.strictEqual(r.filled[0].deck, 'hispania');
   assert.strictEqual(r.filled[1].deck, undefined);
 });
 

@@ -134,7 +134,7 @@ test('a blocked Red Hot autoplay retries on the next tap and starts the same tra
 });
 
 test('lobby join label and Red Hot info copy match the Dec 23 wording', () => {
-  assert.match(HTML, /id="btn-go-join"[^>]*>Join with Code</);
+  assert.match(HTML, /id="btn-go-join"[^>]*><span class="mode-name" data-i18n="waitingRoomCode">Join with Code</);
   assert.match(APP, /waitingRoomCode: 'Join with Code'/);
   assert.match(APP, /waitingRoomCode: 'Unirse con código'/);
   assert.match(APP, /shuffledPlayExplain: '[^']*Premier Pass only\.'/);

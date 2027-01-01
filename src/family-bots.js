@@ -35,8 +35,8 @@ const FAMILY_BOTS = [
     bio: { en: 'Fiery uncle who plays fast and loves a bold close.', es: 'Tio intenso que juega rapido y busca cerrar pronto.' },
   },
   {
-    name: 'Lety.Bot', role: 'cousin', persona: 'playful-competitive', skill: 'aggressive', color: '#7C4DFF', emoji: '', quirk: 'spams quick chat after every win',
-    bio: { en: 'Competitive cousin always chasing the next win.', es: 'Primo competitivo que siempre va a por la victoria.' },
+    name: 'Nidia.Bot', role: 'cousin', persona: 'playful-competitive', skill: 'aggressive', color: '#7C4DFF', emoji: '', quirk: 'spams quick chat after every win',
+    bio: { en: 'Competitive cousin always chasing the next win.', es: 'Prima competitiva que siempre va a por la victoria.' },
   },
   {
     name: 'Mary.Bot', role: 'kid', persona: 'excited-naive', skill: 'cautious', color: '#F2C94C', emoji: '', quirk: 'asks “is this a good card?” in chat',
@@ -96,6 +96,20 @@ function rollBotMood(bot, rng = Math.random) {
 
 // Persistent records (games, wins, XP, level) for family bots only.
 // ChinOne.Bot is never tracked. Uses the same XP ladder as human accounts.
+// Pick family bots with the fewest persisted games first. Equal game counts
+// are broken with `rng` so the order is not a fixed roster walk. Wanape.Bot
+// is not on this roster: R65 and free solo keep that named fill bot.
+function pickFamilyBotsByGames(n, { records = null, rng = Math.random, exclude = [] } = {}) {
+  const taken = new Set(exclude || []);
+  const pool = FAMILY_BOTS.filter((b) => !taken.has(b.name)).map((bot) => {
+    const rec = records && typeof records.get === 'function' ? records.get(bot.name) : null;
+    return { bot, games: rec ? (Number(rec.games) || 0) : 0, tie: rng() };
+  });
+  pool.sort((a, b) => a.games - b.games || a.tie - b.tie);
+  const want = Math.max(1, Math.min(pool.length, Number(n) || 1));
+  return pool.slice(0, want).map((row) => row.bot);
+}
+
 function createBotRecords() {
   const map = new Map();
   function ensure(name) {
@@ -138,7 +152,7 @@ function createBotRecords() {
   function restore(data) {
     if (!data || typeof data !== 'object') return 0;
     let n = 0;
-    const LEGACY_NAMES = { 'Matea.Bot': 'Kika.Bot', 'Chon.Bot': 'Mary.Bot', 'Tibursio.Bot': 'Lety.Bot', 'Clavillazo.Bot': 'Kiki.Bot' };
+    const LEGACY_NAMES = { 'Matea.Bot': 'Kika.Bot', 'Chon.Bot': 'Mary.Bot', 'Tibursio.Bot': 'Nidia.Bot', 'Lety.Bot': 'Nidia.Bot', 'Clavillazo.Bot': 'Kiki.Bot' };
     for (const [rawName, r] of Object.entries(data)) {
       const name = LEGACY_NAMES[rawName] || rawName;
       if (!FAMILY_BY_NAME.has(name) || !r || typeof r !== 'object') continue;
@@ -164,4 +178,5 @@ module.exports = {
   findFamilyBot,
   rollBotMood,
   createBotRecords,
+  pickFamilyBotsByGames,
 };

@@ -22,7 +22,7 @@ test('no transfer route: gift, transfer, send, merge and admin grant paths do no
     '/api/shop/gift', '/api/shop/transfer', '/api/admin/coins/grant', '/api/admin/coins/adjust', '/api/admin/transfer', '/api/admin/grant'];
   for (const p of paths) {
     for (const headers of [{}, { Authorization: 'Bearer admin-test-token-r61' }]) {
-      const r = await H.api(base, 'POST', p, { to: b.id, from: a.id, account: b.id, coins: 50, item: 'birra' }, a.cookie, headers);
+      const r = await H.api(base, 'POST', p, { to: b.id, from: a.id, account: b.id, coins: 50, item: 'hispania' }, a.cookie, headers);
       assert.ok([401, 404].includes(r.status), `${p} should not exist (got ${r.status})`);
     }
   }
@@ -40,8 +40,10 @@ test('source check: no code path moves coins, lots or owned items between accoun
   assert.doesNotMatch(routes, /\.adjust\(/, 'no admin route grants coins');
 });
 
-test('shop refund rules text says coins cannot be transferred (EN/ES, no accents)', () => {
+test('shop refund rules text says coins cannot be transferred (EN/ES)', () => {
   const app = fs.readFileSync(path.join(__dirname, '..', 'public/app.js'), 'utf8');
   assert.ok(app.includes("No partial refunds. Coins can't be transferred to another account.") || app.includes('No partial refunds. Coins can' + String.fromCharCode(92) + "'t be transferred to another account.'"));
   assert.ok(app.includes('No hay reembolsos parciales. Las monedas no se pueden transferir a otra cuenta.'));
+  assert.ok(app.includes('Coins are only available to buy here.'));
+  assert.ok(app.includes('Las monedas solo se pueden comprar aquí.'));
 });

@@ -142,9 +142,9 @@ test('a player is only scored once they declare ready', () => {
   skipCloser(state);
   assert.strictEqual(state.scores[1], null, 'opponent not scored before declaring');
   declareReady(state);
-  assert.strictEqual(state.scores[1], null, 'first round: not counted yet (one more turn)');
+  assert.notStrictEqual(state.scores[1], null, '2-player hand: first Ready counts the opponent');
   finishLayoff(state);
-  assert.notStrictEqual(state.scores[1], null, 'opponent scored after their second turn');
+  assert.notStrictEqual(state.scores[1], null, 'opponent stays scored after the lay-off ends');
 });
 
 test('declaring ready passes the turn to the next player (closer first, then others)', () => {
@@ -177,10 +177,7 @@ test('the closer acts first and the phase ends after everyone', () => {
   const state = beginLayoff([closingHand(), junk()], 0);
   declareReady(state); // closer
   declareReady(state); // player 1
-  assert.strictEqual(state.phase, 'layoff', 'one more round');
-  declareReady(state); // closer
-  declareReady(state); // player 1
-  assert.strictEqual(state.phase, 'done');
+  assert.strictEqual(state.phase, 'done', '2-player hand: one pass after the close is enough');
   assert.strictEqual(state.scores[0], -10);
 });
 

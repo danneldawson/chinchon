@@ -27,7 +27,7 @@ test('the picker lists only owned decks (2 or more) and the room is created with
   const fn = APP.slice(APP.indexOf('function updateDeckLines'), APP.indexOf("getElementById('create-deck-select')?.addEventListener"));
   assert.match(fn, /const owned = viewerUnlockedDecks\(\)/);
   assert.match(fn, /const canPick = owned\.length > 1/);
-  assert.match(fn, /return deckIsUnlocked\(deck\) \? deck : 'classic'/);
+  assert.match(fn, /return deckIsUnlocked\(deck\) \? deck : DEFAULT_CARD_DECK/);
   assert.doesNotMatch(fn.replace(/\/\/.*$/gm, ''), /price|coins|buy/i);
   assert.match(APP, /createRoom\('private', bots, mode, mode === 'multi' \? createDeckChoice\(\) : undefined\)/);
   assert.match(APP, /if \(deck && deckIsUnlocked\(deck\)\) \{\n\s*payload\.deck = deck;/);

@@ -21,7 +21,7 @@ distilled from Hermes' `chinchon-engineering`, `game-rules-engine-first` and
 | `src/cards.js` | 80-card deck, `buildDeck`, `shuffle`, `cardValue`, `isWild`, `rankIndex`, `RANKS=[1,2,3,4,5,6,7,10,11,12]`. Card objects are `{rank, suit, deckId, id}`; there is **no** `cardRank`/`cardSuit` export |
 | `src/melds.js` | `isValidSet`/`isValidRun`/`isValidMeld`, `countWilds`, `MAX_WILDS_PER_MELD` |
 | `src/scoring.js` | `bestSplit` (brute-forces every split of 7 cards), `canClose`, `allCloseSplits`, `isChinchon`, `scoreHand` |
-| `src/turn.js` | `startRound(playerCount, rng, dealer, active)`, draw/discard state machine (`'draw'`→`'discard'`), `closeOptions`, false close, `nextDealer`, stock reshuffle |
+| `src/turn.js` | `startRound(playerCount, rng, dealer, active)`, `startNextRound`, `startMatchRound` (rematch continues R12), draw/discard state machine (`'draw'`→`'discard'`), `closeOptions`, false close, `nextDealer`, stock reshuffle |
 | `src/layoff.js` | greedy `resolveRound` (bots and simulation), `layoffOrder` |
 | `src/layoff-interactive.js` | human lay-off rotation: `beginLayoff` (takes the closer's declared melds), `layMeld`, `attachCard`, `passTurn`, `declareReady`; `suggest` only for `play.js` |
 | `src/match.js` | `createMatch`, `applyRound`, `isEliminated` (≥101 Classic, ≥51 Minus 10, ≥76 Chinchon), last-2 Chinchon tiebreak, `MIN_SCORE=-50`, `activePlayers` |

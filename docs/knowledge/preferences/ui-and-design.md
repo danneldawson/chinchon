@@ -128,6 +128,10 @@ newest winning. Status is **[live]** unless marked otherwise. Lobby flow is in
     it (runs in rank order); the cards shrink to fit, so nothing scrolls.
   - Actions: select 3+ cards and **Lay selected**; **attach** by selecting one card and
     tapping a meld on the felt; **Not yet** (pass); **Ready** (lock in your score).
+  - **Meld inspect (Dec 29, 2026):** double-tap (or press-and-hold) a table meld to
+    zoom it; a single tap lays off the selected card. A single tap with nothing
+    selected, or when lay-offs are not allowed, does not zoom and does not send a
+    lay-off.
   - **Suggest and Auto were removed** (buttons and their API routes). Bots still play
     their lay-off automatically on the server.
   - The marker shows whose lay-off turn it is.
@@ -145,6 +149,12 @@ newest winning. Status is **[live]** unless marked otherwise. Lobby flow is in
   - Everyone else is listed in elimination order.
   - Chat stays usable on top of the overlay.
   - Buttons: Rematch / Leave.
+  - **Phone fit (Dec 28, 2026, Dannel):** "Why not make this board to say
+    everything without having to scroll." On a phone the table box is capped
+    near its width, so the Match over card grows into the spare height under
+    the table. Standings, leftover rows, XP / level-up, eliminated, and
+    Play again / Leave should fit without inner scrolling for 2 players
+    (and 3–4 where possible). Inner scroll stays a last resort.
 
 ## 6. Animation rules
 

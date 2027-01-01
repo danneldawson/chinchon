@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Play Chinchón — Spanish Card Game Online</title>
+  <title>Play Chinchón Online — Spanish Card Game in Your Browser</title>
   <link rel="canonical" href="https://playchinchon.com/" />
   <link rel="alternate" hreflang="en" href="https://playchinchon.com/" />
   <link rel="alternate" hreflang="es" href="https://playchinchon.com/es/" />
@@ -12,9 +12,50 @@
   <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
   <link rel="icon" href="/favicon-16.png" sizes="16x16" type="image/png" />
   <link rel="apple-touch-icon" href="/favicon-256.png" />
-  <meta name="description" content="Play Chinchón online: the Spanish card game. Play solo against bots or with friends in a lobby or private room." />
-  <meta property="og:title" content="Play Chinchón — Spanish Card Game Online" />
-  <meta property="og:description" content="Play Chinchón online: the Spanish card game. Play solo against bots or with friends in a lobby or private room." />
+  <meta name="description" content="Play Chinchón in your browser against bots or with friends. Start as a guest with no account, or learn the Spanish card game with a guided tutorial." />
+  <meta property="og:title" content="Play Chinchón Online — Spanish Card Game in Your Browser" />
+  <meta property="og:description" content="Play Chinchón in your browser against bots or with friends. Start as a guest with no account, or learn the Spanish card game with a guided tutorial." />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "https://playchinchon.com/#website",
+        "name": "Play Chinchón",
+        "url": "https://playchinchon.com/",
+        "inLanguage": ["en", "es"],
+        "description": "Play Chinchón in your browser against bots or with friends. Start as a guest with no account, or learn the Spanish card game with a guided tutorial."
+      },
+      {
+        "@type": ["VideoGame", "WebApplication"],
+        "@id": "https://playchinchon.com/#game",
+        "name": "Play Chinchón",
+        "url": "https://playchinchon.com/",
+        "applicationCategory": "GameApplication",
+        "operatingSystem": "Any",
+        "browserRequirements": "Requires a modern web browser",
+        "genre": "Card game",
+        "gamePlatform": "Web browser",
+        "playMode": ["SinglePlayer", "MultiPlayer"],
+        "numberOfPlayers": {
+          "@type": "QuantitativeValue",
+          "minValue": 2,
+          "maxValue": 7
+        },
+        "inLanguage": ["en", "es"],
+        "isAccessibleForFree": true,
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD",
+          "availability": "https://schema.org/InStock"
+        },
+        "description": "Play Chinchón in your browser against bots or with friends. Start as a guest with no account, or learn the Spanish card game with a guided tutorial."
+      }
+    ]
+  }
+  </script>
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://playchinchon.com/" />
   <meta property="og:image" content="https://playchinchon.com/og-image.jpg" />
@@ -40,8 +81,8 @@
       <div class="brand-lockup">
         <img class="brand-mark-yellow" src="/brand-mark-yellow.svg" alt="" />
         <div>
-          <h1 id="title">CHINCHON</h1>
-          <p id="tagline" class="tagline" data-i18n="tagline">Gin Rummy&rsquo;s cousin</p>
+          <h1 id="title">Play Chinchón Online</h1>
+          <p id="tagline" class="tagline" data-i18n="tagline">Gin Rummy&rsquo;s Spanish-deck cousin — play free in your browser against bots or with friends, no download needed.</p>
           <p id="lobby-screen-label" class="tagline lobby-screen-label" data-i18n="lobbyTitle">Lobby</p>
         </div>
       </div>
@@ -89,7 +130,10 @@
             <div class="auth-oauth-divider"><span data-i18n="oauthOrEmail">or continue with email</span></div>
           </div>
                 <p class="landing-links">
-                  <a id="btn-landing-rules" class="landing-rules-link" href="/rules" aria-label="Rules" title="Rules"><span class="landing-rules-icon" aria-hidden="true">i</span></a>
+                  <a id="btn-landing-rules" class="landing-howto-link" href="#home-guide" data-i18n="howToPlayChinchon">How to play Chinchón</a>
+                </p>
+                <p class="home-lang-crawl">
+                  <span class="home-en-back"><a href="/">Play in English</a></span>
                 </p>
                 <!-- Guided tutorial on the landing page (Dec 13, 2026, Dannel): the same
                      three lessons as the Rules screen's tutorial button. -->
@@ -245,9 +289,8 @@
           <span class="lobby-rules-label" data-i18n="rules">Rules</span>
           <span class="lobby-rules-icon" aria-hidden="true">i</span>
         </button>
-        <button id="btn-leave-lobby" class="lobby-exit-btn" type="button" aria-label="Exit">
-          <span class="lobby-exit-label" data-i18n="lobbyExit">Exit</span>
-          <span class="lobby-exit-icon" aria-hidden="true">✕</span>
+        <button id="btn-leave-lobby" class="lobby-exit-btn" type="button" aria-label="Leave lobby">
+          <span class="lobby-exit-label" data-i18n="lobbyExit">Leave lobby</span>
         </button>
       </div>
 
@@ -285,10 +328,10 @@
             <button id="btn-resume-solo" class="primary" type="button" data-i18n="resumeSolo">Resume</button>
           </div>
           <div class="lobby-mode-grid">
-            <button id="btn-quick-play" class="outline" type="button" data-i18n="quickPlay">Quick Play</button>
-            <button id="btn-go-create" class="outline" data-i18n="createRoomBtn">Multiplayer</button>
-            <button id="btn-gameplay" class="outline" data-i18n="soloVsBots">Play solo</button>
-            <button id="btn-go-join" class="outline" data-i18n="waitingRoomCode">Join with Code</button>
+            <button id="btn-quick-play" class="outline" type="button"><span class="mode-name" data-i18n="quickPlay">Quick Play</span><span class="mode-sub" data-i18n="quickPlaySub">Fast match with anyone</span></button>
+            <button id="btn-go-create" class="outline"><span class="mode-name" data-i18n="createRoomBtn">Multiplayer</span><span class="mode-sub" data-i18n="createRoomSub">Make a room for friends</span></button>
+            <button id="btn-gameplay" class="outline"><span class="mode-name" data-i18n="soloVsBots">Play solo</span><span class="mode-sub" data-i18n="soloSub">Play against bots</span></button>
+            <button id="btn-go-join" class="outline"><span class="mode-name" data-i18n="waitingRoomCode">Join with Code</span><span class="mode-sub" data-i18n="joinCodeSub">Use a friend's room code</span></button>
           </div>
           <p id="quick-play-open" class="quick-play-open hidden" aria-live="polite"></p>
           <p id="quick-play-msg" class="msg"></p>
@@ -306,6 +349,29 @@
             <div id="shuffled-play-explain" class="shuffled-play-explain" role="tooltip" data-i18n="shuffledPlayExplain">Red Hot table (Premier Pass): random mode, deck, card back, seats (live players + bots), outing point (45–126), and 500–1,500 XP to win. Host gets 1 free re-shuffle in the waiting room. If the host leaves, the table closes and other players return to the lobby with no XP lost. Catch: -250 XP if you abandon mid-match. Premier Pass only.</div>
           </div>
           <p id="shuffled-play-roll" class="shuffled-play-roll hidden" aria-live="polite"></p>
+        </section>
+
+        <!-- Jan 1, 2027: Player of the Month sits directly under The Red Table. -->
+        <section id="lobby-potm" class="lobby-potm" aria-live="polite">
+          <button id="btn-potm-open" class="lobby-potm-card" type="button">
+            <span class="lobby-potm-kicker"><span class="potm-crown-icon" aria-hidden="true"></span><span data-i18n="potmCrownTitle">The Golden Crown</span></span>
+            <span class="lobby-potm-sub" data-i18n="potmTitle">Player of the Month</span>
+            <span id="lobby-potm-prize" class="lobby-potm-prize"></span>
+            <span id="lobby-potm-lead" class="lobby-potm-lead"></span>
+            <span id="lobby-potm-launch" class="lobby-potm-launch hidden"></span>
+          </button>
+        </section>
+        <p id="lobby-potm-banner" class="lobby-potm-banner hidden" aria-live="polite"></p>
+        <section id="lobby-potm-tiebreak" class="lobby-potm-tiebreak hidden" aria-live="polite">
+          <p id="lobby-potm-tiebreak-title" data-i18n="potmTiebreakPending">Tiebreak pending</p>
+          <p id="lobby-potm-tiebreak-players" class="dim"></p>
+          <p id="lobby-potm-watching" class="potm-watching hidden"></p>
+          <div id="lobby-potm-slots" class="potm-slots"></div>
+          <p id="lobby-potm-agreed" class="potm-agreed hidden"></p>
+          <div class="lobby-potm-tiebreak-actions">
+            <button id="btn-potm-sit" class="primary hidden" type="button" data-i18n="potmSit">Sit and play</button>
+            <button id="btn-potm-watch" class="potm-watch-btn" type="button" data-i18n="potmWatch">Watch</button>
+          </div>
         </section>
 
         <!-- Dec 21, 2026: compact Coming Soon / Próximamente board. Hidden for
@@ -332,6 +398,104 @@
           </div>
         </section>
       </div>
+    <!-- Crawlable newcomer guide: present in the initial HTML for search and AI
+         crawlers. Hidden only after the player enters the lobby, tutorial, rules
+         screen, a room, or a live table. -->
+    <article id="home-guide" class="home-guide">
+      <h2 id="what-is-chinchon">What is Chinchón?</h2>
+      <p>Chinchón is a Spanish rummy-family card game: draw, discard, and group seven cards into runs and sets. Play Chinchón is that game in your browser, with an 80-card double Spanish deck and 2 to 7 players, against bots or with friends.</p>
+
+      <h2 id="how-to-play-online">How to play Chinchón online on Play Chinchón</h2>
+      <p>You play Chinchón online on Play Chinchón by opening this site, starting as a guest or signing in, then choosing tutorial, solo, or a live table.</p>
+      <ol>
+        <li>Open Play Chinchón in your browser. Nothing to install.</li>
+        <li>Play Now as a Guest, or sign in to save XP, stats, Coins, and Premier Pass.</li>
+        <li>Start tutorial, or enter the lobby for Play solo, Quick Play, Multiplayer, or Join with Code.</li>
+        <li>Draw one card, discard one card, and close when your seven cards form legal melds.</li>
+      </ol>
+
+      <h3>Learn with the guided tutorial</h3>
+      <p>Start tutorial opens a private coached lesson for draws, discards, melds, and closing. Play Now as a Guest then offers Guided hand, which teaches as you play, or Regular hand, which jumps straight into a match.</p>
+
+      <h3>Play solo against bots</h3>
+      <p>Play solo lets you choose a deck and mode, then start against bots. One bot is free, including beginner Wanape.Bot. Pause a solo game and resume it within 24 hours.</p>
+
+      <h3>Play live with friends or other players</h3>
+      <p>Quick Play seats you at an open table, or starts a bot game if nobody is waiting. Multiplayer opens Create a room. Join with Code sits you at a friend’s table with their 4-letter room code.</p>
+
+      <h2 id="rules-in-brief">Chinchón rules in brief</h2>
+      <p>These notes describe Classic Mode, the free default on Play Chinchón. Full tables for every live mode are on the <a href="/rules">Rules</a> page.</p>
+
+      <h3>The 80-card deck and your hand</h3>
+      <p>Classic Mode uses two 40-card Spanish decks: 80 cards. Suits are Oros, Copas, Espadas, and Bastos, ranks 1–7 and 10–12, with no 8s or 9s. The 1 of Oros is wild and worth 0. Each player holds 7 cards. Tables seat 2–7.</p>
+
+      <h3>Runs and sets</h3>
+      <p>A run is three or more cards of the same suit in order. Because 8 and 9 are missing, 7 connects directly to 10, so 6-7-10 is a run. The wrap 11-12-1 is legal and must end at 1; 12-1-2 is not a run. A set is three or more cards of the same rank.</p>
+
+      <figure class="guide-hand" aria-labelledby="guide-hand-caption">
+        <figcaption id="guide-hand-caption">Classic 7-card hand: 5-6-7-10 Copas run, plus a set of 11s completed by the wild 1 of Oros.</figcaption>
+        <div class="guide-hand-groups">
+          <div class="guide-meld">
+            <p class="guide-meld-label">5-6-7-10 same-suit run — 7 connects directly to 10</p>
+            <div class="guide-cards">
+              <div class="card copas guide-card" aria-label="5 of Copas"><span class="rank">5</span><span class="emblem-wrap"><svg viewBox="0 0 100 100" class="emblem" fill="currentColor" aria-hidden="true"><path d="M14 6H86V28L70 44H30L14 28Z"/><path d="M50 38 64.32 57 50 76 35.68 57Z"/><path d="M45 72H55L86 94H14Z"/></svg></span></div>
+              <div class="card copas guide-card" aria-label="6 of Copas"><span class="rank">6</span><span class="emblem-wrap"><svg viewBox="0 0 100 100" class="emblem" fill="currentColor" aria-hidden="true"><path d="M14 6H86V28L70 44H30L14 28Z"/><path d="M50 38 64.32 57 50 76 35.68 57Z"/><path d="M45 72H55L86 94H14Z"/></svg></span></div>
+              <div class="card copas guide-card" aria-label="7 of Copas"><span class="rank">7</span><span class="emblem-wrap"><svg viewBox="0 0 100 100" class="emblem" fill="currentColor" aria-hidden="true"><path d="M14 6H86V28L70 44H30L14 28Z"/><path d="M50 38 64.32 57 50 76 35.68 57Z"/><path d="M45 72H55L86 94H14Z"/></svg></span></div>
+              <div class="card copas guide-card" aria-label="10 of Copas"><span class="rank">10</span><span class="emblem-wrap"><svg viewBox="0 0 100 100" class="emblem" fill="currentColor" aria-hidden="true"><path d="M14 6H86V28L70 44H30L14 28Z"/><path d="M50 38 64.32 57 50 76 35.68 57Z"/><path d="M45 72H55L86 94H14Z"/></svg></span></div>
+            </div>
+          </div>
+          <div class="guide-meld">
+            <p class="guide-meld-label">3-card same-rank set of 11s, completed by the wild</p>
+            <div class="guide-cards">
+              <div class="card espadas guide-card" aria-label="11 of Espadas"><span class="rank">11</span><span class="emblem-wrap"><svg viewBox="0 0 100 100" class="emblem" fill="currentColor" aria-hidden="true"><path d="M50 4 64 22V64H36V22Z"/><path d="M18 64h64v11H18Z"/><path d="M45 73h10v14H45Z"/><path d="M43 91a7 7 0 1 0 14 0a7 7 0 1 0-14 0Z"/></svg></span></div>
+              <div class="card bastos guide-card" aria-label="11 of Bastos"><span class="rank">11</span><span class="emblem-wrap"><svg viewBox="0 0 100 100" class="emblem" fill="currentColor" aria-hidden="true"><g transform="translate(50 50) rotate(38) scale(1.06) translate(-50 -50)"><path d="M32.38 9 50-4 67.62 9 69 21 61 85 59.76 91 50 104 40.24 91 39 85 31 21Z"/><path d="M17 40a11 11 0 1 0 22 0a11 11 0 1 0-22 0Z"/><path d="M61 64a11 11 0 1 0 22 0a11 11 0 1 0-22 0Z"/></g></svg></span></div>
+              <div class="card oros has-wild guide-card" aria-label="1 of Oros, wild, 0 deadwood, completes the set of 11s">
+                <span class="marca">
+                  <svg class="marca-mark marca-large" viewBox="106.8 4.8 538.8 538.8" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M106.8 274.2a269.4 269.4 0 1 0 538.8 0a269.4 269.4 0 1 0-538.8 0ZM193.6 251.6a216 216 0 1 0 432 0a216 216 0 1 0-432 0Z"/><circle cx="409.6" cy="251.4" r="164" fill="none" stroke="currentColor" stroke-width="19.8"/><rect x="443.1" y="163.7" width="46.6" height="46.6"/></svg>
+                  <svg class="marca-mark marca-small" viewBox="106.8 4.8 538.8 538.8" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M106.8 274.2a269.4 269.4 0 1 0 538.8 0a269.4 269.4 0 1 0-538.8 0ZM193.6 251.6a216 216 0 1 0 432 0a216 216 0 1 0-432 0Z"/><circle cx="409.6" cy="251.4" r="164" fill="none" stroke="currentColor" stroke-width="46.852"/><rect x="420.974" y="163.574" width="46.852" height="46.852"/></svg>
+                </span>
+                <span class="horizon" aria-hidden="true"></span>
+              </div>
+            </div>
+            <p class="guide-wild-note">Wild 1 of Oros: 0 deadwood, completes this meld.</p>
+          </div>
+        </div>
+        <div class="home-guide-cta">
+          <button id="btn-guide-tutorial" class="primary" type="button">Start tutorial</button>
+          <button id="btn-guide-guest" class="primary" type="button">Play Now as a Guest</button>
+        </div>
+      </figure>
+
+      <h3>Closing, scoring and winning</h3>
+      <p>You win a game of Chinchón on Play Chinchón by closing with a 7-card Chinchón, or by being the last player still under 101 points. In Classic Mode, a Chinchón is all 7 cards in one single meld and wins the match outright. A clean close covers all 7 cards with two melds, such as 4+3, and scores −10. You may also close with two 3-card melds plus 1 leftover card worth 5 or fewer. Face cards 10, 11, and 12 are worth 10, the 1 of Oros is 0, and pip cards keep face value.</p>
+      <p>After a non-Chinchón close, other active players lay down melds and can lay off leftovers onto table melds. Two active players get 1 lay-off pass; 3 or more get 2 passes. Players go out at 101 or more. The last player under 101 wins, unless someone hits Chinchón first. If every remaining player crosses 101 on the same hand, the lowest total score wins.</p>
+
+      <h3>Other game modes</h3>
+      <ul class="guide-modes">
+        <li><strong>Minus 10:</strong> clean closes only, each scoring −10; out at 51; reach −50 to win.</li>
+        <li><strong>Chinchón Mode:</strong> only a 7-card Chinchón closes, scores 0, and play continues; out at 76.</li>
+        <li><strong>One Killer Round:</strong> one round; only a 7-card Chinchón closes; winner takes 250 XP.</li>
+        <li><strong>Smoking Break:</strong> Classic rules, 17-second turn clock, out at 51.</li>
+        <li><strong>The Red Table:</strong> Premier Pass table that randomly rolls mode, deck, seats, outing point, and winning XP.</li>
+      </ul>
+      <p>Classic is free for everyone. Joining any hosted extra mode is free. Hosting extra modes unlocks via the lobby shop or Premier Pass.</p>
+
+      <h2 id="chinchon-faq">Chinchón questions and answers</h2>
+      <h3>Can I play Chinchón without an account?</h3>
+      <p>Yes. Guests can play the tutorial, Play solo, Quick Play, and rooms with a table name. Sign-in saves XP, stats, Coins, and Premier Pass.</p>
+      <h3>How many people can play?</h3>
+      <p>Play Chinchón tables seat 2–7 players.</p>
+      <h3>How does this differ from traditional 40-card Chinchón?</h3>
+      <p>Play Chinchón uses an 80-card double Spanish deck, seats 2–7 players, treats the wild 1 of Oros as worth 0, and allows the 11-12-1 wrap.</p>
+      <h3>Do finished matches award coins?</h3>
+      <p>Finished matches award XP, never coins. Coins come from purchases and from free or promotional bonuses such as signup or promo codes.</p>
+      <h3>What is Premier Pass?</h3>
+      <p>Premier Pass is a lifetime unlock that lasts while playchinchon.com exists. It opens hosting for extra modes and The Red Table.</p>
+
+      <h2 id="more-on-play-chinchon">More on Play Chinchón</h2>
+      <p>See <a href="/rules">Rules</a>, <a href="/faq">FAQ</a>, <a href="/es/">Español</a>, and <a href="/terms">Terms</a>.</p>
+    </article>
+
       <footer id="site-footer" class="site-footer">
         <nav id="site-footer-nav" class="site-footer-nav" aria-label="Legal">
           <a href="/" data-footer="brand">Play Chinchón</a> · <a href="/rules" data-footer="rules">Rules</a> · <a href="/faq" data-footer="faq">FAQ</a> · <a href="/terms" data-footer="terms">Terms</a> · <a href="/privacy" data-footer="privacy">Privacy</a> · <a href="/refunds" data-footer="refunds">Refunds</a> · <a href="/cookies" data-footer="cookies">Cookies</a>
@@ -344,7 +508,7 @@
     <section id="gameplay" class="panel hidden">
       <div class="gameplay-screen">
         <button id="btn-gameplay-close" class="small" data-i18n="backToLobby">← Back to lobby</button>
-        <h1 id="gameplay-title" data-i18n="rulesTitle">How to play Chinchon</h1>
+        <h2 id="gameplay-title" data-i18n="rulesTitle">How to play Chinchon</h2>
         <div class="lang-toggle">
           <button id="btn-lang-en" class="lang-btn active" data-lang="en">English</button>
           <button id="btn-lang-es" class="lang-btn" data-lang="es">Español</button>
@@ -438,14 +602,11 @@
         <p><span data-i18n="roomCode">Room code:</span> <span id="room-code" class="code"></span></p>
         <p id="waiting-mode-badge" class="mode-badge dim hidden"></p>
         <div class="share-buttons">
-            <button id="btn-copy-code" class="small" data-i18n="copy">Copy</button>
-            <!-- Share room (Nov 29, 2026): everyone; the phone share sheet where
-                 there is one, otherwise copies the room link ("Copied"). -->
-            <button id="btn-share-room" class="small" type="button"><span aria-hidden="true">📤 </span><span data-i18n="shareRoom">Share room</span></button>
             <button id="btn-room-sound" class="small sound-toggle" type="button" aria-pressed="false">🔊</button>
         </div>
-        <!-- Host only: a link straight to this room (?room=CODE). Share is the
-             native share sheet and stays hidden where navigator.share is missing. -->
+        <!-- Link straight to this room (?room=CODE). Copy link + Share is the
+             only copy/share pair. Share is the native share sheet and stays
+             hidden where navigator.share is missing. -->
         <div id="share-link-row" class="share-buttons hidden">
             <input id="share-link" type="text" readonly aria-label="Room link" />
             <button id="btn-copy-link" class="small" data-i18n="copyLink">Copy link</button>
@@ -453,17 +614,8 @@
         </div>
         <p class="dim" data-i18n="shareCodeNote">Send this code to the other players so they can join.</p>
         <!-- Live waiting room (Nov 29, 2026, Dannel): seat cards (name, host,
-             ready, and level + XP when an account has them), quick reactions
-             that pop over the sender's seat, and the deck preview. -->
+             ready, and level + XP when an account has them) and the deck preview. -->
         <ul id="lobby-players" class="seat-cards" aria-live="polite"></ul>
-        <div id="reaction-row" class="reaction-row hidden" role="group" aria-label="Reactions">
-          <button type="button" class="reaction" data-reaction="vamos">💪 <span data-i18n="reactVamos">Vamos!</span></button>
-          <button type="button" class="reaction" data-reaction="suerte">🍀 <span data-i18n="reactSuerte">Suerte</span></button>
-          <button type="button" class="reaction" data-reaction="ole">👏 <span data-i18n="reactOle">Ole</span></button>
-          <button type="button" class="reaction emoji-only" data-reaction="laugh" aria-label="Ja ja">😂</button>
-          <button type="button" class="reaction emoji-only" data-reaction="heart" aria-label="Heart">❤️</button>
-          <button type="button" class="reaction emoji-only" data-reaction="clap" aria-label="Applause">🎉</button>
-        </div>
         <div id="deck-preview" class="deck-preview" aria-hidden="true"></div>
         <!-- Dec 15, 2026 (Dannel): the shop lives only in the lobby and on the
              landing page; here everyone sees the chosen deck name, and the
@@ -490,6 +642,7 @@
           <div class="sr-row sr-xp" data-slot="xp"><span class="sr-label" data-i18n="shuffleRevealXp">Winning XP</span><b class="sr-value"></b></div>
         </div>
         <p id="room-waiting" class="dim"></p>
+        <p id="room-watching" class="potm-watching hidden"></p>
         <div id="ready-row" class="ready-row hidden">
           <button id="btn-ready" class="primary" type="button" aria-pressed="false" data-i18n="readyUp">Ready</button>
           <span id="ready-count" class="dim"></span>
@@ -513,6 +666,7 @@
       <header id="board-top">
         <div class="board-top-row">
           <div id="room-code-tag" class="dim"></div>
+          <span id="table-watching" class="potm-watching hidden"></span>
           <span id="mode-badge" class="mode-badge dim hidden"></span>
           <span id="xp-to-win" class="xp-to-win dim"></span>
           <span id="mode-banner" class="mode-banner hidden"></span>
@@ -550,6 +704,11 @@
            + name), the stock and the discard tray in the open centre, and you at
            the near rim (your big hand stays below the table). -->
       <div id="table" class="table">
+      <!-- Smoking Break: compact countdown badge above the active player's seat. -->
+      <div id="table-turn-clock" class="table-turn-clock hidden" aria-hidden="true">
+        <div class="table-turn-clock-ring"></div>
+        <div class="table-turn-clock-num"></div>
+      </div>
       <!-- Mode rules printed on the felt for Minus 10 and Chinchon. Classic stays clean. -->
       <div id="felt-rules" class="felt-rules hidden" aria-hidden="true"></div>
       <!-- Shuffled Play stakes printed on the Red Hot felt. Non-interactive. -->
@@ -557,7 +716,7 @@
       <!-- Melds face up on the felt: the closer's own groups while closing, then
            every table meld (with the seat that laid it) during the lay-off. -->
       <div id="felt-melds" class="felt-melds hidden"></div>
-      <!-- Tap / press-and-hold a table meld to inspect it large (phones, crowded felt). -->
+      <!-- Double-tap or press-and-hold a table meld to inspect it large; a single tap lays off a selected card. -->
       <div id="meld-zoom" class="meld-zoom hidden" role="dialog" aria-modal="true" aria-labelledby="meld-zoom-owner">
         <div class="meld-zoom-backdrop" id="meld-zoom-backdrop"></div>
         <div class="meld-zoom-panel" id="meld-zoom-panel">
@@ -776,7 +935,9 @@
       <span class="shop-coins-label" data-i18n="shopTabCoins">Coins</span>
       <div id="shop-coin-packs" class="shop-packs"></div>
     </div>
-    <!-- Promo codes: signed-in Coin Shop only, never at a game table. -->
+    <p id="shop-msg" class="msg"></p>
+    <div id="shop-body"></div>
+    <!-- Promo codes sit at the end of the store, after tab content and coin history. -->
     <div id="shop-promo" class="shop-promo hidden">
       <label for="shop-promo-input" data-i18n="haveACode">Have a code?</label>
       <div class="shop-promo-row">
@@ -785,9 +946,37 @@
       </div>
       <p id="shop-promo-msg" class="msg" aria-live="polite"></p>
     </div>
-    <p id="shop-msg" class="msg"></p>
-    <div id="shop-body"></div>
-    <p id="shop-billing" class="shop-billing">Payments, receipts, and applicable taxes are processed securely by Stripe on behalf of Play Chinchón. Coins never expire, cannot be cashed out or transferred, and unused coin packs are refundable within 14 days. The Premier Pass is $8.99 one-time · Lifetime access.</p>
+    <p id="shop-rules" class="dim shop-rules" data-i18n="shopRules">Coins are only available to buy here. They never expire and can't be cashed out or sent to other players. A coin pack can be refunded within 14 days only if none of its coins have been used. No partial refunds. Coins can't be transferred to another account.</p>
+    <p id="shop-support" class="dim shop-support"><span data-i18n="shopSupportLabel">Need help?</span> <a id="shop-support-link" class="shop-support-link" href="mailto:support@playchinchon.com">support@playchinchon.com</a></p>
+    <p id="shop-billing" class="shop-billing">Payments, receipts, and applicable taxes are processed securely by Stripe on behalf of Play Chinchón. The Premier Pass is $8.99 · Lifetime access.</p>
+  </div>
+</div>
+
+<div id="potm-panel" class="shop-modal potm-modal hidden" role="dialog" aria-modal="true" aria-labelledby="potm-title">
+  <div class="shop-sheet potm-sheet">
+    <div class="shop-head">
+      <button id="btn-potm-back" class="shop-back" type="button" aria-label="Back">←</button>
+      <div class="potm-heading">
+        <h3 id="potm-title"><span class="potm-crown-icon" aria-hidden="true"></span><span data-i18n="potmCrownTitle">The Golden Crown</span></h3>
+        <p id="potm-subtitle" class="potm-subtitle" data-i18n="potmTitle">Player of the Month</p>
+        <p id="potm-prize-line" class="potm-prize-line"></p>
+      </div>
+    </div>
+    <p id="potm-launch" class="potm-launch hidden"></p>
+    <div id="potm-crowned" class="potm-crowned hidden"></div>
+    <div id="potm-tiebreak-full" class="potm-tiebreak-full hidden"></div>
+    <p id="potm-month-label" class="potm-month-label"></p>
+    <ol id="potm-leaders" class="potm-leaders"></ol>
+    <div id="potm-photo-box" class="potm-photo-box hidden">
+      <p data-i18n="potmPhotoHint">Add a photo next to your name on the board.</p>
+      <div class="potm-photo-row">
+        <span id="potm-photo-preview" class="potm-avatar potm-photo-preview" aria-hidden="true"></span>
+        <input id="potm-photo-input" class="potm-photo-input" type="file" accept="image/jpeg,image/png,image/webp" />
+        <button id="btn-potm-photo-pick" class="potm-photo-add" type="button" data-i18n="potmPhotoAdd">Add photo</button>
+        <button id="btn-potm-photo-remove" class="potm-photo-remove hidden" type="button" data-i18n="potmPhotoRemove">Remove photo</button>
+      </div>
+      <p id="potm-photo-msg" class="msg" aria-live="polite"></p>
+    </div>
   </div>
 </div>
 
@@ -875,6 +1064,7 @@
 
         <div id="gt-visual" class="gt-visual hidden"></div>
 
+        <div class="gt-mid">
         <div class="gt-center">
           <div id="gt-stock" class="gt-pile">
             <span class="gt-pile-label" data-gt="stock">Stock</span>
@@ -890,6 +1080,7 @@
         <div id="gt-melds-wrap" class="gt-melds-wrap hidden">
           <div id="gt-melds-title" class="gt-melds-title">Table melds</div>
           <div id="gt-melds" class="gt-melds"></div>
+        </div>
         </div>
 
         <div id="gt-layoff" class="gt-layoff hidden"></div>

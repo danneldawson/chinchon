@@ -63,14 +63,14 @@ test('yearly Pass opens all deck dropdowns and 1-6 solo bots, and lapsing locks 
   // 1. Before Pass: only classic unlocked, more-bots locked.
   let c = (await req('GET', '/api/coins', null, cookie)).json;
   assert.strictEqual(c.pass.active, false);
-  assert.deepStrictEqual(c.catalog.filter((x) => x.kind === 'deck' && x.open).map((x) => x.id), ['classic']);
+  assert.deepStrictEqual(c.catalog.filter((x) => x.kind === 'deck' && x.open).map((x) => x.id), ['stained-glass', 'classic']);
   assert.strictEqual(c.catalog.find((x) => x.id === 'more-bots').open, false);
   let me = (await req('GET', '/api/auth/me', null, cookie)).json;
-  assert.deepStrictEqual(me.unlockedDecks, ['classic']);
-  let soloBefore = await req('POST', '/api/room/new', { mode: 'solo', bots: 4, name, deck: 'birra' }, cookie);
+  assert.deepStrictEqual(me.unlockedDecks, ['stained-glass', 'classic']);
+  let soloBefore = await req('POST', '/api/room/new', { mode: 'solo', bots: 4, name, deck: 'hispania' }, cookie);
   assert.strictEqual(soloBefore.status, 200);
   let stBefore = (await req('GET', `/api/state?code=${soloBefore.json.code}&seat=${soloBefore.json.seatId}`, null, cookie)).json;
-  assert.strictEqual(stBefore.cardDeck, 'classic');
+  assert.strictEqual(stBefore.cardDeck, 'stained-glass');
   assert.strictEqual(stBefore.opponents.filter((o) => o.isBot).length, 1);
   assert.strictEqual(stBefore.opponents.find((o) => o.isBot).name, 'Wanape.Bot');
 
@@ -90,18 +90,18 @@ test('yearly Pass opens all deck dropdowns and 1-6 solo bots, and lapsing locks 
   assert.strictEqual(c.pass.active, true);
   assert.deepStrictEqual(
     c.catalog.filter((x) => x.kind === 'deck' && x.open).map((x) => x.id).sort(),
-    ['americana', 'birra', 'classic', 'hispania', 'stained-glass']
+    ['americana', 'classic', 'hispania', 'stained-glass']
   );
   assert.strictEqual(c.catalog.find((x) => x.id === 'more-bots').open, true);
   assert.strictEqual(c.catalog.find((x) => x.id === "bigger-rooms").open, true);
   me = (await req('GET', '/api/auth/me', null, cookie)).json;
-  assert.deepStrictEqual(me.unlockedDecks.slice().sort(), ['americana', 'birra', 'classic', 'hispania', 'stained-glass']);
+  assert.deepStrictEqual(me.unlockedDecks.slice().sort(), ['americana', 'classic', 'hispania', 'stained-glass']);
 
-  // Solo with 6 bots + Birra deck succeeds under the Pass.
-  const soloOk = await req('POST', '/api/room/new', { mode: 'solo', bots: 6, name, deck: 'birra' }, cookie);
+  // Solo with 6 bots + Hispania deck succeeds under the Pass.
+  const soloOk = await req('POST', '/api/room/new', { mode: 'solo', bots: 6, name, deck: 'hispania' }, cookie);
   assert.strictEqual(soloOk.status, 200);
   const soloState = (await req('GET', `/api/state?code=${soloOk.json.code}&seat=${soloOk.json.seatId}`, null, cookie)).json;
-  assert.strictEqual(soloState.cardDeck, 'birra');
+  assert.strictEqual(soloState.cardDeck, 'hispania');
   assert.strictEqual(soloState.opponents.filter((o) => o.isBot).length, 6);
   assert.ok(soloState.opponents.filter((o) => o.isBot).every((o) => o.name !== 'Wanape.Bot'), 'all 6 are family bots');
 
@@ -124,12 +124,12 @@ test('yearly Pass opens all deck dropdowns and 1-6 solo bots, and lapsing locks 
 
   c = (await req('GET', '/api/coins', null, cookie)).json;
   assert.strictEqual(c.pass.active, false);
-  assert.deepStrictEqual(c.catalog.filter((x) => x.kind === 'deck' && x.open).map((x) => x.id), ['classic']);
+  assert.deepStrictEqual(c.catalog.filter((x) => x.kind === 'deck' && x.open).map((x) => x.id), ['stained-glass', 'classic']);
   assert.strictEqual(c.catalog.find((x) => x.id === 'more-bots').open, false);
-  const soloAfter = await req('POST', '/api/room/new', { mode: 'solo', bots: 4, name, deck: 'birra' }, cookie);
+  const soloAfter = await req('POST', '/api/room/new', { mode: 'solo', bots: 4, name, deck: 'hispania' }, cookie);
   assert.strictEqual(soloAfter.status, 200);
   const stAfter = (await req('GET', `/api/state?code=${soloAfter.json.code}&seat=${soloAfter.json.seatId}`, null, cookie)).json;
-  assert.strictEqual(stAfter.cardDeck, 'classic');
+  assert.strictEqual(stAfter.cardDeck, 'stained-glass');
   assert.strictEqual(stAfter.opponents.filter((o) => o.isBot).length, 1);
   assert.strictEqual(stAfter.opponents.find((o) => o.isBot).name, 'Wanape.Bot');
 });

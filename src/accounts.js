@@ -64,10 +64,17 @@ function nameKey(name) {
   return String(name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase().replace(/\s+/g, ' ');
 }
 // Dec 10, 2026 (Dannel): the owner's account always has every deck and back
-// open, because he tests the game. Matched on the claimed account name, which
-// is unique and cannot be taken by anyone else.
+// open, because he tests the game.
+// Dec 29, 2026: owner admin, full access, Level 20, and rename exemption follow
+// the permanent account id. Display name and handle can change (Dan / @dan).
+const ADMIN_ACCOUNT_ID = 'acc_qwGdennNIah0';
+const ADMIN_TEST_LEVEL = 20;
+function isAdminAccountId(accountId) {
+  return String(accountId || '') === ADMIN_ACCOUNT_ID;
+}
 // Dec 10, 2026 (Dannel): Lorena helps test the game, so she has full access too.
-const FULL_ACCESS_NAMES = new Set(['dannel', 'lorena']);
+// Lorena stays matched by name/handle; the owner is matched only by account id.
+const FULL_ACCESS_NAMES = new Set(['lorena']);
 // Dec 18, 2026 (Dannel): one-time family access codes grant permanent fullAccess.
 const ACCESS_CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const REDEEM_WINDOW_MS = 15 * 60 * 1000;
@@ -212,10 +219,34 @@ function createStore(opts = {}) {
   // display name, from CHINCHON_TEST_LEVELS ("Dannel:20"). Real XP is never
   // changed, so removing the variable puts the account back where it was.
   // Dec 26, 2026: the bonus is additive, so earned XP still advances the bar.
+  // Dec 29, 2026: keys may be a display name, handle, or account id. The admin
+  // account keeps the +20 level bonus even when the env still says "Dannel:20".
+  // The bonus stays additive, so 2,950 earned XP shows Level 22 and later XP
+  // still advances the bar.
   const testLevels = opts.testLevels || {};
+  function testLevelBonus(a) {
+    if (!a) return 0;
+    const keys = [
+      a.id,
+      String(a.id || '').toLowerCase(),
+      nameKey(a.name),
+      String(a.handle || '').toLowerCase(),
+    ];
+    let bonus = 0;
+    for (const key of keys) {
+      if (!key) continue;
+      const n = Math.max(0, Math.floor(Number(testLevels[key]) || 0));
+      if (n > bonus) bonus = n;
+    }
+    if (isAdminAccountId(a.id) && bonus < ADMIN_TEST_LEVEL) bonus = ADMIN_TEST_LEVEL;
+    return bonus;
+  }
   function effXp(a) {
-    const bonusLevels = Math.max(0, Math.floor(Number(testLevels[nameKey(a && a.name)]) || 0));
-    return (a.xp || 0) + bonusLevels * xpMod.XP_PER_LEVEL;
+    return (a.xp || 0) + testLevelBonus(a) * xpMod.XP_PER_LEVEL;
+  }
+  function isAdminAccount(accountId) {
+    const a = data.accounts[accountId];
+    return !!(a && isAdminAccountId(a.id));
   }
 
   let data = { version: FILE_VERSION, accounts: {}, sessions: {}, accessCodes: {} };
@@ -543,20 +574,22 @@ function createStore(opts = {}) {
   }
   function usernameChangeState(accountId, passActive, at = now()) {
     const a = data.accounts[accountId];
+    const admin = isAdminAccountId(accountId);
     const changedAt = a && Number.isFinite(Number(a.usernameChangedAt)) ? Number(a.usernameChangedAt) : null;
     const next = changedAt ? changedAt + USERNAME_CHANGE_MS : null;
-    const cooling = !!(next && at < next);
+    const cooling = !admin && !!(next && at < next);
     return {
       usernameChangedAt: changedAt,
-      canChangeUsername: !!a && !!passActive && !cooling,
+      canChangeUsername: !!a && (admin || (!!passActive && !cooling)),
       nextUsernameChangeAt: cooling ? next : null,
     };
   }
   function setHandle(accountId, raw, opts = {}) {
     const a = data.accounts[accountId];
     if (!a) return { error: 'not-signed-in' };
-    if (!opts.passActive) return { error: 'username-pass-required', status: 403 };
-    const gate = usernameChangeState(accountId, true);
+    const admin = isAdminAccountId(accountId);
+    if (!admin && !opts.passActive) return { error: 'username-pass-required', status: 403 };
+    const gate = usernameChangeState(accountId, admin || !!opts.passActive);
     const avail = nameAvailable(raw, accountId);
     if (!avail.ok) {
       const mapped = avail.error === 'name-taken' ? 'handle-taken'
@@ -578,7 +611,7 @@ function createStore(opts = {}) {
       idx = index();
       save();
     }
-    return { ok: true, name: a.name, handle: a.handle, account: publicAccount(a), ...usernameChangeState(accountId, true) };
+    return { ok: true, name: a.name, handle: a.handle, account: publicAccount(a), ...usernameChangeState(accountId, admin || !!opts.passActive) };
   }
   function ensureHandle(accountId) {
     const a = data.accounts[accountId];
@@ -680,7 +713,7 @@ function createStore(opts = {}) {
   }
   function hasFullAccess(accountId) {
     const a = data.accounts[accountId];
-    return !!a && (!!a.fullAccess || FULL_ACCESS_NAMES.has(nameKey(a.name)) || FULL_ACCESS_NAMES.has(String(a.handle || '').toLowerCase()));
+    return !!a && (isAdminAccountId(a.id) || !!a.fullAccess || FULL_ACCESS_NAMES.has(nameKey(a.name)) || FULL_ACCESS_NAMES.has(String(a.handle || '').toLowerCase()));
   }
   function promoCodesOf(accountId) {
     const a = data.accounts[accountId];
@@ -714,10 +747,10 @@ function createStore(opts = {}) {
       handle: a.handle || null,
       country: countriesMod.isCountry(a.country) ? countriesMod.normalizeCountry(a.country) : null,
       ...xpMod.levelProgress(effXp(a)),
-      fullAccess: !!(a.fullAccess || FULL_ACCESS_NAMES.has(nameKey(a.name)) || FULL_ACCESS_NAMES.has(String(a.handle || '').toLowerCase())),
+      fullAccess: hasFullAccess(a.id),
+      admin: isAdminAccountId(a.id),
     };
   }
-  // Last Pacific calendar day this free account took a Red Table via Quick Play.
   // Chin-Poquer daily tickets (Phase 1): 3 free tickets per UTC day, stored
   // on the account and never mixed with Coins.
   const POKER_DAILY_TICKETS = 3;
@@ -795,6 +828,7 @@ function createStore(opts = {}) {
     };
   }
 
+  // Last Pacific calendar day this free account took a Red Table via Quick Play.
   function lastRedTableQuickPlayDay(accountId) {
     const a = data.accounts[accountId];
     return (a && typeof a.redTableQuickPlayDay === 'string' && a.redTableQuickPlayDay) || null;
@@ -1060,7 +1094,7 @@ function createStore(opts = {}) {
 
   return {
     file, load, save, saveRefused, corruptCopyPath, requestCode, verifyCode, sessionOf, accountForToken, claimName, signOut,
-    nameAvailable, isRegisteredName, handleAvailable, setHandle, usernameChangeState, setCountry, ensureHandle, migrateAccounts, addXp, levelOf, get, hasFullAccess, publicAccount, birthYearOf, sweep,
+    nameAvailable, isRegisteredName, handleAvailable, setHandle, usernameChangeState, setCountry, ensureHandle, migrateAccounts, addXp, levelOf, get, hasFullAccess, isAdminAccount, publicAccount, birthYearOf, sweep,
     lastRedTableQuickPlayDay, markRedTableQuickPlayDay,
     pokerStatus, consumePokerTicket, addPokerKnockouts, recordPokerFinish, POKER_DAILY_TICKETS,
     promoCodesOf, hasRedeemedPromo, recordPromoRedemption,
@@ -1080,19 +1114,28 @@ function accountsFileFromEnv(env = process.env) {
   return null;
 }
 
-// "Dannel:20, Ana:3" -> { dannel: 20, ana: 3 } (keys folded like nameKey).
+// "Dannel:20, Ana:3" -> { dannel: 20, ana: 3 } (name/handle keys folded like nameKey).
+// Account-id keys ("acc_…:20") keep their original casing so they match a.id.
 function testLevelsFromEnv(env = process.env) {
   const out = {};
   String(env.CHINCHON_TEST_LEVELS || '').split(',').forEach((part) => {
     const m = part.split(':');
+    const raw = String(m[0] || '').trim();
     const lvl = Math.floor(Number(m[1]));
-    if (m.length === 2 && nameKey(m[0]) && lvl > 0 && lvl <= 100) out[nameKey(m[0])] = lvl;
+    if (m.length !== 2 || !raw || !(lvl > 0 && lvl <= 100)) return;
+    if (/^acc_/i.test(raw)) {
+      out[raw] = lvl;
+      out[raw.toLowerCase()] = lvl;
+      return;
+    }
+    if (nameKey(raw)) out[nameKey(raw)] = lvl;
   });
   return out;
 }
 
 module.exports = {
   createStore, accountsFileFromEnv, testLevelsFromEnv, normEmail, nameKey, checkName, maskEmail,
+  ADMIN_ACCOUNT_ID, ADMIN_TEST_LEVEL, isAdminAccountId,
   parseDateOfBirth, ageOnDate, checkDateOfBirth, cleanCountry, checkCountry: countriesMod.checkCountry, MIN_ACCOUNT_AGE,
   checkHandle: handlesMod.checkHandle, suggestHandle: handlesMod.suggestHandle,
   CODE_TTL_MS, CODE_MAX_TRIES, SESSION_TTL_MS, LIMITS, NAME_MIN, NAME_MAX, USERNAME_CHANGE_MS,

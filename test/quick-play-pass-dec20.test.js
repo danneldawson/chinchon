@@ -63,5 +63,5 @@ test('lobby markup has one Quick Play button and no member-only table list', () 
   assert.strictEqual((main.match(/id="btn-quick-play"/g) || []).length, 1);
   assert.doesNotMatch(main, /lt-grid|The tables|Las mesas/);
   assert.doesNotMatch(APP, /passActive\(\)\s*\?\s*renderTable|if \(passActive\(\)\)[^\n]*lobby-table/);
-  assert.match(main, /id="btn-go-create"[^>]*>Multiplayer</);
+  assert.match(main, /id="btn-go-create"[^>]*><span class="mode-name" data-i18n="createRoomBtn">Multiplayer</);
 });

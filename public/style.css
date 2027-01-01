@@ -23,6 +23,7 @@
   --ink: #F7DC8C;
   --dim: #C9951E;
   --accent: #F4BE37;
+  --gold: #F4BE37;
   /* Suit inks on the cream face (#f7f3e9). Dec 9, 2026: copas/espadas darkened (OKLCH L -0.20, hue kept, about 11.4:1 on cream); bastos one step lighter (L -0.10, 7.49:1) so it stays apart from the navy; oros unchanged at 4.5:1+. */
   --oros: #86630c;
   --copas: #6e0006;
@@ -43,6 +44,7 @@ html, body {
   overflow-x: hidden;
   overscroll-behavior: none;
   touch-action: manipulation;
+  scroll-behavior: smooth;
 }
 html:has(#game:not(.hidden)),
 html:has(#game:not(.hidden)) body {
@@ -64,8 +66,8 @@ html:has(#game:not(.hidden)) body {
 }
 
 h1 { margin: 0; letter-spacing: 2px; color: var(--accent); }
-/* Landing title: 2x the default h1 (32px -> 64px); shrinks with the viewport on narrow phones so it never overflows. */
-#title { font-size: min(64px, 14vw); }
+/* Landing title: long SEO heading, shrinks with the viewport so it never overflows. */
+#title { font-size: clamp(26px, 6.4vw, 42px); line-height: 1.05; }
 /* Landing tagline under the CHINCHON title: same yellow, smaller. Spanish in both languages (not translated). */
 .tagline { margin: 4px 0 12px; color: var(--accent); font-size: 1em; font-weight: 600; }
 .lobby-screen-label { display: none; }
@@ -187,10 +189,10 @@ ul#lobby-players { padding-left: 18px; color: var(--ink); }
 /* Turn ring: a bright arc that orbits the active seat; faster + pulsing while
    that player is mid-move (drawn, not yet discarded). */
 @property --orbit { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
-.seat.turn { box-shadow: 0 0 0 1px rgba(255,207,77,.45), 0 0 14px rgba(255,207,77,.28); }
+.seat.turn { box-shadow: 0 0 0 1px rgba(244, 190, 55,.45), 0 0 14px rgba(244, 190, 55,.28); }
 .seat.turn::before {
   content: ''; position: absolute; inset: -5px; border-radius: 20px; padding: 3px;
-  background: conic-gradient(from var(--orbit), rgba(255,207,77,0) 0deg, rgba(255,207,77,.18) 180deg, #ffcf4d 290deg, #fff3c4 320deg, rgba(255,207,77,0) 360deg);
+  background: conic-gradient(from var(--orbit), rgba(244, 190, 55,0) 0deg, rgba(244, 190, 55,.18) 180deg, var(--oros-gold) 290deg, var(--oros-body) 320deg, rgba(244, 190, 55,0) 360deg);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor; mask-composite: exclude;
   animation: seatOrbit 2.8s linear infinite; pointer-events: none;
@@ -199,10 +201,10 @@ ul#lobby-players { padding-left: 18px; color: var(--ink); }
 .seat.turn.mid-move::before { animation-duration: 1.3s; }
 @keyframes seatOrbit { to { --orbit: 360deg; } }
 @keyframes seatPulse {
-  0%, 100% { box-shadow: 0 0 0 1px rgba(255,207,77,.45), 0 0 10px rgba(255,207,77,.25); }
-  50%      { box-shadow: 0 0 0 2px rgba(255,207,77,.9), 0 0 26px rgba(255,207,77,.6); }
+  0%, 100% { box-shadow: 0 0 0 1px rgba(244, 190, 55,.45), 0 0 10px rgba(244, 190, 55,.25); }
+  50%      { box-shadow: 0 0 0 2px rgba(244, 190, 55,.9), 0 0 26px rgba(244, 190, 55,.6); }
 }
-#your-area.my-turn #hand { border-radius: 12px; box-shadow: 0 0 0 2px rgba(255,207,77,.35); }
+#your-area.my-turn #hand { border-radius: 12px; box-shadow: 0 0 0 2px rgba(244, 190, 55,.35); }
 
 #center {
   position: absolute; left: 50%; top: 60%; transform: translate(-50%, -50%);
@@ -279,7 +281,7 @@ body.table-red-hot .felt-rules { display: none; }
   background: transparent; box-shadow: none;
 }
 #turn-marker.mine {
-  color: var(--accent); background: rgba(255, 207, 77, 0.08); border-color: var(--accent);
+  color: var(--accent); background: rgba(244, 190, 55, 0.08); border-color: var(--accent);
 }
 .pile {
   width: 96px; min-height: 140px; border: 1px dashed var(--border); border-radius: 12px;
@@ -366,7 +368,7 @@ body.table-red-hot .felt-rules { display: none; }
 
 #controls { margin-top: 16px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 #close-options .close-btn { background: var(--bastos); color: #fff; }
-#close-options .close-btn.lay-btn { background: var(--accent); color: #1a1a1a; }
+#close-options .close-btn.lay-btn { background: var(--accent); color: #111317; }
 .close-prompt { width: 100%; color: var(--accent); font-weight: 700; margin: 6px 0 2px; }
 .close-cancel { background: #3a3f4a; color: var(--ink); border: 1px dashed var(--accent); }
 
@@ -416,7 +418,7 @@ body.table-red-hot .felt-rules { display: none; }
 .go-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
 .go-board { margin: 10px 0 14px; text-align: left; }
 .go-row { display: flex; justify-content: space-between; gap: 12px; padding: 6px 10px; border-radius: 8px; }
-.go-row.winner { background: rgba(255,207,77,0.14); font-weight: 700; }
+.go-row.winner { background: rgba(244, 190, 55,0.14); font-weight: 700; }
 .go-row.out { opacity: 0.5; }
 .go-pending { margin: 4px 0 14px; font-weight: 600; color: var(--accent); }
 .chat-msg.system { color: var(--accent); font-style: italic; }
@@ -467,7 +469,7 @@ body.table-red-hot .felt-rules { display: none; }
   background: var(--accent); color: #111317; border: 2px solid rgba(255,255,255,.35);
   box-shadow: 0 4px 14px rgba(0,0,0,.45); cursor: pointer;
 }
-.chat-bubble.active { box-shadow: 0 0 0 3px rgba(255,207,77,.45), 0 4px 14px rgba(0,0,0,.45); }
+.chat-bubble.active { box-shadow: 0 0 0 3px rgba(244, 190, 55,.45), 0 4px 14px rgba(0,0,0,.45); }
 .chat-badge {
   position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px;
   border-radius: 10px; background: #ff5a5a; color: #fff; border: 2px solid #1a1d24;
@@ -500,7 +502,8 @@ button:hover:not(:disabled) { transform: translateY(-1px); }
 @keyframes dealIn { from { opacity: 0; transform: translateY(14px) scale(.96); } to { opacity: 1; transform: none; } }
 #hand.deal-anim .card { animation: dealIn .26s ease both; }
 /* While the deck is shuffled, nobody's new cards or previous discards show yet. */
-#table.dealing #hand .card, #table.dealing .seat-fan { visibility: hidden; }
+#table.dealing #hand .card, #table.dealing .seat-fan,
+#game.dealing #hand .card, #game.dealing .seat-fan { visibility: hidden; }
 #table.dealing #discard-tray, #table.dealing #discard-top { visibility: hidden; }
 #hand.deal-anim .card:nth-child(2) { animation-delay: .04s; }
 #hand.deal-anim .card:nth-child(3) { animation-delay: .08s; }
@@ -540,7 +543,7 @@ button:hover:not(:disabled) { transform: translateY(-1px); }
 @keyframes panelIn { from { opacity: 0; transform: translateY(8px) scale(.99); } to { opacity: 1; transform: none; } }
 .close-options.appear, #layoff-area.appear, #gameover.appear { animation: panelIn .25s ease both; }
 
-@keyframes glow { 0% { box-shadow: 0 0 0 rgba(255,207,77,0); } 50% { box-shadow: 0 0 14px rgba(255,207,77,.6); } 100% { box-shadow: 0 0 0 rgba(255,207,77,0); } }
+@keyframes glow { 0% { box-shadow: 0 0 0 rgba(244, 190, 55,0); } 50% { box-shadow: 0 0 14px rgba(244, 190, 55,.6); } 100% { box-shadow: 0 0 0 rgba(244, 190, 55,0); } }
 .meld.glow { animation: glow 1s ease both; }
 
 /* Narrow close hint: a run that forms on the spot. Visible ~10s, then fades. */
@@ -549,7 +552,7 @@ button:hover:not(:disabled) { transform: translateY(-1px); }
   padding: 8px 12px;
   border: 1px solid var(--accent);
   border-radius: 8px;
-  background: rgba(255, 207, 77, 0.08);
+  background: rgba(244, 190, 55, 0.08);
   color: var(--accent);
   font-weight: 600;
   font-size: 0.95em;
@@ -569,7 +572,7 @@ button:hover:not(:disabled) { transform: translateY(-1px); }
   font-size: 1.25em;
   padding: 14px 18px;
   border-width: 2px;
-  background: rgba(255, 207, 77, 0.16);
+  background: rgba(244, 190, 55, 0.16);
   animation: none; /* persist while the close is available */
 }
 @media (prefers-reduced-motion: reduce) {
@@ -661,7 +664,7 @@ button, .card, .pile, input { touch-action: manipulation; }
 
   /* Tutorial rule prompt (shown each novice turn before they may act). */
   .tutorial-rule {
-    background: rgba(255, 207, 77, 0.12);
+    background: rgba(244, 190, 55, 0.12);
     border: 2px solid var(--accent);
     border-radius: 12px;
     padding: 16px 18px;
@@ -682,8 +685,8 @@ button, .card, .pile, input { touch-action: manipulation; }
   .close-offer {
     margin: 14px auto;
     max-width: 560px;
-    background: rgba(255, 207, 77, 0.14);
-    border: 2px solid rgba(255, 207, 77, 0.6);
+    background: rgba(244, 190, 55, 0.14);
+    border: 2px solid rgba(244, 190, 55, 0.6);
     border-radius: 14px;
     padding: 16px 18px;
     text-align: center;
@@ -693,7 +696,7 @@ button, .card, .pile, input { touch-action: manipulation; }
 
   /* Flash highlight when the Close/Continue "Close" button focuses the close options. */
   #close-options.flash { animation: coflash 0.7s ease; }
-  @keyframes coflash { 0% { box-shadow: 0 0 0 0 rgba(255,207,77,0.9); } 100% { box-shadow: 0 0 0 14px rgba(255,207,77,0); } }
+  @keyframes coflash { 0% { box-shadow: 0 0 0 0 rgba(244, 190, 55,0.9); } 100% { box-shadow: 0 0 0 14px rgba(244, 190, 55,0); } }
   #room-info { margin-top: 14px; }
   #room-info .code { font-weight: 800; letter-spacing: 2px; color: var(--accent); font-size: 1.2em; }
   #room-waiting { margin: 6px 0; color: var(--dim); }
@@ -719,7 +722,7 @@ button, .card, .pile, input { touch-action: manipulation; }
   display: block;
   margin: 0;
   padding: 0 0 10px;
-  border-bottom: 1px solid rgba(255, 207, 77, 0.38);
+  border-bottom: 1px solid rgba(244, 190, 55, 0.38);
   color: var(--accent);
   font-weight: 800;
   font-size: 1.35em;
@@ -767,7 +770,7 @@ button, .card, .pile, input { touch-action: manipulation; }
   padding: 6px 14px; border-radius: 999px; border: 1px solid var(--accent);
   background: transparent; color: var(--accent); font-weight: 700; cursor: pointer; white-space: nowrap;
 }
-.top-pill:hover { background: rgba(255,207,77,0.12); }
+.top-pill:hover { background: rgba(244, 190, 55,0.12); }
 .danger-pill { border-color: #ff5a5a; color: #ff7a7a; }
 .danger-pill:hover { background: rgba(255,90,90,0.14); }
 
@@ -785,9 +788,9 @@ button, .card, .pile, input { touch-action: manipulation; }
 
 /* Reduced motion: the turn ring becomes a static, full highlight. */
 @media (prefers-reduced-motion: reduce) {
-  .seat.turn::before { background: #ffcf4d; animation: none !important; }
+  .seat.turn::before { background: var(--oros-gold); animation: none !important; }
   .seat.turn, .seat.turn.mid-move { animation: none !important; }
-  .seat.turn.mid-move { box-shadow: 0 0 0 2px rgba(255,207,77,.9), 0 0 18px rgba(255,207,77,.5); }
+  .seat.turn.mid-move { box-shadow: 0 0 0 2px rgba(244, 190, 55,.9), 0 0 18px rgba(244, 190, 55,.5); }
 }
 
 /* ======================================================================
@@ -1100,7 +1103,7 @@ button, .card, .pile, input { touch-action: manipulation; }
 @media (orientation: landscape) and (max-height: 500px) {
   #app { padding-top: 6px; padding-bottom: 6px; }
   .panel { margin-top: 0; padding: 10px 14px; }
-  #title { font-size: min(64px, 14vw, 11dvh); }
+  #title { font-size: clamp(22px, 6.4vw, 36px); }
   .tagline { margin: 0 0 4px; }
   #globby:has(> #lobby-main:not(.hidden)) { flex: 1 1 auto; }
   /* Lobby: play actions on the left; header and chat on the right. */
@@ -1137,8 +1140,8 @@ button, .card, .pile, input { touch-action: manipulation; }
    Card-based close + lay-off melds on the felt (Oct 8, 2026).
    The closer taps Close, puts their own cards into melds (face up on the
    felt), then picks the discard. During the lay-off every table meld sits
-   on the felt with the seat that laid it; tap one to attach a card, or to
-   zoom it when nothing is selected. The piles are hidden meanwhile. Felt
+   on the felt with the seat that laid it; tap one to attach a selected
+   card, or double-tap to zoom. The piles are hidden meanwhile. Felt
    cards shrink (JS: fitFelt) until every meld fits inside the felt, so
    nothing scrolls.
    ====================================================================== */
@@ -1163,7 +1166,7 @@ button, .card, .pile, input { touch-action: manipulation; }
   box-shadow: 0 0 0 1px rgba(255, 59, 48, 0.55), 0 0 12px 2px rgba(255, 59, 48, 0.55);
 }
 .felt-meld.locked .fm-owner { color: #ffd6d3; }
-.felt-meld.tappable { cursor: pointer; box-shadow: 0 0 0 1px rgba(255, 207, 77, 0.55); }
+.felt-meld.tappable { cursor: pointer; box-shadow: 0 0 0 1px rgba(244, 190, 55, 0.55); }
 .felt-meld.locked.tappable,
 .felt-meld.locked.inspectable {
   box-shadow: 0 0 0 1px rgba(255, 59, 48, 0.55), 0 0 12px 2px rgba(255, 59, 48, 0.55);
@@ -1244,7 +1247,7 @@ button, .card, .pile, input { touch-action: manipulation; }
    discard and a seat. Transform only. It never takes a tap, and the hand
    sits above it so a flight cannot cover or block your cards. */
 .fly-card {
-  position: fixed; left: 0; top: 0; z-index: 30; pointer-events: none;
+  position: fixed; left: 0; top: 0; z-index: 45; pointer-events: none;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   width: 46px; height: 66px; border-radius: 6px; background: #f7f3e8; color: #222;
   box-shadow: 0 8px 18px rgba(0,0,0,.4); font-weight: 800;
@@ -1260,9 +1263,33 @@ button, .card, .pile, input { touch-action: manipulation; }
 .fly-card.copas { color: var(--copas); }
 .fly-card.espadas { color: var(--espadas); }
 .fly-card.bastos { color: var(--bastos); }
+/* Draw watch (Jan 1, 2027): the taken upcard lifts with a gold rim so the
+   table can see it leave the discard; a stock draw keeps the upcard still. */
+.fly-card.gold-lift {
+  box-shadow: 0 0 0 3px #F4BE37, 0 0 16px rgba(244, 190, 55, 0.85), 0 8px 18px rgba(0,0,0,.4);
+}
+#discard.draw-taken, #stock.draw-from {
+  box-shadow: 0 0 0 3px #F4BE37, 0 0 16px rgba(244, 190, 55, 0.75);
+  border-radius: 10px;
+}
+#discard-top.draw-lifted { opacity: 1; }
+.seat.drew-card {
+  box-shadow: 0 0 0 3px #F4BE37, 0 0 18px rgba(244, 190, 55, 0.95);
+  animation: drew-pulse 0.9s ease-out;
+}
+.seat.drew-card .seat-name {
+  box-shadow: 0 0 0 2px #F4BE37, 0 0 12px rgba(244, 190, 55, 0.8);
+  border-radius: 999px;
+}
+@keyframes drew-pulse {
+  0% { transform: translate(-50%, -50%) scale(1); }
+  40% { transform: translate(-50%, -50%) scale(1.08); }
+  100% { transform: translate(-50%, -50%) scale(1); }
+}
 #your-area, #controls, #layoff-area { position: relative; z-index: 36; }
 @media (prefers-reduced-motion: reduce) {
   .fly-card { transition: none !important; }
+  .seat.drew-card { animation: none; }
 }
 
 /* Voice-call link (Nov 3, 2026): waiting-room field + in-game button.
@@ -1301,12 +1328,12 @@ button, .card, .pile, input { touch-action: manipulation; }
 
 /* Closing marker (Nov 3, 2026, Dannel: "place a distinctive marker when someone
    is in the process of closing"). Pulsing gold badge over the closing seat. */
-.seat.closing .seat-name { box-shadow: 0 0 0 2px #ffcf4d, 0 0 14px rgba(255, 207, 77, 0.8); border-radius: 999px; }
+.seat.closing .seat-name { box-shadow: 0 0 0 2px var(--oros-gold), 0 0 14px rgba(244, 190, 55, 0.8); border-radius: 999px; }
 .closing-badge {
   position: absolute; left: 50%; top: -22px; transform: translateX(-50%);
   white-space: nowrap; padding: 2px 9px; border-radius: 999px;
-  background: #ffcf4d; color: #1c1300; font-weight: 800; font-size: 0.78rem;
-  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.35), 0 0 12px rgba(255, 207, 77, 0.9);
+  background: var(--oros-gold); color: #111317; font-weight: 800; font-size: 0.78rem;
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.35), 0 0 12px rgba(244, 190, 55, 0.9);
   animation: closing-pulse 1.1s ease-in-out infinite; z-index: 3; pointer-events: none;
 }
 @keyframes closing-pulse {
@@ -1344,7 +1371,7 @@ button, .card, .pile, input { touch-action: manipulation; }
   gap: 10px 20px; width: 100%;
 }
 #close-actions .close-why {
-  flex: 1 1 100%; font-size: 0.85em; line-height: 1.25; text-align: center; color: #f0d28a;
+  flex: 1 1 100%; font-size: 0.85em; line-height: 1.25; text-align: center; color: var(--oros-body);
   margin: 0;
 }
 #close-actions .close-plain,
@@ -1397,7 +1424,7 @@ button, .card, .pile, input { touch-action: manipulation; }
   pointer-events: auto; flex-shrink: 0; width: 100%;
   padding: 8px; border-radius: 12px;
   background: #10131a;
-  border: 1px solid rgba(255, 207, 77, 0.55);
+  border: 1px solid rgba(244, 190, 55, 0.55);
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
 }
 #table > #gameover .go-actions button { min-height: 44px; margin: 0; }
@@ -1405,6 +1432,62 @@ button, .card, .pile, input { touch-action: manipulation; }
   #table > #gameover .go-card { padding: 8px 12px; }
   #table > #gameover .go-stack { gap: 6px; }
   #table > #gameover .brand-mark-line { width: 40px; height: 30px; margin-bottom: 2px; }
+}
+/* Dec 28, 2026 (Dannel): "make this board say everything without having to
+   scroll". On a phone the table box is capped near its width (~382px on a
+   390-wide screen), so the Match over card was forced to scroll while the
+   leftover-hand slot under the table sat empty. Grow the overlay into that
+   spare height; those leftover cards are already listed on the card. Inner
+   scroll stays only as a last resort on tiny viewports or 5+ seat boards. */
+@media (max-width: 640px) {
+  #game:has(#table > #gameover:not(.hidden)) > #south {
+    visibility: hidden;
+    pointer-events: none;
+  }
+  #table > #gameover:not(.hidden) {
+    inset: 0 0 auto 0;
+    height: auto;
+    min-height: calc(100% + min(240px, 30dvh));
+    max-height: calc(100dvh - 128px);
+    align-items: center;
+    justify-content: flex-start;
+    padding: 6px;
+    overflow: visible;
+  }
+  #table > #gameover .go-stack {
+    width: min(94%, 380px);
+    margin: 0 auto;
+    max-height: 100%;
+    height: auto;
+    gap: 6px;
+  }
+  #table > #gameover .go-card {
+    max-height: calc(100% - 58px);
+    overflow-y: auto;
+    padding: 8px 12px 8px;
+    flex: 0 1 auto;
+  }
+  #table > #gameover .go-card h2 { margin: 0 0 2px; font-size: 1.15em; }
+  #table > #gameover .go-winner { font-size: 1.15em; margin: 2px 0 6px; }
+  #table > #gameover .go-board { margin: 4px 0 6px; }
+  #table > #gameover .go-row { padding: 4px 8px; }
+  #table > #gameover .brand-mark-line { width: 36px; height: 27px; margin-bottom: 2px; }
+  #table > #gameover .go-xp { margin: 4px 0 2px; font-size: 0.92em; line-height: 1.25; }
+  #table > #gameover #go-eliminated { margin-bottom: 2px; }
+  #table > #gameover .re-board { gap: 4px; margin-bottom: 4px; }
+  #table > #gameover .re-cards .card { width: 26px; height: 38px; --face-w: 26px; }
+  #table > #gameover .go-actions { padding: 6px; }
+  /* Round over: let the south sheet rise over the felt so 3-4 leftover
+     rows fit without scrolling the board. */
+  #south:has(> #round-end:not(.hidden)) { overflow: visible; }
+  #south:has(> #round-end:not(.hidden)) > #round-end {
+    min-height: 100%;
+    max-height: min(70dvh, calc(100dvh - 148px));
+    height: auto;
+  }
+  #south:has(> #round-end:not(.hidden)) > #round-end .re-board {
+    overflow-y: auto;
+  }
 }
 
 /* Round-over pause (Nov 8, 2026) */
@@ -1538,7 +1621,7 @@ button, .card, .pile, input { touch-action: manipulation; }
 .card.sg .wild, .discard-top.sg .wild {
   z-index: 2;
   background: #1a1d24;
-  color: #ffcf4d;
+  color: var(--oros-gold);
   border-radius: 50%;
   /* ~28% of the card width, so it never swamps a small phone hand card. */
   --wild-d: calc(var(--hc-w, 76px) * 0.28);
@@ -1576,7 +1659,7 @@ body.back-rosa { --card-back: url("/card-back-rosa.webp?v=20261210"); }
 
 /* Crash rejoin (Nov 29, 2026): a dropped player's seat shows a small "Away"
    tag; "Away · bot playing" while the stand-in plays their turns. */
-.away-tag { display: inline-block; font-size: 0.68em; line-height: 1.3; padding: 0 6px; border-radius: 999px; background: #f2a93b; color: #1b1b1b; font-weight: 700; white-space: nowrap; vertical-align: middle; }
+.away-tag { display: inline-block; font-size: 0.68em; line-height: 1.3; padding: 0 6px; border-radius: 999px; background: var(--oros-gold); color: #111317; font-weight: 700; white-space: nowrap; vertical-align: middle; }
 .away-tag.standin { background: #2f6aa8; color: #fff; }
 .seat .away-tag { display: block; width: max-content; margin: 2px auto 0; }
 
@@ -1647,13 +1730,13 @@ body.back-rosa { --card-back: url("/card-back-rosa.webp?v=20261210"); }
 .shuffled-reveal .sr-row .sr-value { color: #fff6ee; font-variant-numeric: tabular-nums; }
 .shuffled-reveal .sr-row.shuffling { opacity: 0.78; }
 .shuffled-reveal .sr-row.locked {
-  background: rgba(255, 207, 77, 0.12);
-  box-shadow: inset 0 0 0 1px rgba(255, 207, 77, 0.45);
-  color: #ffe9a8;
+  background: rgba(244, 190, 55, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(244, 190, 55, 0.45);
+  color: var(--oros-body);
 }
 .shuffled-reveal .sr-row.sr-xp.locked {
-  background: rgba(255, 180, 80, 0.22);
-  box-shadow: inset 0 0 0 1px #ffcf4d, 0 0 12px rgba(255, 180, 80, 0.35);
+  background: rgba(244, 190, 55, 0.22);
+  box-shadow: inset 0 0 0 1px var(--oros-gold), 0 0 12px rgba(244, 190, 55, 0.35);
 }
 @media (prefers-reduced-motion: reduce) {
   .shuffled-reveal .sr-row.shuffling { opacity: 1; }
@@ -1714,8 +1797,8 @@ ul.seat-cards { list-style: none; padding: 0; margin: 8px 0 4px; display: grid; 
 @media (prefers-reduced-motion: reduce) { .deck-preview.flip .dp-inner, .seat-card.enter, .tip-card.turn { animation: none; } }
 
 .tip-card { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; width: 100%;
-  margin: 8px 0 0; padding: 10px 12px; border-radius: 12px; border: 1px dashed rgba(255,207,77,.6);
-  background: rgba(255,207,77,.1); color: var(--ink); font-weight: 400; }
+  margin: 8px 0 0; padding: 10px 12px; border-radius: 12px; border: 1px dashed rgba(244, 190, 55,.6);
+  background: rgba(244, 190, 55,.1); color: var(--ink); font-weight: 400; }
 .tip-card.life { border-color: rgba(62,207,142,.6); background: rgba(62,207,142,.08); }
 .tip-card .tip-head { font-size: .75em; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--accent); }
 .tip-card .tip-text { font-size: .95em; }
@@ -1832,10 +1915,10 @@ ul#lobby-players.seat-cards { padding: 0; }
   font-weight: 600; font-size: 1.1em;
 }
 #lobby-table .lt-seat.you .lt-avatar {
-  box-shadow: 0 0 0 2px #ffcf4d, 0 1px 3px rgba(0,0,0,.45);
+  box-shadow: 0 0 0 2px var(--oros-gold), 0 1px 3px rgba(0,0,0,.45);
 }
 #lobby-table .lt-seat.host .lt-avatar {
-  border-color: #ffcf4d;
+  border-color: var(--oros-gold);
 }
 #lobby-table .lt-crown {
   position: absolute; top: -11px; left: 50%; transform: translateX(-50%);
@@ -1850,7 +1933,7 @@ ul#lobby-players.seat-cards { padding: 0; }
 }
 #lobby-table .lt-tag {
   font-size: 0.62em; line-height: 1.1; font-weight: 700;
-  color: #ffcf4d;
+  color: var(--oros-gold);
   text-shadow: 0 1px 2px rgba(0,0,0,.7);
   letter-spacing: 0.02em;
 }
@@ -1935,7 +2018,7 @@ ul#lobby-players.seat-cards { padding: 0; }
 .account-pin-form input { width: 100%; box-sizing: border-box; }
 #account-detail-pin { font-weight: 700; }
 .auth-big-name { font-size: 1.8em; font-weight: 800; text-align: center; padding: 10px; border: 2px dashed var(--accent); border-radius: 10px; }
-.auth-warning { color: #ffcf4d; font-weight: 600; }
+.auth-warning { color: var(--oros-gold); font-weight: 600; }
 .go-xp { font-weight: 700; color: var(--accent); margin: 6px 0; }
 #auth-msg:empty { display: none; }
 
@@ -2034,7 +2117,7 @@ h1, h2 { font-family: "Chinchon Display", Georgia, "Times New Roman", serif; fon
 
 /* Lobby actions rest outlined; Play solo is no longer a filled primary. */
 button.outline { background: transparent; color: var(--accent); border: 1px solid var(--accent); font-weight: 700; }
-button.outline:hover { background: rgba(255,207,77,.10); }
+button.outline:hover { background: rgba(244, 190, 55,.10); }
 @media (max-width: 640px) {
   #lobby-name { max-width: none; }
   #btn-play-guest, #btn-go-lobby { width: 100%; margin-right: 0; }
@@ -2089,11 +2172,12 @@ button.outline:hover { background: rgba(255,207,77,.10); }
 h1, h2 { letter-spacing: 2px; }
 .brand-lockup { display: flex; align-items: flex-start; gap: 10px; }
 .brand-lockup > div { min-width: 0; }
+#title { overflow-wrap: anywhere; }
 .brand-lockup .tagline { text-align: center; }
-#title { font-size: min(64px, 12vw); }
-.brand-mark-yellow { display: block; flex-shrink: 0; font-size: min(64px, 12vw); height: 0.74em; width: auto; margin-top: 0.358em; }
+#title { font-size: clamp(26px, 6.4vw, 42px); line-height: 1.05; }
+.brand-mark-yellow { display: block; flex-shrink: 0; font-size: clamp(26px, 6.4vw, 42px); height: 0.74em; width: auto; margin-top: 0.358em; }
 @media (orientation: landscape) and (max-height: 500px) {
-  #title, .brand-mark-yellow { font-size: min(64px, 12vw, 11dvh); }
+  #title, .brand-mark-yellow { font-size: clamp(22px, 6.4vw, 36px); }
 }
 
 /* One secondary pill for Rules, Leave and Up for a game. Leave stays red. */
@@ -2106,7 +2190,7 @@ h1, h2 { letter-spacing: 2px; }
   font-weight: 700; font-size: 1em; white-space: nowrap;
 }
 #lobby-main .lobby-header .top-pill:hover,
-#lobby-table #btn-table-toggle:hover { background: rgba(255,207,77,0.12); }
+#lobby-table #btn-table-toggle:hover { background: rgba(244, 190, 55,0.12); }
 #lobby-main .lobby-header .top-pill.danger-pill { border-color: #ff5a5a; color: #ff7a7a; }
 #lobby-main .lobby-header .top-pill.danger-pill:hover { background: rgba(255,90,90,0.14); }
 #lobby-table .lt-actions #btn-table-toggle { flex-grow: 0; flex-basis: auto; margin: 0 auto; }
@@ -2173,10 +2257,13 @@ html, body { line-height: 1.15; }
    layer as the free blue felt, so the circle, rim and shadows stay as they are.
    Dec 14, 2026: fixed - these rules used to paint #table itself, which the
    round table hides, so a bought felt never showed. The blue brand mark is
-   left off the shop felts (it is tinted for the blue felt). */
+   left off the shop felts (it is tinted for the blue felt).
+   Dec 31, 2026 (Dannel): every felt now shows the mark in its own tone, except
+   the Red Table, which prints that round's random rules instead. */
 /* Green felt: a soft radial gradient plus a faint woven grain. */
 body.table-green-felt #game > #table::before {
   background:
+    url(/felt-mark-green.svg) 50% 50% / 46% auto no-repeat,
     repeating-linear-gradient(45deg, rgba(255,255,255,.018) 0 2px, rgba(0,0,0,.018) 2px 4px),
     radial-gradient(circle at 50% 42%, #2f8a52 0%, #1f6b3d 55%, #134a29 100%);
 }
@@ -2199,14 +2286,40 @@ body.table-red-hot #game > #table {
 }
 body.table-rainbow-felt #game > #table::before {
   background:
+    url(/felt-mark-rainbow.svg) 50% 50% / 46% auto no-repeat,
     repeating-linear-gradient(45deg, rgba(255,255,255,.018) 0 2px, rgba(0,0,0,.018) 2px 4px),
     radial-gradient(circle at 50% 45%, rgba(0,0,0,0) 30%, rgba(0,0,0,.38) 100%),
     linear-gradient(115deg, #93393b 0%, #a0622c 17%, #9c8a31 33%, #3d8450 50%, #2d6b8a 67%, #484d94 83%, #743d84 100%);
 }
+/* Oro felt (Dec 29, 2026): Spanish Oros Gold cloth. Base #F4BE37, highlight
+   #F7DC8C, muted grain #C9951E, edge shade #D4A12A. Dark lettering keeps
+   piles, rules and the Smoking Break clock readable on the yellow cloth. */
+body.table-oro-felt #game > #table::before {
+  /* Dec 31, 2026 (Dannel): the brand mark shows on the Oro felt too, tone on
+     tone in a deeper gold, like the blue felt's mark. */
+  background:
+    url(/felt-mark-oro.svg) 50% 50% / 46% auto no-repeat,
+    repeating-linear-gradient(45deg, rgba(247, 220, 140, .22) 0 2px, rgba(201, 149, 30, .16) 2px 4px),
+    radial-gradient(circle at 50% 42%, #F7DC8C 0%, #F4BE37 48%, #D4A12A 78%, #C9951E 100%);
+}
+body.table-oro-felt #game > #table {
+  box-shadow:
+    inset 0 0 0 9px #6e4524, inset 0 0 0 12px #3f2713,
+    inset 0 0 46px rgba(80, 52, 8, .28), 0 12px 28px rgba(0,0,0,.45);
+}
+body.table-oro-felt #table .pile-label,
+body.table-oro-felt .felt-rules,
+body.table-oro-felt .shuffled-felt-readout {
+  color: #111317;
+  text-shadow: none;
+}
+body.table-oro-felt .table-turn-clock {
+  background: #fff8e4;
+}
 .coin-line { margin: 6px 0 2px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 /* Lobby coin line (Dec 13, 2026): compact, under the Multiplayer / Join room /
    Play solo row. */
-.coin-dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ffe38a, #d9a425 70%, #9c7212); box-shadow: 0 0 0 1px rgba(0,0,0,.25); }
+.coin-dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, var(--oros-body), var(--oros-border) 70%, var(--oros-muted)); box-shadow: 0 0 0 1px rgba(0,0,0,.25); }
 
 .shop-sheet h3 { margin: 0 0 4px; font-size: 1rem; }
 .shop-sheet h4 { margin: 12px 0 6px; font-size: .9rem; }
@@ -2240,15 +2353,15 @@ body.table-rainbow-felt #game > #table::before {
   flex-shrink: 0; margin: 0; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--accent);
   background: transparent; color: var(--accent); font-weight: 800; cursor: pointer; white-space: nowrap;
 }
-.shop-tab:hover { background: rgba(255,207,77,0.12); }
+.shop-tab:hover { background: rgba(244, 190, 55,0.12); }
 .shop-tab.active, .shop-tab[aria-selected="true"] { background: var(--accent); color: #111317; }
 .shop-tab:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .shop-tabpanel { min-height: 4em; }
 .shop-tabpanel h4 { margin-top: 8px; }
 @media (max-width: 420px) { .shop-tab { padding: 6px 11px; font-size: .92em; } }
 .shop-packs { display: flex; flex-wrap: wrap; gap: 6px; }
-.shop-list { display: grid; gap: 6px; }
-.shop-item { display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "thumb kind act" "thumb name act" "thumb inc act"; gap: 0; padding: 6px 8px; border-radius: 8px; background: rgba(255,255,255,.06); }
+.shop-list { display: grid; gap: 8px; }
+.shop-item { display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "thumb kind act" "thumb name act" "thumb inc act"; gap: 2px 0; padding: 8px 10px; border-radius: 8px; background: rgba(255,255,255,.06); width: auto; height: auto; min-height: 0; }
 .shop-item.owned { background: rgba(255,255,255,.1); }
 .shop-thumb { grid-area: thumb; align-self: center; margin-right: 10px; }
 .shop-kind { grid-area: kind; font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; }
@@ -2264,12 +2377,12 @@ body.table-rainbow-felt #game > #table::before {
 .shop-sheet { width: 100%; max-width: 520px; padding: 12px 14px 16px; border-radius: 12px; background: #1d2230; box-shadow: 0 12px 40px rgba(0,0,0,.6); text-align: left; }
 .shop-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .shop-head h3 { margin: 0; }
-.shop-back {
+button.shop-back {
   width: 36px; height: 36px; padding: 0; margin: 0; border-radius: 999px;
   border: 1px solid var(--accent); background: transparent; color: var(--accent);
   font-size: 1.35rem; font-weight: 800; line-height: 1; cursor: pointer;
 }
-.shop-back:hover, .shop-back:focus-visible { background: rgba(255,207,77,0.16); }
+button.shop-back:hover, button.shop-back:focus-visible { background: rgba(244, 190, 55, 0.16); }
 .shop-level-badge {
   min-width: 52px; padding: 4px 8px 5px; border-radius: 10px;
   background: var(--accent); color: #111317; text-align: center; line-height: 1;
@@ -2292,8 +2405,8 @@ body.table-rainbow-felt #game > #table::before {
 .shop-coin-side {
   position: absolute; inset: 0; border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
-  background: radial-gradient(circle at 35% 30%, #ffe9a0, #e0b033 58%, #8d6410);
-  box-shadow: inset 0 0 0 3px #7a5410, inset 0 0 0 5px rgba(255, 236, 170, .7), 0 4px 10px rgba(0,0,0,.35);
+  background: radial-gradient(circle at 35% 30%, var(--oros-body), var(--oros-gold) 58%, var(--oros-muted));
+  box-shadow: inset 0 0 0 3px var(--oros-muted), inset 0 0 0 5px rgba(247, 220, 140, .7), 0 4px 10px rgba(0,0,0,.35);
   backface-visibility: hidden; -webkit-backface-visibility: hidden;
 }
 .shop-coin-back { transform: rotateY(180deg); }
@@ -2302,15 +2415,15 @@ body.table-rainbow-felt #game > #table::before {
   background: #8f8b84;
   -webkit-mask: url('/brand-mark-yellow.svg') center / contain no-repeat;
   mask: url('/brand-mark-yellow.svg') center / contain no-repeat;
-  filter: drop-shadow(0 1px 0 rgba(255, 236, 176, .85));
+  filter: drop-shadow(0 1px 0 rgba(247, 220, 140, .85));
   opacity: .72;
 }
 .shop-coin-back .shop-coin-mark { inset: 10%; opacity: 1; background: #7d7972; }
 .shop-coin-front #shop-coin-amount,
 .shop-coin-front #lobby-coin-amount {
   position: relative; z-index: 1;
-  color: #1a1204; font-weight: 900;
-  text-shadow: 0 1px 0 rgba(255, 244, 196, .9), 0 0 6px rgba(255, 236, 176, .85);
+  color: #111317; font-weight: 900;
+  text-shadow: 0 1px 0 rgba(247, 220, 140, .9), 0 0 6px rgba(247, 220, 140, .85);
 }
 .shop-giant-coin:hover .shop-coin-face,
 .shop-giant-coin:focus-visible .shop-coin-face,
@@ -2320,7 +2433,7 @@ body.table-rainbow-felt #game > #table::before {
 .shop-giant-coin.digits-4 #shop-coin-amount { font-size: 1.02rem; }
 .shop-giant-coin.digits-5 #shop-coin-amount { font-size: 0.84rem; }
 .shop-account-link { color: var(--accent); font-weight: 800; font-size: 1.15rem; text-decoration: underline; }
-.shop-account-link:hover, .shop-account-link:focus-visible { color: #ffe38a; }
+.shop-account-link:hover, .shop-account-link:focus-visible { color: var(--oros-body); }
 .account-modal { z-index: 1100; }
 .account-details { margin: 8px 0 0; display: grid; gap: 6px; }
 .account-details > div { display: grid; grid-template-columns: 8.6rem 1fr; gap: 6px; align-items: start; }
@@ -2514,12 +2627,12 @@ body.shop-open { overflow: hidden; }
 }
 #lobby-table .red-hot-badge {
   display: inline-block; padding: 1px 7px; border-radius: 999px;
-  background: rgba(255, 180, 80, .22); color: #ffe0b0; font-size: 0.72em; font-weight: 800;
+  background: rgba(244, 190, 55, .22); color: var(--oros-body); font-size: 0.72em; font-weight: 800;
 }
 #lobby-table #btn-shuffled-play.locked { opacity: 0.78; }
 #lobby-table .pass-badge {
   display: inline-block; padding: 1px 7px; border-radius: 999px;
-  background: rgba(255,207,77,0.2); color: var(--accent); font-size: 0.72em; font-weight: 800;
+  background: rgba(244, 190, 55,0.2); color: var(--accent); font-size: 0.72em; font-weight: 800;
 }
 #lobby-table #shuffled-play-explain {
   display: none; position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 6;
@@ -2528,8 +2641,8 @@ body.shop-open { overflow: hidden; }
   border: 1px solid #e07030; border-radius: 10px;
   box-shadow: 0 8px 18px rgba(0,0,0,.35);
 }
-#lobby-table .shuffled-play-wrap:hover #shuffled-play-explain,
-#lobby-table .shuffled-play-wrap:focus-within #shuffled-play-explain,
+/* Dec 31, 2026 (Dannel): the i opens and closes the info on each tap, so only
+   .open shows it (hover and focus kept it stuck open on iPhone). */
 #lobby-table .shuffled-play-wrap.open #shuffled-play-explain { display: block; }
 #lobby-table #shuffled-play-roll { margin: 6px 0 0; text-align: center; font-size: 0.85em; color: var(--accent); }
 #lobby-table .shuffled-play-wrap #btn-shuffled-play {
@@ -2585,10 +2698,10 @@ body.shop-open { overflow: hidden; }
 #lobby-table .lt-total {
   flex: 0 0 auto;
   padding: 1px 9px; border-radius: 999px;
-  background: rgba(255, 207, 77, 0.16); color: var(--accent);
+  background: rgba(244, 190, 55, 0.16); color: var(--accent);
   font-weight: 800; font-size: 0.95em; font-variant-numeric: tabular-nums;
 }
-#lobby-table .lt-card.full .lt-total { background: var(--accent); color: #1a1a1a; }
+#lobby-table .lt-card.full .lt-total { background: var(--accent); color: #111317; }
 #lobby-table .lt-card .lt-board { padding: 17px 13px 17px; margin: 0; }
 #lobby-table .lt-card .lt-felt { --lt-size: auto; width: 100%; max-width: 132px; height: auto; aspect-ratio: 1 / 1; }
 #lobby-table .lt-card .lt-center { width: 62%; font-size: 0.62em; line-height: 1.2; }
@@ -2606,7 +2719,7 @@ body.shop-open { overflow: hidden; }
   background: transparent; color: var(--accent);
   font-weight: 700; font-size: 0.92em; line-height: 1.1; text-align: center;
 }
-#lobby-table .lt-sit:hover:not(:disabled) { background: rgba(255,207,77,0.12); }
+#lobby-table .lt-sit:hover:not(:disabled) { background: rgba(244, 190, 55,0.12); }
 #lobby-table .lt-card.mine .lt-sit { border-color: #ff5a5a; color: #ff7a7a; }
 #lobby-table .lt-card.mine .lt-sit:hover { background: rgba(255,90,90,0.14); }
 #lobby-table .lt-sit:disabled { opacity: 0.5; }
@@ -2657,7 +2770,7 @@ body.shop-open { overflow: hidden; }
 
 /* R54 (Dec 13, 2026): tables over 2 seats without the live host unlock. */
 #lobby-table .lt-card.locked .lt-board, #lobby-table .lt-card.locked .lt-names, #lobby-table .lt-card.locked .lt-head { opacity: 0.45; filter: grayscale(0.7); }
-#lobby-table .lt-card.locked .lt-note { color: var(--accent, #f5c542); }
+#lobby-table .lt-card.locked .lt-note { color: var(--accent, var(--oros-gold)); }
 
 /* Dec 13, 2026 (Dannel): lobby Leave as a small button in the top right
    corner of the lobby panel; the coin button where Rules used to be.
@@ -2692,7 +2805,7 @@ body.shop-open { overflow: hidden; }
 }
 #btn-rules-top.lobby-rules-btn:hover,
 #btn-rules-top.lobby-rules-btn:focus-visible {
-  width: 5.5rem; background: rgba(255,207,77,0.12);
+  width: 5.5rem; background: rgba(244, 190, 55,0.12);
 }
 html[lang="es"] #btn-rules-top.lobby-rules-btn:hover,
 html[lang="es"] #btn-rules-top.lobby-rules-btn:focus-visible { width: 6rem; }
@@ -2736,7 +2849,7 @@ html[lang="es"] #btn-leave-lobby.lobby-exit-btn:focus-visible { width: 5.5rem; }
   background: rgba(20, 22, 28, 0.55); color: var(--accent);
   font-weight: 700; font-size: 0.78em; line-height: 1; white-space: nowrap;
 }
-#globby > .lobby-corner .corner-pill:hover { background: rgba(255,207,77,0.12); }
+#globby > .lobby-corner .corner-pill:hover { background: rgba(244, 190, 55,0.12); }
 #globby > .lobby-corner .corner-pill.danger-pill { border-color: #ff5a5a; color: #ff7a7a; }
 #globby > .lobby-corner .corner-pill.danger-pill:hover { background: rgba(255,90,90,0.14); }
 #lobby-main .lobby-header .header-actions {
@@ -2746,11 +2859,11 @@ html[lang="es"] #btn-leave-lobby.lobby-exit-btn:focus-visible { width: 5.5rem; }
   box-sizing: border-box; display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 1px; width: auto; height: auto; min-width: 112px; max-width: 148px; min-height: 0;
   margin: 0; padding: 6px 10px;
-  border-radius: 12px; border: 1px solid var(--accent); background: rgba(255,207,77,0.08);
+  border-radius: 12px; border: 1px solid var(--accent); background: rgba(244, 190, 55,0.08);
   color: var(--accent); font: inherit; font-weight: 700; text-align: center; cursor: pointer;
   font-variant-numeric: tabular-nums;
 }
-#lobby-main .lobby-header .lobby-coin-btn:hover { background: rgba(255,207,77,0.16); }
+#lobby-main .lobby-header .lobby-coin-btn:hover { background: rgba(244, 190, 55,0.16); }
 #lobby-main .lobby-header .lobby-coin-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 #lobby-main .lobby-header .lobby-coin-btn.hidden { display: none; }
 #lobby-main .lobby-header .lobby-player-name {
@@ -2761,7 +2874,11 @@ html[lang="es"] #btn-leave-lobby.lobby-exit-btn:focus-visible { width: 5.5rem; }
   display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 4px;
   min-width: 0; width: 100%; font-size: 0.68em; line-height: 1.05;
 }
-#lobby-main .lobby-header .lobby-player-level { flex: 1 0 100%; white-space: nowrap; text-align: center; }
+#lobby-main .lobby-header .lobby-player-level {
+  flex: 1 0 100%; white-space: nowrap; text-align: center;
+  display: inline-flex; align-items: center; justify-content: center; line-height: 0;
+}
+#lobby-main .lobby-header .lobby-player-level .level-badge-svg { margin: 1px auto 0; }
 #lobby-main .lobby-header .lobby-player-sep { display: none; }
 #lobby-main .lobby-header .lobby-coin-flip { --coin-size: 48px; }
 #lobby-main .lobby-header .lobby-coin-flip.hidden { display: none; }
@@ -2842,14 +2959,22 @@ html[lang="es"] #btn-leave-lobby.lobby-exit-btn:focus-visible { width: 5.5rem; }
     radial-gradient(circle at 50% 45%, rgba(0,0,0,0) 30%, rgba(0,0,0,.38) 100%),
     linear-gradient(115deg, #93393b 0%, #a0622c 17%, #9c8a31 33%, #3d8450 50%, #2d6b8a 67%, #484d94 83%, #743d84 100%);
 }
+.shop-felt-oro-felt {
+  background:
+    repeating-linear-gradient(45deg, rgba(247, 220, 140, .22) 0 2px, rgba(201, 149, 30, .16) 2px 4px),
+    radial-gradient(circle at 50% 42%, #F7DC8C 0%, #F4BE37 48%, #D4A12A 78%, #C9951E 100%);
+}
 .shop-desc { display: block; margin-top: 2px; line-height: 1.25; }
 
 .pass-compare {
-  margin: 8px 0 10px; padding: 10px 12px; border-radius: 10px;
-  background: rgba(255,255,255,.06); border: 1px solid rgba(255,207,77,.28);
+  margin: 8px 0 10px; padding: 0;
+  background: none; border: 0;
 }
-.pass-compare-title { margin: 0 0 6px; }
-.pass-compare-list { margin: 6px 0 0; padding-left: 18px; font-size: .88rem; }
+.pass-compare-title { margin: 0 0 6px; color: var(--oros-gold); }
+.pass-compare-list { margin: 6px 0 0; padding-left: 18px; font-size: .88rem; color: var(--oros-body); }
+.shop-tabpanel .pass-note,
+.shop-item.pass-card .pass-card-title,
+.shop-item.pass-card .pass-price { color: var(--oros-gold); }
 
 /* Landing preview: a small Spanish table, kept compact on a 390px phone. */
 .landing-preview { display: flex; justify-content: center; margin: 4px 0 2px; }
@@ -2876,28 +3001,17 @@ html[lang="es"] #btn-leave-lobby.lobby-exit-btn:focus-visible { width: 5.5rem; }
 .landing-card:nth-child(3) { transform: rotate(5deg); }
 .landing-card:nth-child(4) { transform: rotate(14deg) translateY(4px); }
 .landing-links { margin: 6px 0 0; text-align: center; }
-.landing-rules-link {
-  box-sizing: border-box;
-  width: 32px;
-  height: 32px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 999px;
-  border: 1.5px solid var(--accent);
-  background: rgba(20, 22, 28, 0.55);
+.landing-howto-link {
+  display: inline-block;
   color: var(--accent);
   font-weight: 800;
   font-size: 0.98rem;
-  line-height: 1;
-  text-decoration: none;
-  transition: background .15s ease, transform .15s ease;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
-.landing-rules-link:hover,
-.landing-rules-link:focus-visible {
-  background: rgba(255, 207, 77, 0.14);
-}
-.landing-rules-link:focus-visible {
+.landing-howto-link:hover,
+.landing-howto-link:focus-visible { color: var(--oros-body); }
+.landing-howto-link:focus-visible {
   outline: 2px solid #fff;
   outline-offset: 2px;
 }
@@ -2961,14 +3075,84 @@ html[lang="es"] #btn-leave-lobby.lobby-exit-btn:focus-visible { width: 5.5rem; }
   font-size: 0.95em;
   padding: 2px 8px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 207, 77, 0.55);
-  background: rgba(255, 207, 77, 0.12);
-  color: #ffe08a;
+  border: 1px solid rgba(244, 190, 55, 0.55);
+  background: rgba(244, 190, 55, 0.12);
+  color: var(--oros-body);
   white-space: nowrap;
 }
-.turn-clock.warn { border-color: #e0a100; background: rgba(224, 161, 0, 0.22); color: #ffd27a; }
+.turn-clock.warn { border-color: var(--oros-muted); background: rgba(201, 149, 30, 0.22); color: var(--oros-body); }
 .turn-clock.hot { border-color: #e05a3c; background: rgba(224, 90, 60, 0.24); color: #ffb3a3; }
 .mode-banner.hidden, .turn-clock.hidden { display: none; }
+
+/* Smoking Break (Dec 29, 2026; badge Jan 1, 2027, Dannel): a compact solid
+   countdown sits directly above the active player's seat badge and moves
+   with the turn. Oros gold ring drains with the live deadline. Dark number,
+   strong contrast. z-index above the piles, pointer-events none so taps
+   still reach the cards. Absolute, so the piles never shift. Hot (<=5s)
+   turns red and pulses. */
+#game > #table .table-turn-clock {
+  position: absolute; left: 50%;
+  top: 50%;
+  width: 48px; height: 48px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  pointer-events: none; user-select: none;
+  z-index: 3;
+  background: #f4efe2;
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.38);
+}
+#game > #table #felt-melds,
+#game > #table #opponents,
+#game > #table #me-seat,
+#game > #table #center { z-index: 2; }
+.table-turn-clock-ring {
+  position: absolute; inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  background: conic-gradient(
+    from -90deg,
+    #F4BE37 0 calc(var(--clock-frac, 1) * 1turn),
+    rgba(17, 19, 23, 0.18) 0
+  );
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+}
+.table-turn-clock-num {
+  position: relative;
+  font-family: "Baloo 2", sans-serif;
+  font-weight: 800;
+  font-size: 22px;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: #111317;
+  pointer-events: none;
+}
+.table-turn-clock.hot .table-turn-clock-num { color: #b42318; }
+.table-turn-clock.hot .table-turn-clock-ring {
+  background: conic-gradient(
+    from -90deg,
+    #e23b2f 0 calc(var(--clock-frac, 1) * 1turn),
+    rgba(17, 19, 23, 0.18) 0
+  );
+}
+.table-turn-clock.hot {
+  animation: tableClockPulse 0.9s ease-in-out infinite;
+}
+@keyframes tableClockPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(226, 59, 47, 0.15), 0 1px 5px rgba(0, 0, 0, 0.38); }
+  50% { box-shadow: 0 0 0 5px rgba(226, 59, 47, 0.38), 0 1px 5px rgba(0, 0, 0, 0.38); }
+}
+.table-turn-clock.paused .table-turn-clock-num { opacity: 0.92; }
+@media (min-width: 800px) {
+  #game > #table .table-turn-clock { width: 56px; height: 56px; }
+  .table-turn-clock-num { font-size: 26px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .table-turn-clock,
+  .table-turn-clock-ring,
+  .table-turn-clock-num { animation: none; transition: none; }
+}
 .mode-badge { font-size: 0.78em; white-space: nowrap; line-height: 1.2; font-family: "Baloo 2", sans-serif; font-weight: 800; }
 #game .mode-badge { font-size: 0.7em; }
 .seat.exposed .seat-fan { display: flex; flex-wrap: wrap; justify-content: center; gap: 1px; max-width: 92px; }
@@ -2984,7 +3168,7 @@ html[lang="es"] #btn-leave-lobby.lobby-exit-btn:focus-visible { width: 5.5rem; }
 #hand::after {
   content: ""; position: absolute; right: 8px; bottom: calc(100% + 6px);
   width: var(--hc-w); height: calc(var(--hc-w) * 1.4545); box-sizing: border-box;
-  border: 2px dashed rgba(255, 207, 77, .45); border-radius: 8px; pointer-events: none;
+  border: 2px dashed rgba(244, 190, 55, .45); border-radius: 8px; pointer-events: none;
 }
 #hand.close-mode::after,
 #your-area:not(.my-turn) #hand::after,
@@ -3006,22 +3190,24 @@ html[lang="es"] #btn-leave-lobby.lobby-exit-btn:focus-visible { width: 5.5rem; }
 
 /* Family bot description card (Dec 18, 2026): floats over the felt so the
    table size never changes on phone or desktop. */
-.seat.opp.bot-clickable { cursor: pointer; }
+.seat.opp.bot-clickable { cursor: pointer; pointer-events: auto; }
 .bot-card-pop {
   position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
   z-index: 30; width: min(250px, 82%); padding: 12px 14px; border-radius: 12px;
-  background: rgba(18, 24, 20, .96); color: var(--ink);
-  border: 1px solid rgba(255, 207, 77, .35); box-shadow: 0 10px 28px rgba(0, 0, 0, .5);
+  background: rgba(18, 24, 20, .96); color: var(--oros-body);
+  border: 1px solid var(--oros-border); box-shadow: 0 10px 28px rgba(0, 0, 0, .5);
   text-align: left; font-size: .84rem; line-height: 1.35;
+  font-family: "Baloo 2", sans-serif; font-weight: 800;
 }
 .bot-card-x {
   position: absolute; top: 6px; right: 8px; background: none; border: 0;
-  color: rgba(246, 243, 232, .7); font-size: 1.1rem; line-height: 1; cursor: pointer; padding: 2px 6px;
+  color: var(--oros-muted); font-size: 1.1rem; line-height: 1; cursor: pointer; padding: 2px 6px;
+  font-family: "Baloo 2", sans-serif; font-weight: 800;
 }
 .bot-card-head { display: flex; align-items: center; gap: 10px; padding-right: 18px; }
-.bot-card-name { font-weight: 700; font-size: .92rem; }
-.bot-card-meta { font-size: .74rem; opacity: .78; margin-top: 2px; }
-.bot-card-bio { margin: 8px 0 0; font-size: .8rem; opacity: .92; }
+.bot-card-name { font-weight: 800; font-size: .92rem; color: var(--oros-gold); }
+.bot-card-meta { font-size: .74rem; color: var(--oros-muted); margin-top: 2px; }
+.bot-card-bio { margin: 8px 0 0; font-size: .8rem; color: var(--oros-body); }
 
 /* Dec 19, 2026: lobby General chat input row clipped by the panel.
    #lobby-chat is a column flex item in an auto grid row. With height:auto
@@ -3167,7 +3353,7 @@ html[lang="es"] #btn-leave-lobby.lobby-exit-btn:focus-visible { width: 5.5rem; }
   gap: 12px;
   padding: 16px;
   background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 207, 77, 0.35);
+  border: 1px solid rgba(244, 190, 55, 0.35);
   border-radius: 14px;
 }
 .guest-choice-option {
@@ -3197,7 +3383,7 @@ html[lang="es"] #btn-leave-lobby.lobby-exit-btn:focus-visible { width: 5.5rem; }
   padding: 6px 14px;
   background: transparent;
   color: var(--accent);
-  border: 1px solid rgba(255, 207, 77, 0.45);
+  border: 1px solid rgba(244, 190, 55, 0.45);
   font-size: 0.9rem;
 }
 .lobby-enter .landing-tutorial { text-align: center; }
@@ -3212,8 +3398,8 @@ html[lang="es"] #btn-leave-lobby.lobby-exit-btn:focus-visible { width: 5.5rem; }
 }
 .xp-fill {
   min-width: 4px;
-  background: linear-gradient(90deg, #ffcf4d, #ffe38a);
-  box-shadow: 0 0 8px rgba(255, 207, 77, 0.35);
+  background: linear-gradient(90deg, var(--oros-gold), var(--oros-body));
+  box-shadow: 0 0 8px rgba(244, 190, 55, 0.35);
 }
 .site-footer { margin: 18px 0 6px; padding: 12px 8px 20px; border-top: 1px solid rgba(255, 255, 255, 0.08); }
 .site-footer-nav { font-size: 0.84rem; line-height: 1.7; color: var(--dim); text-align: center; }
@@ -3456,8 +3642,9 @@ html.shop-open, body.shop-open { overflow: hidden; overscroll-behavior: none; }
   margin-bottom: 6px;
 }
 
-/* Table-meld zoom (Dec 24, 2026): tap or press-and-hold a felt meld to read
-   every card large, then tap the backdrop, the zoomed meld, Close, or Escape. */
+/* Table-meld zoom (Dec 24, 2026; gestures Dec 29): double-tap or press-and-hold
+   a felt meld to read every card large, then tap the backdrop, the zoomed meld,
+   Close, or Escape. A single tap lays off the selected card. */
 .meld-zoom {
   position: fixed; inset: 0; z-index: 70;
   display: flex; align-items: center; justify-content: center;
@@ -3477,7 +3664,7 @@ html.shop-open, body.shop-open { overflow: hidden; overscroll-behavior: none; }
   padding: 16px 14px 18px;
   border-radius: 16px;
   background: rgba(16, 28, 22, 0.97);
-  border: 1px solid rgba(255, 207, 77, 0.35);
+  border: 1px solid rgba(244, 190, 55, 0.35);
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
   color: var(--ink);
   cursor: pointer;
@@ -3557,13 +3744,13 @@ html.shop-open, body.shop-open { overflow: hidden; overscroll-behavior: none; }
 .pm-level-block .xp-bar { margin: 10px auto; max-width: 260px; }
 .pm-max-level {
   display: inline-block; margin: 8px 0 0; padding: 4px 12px; border-radius: 999px;
-  background: rgba(255, 207, 77, 0.16); border: 1px solid var(--accent);
+  background: rgba(244, 190, 55, 0.16); border: 1px solid var(--accent);
   color: var(--accent); font-weight: 800; letter-spacing: .04em;
 }
 .pm-level-up {
   display: flex; flex-direction: column; align-items: center; gap: 8px;
   margin: 10px 0 0; padding: 10px 12px; border-radius: 10px;
-  background: rgba(255, 207, 77, 0.18); color: var(--accent); font-weight: 800;
+  background: rgba(244, 190, 55, 0.18); color: var(--accent); font-weight: 800;
 }
 .pm-level-up.hidden { display: none; }
 .pm-level-up-badge { display: inline-flex; line-height: 0; }
@@ -3582,12 +3769,12 @@ html.shop-open, body.shop-open { overflow: hidden; overscroll-behavior: none; }
 .account-handle-at, .account-country-flag { font-weight: 800; color: var(--accent); }
 .chat-mention {
   display: inline-block; padding: 0 6px; margin: 0 1px; border-radius: 999px;
-  background: rgba(255, 207, 77, 0.22); color: #ffcf4d; font-weight: 800;
+  background: rgba(244, 190, 55, 0.22); color: var(--oros-gold); font-weight: 800;
 }
 .chat-msg.chat-mentioned, .chat-mentioned {
-  background: rgba(255, 207, 77, 0.12); border-radius: 8px; padding: 2px 4px;
+  background: rgba(244, 190, 55, 0.12); border-radius: 8px; padding: 2px 4px;
 }
-.lobby-chat-badge.mention { background: #ffcf4d; color: #14161c; }
+.lobby-chat-badge.mention { background: var(--oros-gold); color: #111317; }
 .chat-send-row, .table-chat-send { position: relative; }
 .mention-pop {
   position: absolute; left: 0; right: 52px; bottom: calc(100% + 4px); z-index: 20;
@@ -3600,7 +3787,7 @@ html.shop-open, body.shop-open { overflow: hidden; overscroll-behavior: none; }
   display: block; width: 100%; text-align: left; margin: 0; padding: 8px 10px;
   background: transparent; color: var(--ink); border: 0; border-radius: 8px; font: inherit; cursor: pointer;
 }
-.mention-opt.active, .mention-opt:hover, .mention-opt:focus-visible { background: rgba(255, 207, 77, 0.18); color: #ffcf4d; }
+.mention-opt.active, .mention-opt:hover, .mention-opt:focus-visible { background: rgba(244, 190, 55, 0.18); color: var(--oros-gold); }
 .sc-name, .me-seat .seat-name { display: inline-flex; align-items: center; gap: 3px; max-width: 100%; overflow: hidden; }
 #me-seat-name { display: inline-flex; align-items: center; gap: 3px; max-width: 100%; overflow: hidden; white-space: nowrap; }
 
@@ -3770,7 +3957,12 @@ html:has(#globby:not(.hidden) > #lobby-main:not(.hidden)) body {
   color: #111317;
 }
 #lobby-enter.is-signed-in #btn-shop { order: 5; }
-#lobby-enter.is-signed-in #landing-preview { order: 6; margin: 8px 0 2px; }
+/* The Play in English link shows only on /es/; the Espanol link moved to the toggle (Dec 31). */
+.home-lang-crawl { margin: 6px 0 0; text-align: center; font-size: 0.88rem; }
+.home-lang-crawl a { color: var(--oros-body); }
+html[lang="en"] .home-lang-crawl { display: none; }
+/* Dec 31, 2026 (Dannel): no card picture on the signed-in Home; it overlapped Shop. */
+#lobby-enter.is-signed-in #landing-preview { display: none; }
 #lobby-enter.is-signed-in .landing-felt {
   width: auto;
   height: auto;
@@ -3788,7 +3980,7 @@ html:has(#globby:not(.hidden) > #lobby-main:not(.hidden)) body {
   box-shadow: 0 6px 16px rgba(0,0,0,.45);
 }
 #lobby-enter.is-signed-in .landing-card .marca-mark { width: 32px; height: 32px; }
-#lobby-enter.is-signed-in .landing-links { order: 7; margin: 0 0 2px; }
+#globby #lobby-enter.is-signed-in .landing-links { order: 7; margin: 6px 0 14px; }
 #lobby-enter.is-signed-in #btn-signout {
   order: 8;
   background: #c0392b;
@@ -3866,7 +4058,7 @@ button.primary,
   }
   #globby:has(> #lobby-enter:not(.hidden)) #title,
   #globby:has(> #lobby-enter:not(.hidden)) .brand-mark-yellow {
-    font-size: clamp(36px, 6.4vh, 52px);
+    font-size: clamp(28px, 4.6vh, 40px);
   }
   #globby:has(> #lobby-enter:not(.hidden)) .tagline {
     margin: 0 0 6px;
@@ -3960,11 +4152,11 @@ button.primary,
   width: 128px;
   height: 113px;
   overflow: visible;
-  filter: drop-shadow(0 0 18px rgba(255, 207, 77, 0.22));
+  filter: drop-shadow(0 0 18px rgba(244, 190, 55, 0.22));
 }
 .guest-transition-svg .logo-draw-stroke {
   fill: none;
-  stroke: #ffcf4d;
+  stroke: var(--oros-gold);
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-dasharray: 100;
@@ -3997,7 +4189,7 @@ button.primary,
   font-size: 1.15rem;
   font-weight: 800;
   letter-spacing: 0.02em;
-  color: #ffcf4d;
+  color: var(--oros-gold);
 }
 .guest-transition-status {
   margin: 0;
@@ -4016,7 +4208,7 @@ button.primary,
 .guest-transition-bar-fill {
   width: 0%;
   height: 100%;
-  background: linear-gradient(90deg, #ffcf4d, #ffe699);
+  background: linear-gradient(90deg, var(--oros-gold), var(--oros-body));
   border-radius: 999px;
 }
 .guest-transition.is-running .guest-transition-bar-fill {
@@ -4034,9 +4226,60 @@ button.primary,
 /* Dec 27, 2026 (Dannel): Guest Sign up hyperlink in lobby user box & top of shop */
 .lobby-top-bar .header-actions { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .guest-signup-link { color: var(--gold); font-size: 0.82rem; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
-.guest-signup-link:hover { color: #fff3b0; }
+.guest-signup-link:hover { color: var(--oros-body); }
 
-.guest-host-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 14px; margin: 0 0 12px; border-radius: 10px; background: rgba(245, 198, 72, 0.12); border: 1px solid rgba(245, 198, 72, 0.45); color: #fff6d6; font-size: 0.92rem; font-weight: 600; }
+.guest-host-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 14px; margin: 0 0 12px; border-radius: 10px; background: rgba(244, 190, 55, 0.12); border: 1px solid rgba(244, 190, 55, 0.45); color: var(--oros-body); font-size: 0.92rem; font-weight: 600; }
+
+/* Homepage SEO guide (Dec 28, 2026): crawlable on first paint; hidden in lobby,
+   tutorial, rules, rooms, and live tables so play stays distraction-free. */
+.home-guide {
+  margin: 18px 0 8px;
+  padding: 16px 4px 8px;
+  color: var(--oros-body);
+  font-family: "Baloo 2", sans-serif;
+  font-weight: 800;
+  line-height: 1.35;
+}
+.home-guide h2, .home-guide h3 { color: var(--oros-gold); margin: 1.1em 0 0.4em; letter-spacing: 0.5px; }
+.home-guide h2 { font-size: 1.28rem; }
+.home-guide h3 { font-size: 1.05rem; }
+.home-guide p, .home-guide li { color: var(--oros-body); font-weight: 800; }
+.home-guide a { color: var(--oros-gold); }
+.home-guide ol, .home-guide ul { padding-left: 1.2em; }
+.guide-hand {
+  margin: 12px 0 8px;
+  padding: 12px;
+  border: 1px solid var(--oros-border);
+  border-radius: 12px;
+  background: rgba(17, 19, 23, 0.35);
+}
+.guide-hand figcaption { color: var(--oros-gold); margin: 0 0 10px; }
+.guide-hand-groups { display: flex; flex-wrap: wrap; gap: 14px; }
+.guide-meld { flex: 1 1 220px; }
+.guide-meld-label, .guide-wild-note { margin: 0 0 8px; color: var(--oros-muted); font-size: 0.9rem; }
+.guide-cards { display: flex; flex-wrap: wrap; gap: 6px; }
+.guide-card.card {
+  width: 58px; height: 84px; --face-w: 58px;
+  pointer-events: none; cursor: default;
+}
+.guide-card .rank { font-size: 1.45em; }
+.guide-card .emblem-wrap, .guide-card .emblem { width: 22px; height: 22px; }
+.guide-card.has-wild .marca-mark { width: 34px; height: 34px; }
+.home-guide-cta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.home-guide-cta .primary { margin: 0; }
+#globby:has(> #lobby-main:not(.hidden)) > #home-guide,
+body:has(#guided:not(.hidden)) #home-guide,
+body:has(#game:not(.hidden)) #home-guide,
+body:has(#lobby:not(.hidden)) #home-guide,
+body:has(#gameplay:not(.hidden)) #home-guide,
+body:has(#postmatch-xp:not(.hidden)) #home-guide,
+body:has(#globby.hidden) #home-guide {
+  display: none;
+}
+@media (max-width: 420px) {
+  .guide-card.card { width: 48px; height: 70px; --face-w: 48px; }
+  .guide-card .emblem-wrap, .guide-card .emblem { width: 18px; height: 18px; }
+}
 .poker-tickets { display: block; flex: 1 1 100%; margin-top: 2px; }
 .poker-deck-note { display: block; flex: 1 1 100%; margin-top: 2px; }
 .poker-pot {
@@ -4087,3 +4330,254 @@ button.primary,
 /* Dec 27, 2026: OAuth fast sign-up lives on the first landing page only (guests). */
 #lobby-enter.is-signed-in #auth-oauth { display: none; }
 #auth-signup-name-wrap.hidden { display: none; }
+
+/* Dec 31, 2026 (Dannel): room between "How to play" and Sign out on Home. */
+#globby:has(> #lobby-enter:not(.hidden)) #lobby-enter.is-signed-in .landing-links { margin: 6px 0 14px; }
+
+/* Dec 31, 2026 (Dannel): Quick Play is the solid yellow main choice, each mode has a
+   short line under it, and the lobby exit is a labelled "Leave lobby" button. */
+#lobby-main #lobby-players-panel .lobby-mode-grid button:has(.mode-sub) { height: auto; min-height: 54px; flex-direction: column; gap: 2px; }
+#lobby-main .lobby-mode-grid .mode-name { font-weight: 800; }
+#lobby-main .lobby-mode-grid .mode-sub { font-size: 0.72em; font-weight: 600; opacity: 0.8; }
+#lobby-main #btn-quick-play { background: var(--accent); color: #111317; border-color: var(--accent); }
+#btn-leave-lobby.lobby-exit-btn,
+#btn-leave-lobby.lobby-exit-btn:hover,
+#btn-leave-lobby.lobby-exit-btn:focus-visible { width: auto; height: 36px; padding: 0 14px; justify-content: center; }
+#btn-leave-lobby .lobby-exit-label,
+#btn-leave-lobby.lobby-exit-btn:hover .lobby-exit-label,
+#btn-leave-lobby.lobby-exit-btn:focus-visible .lobby-exit-label { max-width: none; margin: 0; opacity: 1; }
+
+/* Dec 31, 2026 (Dannel): spinner beside "Waiting for Grisel…" so the pause after a discard reads as working. */
+#turn-marker.waiting-other::before {
+  content: ""; display: inline-block; width: 0.8em; height: 0.8em; margin-right: 0.45em; vertical-align: -0.1em;
+  border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%;
+  animation: turn-wait-spin 0.9s linear infinite;
+}
+@keyframes turn-wait-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { #turn-marker.waiting-other::before { animation-duration: 2.4s; } }
+
+/* Dec 31, 2026 (Dannel): a light shimmer stands in for card art until it loads. */
+.sg-face:not(.loaded) {
+  background: linear-gradient(100deg, #eee9df 30%, #faf7f1 50%, #eee9df 70%) 0 0 / 300% 100%;
+  animation: sg-shimmer 1.2s ease-in-out infinite;
+}
+@keyframes sg-shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .sg-face:not(.loaded) { animation: none; } }
+
+/* Dec 31, 2026 (Dannel's review #11): Pause, Leave match and the audio
+   buttons get 40px tap targets with more space between them (desktop and
+   tablet; phone portrait keeps its compact header until the iPhone check). */
+@media (min-width: 641px) {
+#game .board-top-row { gap: 8px 12px; }
+#game .board-top-row > .sound-toggle { min-width: 46px; min-height: 40px; padding: 6px 12px; font-size: 1.05rem; }
+#game #btn-pause-match,
+#game #btn-leave-match { min-height: 40px; padding: 7px 16px; font-size: 0.88em; }
+#game #btn-pause-match { margin-right: 6px; }
+}
+
+/* Dec 31, 2026 (Dannel): The Red Table button is solid deep red (the info box's red), like Quick Play is solid yellow, with yellow lettering. */
+#lobby-table #btn-shuffled-play,
+#lobby-table .shuffled-play-wrap #btn-shuffled-play { background: #4a0d12; border-color: #d4483c; color: var(--accent); }
+#lobby-table #btn-shuffled-play:active { background: #6a1219; border-color: #ff6a58; color: var(--accent); }
+
+/* Dec 31, 2026 (Dannel): the Red Table info box and the lobby board text use the
+   Quick Play yellow; the board text is twice its old size (0.78rem). */
+#lobby-table #shuffled-play-explain { color: var(--accent); background: #4a0d12; border-color: #d4483c; }
+#lobby-main #lobby-soon .lobby-soon-list li {
+  font-size: 1.56rem; line-height: 1.2; color: var(--accent);
+  -webkit-line-clamp: 4;
+}
+
+/* Dec 31, 2026 (Dannel): on desktop the just-drawn card sits under the hand,
+   on the side towards the table, instead of above it. Phones keep the slot
+   above the 7. */
+@media (min-width: 760px) and (orientation: landscape) {
+  #hand > .card.drawn-locked,
+  #hand::after { left: 8px; right: auto; top: calc(100% + 8px); bottom: auto; }
+  #hand:has(> .drawn-locked):not(.close-mode) { margin-bottom: calc(var(--hc-w) * 1.4545 + 14px); }
+  #action-slot { padding-right: 0; }
+}
+
+/* Dec 31, 2026 (Dannel): on desktop the stock and discard sit in the middle of
+   the table; the recent-discards fan no longer takes room between them and
+   tucks out to the right of the discard instead, newest card nearest it. */
+@media (min-width: 760px) and (orientation: landscape) {
+  #center .discard-zone { position: relative; }
+  #center .discard-tray {
+    position: absolute; left: calc(100% - 22px); top: 0; margin: 0;
+    flex-direction: row-reverse; z-index: -1;
+  }
+  #center .discard-tray .tray-card { margin-left: 0; margin-right: -28px; }
+  #center .discard-tray .tray-card:nth-last-child(n+4) { display: none; }
+}
+
+/* Dec 31, 2026 (Dannel): the Red Table has no brand mark; instead its felt
+   prints that round's random rules in the same see-through grey as the mode
+   rules, centred, with a bullet between items, all just above the stock
+   and discard, behind the cards and seats. */
+#game > #table .shuffled-felt-readout { z-index: 0; }
+body.table-red-hot #game > #table .shuffled-felt-readout {
+  left: 50%; right: auto; top: auto; bottom: calc(50% + 8cqmin); width: 64cqmin;
+  transform: translateX(-50%);
+  flex-direction: row; flex-wrap: wrap; align-items: baseline; align-content: flex-end;
+  justify-content: center; gap: 0;
+  text-align: center; text-wrap: wrap;
+  color: rgba(214, 222, 232, 0.42); text-shadow: none;
+  font-size: clamp(11px, 4.3cqmin, 28px); line-height: 1.2;
+}
+body.table-red-hot #game > #table .shuffled-felt-readout span { white-space: nowrap; margin: 0 0.2em; }
+body.table-red-hot #game > #table .shuffled-felt-readout span:not(:last-child)::after {
+  content: '\2022'; margin-left: 0.4em;
+}
+@media not ((min-width: 760px) and (orientation: landscape)) {
+  /* Phone: the piles sit higher and the top seat is close, so smaller lettering. */
+  body.table-red-hot #game > #table .shuffled-felt-readout {
+    width: 76cqmin; bottom: calc(50% + 15cqmin); font-size: clamp(9px, 3.4cqmin, 13px);
+  }
+}
+
+/* Dec 31, 2026 (Dannel): no Shop button on the start screen; the shop opens
+   from the lobby coins instead. */
+#lobby-enter #btn-shop { display: none !important; }
+
+/* Dec 31, 2026 (Dannel): the "Play Chinchon Online" heading is centred. The
+   mark moves into the heading line so the pair centres together. */
+#globby .brand-lockup > .brand-mark-yellow { display: none; }
+#globby .brand-lockup > div { flex: 1 1 auto; }
+#globby #title { text-align: center; }
+#globby #title::before {
+  content: ''; display: inline-block; width: 0.87em; height: 0.65em; margin-right: 0.22em;
+  background: url(/brand-mark-yellow.svg) center / contain no-repeat;
+}
+
+/* Player of the Month (Jan 1, 2027): Spanish Oros Gold, under The Red Table. */
+#lobby-main #lobby-potm,
+#lobby-main #lobby-potm-tiebreak {
+  margin: 8px 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #F7DC8C, #F4BE37);
+  color: #111317;
+  border: 1px solid #C9951E;
+}
+.lobby-potm-card {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  background: transparent;
+  border: 0;
+  color: #111317;
+  padding: 0;
+  text-align: left;
+}
+.lobby-potm-kicker, .potm-heading h3 {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-weight: 800; letter-spacing: 0.01em;
+  font-size: 1.35rem; line-height: 1.15; color: #111317;
+}
+.potm-crown-icon {
+  width: 1.15em; height: 0.9em; flex: 0 0 auto;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 24'%3E%3Cpath d='M2 8 L8 16 L16 4 L24 16 L30 8 L28 22 L4 22 Z' fill='%23C9951E' stroke='%238a6410' stroke-width='1.4'/%3E%3Ccircle cx='2' cy='8' r='2' fill='%23F4BE37'/%3E%3Ccircle cx='16' cy='4' r='2' fill='%23F4BE37'/%3E%3Ccircle cx='30' cy='8' r='2' fill='%23F4BE37'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.lobby-potm-sub, .potm-subtitle { font-size: 0.82em; font-weight: 600; opacity: 0.86; }
+.potm-heading { display: flex; flex-direction: column; gap: 2px; }
+.potm-heading h3 { margin: 0; }
+.potm-month-label { margin: 10px 0 0; font-weight: 800; }
+.potm-badge .level-badge-svg { opacity: 1; }
+.potm-watch-btn, #btn-potm-sit {
+  background: #111317; color: #F7DC8C; border: 2px solid #111317;
+  font-weight: 800; border-radius: 999px; padding: 6px 14px;
+}
+#btn-potm-sit { background: #fffaf0; color: #111317; }
+.potm-photo-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+.potm-photo-input {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+.potm-photo-add {
+  background: #F4BE37; color: #111317; border: 1px solid #C9951E;
+  font-weight: 800; border-radius: 999px; padding: 8px 14px;
+}
+.potm-photo-remove {
+  background: transparent; color: #111317; border: 0; padding: 4px 0;
+  font-weight: 700; text-decoration: underline; cursor: pointer;
+}
+.potm-photo-preview.hidden { display: none; }
+.potm-slots { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.potm-slot {
+  background: #fffaf0; color: #111317; border: 2px solid #111317;
+  border-radius: 999px; padding: 6px 12px; font-weight: 800;
+  display: inline-flex; flex-direction: column; align-items: flex-start; gap: 1px;
+}
+.potm-time-pt { font-size: 0.78em; font-weight: 700; opacity: 0.78; }
+.potm-slot.on { background: #111317; color: #F7DC8C; }
+.potm-agreed, .lobby-potm-banner, .potm-deadline { font-weight: 800; margin: 8px 0 0; }
+.potm-second { display: flex; align-items: center; gap: 8px; }
+.potm-second-mark { font-weight: 800; color: #C9951E; }
+.lobby-potm-banner {
+  margin: 8px 0; padding: 10px 12px; border-radius: 12px;
+  background: #111317; color: #F7DC8C;
+}
+.lobby-potm-prize, .potm-prize-line {
+  display: block; margin: 4px 0 0; font-size: 1em; font-weight: 800;
+  color: #F4BE37; line-height: 1.25;
+  -webkit-text-stroke: 1px #111317;
+  paint-order: stroke fill;
+  text-shadow:
+    -1px -1px 0 #111317,
+     1px -1px 0 #111317,
+    -1px  1px 0 #111317,
+     1px  1px 0 #111317;
+}
+.lobby-potm-launch, .potm-launch { display: block; margin: 6px 0 0; font-size: 0.82em; font-weight: 700; }
+.lobby-potm-launch.hidden, .potm-launch.hidden { display: none; }
+.lobby-potm-lead { display: flex; flex-direction: column; align-items: stretch; gap: 4px; font-weight: 700; }
+.lobby-potm-lead .potm-row { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; width: 100%; }
+.potm-place {
+  min-width: 2.1em; text-align: center; border-radius: 999px; padding: 1px 6px;
+  font-size: 0.72em; font-weight: 800; color: #111317;
+}
+.potm-place-1 { background: #F4BE37; box-shadow: inset 0 0 0 1px #C9951E; }
+.potm-place-2 { background: #d5d8de; box-shadow: inset 0 0 0 1px #8d939e; }
+.potm-place-3 { background: #d7a06a; box-shadow: inset 0 0 0 1px #8a5a32; }
+.potm-place-crown {
+  display: inline-block; width: 0.85em; height: 0.7em; margin-right: 2px; vertical-align: -1px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 24'%3E%3Cpath d='M2 8 L8 16 L16 4 L24 16 L30 8 L28 22 L4 22 Z' fill='%23111317'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.lobby-potm-lead .potm-xp,
+.potm-row .potm-xp {
+  margin-left: auto;
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+.potm-row .dim {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.level-badge-svg.level-badge-crown { overflow: hidden; }
+.potm-avatar {
+  width: 36px; height: 36px; border-radius: 50%;
+  object-fit: cover; background: #D4A12A; color: #111317;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-weight: 800; flex: 0 0 36px;
+}
+.potm-sheet { background: #fffaf0; color: #111317; }
+.potm-leaders { list-style: none; padding: 0; margin: 12px 0; }
+.potm-row {
+  display: flex; align-items: center; gap: 8px; flex-wrap: nowrap;
+  padding: 8px 0; border-bottom: 1px solid #F7DC8C;
+}
+.potm-row .potm-xp { margin-left: auto; font-weight: 800; color: #C9951E; white-space: nowrap; flex: 0 0 auto; }
+.potm-crowned, .potm-tiebreak-full {
+  background: #F7DC8C; border-radius: 10px; padding: 10px; margin: 8px 0;
+}
+.lobby-potm-tiebreak-actions { display: flex; gap: 8px; margin-top: 8px; }
+.potm-photo-box { margin-top: 12px; }
+.potm-watching {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-weight: 700; color: #111317;
+}
+.potm-watching::before { content: "👁"; }
+#game .potm-watching { color: #F7DC8C; }
