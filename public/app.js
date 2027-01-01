@@ -198,8 +198,7 @@ const I18N = {
     goldenCrownAria: 'The Golden Crown, Player of the Month',
     silverBadgeAria: '2nd place, Player of the Month',
     bronzeBadgeAria: '3rd place, Player of the Month',
-    potmEmpty: 'No monthly XP yet.',
-    potmLaunch: 'First crown awarded the first week of February, from January\'s games.',
+    potmLaunch: 'First crown awarded the first week of February.',
     potmPrizeLine: '1st place wins {n} XP',
     potmXp: '{n} XP',
     potmGames: '{w} wins · {g} games',
@@ -683,8 +682,7 @@ const I18N = {
     goldenCrownAria: 'La Corona de Oro, Jugador del Mes',
     silverBadgeAria: '2.º puesto, Jugador del Mes',
     bronzeBadgeAria: '3.er puesto, Jugador del Mes',
-    potmEmpty: 'Todavía no hay XP de este mes.',
-    potmLaunch: 'La primera corona se entrega la primera semana de febrero, por las partidas de enero.',
+    potmLaunch: 'La primera corona se entrega la primera semana de febrero.',
     potmPrizeLine: 'El 1.º gana {n} XP',
     potmXp: '{n} XP',
     potmGames: '{w} victorias · {g} partidas',
@@ -4646,12 +4644,13 @@ if (typeof document !== "undefined") {
 }
 
 // Horizontal coloured-background level card badges (Dec 27, 2026, Dannel locked Version 2).
-// 5 bands: 0-9 Bastos, 10-24 Espadas, 25-49 Copas, 50-99 Oros, 100+ Chinchon.
+// Jan 1, 2027 (Dannel): 25-level colour bands. Level 0 stays the transparent outline (#149).
+// 1-24 Bastos (green), 25-49 Copas (red), 50-74 Espadas (blue), 75-99 Oros (gold), 100+ Chinchon.
 function levelBadgeBand(level) {
   const n = Math.max(0, Math.floor(Number(level) || 0));
-  if (n < 10) return { band: 'bastos', fill: '#025b28', stroke: '#f4f1ea', outerW: 1.8, rim: true, dbl: false, dots: false };
-  if (n < 25) return { band: 'copas', fill: '#6e0006', stroke: '#f4f1ea', outerW: 1.8, rim: false, dbl: true, dots: false };
-  if (n < 50) return { band: 'espadas', fill: '#002e72', stroke: '#f4f1ea', outerW: 1.8, rim: false, dbl: true, dots: true };
+  if (n < 25) return { band: 'bastos', fill: '#025b28', stroke: '#f4f1ea', outerW: 1.8, rim: true, dbl: false, dots: false };
+  if (n < 50) return { band: 'copas', fill: '#6e0006', stroke: '#f4f1ea', outerW: 1.8, rim: false, dbl: true, dots: false };
+  if (n < 75) return { band: 'espadas', fill: '#002e72', stroke: '#f4f1ea', outerW: 1.8, rim: false, dbl: true, dots: true };
   if (n < 100) return { band: 'oros', fill: '#735308', stroke: '#f4f1ea', outerW: 1.8, rim: false, dbl: true, dots: true };
   return { band: 'chinchon', fill: '#1a1d24', stroke: '#F4BE37', outerW: 2.2, rim: false, dbl: true, dots: true };
 }
@@ -8871,7 +8870,7 @@ async function renderPlayerOfMonth() {
   const tb = $('lobby-potm-tiebreak');
   if (!lead) return;
   const top = potmPlaceRows(board && board.leaders);
-  lead.innerHTML = top.length ? top.map((row) => potmRowHtml(row)).join('') : escapeHtml(t('potmEmpty'));
+  lead.innerHTML = top.map((row) => potmRowHtml(row)).join('');
   const lobbyPrize = $('lobby-potm-prize');
   if (lobbyPrize) lobbyPrize.textContent = potmPrizeLine(board && board.crownPrizeXp);
   const lobbyLaunch = $('lobby-potm-launch');
@@ -8938,7 +8937,7 @@ function paintPotmPanel(board) {
       ? `<button class="small" type="button" data-potm-admin-remove="${escapeHtml(row.accountId)}">${escapeHtml(t('potmPhotoRemove'))}</button>`
       : '';
     return `<li>${potmRowHtml(row, adminBtn)}</li>`;
-  }).join('') || `<li class="dim">${escapeHtml(t('potmEmpty'))}</li>`;
+  }).join('');
   const box = $('potm-photo-box');
   const signed = !!(board.you && board.you.signedIn);
   box.classList.toggle('hidden', !signed);
