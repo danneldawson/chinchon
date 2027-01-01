@@ -78,8 +78,14 @@ async function call(key, method, p, body, idempotencyKey, version = API_VERSION)
   let json = null;
   try { json = await res.json(); } catch { json = null; }
   if (!res.ok) {
-    const msg = json && json.error && json.error.message ? json.error.message : `Stripe HTTP ${res.status}`;
-    throw Object.assign(new Error(msg), { code: 'stripe', status: res.status });
+    const err = json && json.error ? json.error : null;
+    const msg = err && err.message ? err.message : `Stripe HTTP ${res.status}`;
+    throw Object.assign(new Error(msg), {
+      code: 'stripe', status: res.status,
+      stripeCode: err && (err.code || err.decline_code) || null,
+      stripeError: err,
+      paymentIntent: err && err.payment_intent || null,
+    });
   }
   return json;
 }
@@ -134,9 +140,60 @@ async function retrieveSubscription({ key, subscriptionId }) {
   return call(key, 'GET', '/subscriptions/' + encodeURIComponent(subscriptionId));
 }
 
+async function createCustomer({ key, email, accountId }) {
+  return call(key, 'POST', '/customers', {
+    email: email || undefined,
+    metadata: { app: 'chinchon', account_id: accountId },
+  }, 'pass-trial-customer-' + accountId);
+}
+
+// Hosted Checkout in setup mode: collect a card, charge $0 today.
+async function createPassTrialCheckoutSession({ key, accountId, customerId, successUrl, cancelUrl }) {
+  const metadata = { app: 'chinchon', account_id: accountId, product: 'all-access-pass', trial: '1' };
+  return call(key, 'POST', '/checkout/sessions', {
+    mode: 'setup',
+    customer: customerId,
+    client_reference_id: accountId,
+    metadata,
+    setup_intent_data: { metadata },
+    success_url: successUrl,
+    cancel_url: cancelUrl,
+  }, 'pass-trial-' + accountId + '-' + crypto.randomBytes(8).toString('hex'));
+}
+
+async function retrieveSetupIntent({ key, setupIntentId }) {
+  return call(key, 'GET', '/setup_intents/' + encodeURIComponent(setupIntentId));
+}
+
+async function retrieveCheckoutSession({ key, sessionId }) {
+  return call(key, 'GET', '/checkout/sessions/' + encodeURIComponent(sessionId));
+}
+
+async function setCustomerDefaultPaymentMethod({ key, customerId, paymentMethod }) {
+  return call(key, 'POST', '/customers/' + encodeURIComponent(customerId), {
+    invoice_settings: { default_payment_method: paymentMethod },
+  });
+}
+
+async function createOffSessionPaymentIntent({ key, customerId, paymentMethod, amountCents, accountId, idempotencyKey }) {
+  return call(key, 'POST', '/payment_intents', {
+    amount: amountCents,
+    currency: 'usd',
+    customer: customerId,
+    payment_method: paymentMethod,
+    off_session: 'true',
+    confirm: 'true',
+    metadata: { app: 'chinchon', account_id: accountId, product: 'all-access-pass', trial: '1' },
+  }, idempotencyKey);
+}
+
+async function retrievePaymentIntent({ key, paymentIntentId }) {
+  return call(key, 'GET', '/payment_intents/' + encodeURIComponent(paymentIntentId));
+}
+
 // Stripe's customer billing portal: the player cancels there.
 async function createPortalSession({ key, customerId, returnUrl }) {
   return call(key, 'POST', '/billing_portal/sessions', { customer: customerId, return_url: returnUrl });
 }
 
-module.exports = { managedOn, TAX_CODE_COINS, TAX_CODE_PASS, MANAGED_API_VERSION, createPassCheckoutSession, retrieveSubscription, createPortalSession, verifySignature, signPayload, isLiveKey, createCheckoutSession, createRefund, setFetch, form, TOLERANCE_S };
+module.exports = { managedOn, TAX_CODE_COINS, TAX_CODE_PASS, MANAGED_API_VERSION, createPassCheckoutSession, retrieveSubscription, createPortalSession, verifySignature, signPayload, isLiveKey, createCheckoutSession, createRefund, setFetch, form, TOLERANCE_S, createCustomer, createPassTrialCheckoutSession, retrieveSetupIntent, retrieveCheckoutSession, setCustomerDefaultPaymentMethod, createOffSessionPaymentIntent, retrievePaymentIntent };

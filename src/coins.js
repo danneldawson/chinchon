@@ -122,6 +122,28 @@ CREATE TABLE IF NOT EXISTS pass_checkouts (
   account_id TEXT NOT NULL,
   created_at INTEGER NOT NULL
 );
+-- 7-day Premier Pass trial: one row per account. Confirmed setup starts
+-- access. Day 7 charges once unless cancelled. Restart-safe persisted state.
+CREATE TABLE IF NOT EXISTS pass_trials (
+  account_id TEXT PRIMARY KEY,
+  status TEXT NOT NULL DEFAULT 'pending_setup',
+  started_at INTEGER,
+  ends_at INTEGER,
+  customer_id TEXT,
+  payment_method TEXT,
+  setup_intent TEXT,
+  session_id TEXT,
+  cancel_token TEXT,
+  reminder_sent_at INTEGER,
+  charge_attempted_at INTEGER,
+  charge_payment_intent TEXT,
+  charge_key TEXT,
+  fail_emailed_at INTEGER,
+  needs_confirm INTEGER NOT NULL DEFAULT 0,
+  cancelled_at INTEGER,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS checkout_sessions (
   session_id TEXT PRIMARY KEY,
   account_id TEXT NOT NULL,
@@ -361,6 +383,87 @@ function createCoinStore(opts = {}) {
     db.prepare('INSERT OR IGNORE INTO pass_checkouts (session_id, account_id, created_at) VALUES (?, ?, ?)').run(String(sessionId), String(accountId), now());
   }
   function passCheckout(sessionId) { return sessionId ? db.prepare('SELECT session_id, account_id FROM pass_checkouts WHERE session_id = ?').get(String(sessionId)) || null : null; }
+
+  // ---- Premier Pass 7-day trial ----------------------------------------
+  const trialRow = (r) => r ? {
+    accountId: r.account_id, status: r.status,
+    startedAt: r.started_at == null ? null : Number(r.started_at),
+    endsAt: r.ends_at == null ? null : Number(r.ends_at),
+    customerId: r.customer_id || null, paymentMethod: r.payment_method || null,
+    setupIntent: r.setup_intent || null, sessionId: r.session_id || null,
+    cancelToken: r.cancel_token || null,
+    reminderSentAt: r.reminder_sent_at == null ? null : Number(r.reminder_sent_at),
+    chargeAttemptedAt: r.charge_attempted_at == null ? null : Number(r.charge_attempted_at),
+    chargePaymentIntent: r.charge_payment_intent || null, chargeKey: r.charge_key || null,
+    failEmailedAt: r.fail_emailed_at == null ? null : Number(r.fail_emailed_at),
+    needsConfirm: !!r.needs_confirm, cancelledAt: r.cancelled_at == null ? null : Number(r.cancelled_at),
+    createdAt: Number(r.created_at) || 0, updatedAt: Number(r.updated_at) || 0,
+  } : null;
+  function trialFor(accountId) {
+    return accountId ? trialRow(db.prepare('SELECT * FROM pass_trials WHERE account_id = ?').get(String(accountId))) : null;
+  }
+  function trialBySession(sessionId) {
+    return sessionId ? trialRow(db.prepare('SELECT * FROM pass_trials WHERE session_id = ?').get(String(sessionId))) : null;
+  }
+  function trialBySetupIntent(setupIntent) {
+    return setupIntent ? trialRow(db.prepare('SELECT * FROM pass_trials WHERE setup_intent = ?').get(String(setupIntent))) : null;
+  }
+  function trialByCancelToken(token) {
+    return token ? trialRow(db.prepare('SELECT * FROM pass_trials WHERE cancel_token = ?').get(String(token))) : null;
+  }
+  function trialByCustomer(customerId) {
+    return customerId ? trialRow(db.prepare('SELECT * FROM pass_trials WHERE customer_id = ? ORDER BY updated_at DESC').get(String(customerId))) : null;
+  }
+  function trialByChargeIntent(paymentIntent) {
+    return paymentIntent ? trialRow(db.prepare('SELECT * FROM pass_trials WHERE charge_payment_intent = ?').get(String(paymentIntent))) : null;
+  }
+  function listTrials() {
+    return db.prepare('SELECT * FROM pass_trials').all().map(trialRow);
+  }
+  function saveTrial(p) {
+    if (!p || !p.accountId) return { ok: false, error: 'no-account' };
+    return tx(() => {
+      const cur = trialFor(p.accountId);
+      const pick = (v, old) => (v === undefined ? old : v);
+      const tnow = now();
+      const next = {
+        status: pick(p.status, cur ? cur.status : 'pending_setup'),
+        startedAt: pick(p.startedAt, cur ? cur.startedAt : null),
+        endsAt: pick(p.endsAt, cur ? cur.endsAt : null),
+        customerId: pick(p.customerId, cur ? cur.customerId : null),
+        paymentMethod: pick(p.paymentMethod, cur ? cur.paymentMethod : null),
+        setupIntent: pick(p.setupIntent, cur ? cur.setupIntent : null),
+        sessionId: pick(p.sessionId, cur ? cur.sessionId : null),
+        cancelToken: pick(p.cancelToken, cur ? cur.cancelToken : null),
+        reminderSentAt: pick(p.reminderSentAt, cur ? cur.reminderSentAt : null),
+        chargeAttemptedAt: pick(p.chargeAttemptedAt, cur ? cur.chargeAttemptedAt : null),
+        chargePaymentIntent: pick(p.chargePaymentIntent, cur ? cur.chargePaymentIntent : null),
+        chargeKey: pick(p.chargeKey, cur ? cur.chargeKey : null),
+        failEmailedAt: pick(p.failEmailedAt, cur ? cur.failEmailedAt : null),
+        needsConfirm: pick(p.needsConfirm, cur ? cur.needsConfirm : false) ? 1 : 0,
+        cancelledAt: pick(p.cancelledAt, cur ? cur.cancelledAt : null),
+        createdAt: cur ? cur.createdAt : tnow,
+      };
+      db.prepare(`INSERT INTO pass_trials (
+        account_id, status, started_at, ends_at, customer_id, payment_method, setup_intent, session_id,
+        cancel_token, reminder_sent_at, charge_attempted_at, charge_payment_intent, charge_key,
+        fail_emailed_at, needs_confirm, cancelled_at, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(account_id) DO UPDATE SET
+        status = excluded.status, started_at = excluded.started_at, ends_at = excluded.ends_at,
+        customer_id = excluded.customer_id, payment_method = excluded.payment_method,
+        setup_intent = excluded.setup_intent, session_id = excluded.session_id,
+        cancel_token = excluded.cancel_token, reminder_sent_at = excluded.reminder_sent_at,
+        charge_attempted_at = excluded.charge_attempted_at, charge_payment_intent = excluded.charge_payment_intent,
+        charge_key = excluded.charge_key, fail_emailed_at = excluded.fail_emailed_at,
+        needs_confirm = excluded.needs_confirm, cancelled_at = excluded.cancelled_at, updated_at = excluded.updated_at`)
+        .run(String(p.accountId), String(next.status), next.startedAt, next.endsAt, next.customerId, next.paymentMethod,
+          next.setupIntent, next.sessionId, next.cancelToken, next.reminderSentAt, next.chargeAttemptedAt,
+          next.chargePaymentIntent, next.chargeKey, next.failEmailedAt, next.needsConfirm, next.cancelledAt,
+          next.createdAt, tnow);
+      return { ok: true, trial: trialFor(p.accountId) };
+    });
+  }
   // Store pass state from a verified webhook. stateAt orders events: an older
   // event never overwrites a newer state. Fields left undefined keep their
   // stored value. A lifetime row is not overwritten by a later legacy
@@ -715,6 +818,8 @@ function createCoinStore(opts = {}) {
     lots, lot, refundQuote, notePendingRefund, applyRefund, applyDispute, owned, owns, equipped, equip,
     grantSignupBonus, bonusRemaining, coinKinds, spendFor, spendableFor,
     passFor, passByCustomer, passBySubscription, passByPaymentIntent, recordPassCheckout, passCheckout, savePass, revokePassByPayment,
+    trialFor, trialBySession, trialBySetupIntent, trialByCancelToken, trialByCustomer, trialByChargeIntent, listTrials, saveTrial,
+    now,
     history, flags, verify, backupTo, close,
   };
 }

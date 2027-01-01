@@ -82,6 +82,7 @@ const stripeMod = require('./src/stripe');
 const backupsMod = require('./src/backups');
 const shop = require('./public/deck-levels.js');
 const passRules = require('./src/pass');
+const trialRules = require('./src/trial');
 const publicPages = require('./src/public-pages');
 const COINS_ON = String(process.env.CHINCHON_COINS || '').toLowerCase() !== 'off';
 let coins = null;
@@ -893,7 +894,9 @@ function ownedItemsOf(accountId) {
 }
 // R59 (Dec 13, 2026): is this account's yearly All-access pass active now?
 function passActiveOf(accountId) {
-  return !!(coins && accountId && passRules.isPassActive(coins.passFor(accountId)));
+  if (!coins || !accountId) return false;
+  if (passRules.isPassActive(coins.passFor(accountId))) return true;
+  return trialRules.trialAccessActive(coins.trialFor(accountId));
 }
 
 // Red Hot Shuffled Play: Yearly All-access Pass members, plus full-access
@@ -3038,7 +3041,8 @@ function handleAuth(req, res, p, method) {
       // Birth year is private: only the signed-in owner sees it, and only here.
       const row = coinsEnabled() && coins ? coins.passFor(a.id) : null;
       const st = passRules.passState(row);
-      const passActive = !!(st.active || accounts.hasFullAccess(a.id));
+      const trialOn = !!(coinsEnabled() && coins && trialRules.trialAccessActive(coins.trialFor(a.id)));
+      const passActive = !!(st.active || trialOn || accounts.hasFullAccess(a.id));
       const change = accounts.usernameChangeState(a.id, passActive);
       // Birth year and username-change timing are private: only the signed-in owner sees them, and only here.
       const account = {
@@ -3051,7 +3055,7 @@ function handleAuth(req, res, p, method) {
       return sendJson(res, 200, {
         signedIn: true, account: { ...account, goldenCrown: wearsGoldenCrown(a.id), podiumMedal: podiumMedal(a.id) }, ...podiumPayload(), unlockedDecks: unlockedDecksFor({ accountId: a.id }),
         coins: coinsEnabled() ? coins.balance(a.id) : null,
-        membership: { active: st.active, status: st.status, renewsAt: st.renewsAt, endsAt: st.endsAt },
+        membership: { active: !!(st.active || trialOn), status: st.status, renewsAt: st.renewsAt, endsAt: st.endsAt },
       });
     }
     return sendJson(res, 200, { signedIn: false, needsName: !!(s && s.email) });
@@ -3256,10 +3260,15 @@ function pinErrorBody(r) {
 }
 
 const coinRoutes = require('./src/coin-routes').createCoinRoutes({
-  getCoins: () => coins, accounts, requestAccount, readBody, sendJson,
+  getCoins: () => coins, accounts, requestAccount, readBody, sendJson, mailer,
   lookupCoinPromo: (raw) => promoCodes.lookupForRedeem(raw),
   redeemCoinPromo: (account, raw) => redeemCoinPromoForAccount(account, raw),
 });
+const TRIAL_JOB_MS = 60 * 1000;
+function runPassTrialJob(at) {
+  if (!coinRoutes || typeof coinRoutes.runTrialJob !== 'function') return Promise.resolve({ ok: true, skipped: true });
+  return coinRoutes.runTrialJob(at).catch((e) => { console.error('[trial] job failed:', e && e.message); return { ok: false }; });
+}
 const suspensionRoutes = require('./src/suspension-routes').createSuspensionRoutes({
   suspensions, accounts, adminAuth: require('./src/admin-auth').createAdminAuth(), readBody, sendJson,
   enforce: (account) => enforceSuspension(account),
@@ -4864,6 +4873,29 @@ function handleApi(req, res, url) {
   // Test-only hook: put chosen cards into a seat's hand so end-to-end tests can
   // reach a close on demand. It only exists when the server is started with
   // CHINCHON_TEST_HOOKS=1; production never sets it, so there it is a 404.
+  if (method === 'POST' && p === '/api/test/trial-seed' && process.env.CHINCHON_TEST_HOOKS === '1') {
+    return readBody(req).then((body) => {
+      const a = requestAccount(req);
+      if (!a) return sendJson(res, 401, { error: 'not-signed-in' });
+      if (!coins) return sendJson(res, 404, { error: 'coins are off' });
+      const startedAt = Number(body && body.startedAt) || Date.now();
+      coins.saveTrial({
+        accountId: a.id, status: (body && body.status) || 'trialing',
+        startedAt, endsAt: trialRules.trialEndsAt(startedAt),
+        customerId: (body && body.customerId) || 'cus_test_trial',
+        paymentMethod: (body && body.paymentMethod) || 'pm_test_trial',
+        cancelToken: (body && body.cancelToken) || 'test-cancel-token',
+        needsConfirm: !!(body && body.needsConfirm),
+      });
+      return sendJson(res, 200, { ok: true, trial: coins.trialFor(a.id) });
+    });
+  }
+  if (method === 'POST' && p === '/api/test/trial-job' && process.env.CHINCHON_TEST_HOOKS === '1') {
+    return readBody(req).then(async (body) => {
+      const r = await runPassTrialJob(body && body.now);
+      return sendJson(res, 200, r);
+    });
+  }
   if (method === 'POST' && p === '/api/test/rig' && process.env.CHINCHON_TEST_HOOKS === '1') {
     return withRoomState((body, room) => {
       const viewer = room.players.find((pl) => pl.id === body.seat);
@@ -5236,7 +5268,10 @@ function createServer() {
   const sweepTimer = setInterval(() => { runCleanup(); accounts.sweep(); suspensions.sweep(); }, CLEANUP.SWEEP_INTERVAL_MS);
   const clockTimer = setInterval(() => { sweepTurnClocks(); }, TURN_CLOCK_TICK_MS);
   if (clockTimer.unref) clockTimer.unref();
-  srv.on('close', () => { clearInterval(sweepTimer); clearInterval(clockTimer); });
+  const trialTimer = setInterval(() => { runPassTrialJob(); }, TRIAL_JOB_MS);
+  if (trialTimer.unref) trialTimer.unref();
+  runPassTrialJob();
+  srv.on('close', () => { clearInterval(sweepTimer); clearInterval(clockTimer); clearInterval(trialTimer); });
   return srv;
 }
 
@@ -5280,4 +5315,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { createServer, rooms, _internals: { guidedSessions, guidedSweep, GUIDED_TTL_MS, continueRound, finishLayoff, beginLayoffForRoom, seatHandCount, roomChatEnabled, createRoom, runBotTurns, maybeRedeal, serialize, sweepRooms, sweepLobby, sweepLobbyChat, runCleanup, CLEANUP, SOLO_PAUSE_MS, soloPauseActive, pausedSoloFor, humanSeats, verifySeatClaim, applySeatClaim, evaluateStandIn, evaluateWaiting, DROPPED_MS, STANDIN_WAIT_MS, lobbyRef: lobby, lobbyTable, quickPlay, shuffledPlay, pruneTable, saveRooms, loadRooms, snapshot, activitySummary, visitors, cardDeckOf, isCardDeck, unlockedDecksFor, requestedDeckForNewHost, CARD_DECKS, DEFAULT_CARD_DECK, DEFAULT_UNLOCKED_DECKS, HISPANIA_BACKS, hispaniaBackOf, nextHispaniaBack, hispaniaBackView, ensureHispaniaBack, rotateHispaniaBack, accounts, suspensions, announcements, promoCodes, translate: translateMod, setTranslateFetch: (fn) => { translateFetch = typeof fn === 'function' ? fn : ((...args) => globalThis.fetch(...args)); }, setQuickPlayNow, isOwnerAccount, enforceSuspension, suspensionRoutes, coinsRef: () => coins, coinsEnabled, canHostBigFor, canHostSmokingBreak, expireTurnClock, sweepTurnClocks, syncTurnClock, armTurnClock, turnClockView, hostLimits, buyEnabled, coinRoutes, mailer, awardMatchXp, playerOfMonth, playerPhotos, watchingCount, STANDIN_XP_ROUNDS, countStandInRounds, lostXpToStandIn, startStandIn, SESSION_COOKIE, isReservedName, FAMILY_BOTS, botRecords, botOptsFor, rollRoomBotMoods, pickFamilyBots } };
+module.exports = { createServer, rooms, _internals: { guidedSessions, guidedSweep, GUIDED_TTL_MS, continueRound, finishLayoff, beginLayoffForRoom, seatHandCount, roomChatEnabled, createRoom, runBotTurns, maybeRedeal, serialize, sweepRooms, sweepLobby, sweepLobbyChat, runCleanup, CLEANUP, SOLO_PAUSE_MS, soloPauseActive, pausedSoloFor, humanSeats, verifySeatClaim, applySeatClaim, evaluateStandIn, evaluateWaiting, DROPPED_MS, STANDIN_WAIT_MS, lobbyRef: lobby, lobbyTable, quickPlay, shuffledPlay, pruneTable, saveRooms, loadRooms, snapshot, activitySummary, visitors, cardDeckOf, isCardDeck, unlockedDecksFor, requestedDeckForNewHost, CARD_DECKS, DEFAULT_CARD_DECK, DEFAULT_UNLOCKED_DECKS, HISPANIA_BACKS, hispaniaBackOf, nextHispaniaBack, hispaniaBackView, ensureHispaniaBack, rotateHispaniaBack, accounts, suspensions, announcements, promoCodes, translate: translateMod, setTranslateFetch: (fn) => { translateFetch = typeof fn === 'function' ? fn : ((...args) => globalThis.fetch(...args)); }, setQuickPlayNow, isOwnerAccount, enforceSuspension, suspensionRoutes, coinsRef: () => coins, coinsEnabled, runPassTrialJob, canHostBigFor, canHostSmokingBreak, expireTurnClock, sweepTurnClocks, syncTurnClock, armTurnClock, turnClockView, hostLimits, buyEnabled, coinRoutes, mailer, awardMatchXp, playerOfMonth, playerPhotos, watchingCount, STANDIN_XP_ROUNDS, countStandInRounds, lostXpToStandIn, startStandIn, SESSION_COOKIE, isReservedName, FAMILY_BOTS, botRecords, botOptsFor, rollRoomBotMoods, pickFamilyBots } };

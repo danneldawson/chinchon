@@ -14,10 +14,13 @@
 // Coins are credited ONLY from a verified checkout.session.completed (or
 // async_payment_succeeded) webhook, once per event, session and payment.
 
+const crypto = require('crypto');
 const shop = require('../public/deck-levels.js');
 const coinsMod = require('./coins');
 const stripeMod = require('./stripe');
 const passMod = require('./pass');
+const trialMod = require('./trial');
+const { createTrialJob } = require('./trial-job');
 const { createAdminAuth, tokenMatches } = require('./admin-auth');
 const suspensionsMod = require('./suspensions');
 
@@ -40,7 +43,8 @@ function readRaw(req, max = MAX_WEBHOOK_BYTES) {
 }
 
 function createCoinRoutes(deps) {
-  const { getCoins, accounts, requestAccount, readBody, sendJson, env = process.env, log = console, lookupCoinPromo, redeemCoinPromo } = deps;
+  const { getCoins, accounts, requestAccount, readBody, sendJson, env = process.env, log = console, lookupCoinPromo, redeemCoinPromo, mailer } = deps;
+  const trialJob = createTrialJob({ getCoins, accounts, mailer, env, log });
   const coins = () => getCoins();
   const key = () => env.STRIPE_SECRET_KEY || '';
   const webhookSecret = () => env.STRIPE_WEBHOOK_SECRET || '';
@@ -60,7 +64,31 @@ function createCoinRoutes(deps) {
   const passBuyEnabled = () => !!coins() && !!key();
 
   function passActiveFor(accountId) {
-    return !!(coins() && accountId && passMod.isPassActive(coins().passFor(accountId)));
+    if (!coins() || !accountId) return false;
+    if (passMod.isPassActive(coins().passFor(accountId))) return true;
+    return trialMod.trialAccessActive(coins().trialFor(accountId));
+  }
+  function trialSummary(a) {
+    const row = a && coins() ? coins().trialFor(a.id) : null;
+    const now = Date.now();
+    const access = trialMod.trialAccessActive(row, now);
+    const owns = !!(a && coins() && passMod.isPassActive(coins().passFor(a.id)));
+    const admin = !!(a && accounts.isAdminAccount && accounts.isAdminAccount(a.id));
+    const elig = trialMod.eligible({
+      accountId: a && a.id, signedIn: !!a, ownsPass: owns, trialRow: row, isAdmin: admin,
+    });
+    return {
+      eligible: !!(a && elig.ok && passBuyEnabled()),
+      access,
+      active: !!(row && row.status === 'trialing' && access),
+      cancelled: !!(row && row.status === 'cancelled' && access),
+      daysLeft: access ? trialMod.daysLeft(row.endsAt, now) : 0,
+      endsAt: row && row.endsAt || null,
+      chargeAt: row && row.endsAt || null,
+      needsConfirm: !!(row && row.needsConfirm && !owns),
+      status: row ? row.status : 'none',
+      used: trialMod.hasTrialled(row),
+    };
   }
   // Full-access tester, or an active pass for this catalog kind.
   function opensAll(a, kind) {
@@ -109,6 +137,7 @@ function createCoinRoutes(deps) {
       active: st.active, status: st.status, renewsAt: st.renewsAt, endsAt: st.endsAt,
       expiresAt: st.expiresAt, cancelAtPeriodEnd: st.cancelAtPeriodEnd,
       canManage: !!(row && row.customerId && !row.lifetime && !st.lifetime) && !!key(),
+      trial: trialSummary(a),
     };
   }
 
@@ -155,6 +184,7 @@ function createCoinRoutes(deps) {
     const s = event.data && event.data.object;
     if (!s || s.object !== 'checkout.session') return { status: 200, result: 'ignored: not a session' };
     if (s.mode === 'subscription') return handlePassCheckout(event);
+    if (s.mode === 'setup') return handleTrialSetupCheckout(event);
     if (s.mode && s.mode !== 'payment') return { status: 200, result: 'ignored: not a payment' };
     if (isPassPaymentSession(s)) return handleLifetimePassCheckout(event);
     if (s.payment_status !== 'paid') return { status: 200, result: 'waiting: not paid yet' };
@@ -246,6 +276,137 @@ function createCoinRoutes(deps) {
   async function fetchSubscription(id) {
     if (!id || !key()) return null;
     try { return await stripeMod.retrieveSubscription({ key: key(), subscriptionId: id }); } catch (e) { log.error('[pass] could not read subscription:', e.message); return null; }
+  }
+
+  function isTrialSetupSession(s) {
+    if (!s) return false;
+    const md = s.metadata || {};
+    if (md.app && md.app !== 'chinchon') return false;
+    if (s.id && coins().trialBySession(s.id)) return true;
+    return md.trial === '1' || md.trial === 1;
+  }
+
+  async function confirmTrialSetup({ event, accountId, sessionId, setupIntentId, customerId }) {
+    if (coins().seenEvent(event.id)) return { status: 200, result: 'duplicate' };
+    if (!accountId || !accounts.get(accountId)) return { status: 200, result: 'ignored: unknown account' };
+    if (trialMod.isAdminExcluded(accountId) || (accounts.isAdminAccount && accounts.isAdminAccount(accountId))) {
+      coins().noteEvent(event.id, event.type, 'trial: admin excluded');
+      return { status: 200, result: 'ignored: admin excluded' };
+    }
+    if (passMod.isPassActive(coins().passFor(accountId))) {
+      coins().noteEvent(event.id, event.type, 'trial: already owns pass');
+      return { status: 200, result: 'ignored: pass already active' };
+    }
+    const cur = coins().trialFor(accountId);
+    if (trialMod.hasTrialled(cur) && trialMod.trialAccessActive(cur)) {
+      coins().noteEvent(event.id, event.type, 'trial: already started');
+      return { status: 200, result: 'duplicate' };
+    }
+    if (trialMod.hasTrialled(cur)) {
+      coins().noteEvent(event.id, event.type, 'trial: already used');
+      return { status: 200, result: 'ignored: trial already used' };
+    }
+    let paymentMethod = cur && cur.paymentMethod;
+    let siId = setupIntentId || (cur && cur.setupIntent);
+    if (siId && key()) {
+      try {
+        const si = await stripeMod.retrieveSetupIntent({ key: key(), setupIntentId: siId });
+        paymentMethod = idOf(si && si.payment_method) || paymentMethod;
+        customerId = customerId || idOf(si && si.customer);
+        if (si && si.status && si.status !== 'succeeded') {
+          return { status: 200, result: 'waiting: setup not confirmed' };
+        }
+      } catch (e) {
+        log.error('[trial] could not read setup intent:', e.message);
+      }
+    }
+    if (customerId && paymentMethod && key()) {
+      try { await stripeMod.setCustomerDefaultPaymentMethod({ key: key(), customerId, paymentMethod }); } catch (e) {
+        log.error('[trial] could not set default payment method:', e.message);
+      }
+    }
+    const startedAt = Date.now();
+    coins().saveTrial({
+      accountId, status: 'trialing', startedAt, endsAt: trialMod.trialEndsAt(startedAt),
+      customerId: customerId || (cur && cur.customerId) || undefined,
+      paymentMethod: paymentMethod || undefined,
+      setupIntent: siId || undefined, sessionId: sessionId || (cur && cur.sessionId) || undefined,
+      cancelToken: (cur && cur.cancelToken) || crypto.randomBytes(24).toString('hex'),
+      needsConfirm: false,
+    });
+    coins().noteEvent(event.id, event.type, 'trial: started');
+    return { status: 200, result: 'trial: started' };
+  }
+
+  async function handleTrialSetupCheckout(event) {
+    const s = event.data && event.data.object;
+    if (!s || s.object !== 'checkout.session') return { status: 200, result: 'ignored: not a session' };
+    if (coins().seenEvent(event.id)) return { status: 200, result: 'duplicate' };
+    if (!!event.livemode !== liveKey()) return { status: 200, result: 'ignored: live/test mode mismatch' };
+    if (!isTrialSetupSession(s) && s.mode !== 'setup') return { status: 200, result: 'ignored: not a trial setup' };
+    const known = coins().trialBySession(s.id);
+    const accountId = (known && known.accountId) || s.client_reference_id || metaAccount(s.metadata) || (s.metadata && s.metadata.account_id);
+    return confirmTrialSetup({
+      event, accountId, sessionId: s.id, setupIntentId: idOf(s.setup_intent), customerId: idOf(s.customer),
+    });
+  }
+
+  async function handleSetupIntentSucceeded(event) {
+    const si = event.data && event.data.object;
+    if (!si || si.object !== 'setup_intent') return { status: 200, result: 'ignored: not a setup intent' };
+    if (coins().seenEvent(event.id)) return { status: 200, result: 'duplicate' };
+    if (!!event.livemode !== liveKey()) return { status: 200, result: 'ignored: live/test mode mismatch' };
+    const md = si.metadata || {};
+    if (md.app && md.app !== 'chinchon') return { status: 200, result: 'ignored: not a chinchon setup' };
+    if (md.trial !== '1' && md.trial !== 1) return { status: 200, result: 'ignored: not a trial setup' };
+    const known = coins().trialBySetupIntent(si.id) || coins().trialByCustomer(idOf(si.customer));
+    const accountId = (known && known.accountId) || metaAccount(md) || md.account_id;
+    return confirmTrialSetup({
+      event, accountId, sessionId: known && known.sessionId, setupIntentId: si.id, customerId: idOf(si.customer),
+    });
+  }
+
+  function handleTrialPaymentIntent(event) {
+    const pi = event.data && event.data.object;
+    if (!pi || pi.object !== 'payment_intent') return { status: 200, result: 'ignored: not a payment intent' };
+    if (coins().seenEvent(event.id)) return { status: 200, result: 'duplicate' };
+    if (!!event.livemode !== liveKey()) return { status: 200, result: 'ignored: live/test mode mismatch' };
+    const md = pi.metadata || {};
+    const known = coins().trialByChargeIntent(pi.id);
+    if (!known && md.trial !== '1' && md.trial !== 1) return { status: 200, result: 'ignored: not a trial charge' };
+    const accountId = (known && known.accountId) || metaAccount(md) || md.account_id;
+    if (!accountId || !accounts.get(accountId)) return { status: 200, result: 'ignored: unknown account' };
+    const row = coins().trialFor(accountId);
+    if (!row) return { status: 200, result: 'ignored: no trial' };
+    if (row.status === 'cancelled' || row.status === 'ended') {
+      coins().noteEvent(event.id, event.type, 'trial: cancelled, not charged');
+      return { status: 200, result: 'ignored: cancelled trial' };
+    }
+    if (event.type === 'payment_intent.succeeded' && pi.status === 'succeeded' && Number(pi.amount) === passMod.PASS.cents) {
+      if (row.status === 'charged' && passMod.isPassActive(coins().passFor(accountId))) {
+        coins().noteEvent(event.id, event.type, 'duplicate');
+        return { status: 200, result: 'duplicate' };
+      }
+      coins().savePass({
+        accountId, customerId: idOf(pi.customer) || row.customerId || undefined,
+        paymentIntent: pi.id, sessionId: row.sessionId || undefined,
+        lifetime: true, status: 'active', currentPeriodEnd: 0, cancelAtPeriodEnd: false,
+        stateAt: (Number(event.created) || 0) * 1000,
+      });
+      coins().saveTrial({ accountId, status: 'charged', chargePaymentIntent: pi.id, needsConfirm: false });
+      coins().noteEvent(event.id, event.type, 'trial: charged');
+      return { status: 200, result: 'trial: charged' };
+    }
+    if (event.type === 'payment_intent.payment_failed' || pi.status === 'requires_action' || pi.status === 'requires_payment_method') {
+      if (row.status === 'charged') {
+        coins().noteEvent(event.id, event.type, 'trial: already charged');
+        return { status: 200, result: 'ignored: already charged' };
+      }
+      coins().saveTrial({ accountId, status: 'failed', needsConfirm: true, chargePaymentIntent: pi.id, endsAt: Date.now() });
+      coins().noteEvent(event.id, event.type, 'trial: charge failed');
+      return { status: 200, result: 'trial: charge failed' };
+    }
+    return { status: 200, result: 'ignored' };
   }
 
   function handleLifetimePassCheckout(event) {
@@ -359,6 +520,11 @@ function createCoinRoutes(deps) {
       case 'checkout.session.completed':
       case 'checkout.session.async_payment_succeeded':
         out = await handleCheckoutPaid(event); break;
+      case 'setup_intent.succeeded':
+        out = await handleSetupIntentSucceeded(event); break;
+      case 'payment_intent.succeeded':
+      case 'payment_intent.payment_failed':
+        out = handleTrialPaymentIntent(event); break;
       case 'charge.refunded':
         out = handleChargeRefunded(event); break;
       case 'charge.dispute.created':
@@ -449,6 +615,72 @@ function createCoinRoutes(deps) {
           return sendJson(res, 502, { error: 'checkout-failed' });
         }
       });
+    }
+    if (method === 'POST' && p === '/api/pass/trial') {
+      return readBody(req).then(async () => {
+        const a = requestAccount(req);
+        if (!a) return sendJson(res, 401, { error: 'not-signed-in' });
+        const sus = suspendedReply(a);
+        if (sus) return sendJson(res, sus.status, sus.body);
+        if (!passBuyEnabled()) return sendJson(res, 503, { error: 'buying-not-set-up' });
+        const row = coins().trialFor(a.id);
+        const elig = trialMod.eligible({
+          accountId: a.id, signedIn: true,
+          ownsPass: passMod.isPassActive(coins().passFor(a.id)),
+          trialRow: row,
+          isAdmin: !!(accounts.isAdminAccount && accounts.isAdminAccount(a.id)),
+        });
+        if (!elig.ok) {
+          const st = elig.error === 'admin-excluded' ? 403 : 409;
+          return sendJson(res, st, { error: elig.error });
+        }
+        const base = baseUrl(req);
+        try {
+          let customerId = (row && row.customerId) || (coins().passFor(a.id) && coins().passFor(a.id).customerId) || null;
+          if (!customerId) {
+            const cus = await stripeMod.createCustomer({ key: key(), email: a.email, accountId: a.id });
+            customerId = cus && cus.id;
+          }
+          if (!customerId) return sendJson(res, 502, { error: 'checkout-failed' });
+          const cs = await stripeMod.createPassTrialCheckoutSession({
+            key: key(), accountId: a.id, customerId,
+            successUrl: `${base}/coins-success.html?trial=1&session_id={CHECKOUT_SESSION_ID}`,
+            cancelUrl: base + '/coins-cancel.html',
+          });
+          if (!cs || !cs.id || !cs.url) return sendJson(res, 502, { error: 'checkout-failed' });
+          coins().saveTrial({
+            accountId: a.id, status: 'pending_setup', customerId, sessionId: cs.id,
+            setupIntent: typeof cs.setup_intent === 'string' ? cs.setup_intent : (cs.setup_intent && cs.setup_intent.id) || undefined,
+            cancelToken: (row && row.cancelToken) || crypto.randomBytes(24).toString('hex'),
+          });
+          return sendJson(res, 200, { ok: true, url: cs.url });
+        } catch (e) {
+          log.error('[trial] checkout failed:', e.message);
+          return sendJson(res, 502, { error: 'checkout-failed' });
+        }
+      });
+    }
+    if ((method === 'POST' || method === 'GET') && p === '/api/pass/trial/cancel') {
+      const runCancel = async (token) => {
+        const a = requestAccount(req);
+        let row = null;
+        if (token) row = coins().trialByCancelToken(token);
+        else if (a) row = coins().trialFor(a.id);
+        if (!row) return sendJson(res, a || token ? 404 : 401, { error: a || token ? 'no-trial' : 'not-signed-in' });
+        if (a && row.accountId !== a.id && !token) return sendJson(res, 403, { error: 'forbidden' });
+        if (row.status === 'cancelled' || row.status === 'ended') {
+          return sendJson(res, 200, { ok: true, already: true, trial: trialSummary(accounts.get(row.accountId)) });
+        }
+        if (row.status !== 'trialing' || !trialMod.trialAccessActive(row)) {
+          return sendJson(res, 409, { error: 'trial-not-active' });
+        }
+        coins().saveTrial({ accountId: row.accountId, status: 'cancelled', cancelledAt: Date.now() });
+        return sendJson(res, 200, { ok: true, trial: trialSummary(accounts.get(row.accountId)) });
+      };
+      if (method === 'GET') {
+        return runCancel(url.searchParams.get('token') || '');
+      }
+      return readBody(req).then((body) => runCancel(body && body.token));
     }
     if (method === 'POST' && p === '/api/pass/checkout') {
       return readBody(req).then(async () => {
@@ -606,7 +838,7 @@ function createCoinRoutes(deps) {
     return readBody(req).then(() => sendJson(res, 404, { error: 'not found' }));
   }
 
-  return { handle, summary, catalogFor, equippedFor };
+  return { handle, summary, catalogFor, equippedFor, runTrialJob: (at) => trialJob.run(at) };
 }
 
 module.exports = { createCoinRoutes, readRaw, tokenMatches };

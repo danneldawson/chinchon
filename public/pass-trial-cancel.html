@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Chinchon: cancel trial</title>
+  <meta name="robots" content="noindex" />
+  <style>
+    @font-face { font-family: "Baloo 2"; src: url("/fonts/baloo2-800-latin.woff2") format("woff2"); font-weight: 800; font-style: normal; font-display: swap; }
+    body, a, button { font-family: "Baloo 2", sans-serif; font-weight: 800; }
+    body { background: #183d66; color: #f3efe2; display: grid; place-items: center; min-height: 100vh; margin: 0; }
+    main { max-width: 420px; padding: 24px; text-align: center; }
+    a { color: #F4BE37; }
+    button { background: #F4BE37; color: #183d66; border: 0; border-radius: 10px; padding: 10px 16px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1 id="h">Cancel trial</h1>
+    <p id="msg">Cancel your Premier Pass trial. You keep access until day 7 ends, then no charge.</p>
+    <p><button id="go" type="button">Cancel trial</button></p>
+    <p><a href="/" id="back">Back to the game</a></p>
+  </main>
+  <script>
+    (function () {
+      var saved = (function () { try { return localStorage.getItem('chinchonLang'); } catch (e) { return null; } })();
+      var es = saved ? saved === 'es' : /^es/i.test(navigator.language || '');
+      var T = es
+        ? { h: 'Cancelar prueba', msg: 'Cancela tu prueba del Pase Premier. Conservas el acceso hasta el final del dia 7 y no se cobra nada.', go: 'Cancelar prueba', done: 'Prueba cancelada. El acceso sigue hasta el final del dia 7 y no se cobra nada.', fail: 'No se pudo cancelar la prueba.', back: 'Volver al juego' }
+        : { h: 'Cancel trial', msg: 'Cancel your Premier Pass trial. You keep access until day 7 ends, then no charge.', go: 'Cancel trial', done: 'Trial cancelled. Access continues until day 7 ends, then no charge.', fail: 'Could not cancel the trial.', back: 'Back to the game' };
+      document.getElementById('h').textContent = T.h;
+      document.getElementById('msg').textContent = T.msg;
+      document.getElementById('go').textContent = T.go;
+      document.getElementById('back').textContent = T.back;
+      var token = String(new URLSearchParams(location.search).get('token') || '').trim();
+      document.getElementById('go').addEventListener('click', function () {
+        fetch('/api/pass/trial/cancel', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: token }) })
+          .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+          .then(function (r) {
+            document.getElementById('msg').textContent = r.ok && r.j && r.j.ok ? T.done : T.fail;
+            document.getElementById('go').disabled = !!(r.ok && r.j && r.j.ok);
+          })
+          .catch(function () { document.getElementById('msg').textContent = T.fail; });
+      });
+    })();
+  </script>
+</body>
+</html>

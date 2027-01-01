@@ -45,6 +45,17 @@ auto-deploys `main`, so nothing here is live until Dannel says so.
   the `passes` and `pass_checkouts` tables of coins.db. Legacy subscription webhooks
   (`invoice.paid`, `customer.subscription.updated`, `customer.subscription.deleted`) stay
   safe for older records and do not overwrite a lifetime pass.
+- **Premier Pass 7-day free trial:** signed-in players who do not own the pass and have
+  not trialled can start one trial per account (`POST /api/pass/trial`). Guests sign in
+  first. The admin account `acc_qwGdennNIah0` is excluded and keeps access as now.
+  Stripe Checkout runs in `mode: 'setup'` and charges $0 today. Confirmed setup
+  (`checkout.session.completed` / `setup_intent.succeeded`) starts full Premier access
+  for 7 days. Day 5 sends a reminder email when `RESEND_API_KEY` and
+  `CHINCHON_MAIL_FROM` are set (otherwise the existing mailer / no-op). Day 7 charges
+  $8.99 once with idempotency key `trial-charge:<accountId>` unless the trial was
+  cancelled. Cancel keeps access until day 7 ends. A failed charge ends trial access
+  and asks the player to confirm payment through normal checkout. Uses the existing
+  Stripe test keys. No new required env vars.
 
 - **Welcome coins (R60, Dec 13, 2026):** every account created at sign-up gets **200 welcome
   coins**, **once per email, forever**. The grant is keyed to the normalised email (trimmed,
