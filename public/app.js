@@ -148,9 +148,6 @@ const I18N = {
     pickOneDiscard: 'Select one card to discard',
     closeDiscardTag: 'Discard',
     closingBadge: '🔒 Closing…',
-    drawTookYours: '{name} took your {card}',
-    drawTookThe: '{name} took the {card}',
-    drawFromPile: '{name} drew from the pile',
     needMeld: 'Make at least one meld first',
     falseClose: 'False close',
     handShown: 'hand shown to everyone',
@@ -640,9 +637,6 @@ const I18N = {
     pickOneDiscard: 'Selecciona la carta que vas a tirar',
     closeDiscardTag: 'Tirar',
     closingBadge: '🔒 Cerrando…',
-    drawTookYours: '{name} cogió tu {card}',
-    drawTookThe: '{name} cogió el {card}',
-    drawFromPile: '{name} robó del mazo',
     needMeld: 'Primero forma al menos una jugada',
     falseClose: 'Cierre falso',
     handShown: 'mano a la vista de todos',
@@ -2093,8 +2087,6 @@ function cloneTable(v) {
     stockCount: v.stockCount,
     discardTop: v.discardTop ? { ...v.discardTop } : null,
     discardHistory: (v.discardHistory || []).map((c) => ({ ...c })),
-    discardOwners: Array.isArray(v.discardOwners) ? v.discardOwners.slice() : [],
-    lastDiscardSeat: v.lastDiscardSeat != null ? v.lastDiscardSeat : null,
     turnSeat: v.turnSeat,
     phase: v.phase,
     opponents: (v.opponents || []).map((o) => ({ ...o })),
@@ -2112,8 +2104,6 @@ function shownView(live) {
     stockCount: sh.stockCount,
     discardTop: sh.discardTop,
     discardHistory: sh.discardHistory,
-    discardOwners: sh.discardOwners,
-    lastDiscardSeat: sh.lastDiscardSeat,
     turnSeat: sh.turnSeat,
     phase: sh.phase,
     opponents: sh.opponents,
@@ -2200,9 +2190,7 @@ function applyWatchStep(sh, step) {
     if (step.from === 'stock') sh.stockCount = Math.max(0, (sh.stockCount || 0) - 1);
     else {
       sh.discardHistory = (sh.discardHistory || []).slice(0, -1);
-      sh.discardOwners = (sh.discardOwners || []).slice(0, -1);
       sh.discardTop = sh.discardHistory.length ? sh.discardHistory[sh.discardHistory.length - 1] : null;
-      sh.lastDiscardSeat = sh.discardOwners.length ? sh.discardOwners[sh.discardOwners.length - 1] : null;
     }
   } else if (step.type === 'discard') {
     sh.turnSeat = step.seat;
@@ -2210,9 +2198,7 @@ function applyWatchStep(sh, step) {
     bump(-1);
     if (step.card) {
       sh.discardHistory = [...(sh.discardHistory || []), step.card].slice(-5);
-      sh.discardOwners = [...(sh.discardOwners || []), step.seat].slice(-5);
       sh.discardTop = step.card;
-      sh.lastDiscardSeat = step.seat;
     }
   } else if (step.type === 'close') {
     sh.phase = 'layoff';
@@ -2254,59 +2240,22 @@ function watchDelay() {
   if (turns > 1 && q.some((s) => s.stale)) return CATCHUP_MS;
   return STEP_MS;
 }
-// Client-only draw watch (Jan 1, 2027). Picks discard vs stock, names the
-// public card, and decides travel vs reduced-motion highlight. Hidden stock
-// faces never enter these helpers.
+// Client-only draw watch (Jan 1, 2027). Picks discard vs stock and decides
+// travel vs reduced-motion highlight. Hidden stock faces never enter these helpers.
 window.__watchDrawFrom = (step) => {
   if (!step || step.type !== 'draw') return null;
   return step.from === 'discard' ? 'discard' : 'stock';
 };
-window.__watchCardLabel = (card) => {
-  if (!card || card.rank == null || !card.suit) return '';
-  return String(card.rank) + ' de ' + String(card.suit);
-};
-window.__watchDrawYours = ({ lastDiscardSeat, mySeat, spectator } = {}) => {
-  if (spectator) return false;
-  if (lastDiscardSeat == null || mySeat == null) return false;
-  return lastDiscardSeat === mySeat;
-};
-window.__watchDrawCaption = ({ name, from, card, yours, lang } = {}) => {
-  const who = name || '';
-  const es = lang === 'es';
-  if (from !== 'discard') return es ? `${who} robó del mazo` : `${who} drew from the pile`;
-  const label = window.__watchCardLabel(card);
-  if (yours) return es ? `${who} cogió tu ${label}` : `${who} took your ${label}`;
-  return es ? `${who} cogió el ${label}` : `${who} took the ${label}`;
-};
 window.__watchDrawMotion = (reduced, delay) => {
-  if (reduced) return { travelMs: 0, instant: true, travel: false, captionMs: 2000 };
+  if (reduced) return { travelMs: 0, instant: true, travel: false };
   const d = Number(delay);
   const catchup = Number.isFinite(d) && d > 0 && d < 500;
   const travelMs = catchup ? Math.max(120, Math.round(d * 0.55)) : 750;
-  return { travelMs, instant: false, travel: true, captionMs: 2000 };
+  return { travelMs, instant: false, travel: true };
 };
 window.__watchDrawFaceDown = (step) => window.__watchDrawFrom(step) === 'stock';
 
-const DRAW_CAPTION_MS = 2000;
-let _drawCaptionTimer = 0;
-function drawerShownName(seat) {
-  const v = state.view;
-  const o = v && Array.isArray(v.opponents) ? v.opponents.find((x) => x.seat === seat) : null;
-  if (o) return dn(o);
-  return seatName(seat);
-}
-function showDrawCaption(text, ms) {
-  const el = document.getElementById('draw-caption');
-  if (!el) return;
-  el.textContent = text || '';
-  el.classList.toggle('hidden', !text);
-  clearTimeout(_drawCaptionTimer);
-  if (!text) return;
-  _drawCaptionTimer = setTimeout(() => {
-    el.classList.add('hidden');
-    el.textContent = '';
-  }, ms || DRAW_CAPTION_MS);
-}
+const DRAW_HIGHLIGHT_MS = 2000;
 function applyDrawFx() {
   const fx = state.drawFx;
   const stock = document.getElementById('stock');
@@ -2334,7 +2283,7 @@ function endDrawFx() {
       state.drawFx = null;
       applyDrawFx();
     }
-  }, DRAW_CAPTION_MS);
+  }, DRAW_HIGHLIGHT_MS);
 }
 function flyCard(fromEl, toEl, card, faceDown, travel, opts = {}) {
   return new Promise((resolve) => {
@@ -2417,19 +2366,7 @@ async function playWatch() {
           : ((pile && pile.querySelector('.card-back.top')) || pile);
         const faceDown = window.__watchDrawFaceDown(step);
         const taken = fromKind === 'discard' ? (step.card || (state.shadow && state.shadow.discardTop) || null) : null;
-        const yours = fromKind === 'discard' && window.__watchDrawYours({
-          lastDiscardSeat: state.shadow && state.shadow.lastDiscardSeat,
-          mySeat: mySeat(),
-          spectator,
-        });
         playSound(snd); // the card leaves the pile
-        showDrawCaption(window.__watchDrawCaption({
-          name: drawerShownName(step.seat),
-          from: fromKind,
-          card: taken,
-          yours,
-          lang,
-        }), drawMotion.captionMs);
         beginDrawFx(fromKind, step.seat, fromKind === 'discard' && drawMotion.travel);
         await flyCard(from, seatEl(step.seat), faceDown ? null : taken, faceDown, drawMotion.travelMs, { gold: fromKind === 'discard' });
         endDrawFx();

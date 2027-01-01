@@ -993,7 +993,6 @@ button, .card, .pile, input { touch-action: manipulation; }
   #closing-aside .card { --face-w: 36px; width: 36px; height: 52px; }
   #close-actions { margin: 2px 0; }
   #table-voice { left: 6%; bottom: 2%; max-width: min(160px, 38%); }
-  .draw-caption { top: 42%; font-size: 0.74rem; padding: 4px 10px; max-width: min(240px, 86%); }
 
 }
 
@@ -1277,22 +1276,9 @@ button, .card, .pile, input { touch-action: manipulation; }
   box-shadow: 0 0 0 2px #F4BE37, 0 0 12px rgba(244, 190, 55, 0.8);
   border-radius: 999px;
 }
-.draw-caption {
-  position: absolute; left: 50%; top: 28%; transform: translateX(-50%);
-  z-index: 34; pointer-events: none; max-width: min(280px, 78%);
-  padding: 5px 12px; border-radius: 999px;
-  background: #F4BE37; color: #111317; font-weight: 800; font-size: 0.82rem;
-  line-height: 1.25; text-align: center;
-  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.28), 0 0 14px rgba(244, 190, 55, 0.7);
-}
-.draw-caption.hidden { display: none; }
-@media (max-width: 640px) {
-  .draw-caption { top: 84%; font-size: 0.74rem; padding: 4px 10px; max-width: min(240px, 86%); }
-}
 #your-area, #controls, #layoff-area { position: relative; z-index: 36; }
 @media (prefers-reduced-motion: reduce) {
   .fly-card { transition: none !important; }
-  .draw-caption { transition: none; }
 }
 
 /* Voice-call link (Nov 3, 2026): waiting-room field + in-game button.

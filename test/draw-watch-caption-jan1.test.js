@@ -1,7 +1,8 @@
 'use strict';
 
 // Jan 1, 2027: after a discard, the next player's draw has to be readable —
-// discard vs stock, EN/ES caption, your card vs someone else's, reduced motion.
+// discard vs stock, gold lift, face-down stock flight, reduced motion.
+// Dannel shipped this without caption text.
 
 const test = require('node:test');
 const assert = require('node:assert');
@@ -14,7 +15,7 @@ const HTML = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8
 
 function loadWatchDraw() {
   const start = APP.indexOf('window.__watchDrawFrom');
-  const end = APP.indexOf('const DRAW_CAPTION_MS');
+  const end = APP.indexOf('const DRAW_HIGHLIGHT_MS');
   assert.ok(start >= 0 && end > start, 'draw-watch helpers are in app.js');
   const window = {};
   new Function('window', APP.slice(start, end))(window);
@@ -33,48 +34,25 @@ test('draw source is discard only when the step says discard', () => {
   assert.strictEqual(W.__watchDrawFaceDown({ type: 'draw', from: 'discard', card: sieteOros }), false);
 });
 
-test('captions name the public card in EN and ES, and never invent a stock face', () => {
-  assert.strictEqual(W.__watchCardLabel(sieteOros), '7 de Oros');
-  assert.strictEqual(
-    W.__watchDrawCaption({ name: 'Lorena', from: 'discard', card: sieteOros, yours: true, lang: 'en' }),
-    'Lorena took your 7 de Oros',
-  );
-  assert.strictEqual(
-    W.__watchDrawCaption({ name: 'Lorena', from: 'discard', card: sieteOros, yours: true, lang: 'es' }),
-    'Lorena cogió tu 7 de Oros',
-  );
-  assert.strictEqual(
-    W.__watchDrawCaption({ name: 'Lorena', from: 'discard', card: sieteOros, yours: false, lang: 'en' }),
-    'Lorena took the 7 de Oros',
-  );
-  assert.strictEqual(
-    W.__watchDrawCaption({ name: 'Lorena', from: 'discard', card: sieteOros, yours: false, lang: 'es' }),
-    'Lorena cogió el 7 de Oros',
-  );
-  assert.strictEqual(
-    W.__watchDrawCaption({ name: 'Lorena', from: 'stock', card: sieteOros, yours: true, lang: 'en' }),
-    'Lorena drew from the pile',
-  );
-  assert.strictEqual(
-    W.__watchDrawCaption({ name: 'Lorena', from: 'stock', card: { rank: 1, suit: 'Oros' }, lang: 'es' }),
-    'Lorena robó del mazo',
-  );
+test('no caption or legend text is rendered for a watched draw', () => {
+  assert.ok(!HTML.includes('id="draw-caption"'), 'caption element is gone');
+  assert.ok(!HTML.includes('draw-caption'), 'no caption class in the table markup');
+  assert.ok(!CSS.includes('draw-caption'), 'caption styles are gone');
+  assert.ok(!APP.includes('draw-caption'), 'client never looks up a caption node');
+  assert.ok(!APP.includes('__watchDrawCaption'), 'caption builder is gone');
+  assert.ok(!APP.includes('took your'), 'no took-your legend');
+  assert.ok(!APP.includes('drew from the pile'), 'no stock-draw legend');
+  assert.ok(!APP.includes('cogió tu'), 'no Spanish took-your legend');
+  assert.ok(!APP.includes('robó del mazo'), 'no Spanish stock-draw legend');
+  assert.ok(!APP.includes('drawTookYours') && !APP.includes('drawFromPile'));
 });
 
-test('your-card wording is only for the local player, never a spectator', () => {
-  assert.strictEqual(W.__watchDrawYours({ lastDiscardSeat: 0, mySeat: 0, spectator: false }), true);
-  assert.strictEqual(W.__watchDrawYours({ lastDiscardSeat: 1, mySeat: 0, spectator: false }), false);
-  assert.strictEqual(W.__watchDrawYours({ lastDiscardSeat: 0, mySeat: 0, spectator: true }), false);
-  assert.strictEqual(W.__watchDrawYours({ lastDiscardSeat: null, mySeat: 0, spectator: false }), false);
-});
-
-test('reduced motion skips travel and keeps an instant highlight plus caption', () => {
+test('reduced motion skips travel and keeps an instant highlight', () => {
   const still = W.__watchDrawMotion(true, 800);
-  assert.deepStrictEqual(still, { travelMs: 0, instant: true, travel: false, captionMs: 2000 });
+  assert.deepStrictEqual(still, { travelMs: 0, instant: true, travel: false });
   const fresh = W.__watchDrawMotion(false, 800);
   assert.strictEqual(fresh.travel, true);
   assert.ok(fresh.travelMs >= 600 && fresh.travelMs <= 900, 'fresh draw travel is 600-900ms');
-  assert.strictEqual(fresh.captionMs, 2000);
   const catchup = W.__watchDrawMotion(false, 250);
   assert.ok(catchup.travelMs < 600, 'catch-up stays shorter than a watched draw');
   assert.match(APP, /prefers-reduced-motion: reduce/);
@@ -91,19 +69,19 @@ function tableCanAct() {
 test('playWatch uses the draw helpers, keeps stock faces hidden, and does not block taps', () => {
   const pw = APP.slice(APP.indexOf('async function playWatch()'), APP.indexOf('function ingestSteps('));
   assert.match(pw, /window\.__watchDrawFrom\(step\)/);
-  assert.match(pw, /window\.__watchDrawCaption\(/);
   assert.match(pw, /window\.__watchDrawMotion\(reducedMotion\(\), delay\)/);
+  assert.match(pw, /beginDrawFx\(fromKind, step\.seat, fromKind === 'discard' && drawMotion\.travel\)/);
   assert.match(pw, /faceDown \? null : taken/, 'stock flyer never receives a card face');
+  assert.match(pw, /gold: fromKind === 'discard'/, 'a taken discard flies with the gold highlight');
   assert.match(pw, /const spectator = !!\(state\.view && state\.view\.spectator\);/);
   assert.match(pw, /const mine = !spectator && mySeat\(\) === step\.seat;/);
+  assert.doesNotMatch(pw, /showDrawCaption|__watchDrawCaption|draw-caption/);
   const canAct = tableCanAct();
   assert.strictEqual(canAct({ isYourTurn: true, spectator: false }), true, 'your live turn stays tappable');
   assert.strictEqual(canAct({ isYourTurn: false, spectator: false }), false);
   assert.strictEqual(canAct({ isYourTurn: true, spectator: true }), false, 'a spectator cannot tap');
   assert.doesNotMatch(pw, /canAct\s*=/, 'the replay itself never locks controls');
   assert.match(CSS, /\.fly-card \{[^}]*pointer-events: none/);
-  assert.match(CSS, /\.draw-caption \{[^}]*pointer-events: none/);
-  assert.ok(HTML.includes('id="draw-caption"'), 'caption lives on the table');
   assert.match(CSS, /\.fly-card\.gold-lift/);
   assert.match(CSS, /#discard-top\.draw-lifted/);
   assert.match(APP, /const STEP_MS = 800;/);
