@@ -4449,7 +4449,9 @@ body.table-red-hot #game > #table .shuffled-felt-readout span:not(:last-child)::
 .potm-slot {
   background: #fffaf0; color: #111317; border: 2px solid #111317;
   border-radius: 999px; padding: 6px 12px; font-weight: 800;
+  display: inline-flex; flex-direction: column; align-items: flex-start; gap: 1px;
 }
+.potm-time-pt { font-size: 0.78em; font-weight: 700; opacity: 0.78; }
 .potm-slot.on { background: #111317; color: #F7DC8C; }
 .potm-agreed, .lobby-potm-banner, .potm-deadline { font-weight: 800; margin: 8px 0 0; }
 .potm-second { display: flex; align-items: center; gap: 8px; }

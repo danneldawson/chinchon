@@ -8559,13 +8559,22 @@ function potmMonthName(key) {
   return lang === 'es' ? name : name;
 }
 function potmLocalTime(ms) {
-  // Tiebreak day is a Pacific calendar day. Show that PT date so a late slot
-  // is not labeled as the next day in the viewer's zone.
-  const zone = (potmState && potmState.timeZone) || 'America/Los_Angeles';
+  // Each viewer sees the Tiebreak clock in their own browser time zone.
+  return new Date(ms).toLocaleString(lang === 'es' ? 'es' : 'en', {
+    weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit',
+  });
+}
+function potmPtTime(ms) {
   const stamp = new Date(ms).toLocaleString(lang === 'es' ? 'es' : 'en', {
-    weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: zone,
+    weekday: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'America/Los_Angeles',
   });
   return `${stamp} PT`;
+}
+function potmTimeLabel(ms) {
+  return `${potmLocalTime(ms)} · ${potmPtTime(ms)}`;
+}
+function potmTimeHtml(ms) {
+  return `<span class="potm-time-local">${escapeHtml(potmLocalTime(ms))}</span><span class="potm-time-pt">${escapeHtml(potmPtTime(ms))}</span>`;
 }
 function potmCountdown(ms) {
   const base = (potmState && Number(potmState.now)) || Date.now();
@@ -8580,11 +8589,11 @@ function potmSlotPickerHtml(tb, me) {
   const canPick = !!(me && (tb.players || []).some((p) => p.accountId === me) && !tb.agreedAt && (!tb.deadlineAt || (potmState && potmState.now) < tb.deadlineAt));
   const buttons = tb.slots.map((slot) => {
     const on = mine.includes(slot);
-    return `<button type="button" class="potm-slot${on ? ' on' : ''}" data-potm-slot="${slot}" ${canPick ? '' : 'disabled'}>${escapeHtml(potmLocalTime(slot))}</button>`;
+    return `<button type="button" class="potm-slot${on ? ' on' : ''}" data-potm-slot="${slot}" ${canPick ? '' : 'disabled'}>${potmTimeHtml(slot)}</button>`;
   }).join('');
   const agreed = tb.agreedAt
-    ? `<p class="potm-agreed">${escapeHtml(t('potmAgreed').replace('{time}', potmLocalTime(tb.agreedAt)))} · ${escapeHtml(t('potmCountdown').replace('{time}', potmCountdown(tb.agreedAt)))}</p>`
-    : `<p class="dim">${escapeHtml(t('potmPickSlots'))}</p>` + (tb.deadlineAt ? `<p class="potm-deadline">${escapeHtml(t('potmDeadline').replace('{time}', potmLocalTime(tb.deadlineAt)))}</p>` : '');
+    ? `<p class="potm-agreed">${escapeHtml(t('potmAgreed').replace('{time}', potmTimeLabel(tb.agreedAt)))} · ${escapeHtml(t('potmCountdown').replace('{time}', potmCountdown(tb.agreedAt)))}</p>`
+    : `<p class="dim">${escapeHtml(t('potmPickSlots'))}</p>` + (tb.deadlineAt ? `<p class="potm-deadline">${escapeHtml(t('potmDeadline').replace('{time}', potmTimeLabel(tb.deadlineAt)))}</p>` : '');
   return `<div class="potm-slots">${buttons}</div>${agreed}`;
 }
 async function loadPlayerOfMonth() {
@@ -8620,7 +8629,7 @@ async function renderPlayerOfMonth() {
       if (banner) {
         const tied = !!(me && (board.tiebreak.players || []).some((p) => p.accountId === me));
         banner.classList.toggle('hidden', !(tied && board.tiebreak.agreedAt));
-        if (tied && board.tiebreak.agreedAt) banner.textContent = t('potmBanner').replace('{time}', potmLocalTime(board.tiebreak.agreedAt));
+        if (tied && board.tiebreak.agreedAt) banner.textContent = t('potmBanner').replace('{time}', potmTimeLabel(board.tiebreak.agreedAt));
       }
     }
   }

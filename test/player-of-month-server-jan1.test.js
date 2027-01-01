@@ -77,7 +77,10 @@ test('lobby card sits directly under The Red Table and copy covers EN/ES', () =>
   assert.match(HTML, /id="table-watching"/);
   assert.match(APP, /goldenCrownAria: 'The Golden Crown, Player of the Month'/);
   assert.match(APP, /goldenCrownAria: 'La Corona de Oro, Jugador del Mes'/);
-  assert.match(APP, /timeZone: zone/);
+  const localFn = APP.slice(APP.indexOf('function potmLocalTime(ms)'), APP.indexOf('function potmPtTime(ms)'));
+  assert.match(localFn, /toLocaleString/);
+  assert.doesNotMatch(localFn, /timeZone/);
+  assert.match(APP, /function potmPtTime\(ms\)[\s\S]*timeZone: 'America\/Los_Angeles'/);
   assert.doesNotMatch(APP, /solid: true/);
   assert.match(APP, /!res\.spectator && res\.scoreboard/);
   assert.match(APP, /potmMonthName/);
