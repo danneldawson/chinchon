@@ -16,8 +16,13 @@ const CONFIG = {
   // The owner is keyed by account id because the display name and handle change.
   excludeAccountIds: [ADMIN_ACCOUNT_ID],
   tiebreak: {
-    days: 7,
-    fallback: 'reachedFirst',
+    // Last-day Tiebreak (Jan 1, 2027): freeze at 00:00 PT, two proposed hours,
+    // then most wins and reached-first if the match does not decide it.
+    slotGapHours: 2,
+    localFromHour: 10,
+    localToHour: 22,
+    forfeitMinutes: 10,
+    fallback: 'mostWins',
     // Engine: the dealer plays last, the next seat (mano) leads. The high-XP
     // tied player hosts and deals; they cannot also be mano.
     hostDeals: true,

@@ -4445,6 +4445,17 @@ body.table-red-hot #game > #table .shuffled-felt-readout span:not(:last-child)::
   font-weight: 700; text-decoration: underline; cursor: pointer;
 }
 .potm-photo-preview.hidden { display: none; }
+.potm-slots { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.potm-slot {
+  background: #fffaf0; color: #111317; border: 2px solid #111317;
+  border-radius: 999px; padding: 6px 12px; font-weight: 800;
+}
+.potm-slot.on { background: #111317; color: #F7DC8C; }
+.potm-agreed, .lobby-potm-banner { font-weight: 800; margin: 8px 0 0; }
+.lobby-potm-banner {
+  margin: 8px 0; padding: 10px 12px; border-radius: 12px;
+  background: #111317; color: #F7DC8C;
+}
 .lobby-potm-lead { display: flex; align-items: center; gap: 8px; font-weight: 700; flex-wrap: wrap; }
 .lobby-potm-lead .potm-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; width: 100%; }
 .lobby-potm-lead .potm-xp { margin-left: auto; white-space: nowrap; }

@@ -77,6 +77,9 @@ test('lobby card sits directly under The Red Table and copy covers EN/ES', () =>
   assert.match(APP, /goldenCrownAria: 'La Corona de Oro, Jugador del Mes'/);
   assert.match(APP, /golden-crown-mark/);
   assert.match(APP, /!res\.spectator && res\.scoreboard/);
+  assert.match(APP, /potmMonthName/);
+  assert.match(HTML, /id="lobby-potm-slots"/);
+  assert.match(HTML, /id="lobby-potm-banner"/);
 });
 
 test('solo match XP is recorded for the signed-in human and not for the bot', () => H.withServer(createServer, async (base) => {
@@ -144,7 +147,9 @@ async function seedTie(base) {
   potm.crowns = {};
   potm.months = {};
   potm.seen = [];
-  _internals.playerOfMonth.setNow(() => Date.UTC(2027, 0, 2, 20, 0, 0));
+  potm.freezes = {};
+  potm.timeZones = {};
+  _internals.playerOfMonth.setNow(() => Date.UTC(2026, 11, 18, 20, 0, 0));
   const stamp = `${Date.now()}${Math.floor(Math.random() * 1000)}`;
   const a = await H.signUp(base, _internals.mailer, `tie-a-${stamp}@example.com`, `TieA${stamp.slice(-6)}`);
   const b = await H.signUp(base, _internals.mailer, `tie-b-${stamp}@example.com`, `TieB${stamp.slice(-6)}`);
@@ -157,6 +162,8 @@ async function seedTie(base) {
     seats: [{ accountId: a.id }, { accountId: b.id }],
     xpByAccount: { [a.id]: 500, [b.id]: 500 },
   });
+  // Last day of December, after the 00:00 PT freeze.
+  _internals.playerOfMonth.setNow(() => Date.UTC(2026, 11, 31, 20, 0, 0));
   return { a, b };
 }
 
@@ -164,9 +171,13 @@ test('Tiebreak: only tied accounts sit, no bot fill, spectators cannot act or se
   rooms.clear();
   const { a, b } = await seedTie(base);
   const outsider = await H.signUp(base, _internals.mailer, `tie-out-${Date.now()}@example.com`, `TieO${String(Date.now()).slice(-6)}`);
-  const board = (await H.api(base, 'GET', '/api/player-of-month')).json;
+  let board = (await H.api(base, 'GET', '/api/player-of-month')).json;
   assert.equal(board.tiebreak.status, 'pending');
   assert.equal(board.tiebreak.hostAccountId, b.id);
+  const slot = board.tiebreak.slots[0];
+  await H.api(base, 'POST', '/api/player-of-month/pick', { slots: [slot] }, a.cookie);
+  board = (await H.api(base, 'POST', '/api/player-of-month/pick', { slots: [slot] }, b.cookie)).json;
+  assert.equal(board.tiebreak.agreedAt, slot);
   const code = board.tiebreak.roomCode;
   const room = rooms.get(code);
   assert.ok(room && room.potmTiebreak && room.shuffledPlay);
@@ -215,25 +226,32 @@ test('Tiebreak: only tied accounts sit, no bot fill, spectators cannot act or se
 test('Tiebreak winner is crowned and the match writes no monthly XP', () => H.withServer(createServer, async (base) => {
   rooms.clear();
   const { a, b } = await seedTie(base);
-  const board = (await H.api(base, 'GET', '/api/player-of-month')).json;
+  let board = (await H.api(base, 'GET', '/api/player-of-month')).json;
+  const slot = board.tiebreak.slots[0];
+  await H.api(base, 'POST', '/api/player-of-month/pick', { slots: [slot] }, a.cookie);
+  board = (await H.api(base, 'POST', '/api/player-of-month/pick', { slots: [slot] }, b.cookie)).json;
   const code = board.tiebreak.roomCode;
   const seatA = (await H.api(base, 'POST', '/api/player-of-month/sit', {}, a.cookie)).json;
   const seatB = (await H.api(base, 'POST', '/api/player-of-month/sit', {}, b.cookie)).json;
   await H.api(base, 'POST', '/api/room/ready', { code, seat: seatA.seatId }, a.cookie);
   await H.api(base, 'POST', '/api/room/ready', { code, seat: seatB.seatId }, b.cookie);
   const room = rooms.get(code);
-  const before = _internals.playerOfMonth.monthData('2027-01');
+  const before = _internals.playerOfMonth.monthData('2026-12');
   room.match.gameOver = true;
   room.match.winner = room.players.findIndex((p) => p.accountId === a.id);
   _internals.awardMatchXp(room);
   const after = (await H.api(base, 'GET', '/api/player-of-month')).json;
   assert.equal(after.crowned.accountId, a.id);
   assert.equal(after.crowned.reason, 'tiebreak');
-  assert.equal(after.reigningAccountId, a.id);
+  // The crown is worn during the following PT month, not on Tiebreak day.
+  assert.equal(after.reigningAccountId, null);
+  _internals.playerOfMonth.setNow(() => Date.UTC(2027, 0, 2, 20, 0, 0));
+  const january = (await H.api(base, 'GET', '/api/player-of-month')).json;
+  assert.equal(january.reigningAccountId, a.id);
   const me = (await H.api(base, 'GET', '/api/auth/me', null, a.cookie)).json;
   assert.equal(me.account.goldenCrown, true);
   assert.equal(me.goldenCrownAccountId, a.id);
-  const month = _internals.playerOfMonth.monthData('2027-01');
+  const month = _internals.playerOfMonth.monthData('2026-12');
   assert.deepEqual(month.accounts, before.accounts || {});
 }));
 });

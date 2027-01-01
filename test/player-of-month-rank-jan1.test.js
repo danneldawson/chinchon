@@ -143,7 +143,7 @@ test('last month crowns a winner only after that Pacific month has closed', () =
   assert.strictEqual(january.crowned.month, '2026-12');
 });
 
-test('a closed-month XP tie stays pending instead of crowning reached-first', () => {
+test('a last-day XP tie stays pending instead of crowning reached-first', () => {
   const store = createStore();
   store.recordMatch({
     matchKey: 'DEC:tie',
@@ -152,15 +152,18 @@ test('a closed-month XP tie stays pending instead of crowning reached-first', ()
     seats: [{ accountId: ANA }, { accountId: BEA }],
     xpByAccount: { [ANA]: 500, [BEA]: 500 },
   });
-  const january = store.board({
-    at: Date.UTC(2027, 0, 2, 8, 0, 0),
+  // 2026-12-31 12:00 PT, after the 00:00 PT freeze.
+  const lastDay = store.board({
+    at: Date.UTC(2026, 11, 31, 20, 0, 0),
     lookup,
     realXpOf: (id) => (id === BEA ? 4000 : 1000),
   });
-  assert.strictEqual(january.crowned, null);
-  assert.strictEqual(january.tiebreak.status, 'pending');
-  assert.deepStrictEqual(january.tiebreak.players.map((p) => p.accountId).sort(), [ANA, BEA].sort());
-  assert.strictEqual(january.tiebreak.hostAccountId, BEA);
+  assert.strictEqual(lastDay.crowned, null);
+  assert.strictEqual(lastDay.tiebreak.status, 'pending');
+  assert.strictEqual(lastDay.tiebreak.month, '2026-12');
+  assert.deepStrictEqual(lastDay.tiebreak.players.map((p) => p.accountId).sort(), [ANA, BEA].sort());
+  assert.strictEqual(lastDay.tiebreak.hostAccountId, BEA);
+  assert.strictEqual(lastDay.tiebreak.slots.length, 2);
 });
 
 test('the January winner wears the crown through February, keyed by account id', () => {
@@ -187,7 +190,69 @@ test('the January winner wears the crown through February, keyed by account id',
   assert.strictEqual(store.reigningAccountId(march), BEA);
 });
 
-test('after 7 days a pending tie falls back to whoever reached the monthly XP first', () => {
+test('freeze at 00:00 PT on the last day ignores later XP for the crown decision', () => {
+  const { lastDayStartMs } = require('../src/player-of-month');
+  const store = createStore();
+  store.recordMatch({
+    matchKey: 'DEC:early',
+    at: Date.UTC(2026, 11, 20, 20, 0, 0),
+    winnerSeat: 0,
+    seats: [{ accountId: ANA }, { accountId: BEA }],
+    xpByAccount: { [ANA]: 500, [BEA]: 500 },
+  });
+  const freezeAt = lastDayStartMs('2026-12');
+  store.board({ at: freezeAt, lookup, realXpOf: () => 0 });
+  store.recordMatch({
+    matchKey: 'DEC:lastday',
+    at: freezeAt + 3 * 60 * 60 * 1000,
+    winnerSeat: 0,
+    seats: [{ accountId: ANA }, { accountId: CAI }],
+    xpByAccount: { [ANA]: 400, [CAI]: 100 },
+  });
+  const board = store.board({ at: freezeAt + 4 * 60 * 60 * 1000, lookup, realXpOf: () => 0 });
+  assert.strictEqual(board.leaders[0].accountId, ANA);
+  assert.strictEqual(board.leaders[0].xp, 900);
+  assert.strictEqual(board.tiebreak.status, 'pending');
+  assert.deepStrictEqual(board.tiebreak.players.map((p) => p.xp), [500, 500]);
+});
+
+test('slot generation prefers 10:00-22:00 in each tied player zone', () => {
+  const { proposeSlots, lastDayStartMs, monthEndMs } = require('../src/player-of-month');
+  const start = lastDayStartMs('2026-12');
+  const end = monthEndMs('2026-12');
+  const slots = proposeSlots(start, end, ['America/Los_Angeles', 'America/New_York'], start);
+  assert.strictEqual(slots.length, 2);
+  assert.ok(slots[1] - slots[0] >= 2 * 60 * 60 * 1000);
+  assert.ok(slots[1] < end);
+  for (const slot of slots) {
+    for (const tz of ['America/Los_Angeles', 'America/New_York']) {
+      const hour = Number(new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', hourCycle: 'h23' }).format(new Date(slot)));
+      assert.ok(hour >= 10 && hour <= 22, `${tz} hour ${hour}`);
+    }
+  }
+});
+
+test('the earliest slot every tied player picked becomes the match time', () => {
+  const { lastDayStartMs } = require('../src/player-of-month');
+  const store = createStore();
+  store.recordMatch({
+    matchKey: 'DEC:tie2',
+    at: Date.UTC(2026, 11, 18, 20, 0, 0),
+    winnerSeat: 0,
+    seats: [{ accountId: ANA }, { accountId: BEA }],
+    xpByAccount: { [ANA]: 500, [BEA]: 500 },
+  });
+  const at = lastDayStartMs('2026-12') + 60 * 60 * 1000;
+  const board = store.board({ at, lookup, realXpOf: () => 0 });
+  const [early, late] = board.tiebreak.slots;
+  store.pickTiebreakSlots('2026-12', ANA, [early, late], at);
+  store.pickTiebreakSlots('2026-12', BEA, [late], at);
+  const agreed = store.board({ at, lookup, realXpOf: () => 0 });
+  assert.strictEqual(agreed.tiebreak.agreedAt, late);
+});
+
+test('no agreement by the first slot falls back to most wins, then reached-first', () => {
+  const { lastDayStartMs } = require('../src/player-of-month');
   const store = createStore();
   store.recordMatch({
     matchKey: 'DEC:a',
@@ -203,9 +268,32 @@ test('after 7 days a pending tie falls back to whoever reached the monthly XP fi
     seats: [{ accountId: ANA }, { accountId: BEA }],
     xpByAccount: { [ANA]: 0, [BEA]: 500 },
   });
-  const late = store.board({ at: Date.UTC(2027, 0, 9, 8, 0, 0), lookup, realXpOf: () => 0 });
-  assert.strictEqual(late.crowned.accountId, ANA);
-  assert.strictEqual(late.crowned.reason, 'fallback');
+  const open = store.board({ at: lastDayStartMs('2026-12') + 60 * 60 * 1000, lookup, realXpOf: () => 0 });
+  assert.strictEqual(open.tiebreak.status, 'pending');
+  const after = store.board({ at: open.tiebreak.slots[0], lookup, realXpOf: () => 0 });
+  assert.strictEqual(after.crowned.accountId, ANA);
+  assert.strictEqual(after.crowned.reason, 'fallback');
+});
+
+test('a no-show 10 minutes after the agreed time forfeits', () => {
+  const { lastDayStartMs } = require('../src/player-of-month');
+  const store = createStore();
+  store.recordMatch({
+    matchKey: 'DEC:tie3',
+    at: Date.UTC(2026, 11, 18, 20, 0, 0),
+    winnerSeat: 0,
+    seats: [{ accountId: ANA }, { accountId: BEA }],
+    xpByAccount: { [ANA]: 500, [BEA]: 500 },
+  });
+  const at = lastDayStartMs('2026-12') + 60 * 60 * 1000;
+  const board = store.board({ at, lookup, realXpOf: () => 0 });
+  const slot = board.tiebreak.slots[0];
+  store.pickTiebreakSlots('2026-12', ANA, [slot], at);
+  store.pickTiebreakSlots('2026-12', BEA, [slot], at);
+  store.noteTiebreakPresence('2026-12', ANA, slot);
+  const crowned = store.board({ at: slot + 10 * 60 * 1000, lookup, realXpOf: () => 0 });
+  assert.strictEqual(crowned.crowned.accountId, ANA);
+  assert.strictEqual(crowned.crowned.reason, 'forfeit');
 });
 
 test('abandon penalties reduce monthly play XP and persist across reload', () => {

@@ -3398,12 +3398,14 @@ function potmBoardView(req) {
     photoUrl: (id) => playerPhotos.urlFor(id),
     realXpOf: potmRealXp,
   });
-  if (board.tiebreak && board.tiebreak.status === 'pending') {
+  if (board.tiebreak && board.tiebreak.status === 'pending' && board.tiebreak.agreedAt) {
     const room = ensureTiebreakRoom(board);
     if (room) {
       board.tiebreak.roomCode = room.code;
       board.tiebreak.watchingCount = watchingCount(room);
     }
+  } else if (board.tiebreak) {
+    board.tiebreak.watchingCount = 0;
   }
   const me = requestAccount(req);
   board.you = me ? {
@@ -3462,7 +3464,9 @@ function handlePlayerOfMonthApi(req, res, url, method, p) {
       const board = potmBoardView(req);
       const room = board.tiebreak && ensureTiebreakRoom(board);
       if (!room) return sendJson(res, 404, { error: 'no Tiebreak pending' });
+      if (!board.tiebreak.agreedAt) return sendJson(res, 409, { error: 'agree a Tiebreak time first' });
       if (!(room.potmTiedIds || []).includes(me.id)) return sendJson(res, 403, { error: 'only tied players can sit' });
+      playerOfMonth.noteTiebreakPresence(board.tiebreak.month, me.id);
       const existing = room.players.find((pl) => pl.accountId === me.id);
       if (existing) return sendJson(res, 200, { ok: true, code: room.code, seatId: existing.id, token: existing.sessionToken });
       if (room.players.length >= (room.maxPlayers || 7)) return sendJson(res, 400, { error: 'room full' });
@@ -3477,6 +3481,27 @@ function handlePlayerOfMonthApi(req, res, url, method, p) {
       lobbyRoom.noteJoin(room, seat);
       lobby.rev++;
       return sendJson(res, 200, { ok: true, code: room.code, seatId: seat.id, token: seat.sessionToken });
+    });
+  }
+  if (method === 'POST' && p === '/api/player-of-month/timezone') {
+    return readBody(req).then((body) => {
+      const me = requestAccount(req);
+      if (!me) return sendJson(res, 401, { error: 'sign in to save a time zone' });
+      const saved = playerOfMonth.noteTimeZone(me.id, body && body.timeZone);
+      return sendJson(res, 200, { ok: true, timeZone: saved && saved.timeZone });
+    });
+  }
+  if (method === 'POST' && p === '/api/player-of-month/pick') {
+    return readBody(req).then((body) => {
+      const me = requestAccount(req);
+      if (!me) return sendJson(res, 401, { error: 'sign in to pick a Tiebreak time' });
+      const board = potmBoardView(req);
+      if (!board.tiebreak || board.tiebreak.status !== 'pending') return sendJson(res, 404, { error: 'no Tiebreak pending' });
+      if (!(board.tiebreak.players || []).some((p) => p.accountId === me.id)) {
+        return sendJson(res, 403, { error: 'only tied players can pick a time' });
+      }
+      playerOfMonth.pickTiebreakSlots(board.tiebreak.month, me.id, body && body.slots);
+      return sendJson(res, 200, potmBoardView(req));
     });
   }
   if (method === 'POST' && p === '/api/player-of-month/watch') {

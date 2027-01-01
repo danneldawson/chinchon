@@ -209,6 +209,10 @@ const I18N = {
     potmCrowned: 'Last month: {name}',
     potmTiebreak: 'Tiebreak',
     potmTiebreakPending: 'Tiebreak pending',
+    potmPickSlots: 'Pick one or both times',
+    potmAgreed: 'Tiebreak at {time}',
+    potmCountdown: 'Starts in {time}',
+    potmBanner: 'Your Tiebreak starts at {time}',
     potmSit: 'Sit and play',
     potmWatch: 'Watch',
     potmWatching: '{n} watching',
@@ -680,6 +684,10 @@ const I18N = {
     potmCrowned: 'Mes pasado: {name}',
     potmTiebreak: 'Desempate',
     potmTiebreakPending: 'Desempate pendiente',
+    potmPickSlots: 'Elige una o las dos horas',
+    potmAgreed: 'Desempate a las {time}',
+    potmCountdown: 'Empieza en {time}',
+    potmBanner: 'Tu desempate empieza a las {time}',
     potmSit: 'Sentarse y jugar',
     potmWatch: 'Mirar',
     potmWatching: '{n} mirando',
@@ -8480,7 +8488,38 @@ function potmRowHtml(row, extra) {
   const badge = `<span class="potm-badge" title="${escapeHtml(levelAriaLabel(row.level || 0, crown))}" aria-label="${escapeHtml(levelAriaLabel(row.level || 0, crown))}">${levelBadgeSvg(row.level || 0, { crown, solid: true })}</span>`;
   return `<span class="potm-row">${potmAvatarHtml(row)}<span>${escapeHtml(row.name || '')}</span>${badge}<span class="dim">${escapeHtml(games)}</span><span class="potm-xp">${escapeHtml(t('potmXp').replace('{n}', String(row.xp || 0)))}</span>${extra || ''}</span>`;
 }
+function potmMonthName(key) {
+  const m = /^(\d{4})-(\d{2})$/.exec(String(key || ''));
+  if (!m) return '';
+  const name = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, 1)).toLocaleString(lang === 'es' ? 'es' : 'en', { month: 'long', timeZone: 'UTC' });
+  return lang === 'es' ? name : name;
+}
+function potmLocalTime(ms) {
+  return new Date(ms).toLocaleString(lang === 'es' ? 'es' : 'en', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+}
+function potmCountdown(ms) {
+  const base = (potmState && Number(potmState.now)) || Date.now();
+  const left = Math.max(0, ms - base);
+  const h = Math.floor(left / 3600000);
+  const min = Math.floor((left % 3600000) / 60000);
+  return h ? `${h}h ${min}m` : `${min}m`;
+}
+function potmSlotPickerHtml(tb, me) {
+  if (!tb || !Array.isArray(tb.slots) || !tb.slots.length) return '';
+  const mine = (me && tb.picks && tb.picks[me]) || [];
+  const canPick = !!(me && (tb.players || []).some((p) => p.accountId === me) && !tb.agreedAt);
+  const buttons = tb.slots.map((slot) => {
+    const on = mine.includes(slot);
+    return `<button type="button" class="potm-slot${on ? ' on' : ''}" data-potm-slot="${slot}" ${canPick ? '' : 'disabled'}>${escapeHtml(potmLocalTime(slot))}</button>`;
+  }).join('');
+  const agreed = tb.agreedAt
+    ? `<p class="potm-agreed">${escapeHtml(t('potmAgreed').replace('{time}', potmLocalTime(tb.agreedAt)))} · ${escapeHtml(t('potmCountdown').replace('{time}', potmCountdown(tb.agreedAt)))}</p>`
+    : `<p class="dim">${escapeHtml(t('potmPickSlots'))}</p>`;
+  return `<div class="potm-slots">${buttons}</div>${agreed}`;
+}
 async function loadPlayerOfMonth() {
+  const zone = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return ''; } })();
+  if (zone) postJson('/api/player-of-month/timezone', { timeZone: zone }).catch(() => null);
   const res = await fetch('/api/player-of-month').then((r) => r.json()).catch(() => null);
   if (res) {
     potmState = res;
@@ -8501,11 +8540,18 @@ async function renderPlayerOfMonth() {
     if (pending) {
       $('lobby-potm-tiebreak-title').textContent = t('potmTiebreakPending');
       $('lobby-potm-tiebreak-players').textContent = (board.tiebreak.players || []).map((p) => p.name).join(' · ');
-      paintWatching($('lobby-potm-watching'), board.tiebreak.watchingCount, true);
+      paintWatching($('lobby-potm-watching'), board.tiebreak.watchingCount, !!board.tiebreak.agreedAt);
       const me = board.you && board.you.accountId;
-      const canSit = !!(me && (board.tiebreak.players || []).some((p) => p.accountId === me));
+      if ($('lobby-potm-slots')) $('lobby-potm-slots').innerHTML = potmSlotPickerHtml(board.tiebreak, me);
+      const canSit = !!(me && board.tiebreak.agreedAt && (board.tiebreak.players || []).some((p) => p.accountId === me));
       $('btn-potm-sit').classList.toggle('hidden', !canSit);
       $('btn-potm-sit').disabled = !canSit;
+      const banner = $('lobby-potm-banner');
+      if (banner) {
+        const tied = !!(me && (board.tiebreak.players || []).some((p) => p.accountId === me));
+        banner.classList.toggle('hidden', !(tied && board.tiebreak.agreedAt));
+        if (tied && board.tiebreak.agreedAt) banner.textContent = t('potmBanner').replace('{time}', potmLocalTime(board.tiebreak.agreedAt));
+      }
     }
   }
   if ($('potm-panel') && !$('potm-panel').classList.contains('hidden')) paintPotmPanel(board);
@@ -8518,13 +8564,14 @@ function paintPotmPanel(board) {
   const crowned = $('potm-crowned');
   if (board.crowned) {
     crowned.classList.remove('hidden');
-    crowned.innerHTML = `<strong>${escapeHtml(t('potmCrowned').replace('{name}', board.crowned.name || ''))}</strong>${potmRowHtml(board.crowned)}`;
+    crowned.innerHTML = `<strong>${escapeHtml(t('potmCrowned').replace('{name}', board.crowned.name || ''))}</strong>` + (board.crowned.month ? ` <span class="dim">${escapeHtml(potmMonthName(board.crowned.month))}</span>` : '') + potmRowHtml(board.crowned);
   } else crowned.classList.add('hidden');
   const fullTb = $('potm-tiebreak-full');
   if (board.tiebreak && board.tiebreak.status === 'pending') {
     fullTb.classList.remove('hidden');
-    fullTb.innerHTML = `<strong>${escapeHtml(t('potmTiebreakPending'))}</strong>` + (board.tiebreak.month ? `<span class="dim"> · ${escapeHtml(board.tiebreak.month)}</span>` : '') + (board.tiebreak.players || []).map((p) => potmRowHtml(p)).join('')
-      + `<p class="potm-watching">${escapeHtml(potmWatchingLabel(board.tiebreak.watchingCount))}</p>`;
+    fullTb.innerHTML = `<strong>${escapeHtml(t('potmTiebreakPending'))}</strong>` + (board.tiebreak.month ? `<span class="dim"> · ${escapeHtml(potmMonthName(board.tiebreak.month))}</span>` : '') + (board.tiebreak.players || []).map((p) => potmRowHtml(p)).join('')
+      + potmSlotPickerHtml(board.tiebreak, board.you && board.you.accountId)
+      + (board.tiebreak.agreedAt ? `<p class="potm-watching">${escapeHtml(potmWatchingLabel(board.tiebreak.watchingCount))}</p>` : '');
   } else fullTb.classList.add('hidden');
   if ($('potm-month-label')) $('potm-month-label').textContent = t('potmThisMonth');
   const list = $('potm-leaders');
@@ -8560,6 +8607,19 @@ async function openPotmPanel() {
 }
 if ($('btn-potm-open')) $('btn-potm-open').onclick = () => openPotmPanel();
 if ($('btn-potm-back')) $('btn-potm-back').onclick = () => $('potm-panel').classList.add('hidden');
+document.addEventListener('click', async (ev) => {
+  const btn = ev.target.closest('[data-potm-slot]');
+  if (!btn || btn.disabled) return;
+  const slot = Number(btn.getAttribute('data-potm-slot'));
+  const tb = potmState && potmState.tiebreak;
+  const me = potmState && potmState.you && potmState.you.accountId;
+  if (!tb || !me) return;
+  const mine = new Set((tb.picks && tb.picks[me]) || []);
+  if (mine.has(slot)) mine.delete(slot); else mine.add(slot);
+  if (!mine.size) mine.add(slot);
+  await postJson('/api/player-of-month/pick', { slots: [...mine] });
+  await renderPlayerOfMonth();
+});
 if ($('btn-potm-sit')) $('btn-potm-sit').onclick = async () => {
   const res = await postJson('/api/player-of-month/sit', { lobbyToken: state.lobbyToken }).then((r) => r.json()).catch(() => null);
   if (res && res.code && res.seatId) enterTableRoom(res.code, res.seatId);
