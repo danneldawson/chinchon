@@ -33,10 +33,10 @@ function reminderCopy(locale, { chargeDate, cancelUrl }) {
   if (locale === 'es') {
     return {
       subject: 'Tu prueba del Pase Premier termina pronto',
-      text: `Tu prueba gratis de 7 dias del Pase Premier termina pronto.\n\n`
+      text: `Tu prueba gratis de 7 días del Pase Premier termina pronto.\n\n`
         + `$8.99 se cobra una vez el ${chargeDate} por Acceso de por vida, salvo que canceles. Sin renovaciones.\n\n`
         + `Cancelar la prueba: ${cancelUrl}\n\n`
-        + `Si cancelas, conservas el acceso hasta el final del dia 7 y no se cobra nada.`,
+        + `Si cancelas, conservas el acceso hasta el final del día 7 y no se cobra nada.`,
     };
   }
   return {
@@ -53,7 +53,7 @@ function failCopy(locale, { checkoutUrl }) {
     return {
       subject: 'Confirma el pago para conservar el Pase Premier',
       text: `No pudimos cobrar $8.99 por el Acceso de por vida al Pase Premier.\n\n`
-        + `El acceso de la prueba termino. Confirma el pago para conservar el Pase Premier:\n${checkoutUrl}\n\n`
+        + `El acceso de la prueba terminó. Confirma el pago para conservar el Pase Premier:\n${checkoutUrl}\n\n`
         + `Sin renovaciones.`,
     };
   }

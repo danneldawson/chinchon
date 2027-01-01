@@ -26,7 +26,7 @@
       var saved = (function () { try { return localStorage.getItem('chinchonLang'); } catch (e) { return null; } })();
       var es = saved ? saved === 'es' : /^es/i.test(navigator.language || '');
       var T = es
-        ? { h: 'Cancelar prueba', msg: 'Cancela tu prueba del Pase Premier. Conservas el acceso hasta el final del dia 7 y no se cobra nada.', go: 'Cancelar prueba', done: 'Prueba cancelada. El acceso sigue hasta el final del dia 7 y no se cobra nada.', fail: 'No se pudo cancelar la prueba.', back: 'Volver al juego' }
+        ? { h: 'Cancelar prueba', msg: 'Cancela tu prueba del Pase Premier. Conservas el acceso hasta el final del día 7 y no se cobra nada.', go: 'Cancelar prueba', done: 'Prueba cancelada. El acceso sigue hasta el final del día 7 y no se cobra nada.', fail: 'No se pudo cancelar la prueba.', back: 'Volver al juego' }
         : { h: 'Cancel trial', msg: 'Cancel your Premier Pass trial. You keep access until day 7 ends, then no charge.', go: 'Cancel trial', done: 'Trial cancelled. Access continues until day 7 ends, then no charge.', fail: 'Could not cancel the trial.', back: 'Back to the game' };
       document.getElementById('h').textContent = T.h;
       document.getElementById('msg').textContent = T.msg;

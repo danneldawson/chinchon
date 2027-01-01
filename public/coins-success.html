@@ -70,7 +70,7 @@
             var when = c.pass.trial.chargeAt || c.pass.trial.endsAt;
             var date = when ? new Date(Number(when)).toLocaleDateString(es ? 'es' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
             document.getElementById('msg').textContent = es
-              ? ('Listo. Tu prueba del Pase Premier esta activa. $8.99 se cobra una vez el ' + date + ' por Acceso de por vida, salvo que canceles. Sin renovaciones.')
+              ? ('Listo. Tu prueba del Pase Premier está activa. $8.99 se cobra una vez el ' + date + ' por Acceso de por vida, salvo que canceles. Sin renovaciones.')
               : ('Done. Your Premier Pass trial is active. $8.99 charged once on ' + date + ' for Lifetime access unless you cancel. No renewals.');
             return;
           }

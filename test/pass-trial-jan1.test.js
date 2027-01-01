@@ -269,7 +269,11 @@ test('persisted trial state survives a store restart and still charges only once
 
 test('EN/ES trial strings use Premier Pass wording and never yearly or Premium Pass', () => {
   assert.match(APP, /passTrialStart: 'Start 7-day free trial'/);
-  assert.match(APP, /passTrialStart: 'Prueba gratis 7 dias'/);
+  assert.match(APP, /passTrialStart: 'Prueba gratis 7 días'/);
+  assert.match(APP, /passTrialDays: 'Prueba: quedan \{n\} días'/);
+  assert.match(APP, /passTrialDay: 'Prueba: queda 1 día'/);
+  assert.match(APP, /passTrialCancelled: 'Prueba cancelada. El acceso sigue hasta el final del día 7 y no se cobra nada.'/);
+  assert.match(APP, /passTrialSignIn: 'Inicia sesión con tu correo para empezar la prueba gratis de 7 días.'/);
   assert.match(APP, /\$8\.99 charged once on \{date\} for Lifetime access unless you cancel\. No renewals\./);
   assert.match(APP, /Trial: \{n\} days left/);
   assert.match(APP, /Cancel trial/);
