@@ -199,6 +199,8 @@ const I18N = {
     silverBadgeAria: '2nd place, Player of the Month',
     bronzeBadgeAria: '3rd place, Player of the Month',
     potmEmpty: 'No monthly XP yet.',
+    potmLaunch: 'First crown awarded the first week of February, from January\'s games.',
+    potmPrizeLine: '1st place wins {n} XP',
     potmXp: '{n} XP',
     potmGames: '{w} wins · {g} games',
     potmWinOne: 'win',
@@ -682,6 +684,8 @@ const I18N = {
     silverBadgeAria: '2.º puesto, Jugador del Mes',
     bronzeBadgeAria: '3.er puesto, Jugador del Mes',
     potmEmpty: 'Todavía no hay XP de este mes.',
+    potmLaunch: 'La primera corona se entrega la primera semana de febrero, por las partidas de enero.',
+    potmPrizeLine: 'El 1.º gana {n} XP',
     potmXp: '{n} XP',
     potmGames: '{w} victorias · {g} partidas',
     potmWinOne: 'victoria',
@@ -8558,6 +8562,11 @@ function potmMonthName(key) {
   const name = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, 1)).toLocaleString(lang === 'es' ? 'es' : 'en', { month: 'long', timeZone: 'UTC' });
   return lang === 'es' ? name : name;
 }
+function potmPrizeLine(amount) {
+  const n = Math.max(0, Math.floor(Number(amount) || 0));
+  const formatted = n.toLocaleString(lang === 'es' ? 'es-ES' : 'en-US');
+  return t('potmPrizeLine').replace('{n}', formatted);
+}
 function potmLocalTime(ms) {
   // Each viewer sees the Tiebreak clock in their own browser time zone.
   return new Date(ms).toLocaleString(lang === 'es' ? 'es' : 'en', {
@@ -8613,6 +8622,13 @@ async function renderPlayerOfMonth() {
   if (!lead) return;
   const top = potmPlaceRows(board && board.leaders);
   lead.innerHTML = top.length ? top.map((row) => potmRowHtml(row)).join('') : escapeHtml(t('potmEmpty'));
+  const lobbyPrize = $('lobby-potm-prize');
+  if (lobbyPrize) lobbyPrize.textContent = potmPrizeLine(board && board.crownPrizeXp);
+  const lobbyLaunch = $('lobby-potm-launch');
+  if (lobbyLaunch) {
+    lobbyLaunch.textContent = t('potmLaunch');
+    lobbyLaunch.classList.toggle('hidden', !(board && board.launchNote));
+  }
   if (tb) {
     const pending = board && board.tiebreak && board.tiebreak.status === 'pending';
     tb.classList.toggle('hidden', !pending);
@@ -8640,6 +8656,12 @@ function paintPotmPanel(board) {
   const titleText = $('potm-title') && $('potm-title').querySelector('[data-i18n="potmCrownTitle"]');
   if (titleText) titleText.textContent = t('potmCrownTitle');
   if ($('potm-subtitle')) $('potm-subtitle').textContent = t('potmTitle');
+  if ($('potm-prize-line')) $('potm-prize-line').textContent = potmPrizeLine(board.crownPrizeXp);
+  const launch = $('potm-launch');
+  if (launch) {
+    launch.textContent = t('potmLaunch');
+    launch.classList.toggle('hidden', !board.launchNote);
+  }
   const crowned = $('potm-crowned');
   if (board.crowned) {
     crowned.classList.remove('hidden');

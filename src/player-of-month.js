@@ -355,6 +355,7 @@ function createStore(opts = {}) {
       return { ok: false, error: 'bad-match' };
     }
     const month = monthKey(t);
+    if (beforeLaunch(month)) return { ok: true, duplicate: false, month, counted: 0, skipped: 'before-launch' };
     const bucket = monthBucket(month);
     let counted = 0;
     seats.forEach((seat, i) => {
@@ -384,6 +385,7 @@ function createStore(opts = {}) {
     const t = Number.isFinite(Number(at)) ? Number(at) : now();
     const amount = cleanInt(delta);
     if (!amount) return { ok: false, error: 'zero' };
+    if (beforeLaunch(monthKey(t))) return { ok: true, duplicate: false, month: monthKey(t), skipped: 'before-launch' };
     const row = touchRow(monthBucket(monthKey(t)), id, t);
     applyXp(row, amount, t);
     remember(awardKey);
@@ -483,7 +485,12 @@ function createStore(opts = {}) {
 
   // The month closes at 00:00 PT on the 1st. A full-month XP tie proposes three
   // times that next day. Each tied player chooses exactly two.
+  function beforeLaunch(month) {
+    return String(month || '') < CONFIG.firstMonth;
+  }
+
   function settleMonth(month, { at = now(), lookup, realXpOf } = {}) {
+    if (beforeLaunch(month)) return null;
     const existing = crownRecord(month);
     if (existing && existing.status === 'crowned') return existing;
     if (at < monthEndMs(month)) return existing;
@@ -622,13 +629,20 @@ function createStore(opts = {}) {
 
   // The winner of month M wears the crown through month M+1 (PT). If the next
   // month is still in Tiebreak, the previous reign continues until it is crowned.
+  function firstCrownAwarded() {
+    return Object.entries(data.crowns || {}).some(([month, rec]) => (
+      String(month) >= CONFIG.firstMonth && rec && rec.status === 'crowned' && rec.accountId
+    ));
+  }
+
   function reigningRecord(at = now()) {
     const current = monthKey(at);
     const prev = previousMonthKey(current);
-    const rec = crownRecord(prev);
+    const rec = beforeLaunch(prev) ? null : crownRecord(prev);
     if (rec && rec.status === 'crowned' && rec.accountId) return rec;
     if (rec && rec.status === 'pending') {
-      const older = crownRecord(previousMonthKey(prev));
+      const olderMonth = previousMonthKey(prev);
+      const older = beforeLaunch(olderMonth) ? null : crownRecord(olderMonth);
       if (older && older.status === 'crowned' && older.accountId) return older;
     }
     return null;
@@ -660,8 +674,8 @@ function createStore(opts = {}) {
     let crowned = null;
     let tiebreak = null;
     const pending = (liveTie && liveTie.status === 'pending') ? liveTie : (settled && settled.status === 'pending' ? settled : null);
-    const decided = (settled && settled.status === 'crowned') ? settled
-      : (liveTie && liveTie.status === 'crowned' ? liveTie : null);
+    const decided = (settled && settled.status === 'crowned' && !beforeLaunch(settled.month)) ? settled
+      : (liveTie && liveTie.status === 'crowned' && !beforeLaunch(liveTie.month) ? liveTie : null);
     if (decided) {
       const profile = lookup ? lookup(decided.accountId) : null;
       const monthRows = rankMonth(monthData(decided.month), rankOpts);
@@ -712,6 +726,9 @@ function createStore(opts = {}) {
       reigningAccountId: reigningAccountId(at),
       podium: reigningPodium(at),
       now: at,
+      firstMonth: CONFIG.firstMonth,
+      crownPrizeXp: CONFIG.crownPrizeXp,
+      launchNote: !firstCrownAwarded(),
     };
   }
 

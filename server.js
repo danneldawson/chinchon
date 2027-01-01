@@ -3417,6 +3417,7 @@ function payGoldenCrownPrizes() {
   const crowns = playerOfMonth._data().crowns || {};
   for (const [month, rec] of Object.entries(crowns)) {
     if (!rec || rec.status !== 'crowned' || !rec.accountId) continue;
+    if (String(month) < potmConfig.CONFIG.firstMonth) continue;
     if (potmConfig.isExcludedAccountId(rec.accountId)) continue;
     if (!accounts.get(rec.accountId)) continue;
     const key = crownPrizeKey(month, rec.accountId);

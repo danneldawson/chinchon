@@ -87,6 +87,13 @@ test('lobby card sits directly under The Red Table and copy covers EN/ES', () =>
   assert.match(HTML, /id="lobby-potm-slots"/);
   assert.match(HTML, /id="lobby-potm-banner"/);
   assert.match(APP, /potmPlaceRows/);
+  assert.match(APP, /potmLaunch: 'First crown awarded the first week of February, from January\\'s games.'/);
+  assert.match(APP, /potmLaunch: 'La primera corona se entrega la primera semana de febrero, por las partidas de enero.'/);
+  assert.match(APP, /potmPrizeLine: '1st place wins \{n\} XP'/);
+  assert.match(APP, /potmPrizeLine: 'El 1.º gana \{n\} XP'/);
+  assert.match(HTML, /id="lobby-potm-prize"/);
+  assert.match(HTML, /id="potm-prize-line"/);
+  assert.match(APP, /potmPrize: '\+\{n\} XP'/);
   assert.match(APP, /potmPlace1: '1st'/);
   assert.match(APP, /potmPlace2: '2nd'/);
   assert.match(APP, /potmPlace3: '3rd'/);
@@ -166,21 +173,21 @@ async function seedTie(base) {
   potm.seen = [];
   potm.freezes = {};
   potm.timeZones = {};
-  _internals.playerOfMonth.setNow(() => Date.UTC(2026, 11, 18, 20, 0, 0));
+  _internals.playerOfMonth.setNow(() => Date.UTC(2027, 0, 18, 20, 0, 0));
   const stamp = `${Date.now()}${Math.floor(Math.random() * 1000)}`;
   const a = await H.signUp(base, _internals.mailer, `tie-a-${stamp}@example.com`, `TieA${stamp.slice(-6)}`);
   const b = await H.signUp(base, _internals.mailer, `tie-b-${stamp}@example.com`, `TieB${stamp.slice(-6)}`);
   _internals.accounts.addXp(a.id, 1200, `seed-a-${stamp}`);
   _internals.accounts.addXp(b.id, 3000, `seed-b-${stamp}`);
   _internals.playerOfMonth.recordMatch({
-    matchKey: `DEC:${a.id}`,
-    at: Date.UTC(2026, 11, 18, 20, 0, 0),
+    matchKey: `JAN:${a.id}`,
+    at: Date.UTC(2027, 0, 18, 20, 0, 0),
     winnerSeat: 0,
     seats: [{ accountId: a.id }, { accountId: b.id }],
     xpByAccount: { [a.id]: 500, [b.id]: 500 },
   });
-  // Month closed at 00:00 PT on Jan 1; Tiebreak slots are that next day.
-  _internals.playerOfMonth.setNow(() => Date.UTC(2027, 0, 1, 10, 0, 0));
+  // January closes at 00:00 PT on Feb 1; Tiebreak slots are that next day.
+  _internals.playerOfMonth.setNow(() => Date.UTC(2027, 1, 1, 10, 0, 0));
   return { a, b };
 }
 
@@ -256,7 +263,7 @@ test('Tiebreak winner is crowned and the match writes no monthly XP', () => H.wi
   await H.api(base, 'POST', '/api/room/ready', { code, seat: seatA.seatId }, a.cookie);
   await H.api(base, 'POST', '/api/room/ready', { code, seat: seatB.seatId }, b.cookie);
   const room = rooms.get(code);
-  const before = _internals.playerOfMonth.monthData('2026-12');
+  const before = _internals.playerOfMonth.monthData('2027-01');
   room.match.gameOver = true;
   room.match.winner = room.players.findIndex((p) => p.accountId === a.id);
   _internals.awardMatchXp(room);
@@ -268,13 +275,17 @@ test('Tiebreak winner is crowned and the match writes no monthly XP', () => H.wi
   const me = (await H.api(base, 'GET', '/api/auth/me', null, a.cookie)).json;
   assert.equal(me.account.goldenCrown, true);
   assert.equal(me.goldenCrownAccountId, a.id);
-  const month = _internals.playerOfMonth.monthData('2026-12');
+  const month = _internals.playerOfMonth.monthData('2027-01');
   assert.deepEqual(month.accounts, before.accounts || {});
   assert.equal(after.crowned.prizeXp, 1500);
-  assert.ok(_internals.accounts.get(a.id).awarded.includes('golden-crown:2026-12:' + a.id));
+  assert.ok(_internals.accounts.get(a.id).awarded.includes('golden-crown:2027-01:' + a.id));
 }));
 
 test('Golden Crown prize pays 1500 XP once and does not enter monthly XP', () => H.withServer(createServer, async (base) => {
+  const potm = _internals.playerOfMonth._data();
+  potm.crowns = {};
+  potm.months = {};
+  potm.seen = [];
   const stamp = `${Date.now()}${Math.floor(Math.random() * 1000)}`;
   _internals.playerOfMonth.setNow(() => Date.UTC(2027, 0, 12, 20, 0, 0));
   const winner = await H.signUp(base, _internals.mailer, `prize-${stamp}@example.com`, `Prize${stamp.slice(-6)}`);
@@ -313,7 +324,7 @@ test('forfeit winner also receives the 1500 XP prize once', () => H.withServer(c
   assert.equal(_internals.accounts.get(a.id).xp, xpBefore + 1500);
   await H.api(base, 'GET', '/api/player-of-month');
   assert.equal(_internals.accounts.get(a.id).xp, xpBefore + 1500);
-  assert.equal(_internals.playerOfMonth.monthData('2027-01').accounts[a.id], undefined);
+  assert.equal(_internals.playerOfMonth.monthData('2027-02').accounts[a.id], undefined);
 }));
 
 test('excluded owner never receives the Golden Crown prize', () => H.withServer(createServer, async (base) => {

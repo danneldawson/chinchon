@@ -7,6 +7,8 @@ const { ADMIN_ACCOUNT_ID } = require('./accounts');
 
 const CONFIG = {
   timeZone: 'America/Los_Angeles',
+  // Counting starts with the January 2027 deploy. December 2026 and earlier never close.
+  firstMonth: '2027-01',
   topN: 3,
   rankBy: 'monthlyPlayXp',
   // Prize for the crowned winner. Account XP only; never monthly Golden Crown XP.
