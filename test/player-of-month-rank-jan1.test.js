@@ -224,12 +224,37 @@ test('slot generation offers 3 next-day times at least 3 hours apart in each zon
   assert.ok(slots[2] - slots[1] >= 3 * 60 * 60 * 1000);
   assert.strictEqual(monthKey(slots[0]), '2027-01');
   assert.ok(slots[2] < end);
+  const ptDay = (ms) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));
+  for (const slot of slots) assert.strictEqual(ptDay(slot), '2027-01-01');
   for (const slot of slots) {
     for (const tz of ['America/Los_Angeles', 'America/New_York']) {
       const hour = Number(new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', hourCycle: 'h23' }).format(new Date(slot)));
       assert.ok(hour >= 10 && hour <= 22, `${tz} hour ${hour}`);
     }
   }
+});
+
+test('Tiebreak slots stay on the next PT day even when that hour is the next UTC date', () => {
+  const { proposeSlots, monthEndMs, nextDayEndMs } = require('../src/player-of-month');
+  const start = monthEndMs('2027-02');
+  const end = nextDayEndMs(start);
+  // 08:00 PT on March 1. A 4:00 PM PT slot is already March 2 in UTC.
+  const at = Date.UTC(2027, 2, 1, 16, 0, 0);
+  const slots = proposeSlots(start, end, ['America/Los_Angeles', 'America/New_York'], at);
+  const ptDay = (ms) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));
+  const ptHour = (ms) => Number(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', hourCycle: 'h23' }).format(new Date(ms)));
+  assert.strictEqual(slots.length, 3);
+  assert.ok(slots[1] - slots[0] >= 3 * 60 * 60 * 1000);
+  assert.ok(slots[2] - slots[1] >= 3 * 60 * 60 * 1000);
+  for (const slot of slots) {
+    assert.strictEqual(ptDay(slot), '2027-03-01');
+    assert.ok(slot >= start && slot < end);
+    assert.notStrictEqual(slot, end);
+    assert.ok(ptHour(slot) >= 0 && ptHour(slot) <= 23);
+  }
+  assert.ok(slots.some((slot) => new Date(slot).getUTCDate() === 2), 'expected a late PT slot that is already the next UTC date');
+  assert.ok(!slots.includes(end));
+  assert.strictEqual(ptDay(end), '2027-03-02');
 });
 
 test('each player chooses exactly 2 slots and the earliest common slot is the match', () => {

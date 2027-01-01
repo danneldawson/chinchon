@@ -122,30 +122,72 @@ function nextDayEndMs(dayStart, timeZone = CONFIG.timeZone) {
   return lo;
 }
 
+function ptMinute(ms) {
+  const minute = new Intl.DateTimeFormat('en-US', {
+    timeZone: CONFIG.timeZone,
+    minute: 'numeric',
+  }).formatToParts(new Date(ms)).find((p) => p.type === 'minute');
+  return Number(minute && minute.value);
+}
+
+// A slot must fall on the Tiebreak PT day and name a real Pacific clock time.
+// Instants are always real, but a skipped DST hour must never be proposed.
+function validPtSlot(ms, dayStart, dayEnd) {
+  if (!(ms >= dayStart && ms < dayEnd)) return false;
+  if (zonedDay(ms) !== zonedDay(dayStart)) return false;
+  const hour = hourInZone(ms, CONFIG.timeZone);
+  const minute = ptMinute(ms);
+  if (!Number.isInteger(hour) || hour < 0 || hour > 23) return false;
+  if (minute !== 0) return false;
+  const back = new Date(ms).toLocaleString('en-US', {
+    timeZone: CONFIG.timeZone,
+    hour: 'numeric',
+    hourCycle: 'h23',
+    minute: '2-digit',
+  });
+  return back.startsWith(String(hour).padStart(2, '0')) || back.startsWith(String(hour));
+}
+
+function preferredForEveryZone(slots, zones) {
+  return slots.every((slot) => zones.every((tz) => {
+    const hour = hourInZone(slot, tz);
+    return hour >= CONFIG.tiebreak.localFromHour && hour <= CONFIG.tiebreak.localToHour;
+  }));
+}
+
 // Three start times on the next PT day, at least 3 hours apart.
 // Prefer hours that land between 10:00 and 22:00 in every tied player's zone.
+// If no such trio exists, pick the fairest hours, still only on that PT day.
 function proposeSlots(dayStart, dayEnd, zones, at = dayStart) {
   const list = (zones && zones.length) ? zones.map(validTimeZone) : [CONFIG.timeZone];
   const gap = CONFIG.tiebreak.slotGapHours * 60 * 60 * 1000;
   const need = CONFIG.tiebreak.slotCount;
   const hours = [];
   for (let t = dayStart; t < dayEnd; t += 60 * 60 * 1000) {
-    if (t > at) hours.push(t);
+    if (t > at && validPtSlot(t, dayStart, dayEnd)) hours.push(t);
   }
-  let best = null;
+  let bestPreferred = null;
+  let bestFair = null;
+  const consider = (best, slots, score) => {
+    if (!best || score > best.score || (score === best.score && slots[0] < best.slots[0])) {
+      return { score, slots };
+    }
+    return best;
+  };
   for (let i = 0; i < hours.length; i++) {
     for (let j = i + 1; j < hours.length; j++) {
       if (hours[j] - hours[i] < gap) continue;
       for (let k = j + 1; k < hours.length; k++) {
         if (hours[k] - hours[j] < gap) continue;
         const slots = [hours[i], hours[j], hours[k]];
+        if (!slots.every((slot) => validPtSlot(slot, dayStart, dayEnd))) continue;
         const score = slots.reduce((sum, slot) => sum + slotScore(slot, list), 0);
-        if (!best || score > best.score || (score === best.score && slots[0] < best.slots[0])) {
-          best = { score, slots };
-        }
+        bestFair = consider(bestFair, slots, score);
+        if (preferredForEveryZone(slots, list)) bestPreferred = consider(bestPreferred, slots, score);
       }
     }
   }
+  const best = bestPreferred || bestFair;
   return best && best.slots.length === need ? best.slots : [];
 }
 

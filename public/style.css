@@ -4459,7 +4459,7 @@ body.table-red-hot #game > #table .shuffled-felt-readout span:not(:last-child)::
   background: #111317; color: #F7DC8C;
 }
 .lobby-potm-lead { display: flex; flex-direction: column; align-items: stretch; gap: 4px; font-weight: 700; }
-.lobby-potm-lead .potm-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; width: 100%; }
+.lobby-potm-lead .potm-row { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; width: 100%; }
 .potm-place {
   min-width: 2.1em; text-align: center; border-radius: 999px; padding: 1px 6px;
   font-size: 0.72em; font-weight: 800; color: #111317;
@@ -4471,8 +4471,17 @@ body.table-red-hot #game > #table .shuffled-felt-readout span:not(:last-child)::
   display: inline-block; width: 0.85em; height: 0.7em; margin-right: 2px; vertical-align: -1px;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 24'%3E%3Cpath d='M2 8 L8 16 L16 4 L24 16 L30 8 L28 22 L4 22 Z' fill='%23111317'/%3E%3C/svg%3E") center / contain no-repeat;
 }
-.lobby-potm-lead .potm-xp { margin-left: auto; white-space: nowrap; }
-.level-badge-svg.level-badge-crown { overflow: visible; }
+.lobby-potm-lead .potm-xp,
+.potm-row .potm-xp {
+  margin-left: auto;
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+.potm-row .dim {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.level-badge-svg.level-badge-crown { overflow: hidden; }
 .potm-avatar {
   width: 36px; height: 36px; border-radius: 50%;
   object-fit: cover; background: #D4A12A; color: #111317;
@@ -4482,10 +4491,10 @@ body.table-red-hot #game > #table .shuffled-felt-readout span:not(:last-child)::
 .potm-sheet { background: #fffaf0; color: #111317; }
 .potm-leaders { list-style: none; padding: 0; margin: 12px 0; }
 .potm-row {
-  display: flex; align-items: center; gap: 8px;
+  display: flex; align-items: center; gap: 8px; flex-wrap: nowrap;
   padding: 8px 0; border-bottom: 1px solid #F7DC8C;
 }
-.potm-row .potm-xp { margin-left: auto; font-weight: 800; color: #C9951E; }
+.potm-row .potm-xp { margin-left: auto; font-weight: 800; color: #C9951E; white-space: nowrap; flex: 0 0 auto; }
 .potm-crowned, .potm-tiebreak-full {
   background: #F7DC8C; border-radius: 10px; padding: 10px; margin: 8px 0;
 }

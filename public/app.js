@@ -4465,30 +4465,39 @@ function levelBadgeSvg(level, opts) {
   const s = String(n);
   const b = levelBadgeBand(n);
   const large = !!(opts && opts.large);
+  const crown = !!(opts && opts.crown);
+  // The reigning winner's badge is the crown itself. Level 0 transparency does not apply.
+  if (crown) {
+    const fs = s.length <= 1 ? 22 : s.length === 2 ? 18 : 15;
+    const cls = `level-badge-svg level-badge-crown${large ? ' level-badge-lg' : ''}`;
+    return `<svg class="${cls}" viewBox="0 0 96 60" width="${large ? 96 : 38}" height="${large ? 60 : 24}" aria-hidden="true">` +
+      `<path class="golden-crown-badge" d="M8 50 L8 28 L22 40 L36 14 L48 34 L60 14 L74 40 L88 28 L88 50 Z" fill="#F4BE37" stroke="#8a6410" stroke-width="2.2" stroke-linejoin="round"/>` +
+      `<rect x="10" y="46" width="76" height="10" rx="2" fill="#C9951E" stroke="#8a6410" stroke-width="1.6"/>` +
+      `<text x="48" y="36" text-anchor="middle" dominant-baseline="central" fill="#111317" font-family="'Baloo 2', sans-serif" font-weight="800" font-size="${fs}">${s}</text>` +
+      `</svg>`;
+  }
   const fs = s.length <= 1 ? 36 : s.length === 2 ? 34 : s.length === 3 ? 29 : 23;
   // Dec 31, 2026 (Dannel): the level 0 badge is transparent, only its outline and number show.
   const medal = opts && (opts.medal === 'silver' || opts.medal === 'bronze') ? opts.medal : '';
-  const zero = n === 0 && !(opts && opts.solid) && !medal;
+  const zero = n === 0;
+  const medalStroke = medal === 'silver' ? (zero ? '#e4e7ec' : '#8d939e') : medal === 'bronze' ? (zero ? '#e0a36a' : '#8a5a32') : '';
   const fill = medal === 'silver' ? '#e4e7ec' : medal === 'bronze' ? '#e0a36a' : b.fill;
-  const ink = medal ? '#111317' : b.stroke;
+  const ink = medal ? (zero ? medalStroke : '#111317') : b.stroke;
+  const stroke = medal ? medalStroke : b.stroke;
   const bg = zero ? '' : (b.rim && !medal)
     ? `<rect x="1" y="1" width="94" height="58" rx="10" fill="#f4f1ea"/><rect x="2.6" y="2.6" width="90.8" height="54.8" rx="8.6" fill="${fill}"/>`
     : `<rect x="2" y="2" width="92" height="56" rx="9" fill="${fill}"/>`;
-  const inner = b.dbl
+  const inner = (!medal && b.dbl)
     ? `<rect x="10.5" y="10.5" width="75" height="39" rx="3.5" fill="none" stroke="${ink}" stroke-width="1"/>`
     : '';
-  const dots = b.dots
+  const dots = (!medal && b.dots)
     ? `<circle cx="15.5" cy="15.5" r="1.8" fill="${ink}"/><circle cx="15.5" cy="44.5" r="1.8" fill="${ink}"/><circle cx="80.5" cy="15.5" r="1.8" fill="${ink}"/><circle cx="80.5" cy="44.5" r="1.8" fill="${ink}"/>`
     : '';
-  const crown = !!(opts && opts.crown);
-  const crownMark = crown
-    ? `<g class="golden-crown-mark"><path d="M62 4 L68 14 L76 6 L84 14 L90 4 L88 20 L64 20 Z" fill="#F4BE37" stroke="#8a6410" stroke-width="1.4"/><circle cx="62" cy="4" r="2.2" fill="#F7DC8C"/><circle cx="76" cy="6" r="2.2" fill="#F7DC8C"/><circle cx="90" cy="4" r="2.2" fill="#F7DC8C"/></g>`
-    : '';
-  const cls = `level-badge-svg level-badge-${b.band}${zero ? ' level-badge-zero' : ''}${large ? ' level-badge-lg' : ''}${crown ? ' level-badge-crown' : ''}${medal ? ' level-badge-' + medal : ''}`;
+  const cls = `level-badge-svg level-badge-${b.band}${zero ? ' level-badge-zero' : ''}${large ? ' level-badge-lg' : ''}${medal ? ' level-badge-' + medal : ''}`;
   return `<svg class="${cls}" viewBox="0 0 96 60" width="${large ? 96 : 38}" height="${large ? 60 : 24}" aria-hidden="true">` +
     bg +
-    `<rect x="7" y="7" width="82" height="46" rx="5.5" fill="none" stroke="${ink}" stroke-width="${b.outerW}"/>` +
-    inner + dots + crownMark +
+    `<rect x="7" y="7" width="82" height="46" rx="5.5" fill="none" stroke="${stroke}" stroke-width="${medal ? 2.4 : b.outerW}"/>` +
+    inner + dots +
     `<text x="48" y="31.5" text-anchor="middle" dominant-baseline="central" fill="${ink}" font-family="'Baloo 2', sans-serif" font-weight="800" font-size="${fs}">${s}</text>` +
     `</svg>`;
 }
@@ -4518,7 +4527,7 @@ function podiumMedalOf(accountId, hinted) {
 }
 function levelAriaLabel(level, crown, medal) {
   const base = `${t('levelWord')} ${Math.max(0, Math.floor(Number(level) || 0))}`;
-  if (crown) return `${base}. ${t('goldenCrownAria')}`;
+  if (crown) return `${t('goldenCrownAria')}, ${base}`;
   if (medal === 'silver') return `${base}. ${t('silverBadgeAria')}`;
   if (medal === 'bronze') return `${base}. ${t('bronzeBadgeAria')}`;
   return base;
@@ -8536,7 +8545,7 @@ function potmRowHtml(row, extra) {
   const games = potmGamesLabel(row);
   const crown = wearsGoldenCrown(row.accountId);
   const medal = crown ? '' : podiumMedalOf(row.accountId, row.podiumMedal);
-  const badge = `<span class="potm-badge" title="${escapeHtml(levelAriaLabel(row.level || 0, crown, medal))}" aria-label="${escapeHtml(levelAriaLabel(row.level || 0, crown, medal))}">${levelBadgeSvg(row.level || 0, { crown, medal, solid: true })}</span>`;
+  const badge = `<span class="potm-badge" title="${escapeHtml(levelAriaLabel(row.level || 0, crown, medal))}" aria-label="${escapeHtml(levelAriaLabel(row.level || 0, crown, medal))}">${levelBadgeSvg(row.level || 0, { crown, medal })}</span>`;
   const place = row.place ? potmPlaceMark(row.place) : '';
   return `<span class="potm-row">${place}${potmAvatarHtml(row)}<span>${escapeHtml(row.name || '')}</span>${badge}<span class="dim">${escapeHtml(games)}</span><span class="potm-xp">${escapeHtml(t('potmXp').replace('{n}', String(row.xp || 0)))}</span>${extra || ''}</span>`;
 }
@@ -8550,7 +8559,13 @@ function potmMonthName(key) {
   return lang === 'es' ? name : name;
 }
 function potmLocalTime(ms) {
-  return new Date(ms).toLocaleString(lang === 'es' ? 'es' : 'en', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  // Tiebreak day is a Pacific calendar day. Show that PT date so a late slot
+  // is not labeled as the next day in the viewer's zone.
+  const zone = (potmState && potmState.timeZone) || 'America/Los_Angeles';
+  const stamp = new Date(ms).toLocaleString(lang === 'es' ? 'es' : 'en', {
+    weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: zone,
+  });
+  return `${stamp} PT`;
 }
 function potmCountdown(ms) {
   const base = (potmState && Number(potmState.now)) || Date.now();

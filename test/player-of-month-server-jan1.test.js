@@ -59,7 +59,9 @@ test('lobby card sits directly under The Red Table and copy covers EN/ES', () =>
   assert.match(APP, /potmTiebreak: 'Desempate'/);
   assert.match(APP, /potmWatching: '\{n\} watching'/);
   assert.match(APP, /potmWatching: '\{n\} mirando'/);
-  assert.match(APP, /levelBadgeSvg\(row\.level \|\| 0, \{ crown, medal, solid: true \}\)/);
+  assert.match(APP, /levelBadgeSvg\(row\.level \|\| 0, \{ crown, medal \}\)/);
+  assert.match(APP, /golden-crown-badge/);
+  assert.match(CSS, /\.potm-row \.potm-xp[\s\S]*white-space:\s*nowrap/);
   assert.match(APP, /potmWinOne: 'win'/);
   assert.match(APP, /potmGameOne: 'partida'/);
   assert.match(HTML, /id="btn-potm-photo-pick"/);
@@ -75,7 +77,8 @@ test('lobby card sits directly under The Red Table and copy covers EN/ES', () =>
   assert.match(HTML, /id="table-watching"/);
   assert.match(APP, /goldenCrownAria: 'The Golden Crown, Player of the Month'/);
   assert.match(APP, /goldenCrownAria: 'La Corona de Oro, Jugador del Mes'/);
-  assert.match(APP, /golden-crown-mark/);
+  assert.match(APP, /timeZone: zone/);
+  assert.doesNotMatch(APP, /solid: true/);
   assert.match(APP, /!res\.spectator && res\.scoreboard/);
   assert.match(APP, /potmMonthName/);
   assert.match(HTML, /id="lobby-potm-slots"/);
