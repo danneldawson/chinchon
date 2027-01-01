@@ -148,6 +148,9 @@ const I18N = {
     pickOneDiscard: 'Select one card to discard',
     closeDiscardTag: 'Discard',
     closingBadge: '🔒 Closing…',
+    drawTookYours: '{name} took your {card}',
+    drawTookThe: '{name} took the {card}',
+    drawFromPile: '{name} drew from the pile',
     needMeld: 'Make at least one meld first',
     falseClose: 'False close',
     handShown: 'hand shown to everyone',
@@ -599,6 +602,9 @@ const I18N = {
     pickOneDiscard: 'Selecciona la carta que vas a tirar',
     closeDiscardTag: 'Tirar',
     closingBadge: '🔒 Cerrando…',
+    drawTookYours: '{name} cogió tu {card}',
+    drawTookThe: '{name} cogió el {card}',
+    drawFromPile: '{name} robó del mazo',
     needMeld: 'Primero forma al menos una jugada',
     falseClose: 'Cierre falso',
     handShown: 'mano a la vista de todos',
@@ -2009,6 +2015,8 @@ function cloneTable(v) {
     stockCount: v.stockCount,
     discardTop: v.discardTop ? { ...v.discardTop } : null,
     discardHistory: (v.discardHistory || []).map((c) => ({ ...c })),
+    discardOwners: Array.isArray(v.discardOwners) ? v.discardOwners.slice() : [],
+    lastDiscardSeat: v.lastDiscardSeat != null ? v.lastDiscardSeat : null,
     turnSeat: v.turnSeat,
     phase: v.phase,
     opponents: (v.opponents || []).map((o) => ({ ...o })),
@@ -2026,6 +2034,8 @@ function shownView(live) {
     stockCount: sh.stockCount,
     discardTop: sh.discardTop,
     discardHistory: sh.discardHistory,
+    discardOwners: sh.discardOwners,
+    lastDiscardSeat: sh.lastDiscardSeat,
     turnSeat: sh.turnSeat,
     phase: sh.phase,
     opponents: sh.opponents,
@@ -2112,7 +2122,9 @@ function applyWatchStep(sh, step) {
     if (step.from === 'stock') sh.stockCount = Math.max(0, (sh.stockCount || 0) - 1);
     else {
       sh.discardHistory = (sh.discardHistory || []).slice(0, -1);
+      sh.discardOwners = (sh.discardOwners || []).slice(0, -1);
       sh.discardTop = sh.discardHistory.length ? sh.discardHistory[sh.discardHistory.length - 1] : null;
+      sh.lastDiscardSeat = sh.discardOwners.length ? sh.discardOwners[sh.discardOwners.length - 1] : null;
     }
   } else if (step.type === 'discard') {
     sh.turnSeat = step.seat;
@@ -2120,7 +2132,9 @@ function applyWatchStep(sh, step) {
     bump(-1);
     if (step.card) {
       sh.discardHistory = [...(sh.discardHistory || []), step.card].slice(-5);
+      sh.discardOwners = [...(sh.discardOwners || []), step.seat].slice(-5);
       sh.discardTop = step.card;
+      sh.lastDiscardSeat = step.seat;
     }
   } else if (step.type === 'close') {
     sh.phase = 'layoff';
@@ -2162,22 +2176,108 @@ function watchDelay() {
   if (turns > 1 && q.some((s) => s.stale)) return CATCHUP_MS;
   return STEP_MS;
 }
-function flyCard(fromEl, toEl, card, faceDown, travel) {
+// Client-only draw watch (Jan 1, 2027). Picks discard vs stock, names the
+// public card, and decides travel vs reduced-motion highlight. Hidden stock
+// faces never enter these helpers.
+window.__watchDrawFrom = (step) => {
+  if (!step || step.type !== 'draw') return null;
+  return step.from === 'discard' ? 'discard' : 'stock';
+};
+window.__watchCardLabel = (card) => {
+  if (!card || card.rank == null || !card.suit) return '';
+  return String(card.rank) + ' de ' + String(card.suit);
+};
+window.__watchDrawYours = ({ lastDiscardSeat, mySeat, spectator } = {}) => {
+  if (spectator) return false;
+  if (lastDiscardSeat == null || mySeat == null) return false;
+  return lastDiscardSeat === mySeat;
+};
+window.__watchDrawCaption = ({ name, from, card, yours, lang } = {}) => {
+  const who = name || '';
+  const es = lang === 'es';
+  if (from !== 'discard') return es ? `${who} robó del mazo` : `${who} drew from the pile`;
+  const label = window.__watchCardLabel(card);
+  if (yours) return es ? `${who} cogió tu ${label}` : `${who} took your ${label}`;
+  return es ? `${who} cogió el ${label}` : `${who} took the ${label}`;
+};
+window.__watchDrawMotion = (reduced, delay) => {
+  if (reduced) return { travelMs: 0, instant: true, travel: false, captionMs: 2000 };
+  const d = Number(delay);
+  const catchup = Number.isFinite(d) && d > 0 && d < 500;
+  const travelMs = catchup ? Math.max(120, Math.round(d * 0.55)) : 750;
+  return { travelMs, instant: false, travel: true, captionMs: 2000 };
+};
+window.__watchDrawFaceDown = (step) => window.__watchDrawFrom(step) === 'stock';
+
+const DRAW_CAPTION_MS = 2000;
+let _drawCaptionTimer = 0;
+function drawerShownName(seat) {
+  const v = state.view;
+  const o = v && Array.isArray(v.opponents) ? v.opponents.find((x) => x.seat === seat) : null;
+  if (o) return dn(o);
+  return seatName(seat);
+}
+function showDrawCaption(text, ms) {
+  const el = document.getElementById('draw-caption');
+  if (!el) return;
+  el.textContent = text || '';
+  el.classList.toggle('hidden', !text);
+  clearTimeout(_drawCaptionTimer);
+  if (!text) return;
+  _drawCaptionTimer = setTimeout(() => {
+    el.classList.add('hidden');
+    el.textContent = '';
+  }, ms || DRAW_CAPTION_MS);
+}
+function applyDrawFx() {
+  const fx = state.drawFx;
+  const stock = document.getElementById('stock');
+  const discard = document.getElementById('discard');
+  const top = document.getElementById('discard-top');
+  if (stock) stock.classList.toggle('draw-from', !!(fx && fx.from === 'stock'));
+  if (discard) discard.classList.toggle('draw-taken', !!(fx && fx.from === 'discard'));
+  if (top) top.classList.toggle('draw-lifted', !!(fx && fx.lift));
+  document.querySelectorAll('.seat.drew-card').forEach((el) => el.classList.remove('drew-card'));
+  const seatNode = fx ? seatEl(fx.seat) : null;
+  if (seatNode) seatNode.classList.add('drew-card');
+}
+function beginDrawFx(from, seat, lift) {
+  state.drawFx = { from, seat, lift: !!lift };
+  applyDrawFx();
+}
+function endDrawFx() {
+  const fx = state.drawFx;
+  state.drawFx = fx ? { ...fx, lift: false } : null;
+  applyDrawFx();
+  if (!fx) return;
+  const hold = state.drawFx;
+  setTimeout(() => {
+    if (state.drawFx === hold) {
+      state.drawFx = null;
+      applyDrawFx();
+    }
+  }, DRAW_CAPTION_MS);
+}
+function flyCard(fromEl, toEl, card, faceDown, travel, opts = {}) {
   return new Promise((resolve) => {
     if (reducedMotion() || !fromEl || !toEl || !travel) { resolve(); return; }
     const isBack = faceDown || !card;
     const flyer = document.createElement('div');
-    flyer.className = 'fly-card' + (isBack ? ' face-down' : ' ' + faceClass(card));
+    flyer.className = 'fly-card' + (isBack ? ' face-down' : ' ' + faceClass(card)) + (opts.gold ? ' gold-lift' : '');
     flyer.innerHTML = isBack ? '' : cardFaceHtml(card);
     const a = fromEl.getBoundingClientRect();
     const b = toEl.getBoundingClientRect();
-    const w = 46;
-    const h = 66;
+    const w = Math.max(46, Math.round(a.width) || 46);
+    const h = Math.max(66, Math.round((a.width ? a.width * 1.43 : 66)) || 66);
     const at = (r) => `translate(${Math.round(r.left + r.width / 2 - w / 2)}px, ${Math.round(r.top + r.height / 2 - h / 2)}px)`;
     flyer.style.width = w + 'px';
     flyer.style.height = h + 'px';
+    flyer.style.setProperty('--face-w', w + 'px');
     flyer.style.transform = at(a);
     document.body.appendChild(flyer);
+    // Force the start pose to paint before the destination transform, otherwise
+    // the card jumps to the seat and the pile it left is unreadable.
+    void flyer.getBoundingClientRect();
     requestAnimationFrame(() => {
       flyer.style.transition = `transform ${travel}ms ease-in-out, opacity ${travel}ms ease-in-out`;
       flyer.style.transform = at(b);
@@ -2186,7 +2286,10 @@ function flyCard(fromEl, toEl, card, faceDown, travel) {
   });
 }
 function seatEl(seat) {
-  return document.querySelector(`#opponents .seat[data-seat="${seat}"]`);
+  const opp = document.querySelector(`#opponents .seat[data-seat="${seat}"]`);
+  if (opp) return opp;
+  if (mySeat() === seat) return document.getElementById('me-seat');
+  return null;
 }
 async function playWatch() {
   if (state.watchPlaying) return;
@@ -2201,10 +2304,11 @@ async function playWatch() {
       const step = state.watchQueue.shift();
       if (!state.seenSteps) state.seenSteps = new Set();
       state.seenSteps.add(step.seq);
-      const mine = mySeat() === step.seat;
+      const spectator = !!(state.view && state.view.spectator);
+      const mine = !spectator && mySeat() === step.seat;
       window.__watchMarks.push({ seq: step.seq, type: step.type, seat: step.seat, t: Date.now() });
       // Your own draw and discard are already on your screen. Apply them with
-      // no travel and no wait, then keep going.
+      // no travel and no wait, then keep going. Spectators watch every seat.
       const snd = window.ChinchonSound ? window.ChinchonSound.soundForStep(step) : null;
       if (mine && step.type !== 'falseClose' && step.type !== 'lay' && step.type !== 'attach') {
         playSound(snd);
@@ -2217,6 +2321,7 @@ async function playWatch() {
       if (step.type === 'draw') state.shadow.phase = 'draw';
       render();
       const travel = reducedMotion() ? 0 : Math.round(delay * 0.55);
+      const drawMotion = window.__watchDrawMotion(reducedMotion(), delay);
       if (step.type === 'close') {
         // Closing marker (Nov 3, 2026): the seat shows "Closing…" for a beat
         // before its melds land, the same badge a human closer gets live.
@@ -2227,9 +2332,29 @@ async function playWatch() {
         state.shadow.closingSeat = null;
       }
       if (step.type === 'draw') {
-        const from = step.from === 'discard' ? $('discard') : $('stock');
+        const fromKind = window.__watchDrawFrom(step);
+        const pile = fromKind === 'discard' ? $('discard') : $('stock');
+        const from = fromKind === 'discard'
+          ? ($('discard-top') || pile)
+          : ((pile && pile.querySelector('.card-back.top')) || pile);
+        const faceDown = window.__watchDrawFaceDown(step);
+        const taken = fromKind === 'discard' ? (step.card || (state.shadow && state.shadow.discardTop) || null) : null;
+        const yours = fromKind === 'discard' && window.__watchDrawYours({
+          lastDiscardSeat: state.shadow && state.shadow.lastDiscardSeat,
+          mySeat: mySeat(),
+          spectator,
+        });
         playSound(snd); // the card leaves the pile
-        await flyCard(from, seatEl(step.seat), step.card, step.from === 'stock' && !step.card, travel);
+        showDrawCaption(window.__watchDrawCaption({
+          name: drawerShownName(step.seat),
+          from: fromKind,
+          card: taken,
+          yours,
+          lang,
+        }), drawMotion.captionMs);
+        beginDrawFx(fromKind, step.seat, fromKind === 'discard' && drawMotion.travel);
+        await flyCard(from, seatEl(step.seat), faceDown ? null : taken, faceDown, drawMotion.travelMs, { gold: fromKind === 'discard' });
+        endDrawFx();
       } else if (step.type === 'discard') {
         await flyCard(seatEl(step.seat), $('discard'), step.card, false, travel);
       }
@@ -2238,7 +2363,8 @@ async function playWatch() {
       applyWatchStep(state.shadow, step);
       saveStepCursor(step.seq);
       render();
-      const left = delay - travel;
+      const used = step.type === 'draw' ? drawMotion.travelMs : travel;
+      const left = delay - used;
       if (left > 0) await new Promise((r) => setTimeout(r, left));
     }
     finished = state.watchPlaying;
@@ -3232,6 +3358,7 @@ function render() {
     dt.dataset.faceHtml = '';
     dt.className = 'discard-top';
   }
+  applyDrawFx();
 
   // Your hand. The freshly-drawn card is pinned to a LOCKED 8th slot; the
   // player chooses which of the original 7 to throw (tap-to-discard). The 7

@@ -993,6 +993,7 @@ button, .card, .pile, input { touch-action: manipulation; }
   #closing-aside .card { --face-w: 36px; width: 36px; height: 52px; }
   #close-actions { margin: 2px 0; }
   #table-voice { left: 6%; bottom: 2%; max-width: min(160px, 38%); }
+  .draw-caption { top: 42%; font-size: 0.74rem; padding: 4px 10px; max-width: min(240px, 86%); }
 
 }
 
@@ -1246,7 +1247,7 @@ button, .card, .pile, input { touch-action: manipulation; }
    discard and a seat. Transform only. It never takes a tap, and the hand
    sits above it so a flight cannot cover or block your cards. */
 .fly-card {
-  position: fixed; left: 0; top: 0; z-index: 30; pointer-events: none;
+  position: fixed; left: 0; top: 0; z-index: 35; pointer-events: none;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   width: 46px; height: 66px; border-radius: 6px; background: #f7f3e8; color: #222;
   box-shadow: 0 8px 18px rgba(0,0,0,.4); font-weight: 800;
@@ -1262,9 +1263,36 @@ button, .card, .pile, input { touch-action: manipulation; }
 .fly-card.copas { color: var(--copas); }
 .fly-card.espadas { color: var(--espadas); }
 .fly-card.bastos { color: var(--bastos); }
+/* Draw watch (Jan 1, 2027): the taken upcard lifts with a gold rim so the
+   table can see it leave the discard; a stock draw keeps the upcard still. */
+.fly-card.gold-lift {
+  box-shadow: 0 0 0 3px #F4BE37, 0 0 16px rgba(244, 190, 55, 0.85), 0 8px 18px rgba(0,0,0,.4);
+}
+#discard.draw-taken, #stock.draw-from {
+  box-shadow: 0 0 0 3px #F4BE37, 0 0 16px rgba(244, 190, 55, 0.75);
+  border-radius: 10px;
+}
+#discard-top.draw-lifted { opacity: 0; }
+.seat.drew-card .seat-name {
+  box-shadow: 0 0 0 2px #F4BE37, 0 0 12px rgba(244, 190, 55, 0.8);
+  border-radius: 999px;
+}
+.draw-caption {
+  position: absolute; left: 50%; top: 28%; transform: translateX(-50%);
+  z-index: 34; pointer-events: none; max-width: min(280px, 78%);
+  padding: 5px 12px; border-radius: 999px;
+  background: #F4BE37; color: #111317; font-weight: 800; font-size: 0.82rem;
+  line-height: 1.25; text-align: center;
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.28), 0 0 14px rgba(244, 190, 55, 0.7);
+}
+.draw-caption.hidden { display: none; }
+@media (max-width: 640px) {
+  .draw-caption { top: 84%; font-size: 0.74rem; padding: 4px 10px; max-width: min(240px, 86%); }
+}
 #your-area, #controls, #layoff-area { position: relative; z-index: 36; }
 @media (prefers-reduced-motion: reduce) {
   .fly-card { transition: none !important; }
+  .draw-caption { transition: none; }
 }
 
 /* Voice-call link (Nov 3, 2026): waiting-room field + in-game button.
