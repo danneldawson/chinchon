@@ -1691,11 +1691,7 @@ function renderPokerDeckLock() {
     if (on && shopHint) shopHint.classList.add('hidden');
   }
   const soloLine = $('deck-picker-solo');
-  const soloName = $('solo-deck-name');
-  if (pokerModeSelected('solo')) {
-    if (soloLine) soloLine.classList.remove('hidden');
-    if (soloName) soloName.textContent = t('deckClassic');
-  }
+  if (pokerModeSelected('solo') && soloLine) soloLine.classList.add('hidden');
 }
 function fillSoloBots() {
   const sel = $('solo-bots');
