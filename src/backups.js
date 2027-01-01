@@ -28,7 +28,7 @@ function latestBackupMs(dir) {
 
 // Copy everything into backups/<date>/; a DONE marker is written last so a
 // half-finished copy is never mistaken for a good one.
-function runBackup({ dir, coins, accountsFile, extraFiles = [], now = Date.now(), keep = KEEP }) {
+function runBackup({ dir, coins, accountsFile, extraFiles = [], extraDirs = [], now = Date.now(), keep = KEEP }) {
   const day = path.join(dir, stamp(now));
   fs.mkdirSync(day, { recursive: true });
   try { fs.unlinkSync(path.join(day, 'DONE')); } catch { /* none */ }
@@ -36,6 +36,16 @@ function runBackup({ dir, coins, accountsFile, extraFiles = [], now = Date.now()
   if (coins) { coins.backupTo(path.join(day, 'coins.db')); files.push('coins.db'); }
   for (const f of [accountsFile, ...extraFiles]) {
     if (f && fs.existsSync(f)) { fs.copyFileSync(f, path.join(day, path.basename(f))); files.push(path.basename(f)); }
+  }
+  for (const extra of extraDirs) {
+    if (!extra || !fs.existsSync(extra)) continue;
+    const dest = path.join(day, path.basename(extra));
+    fs.mkdirSync(dest, { recursive: true });
+    for (const name of fs.readdirSync(extra)) {
+      const src = path.join(extra, name);
+      if (fs.statSync(src).isFile()) fs.copyFileSync(src, path.join(dest, name));
+    }
+    files.push(path.basename(extra) + '/');
   }
   fs.writeFileSync(path.join(day, 'DONE'), new Date(now).toISOString() + '\n');
   const pruned = prune(dir, keep);

@@ -15,7 +15,7 @@ function loadBadgeFns() {
   assert.ok(start !== -1 && end > start, 'badge helpers found in app.js');
   const snippet = APP.slice(start, end);
   const ctx = {
-    t: (k) => (k === 'levelWord' ? 'Level' : k),
+    t: (k) => (k === 'levelWord' ? 'Level' : k === 'goldenCrownAria' ? 'The Golden Crown, Player of the Month' : k),
     escapeHtml: (s) => String(s),
   };
   vm.runInNewContext(snippet, ctx);
@@ -64,13 +64,27 @@ test('levelBadgeSvg renders horizontal 96x60 viewBox at 38x24 and 96x60 with dyn
   assert.match(seat, /fill="#002e72"/);
   assert.match(seat, />37<\/text>/);
   assert.strictEqual(seatLevelHtml({ level: null }, 'div'), '');
+  const crowned = levelBadgeSvg(4, { crown: true });
+  assert.match(crowned, /golden-crown-badge/);
+  assert.match(crowned, /level-badge-crown/);
+  assert.match(crowned, /fill="#F4BE37"/);
+  assert.match(crowned, /fill="#111317".*>4<\/text>/);
+  assert.doesNotMatch(crowned, /golden-crown-mark/);
+  assert.doesNotMatch(levelBadgeSvg(4), /golden-crown-badge/);
+  const crownZero = levelBadgeSvg(0, { crown: true });
+  assert.doesNotMatch(crownZero, /level-badge-zero/);
+  assert.match(crownZero, /fill="#F4BE37"/);
+  assert.match(crownZero, />0<\/text>/);
+  assert.match(levelBadgeSvg(128, { crown: true }), />128<\/text>/);
+  const { levelAriaLabel } = loadBadgeFns();
+  assert.strictEqual(levelAriaLabel(4, true), 'The Golden Crown, Player of the Month, Level 4');
 });
 
 test('CSS sizes horizontal badges at 38x24 and 96x60 for level-up banners', () => {
   assert.match(CSS, /\.level-badge-svg\s*\{[^}]*width:\s*38px;\s*height:\s*24px;/);
   assert.match(CSS, /\.level-badge-svg\.level-badge-lg\s*\{[^}]*width:\s*96px;\s*height:\s*60px;/);
-  assert.match(APP, /levelBadgeSvg\(me\.level\)/);
-  assert.match(APP, /levelBadgeSvg\(c\.level\)/);
+  assert.match(APP, /levelBadgeSvg\(me\.level/);
+  assert.match(APP, /levelBadgeSvg\(c\.level/);
   assert.match(APP, /levelBadgeSvg\(model\.level, \{ large: true \}\)/);
 });
 
@@ -84,4 +98,18 @@ test('the level 0 badge is transparent: no background, outline and number only (
   const one = levelBadgeSvg(1);
   assert.doesNotMatch(one, /level-badge-zero/);
   assert.match(one, /fill="#025b28"/);
+  const silver = levelBadgeSvg(4, { medal: 'silver' });
+  const bronze = levelBadgeSvg(0, { medal: 'bronze' });
+  const silverZero = levelBadgeSvg(0, { medal: 'silver' });
+  assert.match(silver, /level-badge-silver/);
+  assert.match(silver, /fill="#e4e7ec"/);
+  assert.match(silver, /fill="#111317".*>4<\/text>/);
+  assert.match(bronze, /level-badge-bronze/);
+  assert.match(bronze, /level-badge-zero/);
+  assert.match(bronze, /fill="none" stroke="#e0a36a"/);
+  assert.doesNotMatch(bronze, /<rect x="2" y="2" width="92" height="56" rx="9" fill="#e0a36a"\/>/);
+  assert.match(bronze, /stroke="#e0a36a"/);
+  assert.match(silverZero, /level-badge-zero/);
+  assert.doesNotMatch(silverZero, /<rect x="2" y="2" width="92" height="56" rx="9" fill="#e4e7ec"\/>/);
+  assert.match(silverZero, /stroke="#e4e7ec"/);
 });
