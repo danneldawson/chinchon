@@ -33,12 +33,8 @@ function nextActiveTurn(state) {
 
 // Start a fresh round. `active` is the list of seat indices still in the game;
 // eliminated seats get an empty hand and are skipped by the deal and the turns.
-function handSizeOf(state) {
-  return poker.normalizeHandSize(state && state.handSize);
-}
-
 function fiveCardPoker(state) {
-  return !!(state && modes.isPoker(state.gameMode) && handSizeOf(state) === 5);
+  return !!(state && modes.isPoker(state.gameMode));
 }
 
 function closeCheck(state, kept) {
@@ -71,7 +67,7 @@ function startRound(playerCount, rng = Math.random, dealer = null, active = null
 
   const hands = new Array(playerCount);
   for (let seat = 0; seat < playerCount; seat++) {
-    hands[seat] = active.includes(seat) ? deck.splice(0, poker.normalizeHandSize(handSize)) : [];
+    hands[seat] = active.includes(seat) ? deck.splice(0, handSize === poker.HAND_SIZE ? poker.HAND_SIZE : HAND_SIZE) : [];
   }
 
   // One card is turned face up beside the stock. Anyone may take it.
@@ -89,7 +85,7 @@ function startRound(playerCount, rng = Math.random, dealer = null, active = null
     lastDrawn: null,
     lastDrawnFrom: null,
     gameMode: modes.CLASSIC,
-    handSize: poker.normalizeHandSize(handSize),
+    handSize: handSize === poker.HAND_SIZE ? poker.HAND_SIZE : HAND_SIZE,
   };
 }
 
@@ -108,9 +104,10 @@ function startNextRound(prev, playerCount, rng = Math.random, active = null) {
   }
   const from = Number.isInteger(prev && prev.dealer) ? prev.dealer % playerCount : playerCount - 1;
   const dealer = nextActiveFrom(active, from, playerCount);
-  const next = startRound(playerCount, rng, dealer, active, prev && prev.handSize);
+  const pokerTable = modes.isPoker(prev && prev.gameMode);
+  const next = startRound(playerCount, rng, dealer, active, pokerTable ? poker.HAND_SIZE : HAND_SIZE);
   next.gameMode = modes.normalize(prev && prev.gameMode);
-  next.handSize = poker.normalizeHandSize(prev && prev.handSize);
+  next.handSize = pokerTable ? poker.HAND_SIZE : HAND_SIZE;
   return next;
 }
 

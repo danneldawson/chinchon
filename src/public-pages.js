@@ -66,7 +66,7 @@ const RULES_EN = [
     id: 'poker',
     mode: 'Chin-Poquer',
     sections: [
-      { title: 'Rules', body: 'Chin-Poquer is a 5-hand ticket run. Every player starts with 1,000 play chips (never Coins). Each hand antes 50, then an opening bet, then normal Chinchón turns with one mid-hand raise. A legal close is a showdown: lowest leftover wins the pot; a 7-card Chinchón beats any other close. Runs may wrap 12 to 1, and the wild 1 of Oros scores 0. Free for signed-up accounts: 3 tickets a day.' },
+      { title: 'Rules', body: 'Chin-Poquer is a 5-hand ticket run. Every player starts with 1,000 play chips (never Coins). Each hand antes 50, then an opening bet, then normal Chinchón turns with one mid-hand raise. Each player holds 5 cards. A legal close is a showdown: lowest leftover wins the pot; a 5-card same-suit run beats any other close. Runs may wrap 12 to 1, and the wild 1 of Oros scores 0. Free for signed-up accounts: 3 tickets a day.' },
     ],
   },
 ];
@@ -119,7 +119,7 @@ const RULES_ES = [
     id: 'poker',
     mode: 'Chin-Poquer',
     sections: [
-      { title: 'Reglas', body: 'Chin-Poquer es una carrera de 5 manos con ticket. Cada jugador empieza con 1.000 fichas de juego (nunca monedas). Cada mano pone un ante de 50, luego una apuesta de apertura y turnos normales de Chinchón con una subida a mitad de mano. Un cierre legal es el showdown: el sobrante más bajo gana el bote; un Chinchón de 7 cartas gana a cualquier otro cierre. Las escaleras pueden pasar del 12 al 1, y el 1 de Oros comodín vale 0. Gratis para cuentas registradas: 3 tickets al día.' },
+      { title: 'Reglas', body: 'Chin-Poquer es una carrera de 5 manos con ticket. Cada jugador empieza con 1.000 fichas de juego (nunca monedas). Cada mano pone un ante de 50, luego una apuesta de apertura y turnos normales de Chinchón con una subida a mitad de mano. Cada jugador tiene 5 cartas. Un cierre legal es el showdown: el sobrante más bajo gana el bote; una escalera de 5 cartas del mismo palo gana a cualquier otro cierre. Las escaleras pueden pasar del 12 al 1, y el 1 de Oros comodín vale 0. Gratis para cuentas registradas: 3 tickets al día.' },
     ],
   },
 ];

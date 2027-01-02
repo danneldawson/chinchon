@@ -23,13 +23,13 @@ function skippedSeat(room, seat) {
   return !!room.poker.folded[seat];
 }
 
-function handSizeOf(room) {
-  return poker.normalizeHandSize(room && (room.pokerHandSize || (room.poker && room.poker.handSize) || (room.state && room.state.handSize)));
+function handSizeOf() {
+  return poker.HAND_SIZE;
 }
 
 function startMatch(room) {
-  room.pokerHandSize = handSizeOf(room);
-  room.poker = poker.createRun(room.players.length, room.pokerHandSize);
+  room.pokerHandSize = poker.HAND_SIZE;
+  room.poker = poker.createRun(room.players.length);
   room.pokerTicketsConsumed = false;
 }
 
@@ -59,6 +59,7 @@ function beginHand(room, { startNext = false, dealRng = Math.random } = {}) {
   const handSize = handSizeOf(room);
   if (startNext && room.state) {
     room.state.handSize = handSize;
+    room.state.gameMode = modes.POKER;
     room.state = turn.startNextRound(room.state, room.players.length, dealRng, active);
   } else {
     room.state = turn.startRound(room.players.length, dealRng, null, active, handSize);

@@ -657,3 +657,7 @@ that **have not been made yet** (see "Pending code changes" in `../README.md`).
 - **D:** "make the award line more visible, perhaps outline the font black." The prize line (`1st place wins {n} XP` / `El 1.º gana {n} XP`) stays gold (`#F4BE37`) with a black outline on both the lobby card and the board.
 - **D:** "delete from January's games." Launch line is now `First crown awarded the first week of February.` / `La primera corona se entrega la primera semana de febrero.` Counting still starts in `2027-01`.
 - *Code status:* in code on branch `cursor/level-badge-bands-25-ab2a`, not merged, not deployed. Tests: `test/player-of-month-server-jan1.test.js`. Full `npm test` on Node 24: 1614 pass, 0 fail.
+
+### Sat Jan 2, 2027: Chin-Poquer uses 5-card hands
+- **D:** Chin-Poquer uses 5-card hands (test build only, not live).
+- After playtesting both sizes on 1 Jan 2027, 5 cards is the only Chin-Poquer hand size. Classic and the other modes stay on 7 cards. Draft PR #125 only; not merged, not live.

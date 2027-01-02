@@ -78,11 +78,7 @@ const I18N = {
     pokerNewWeekBest: 'New weekly best',
     pokerClassicDeck: 'Card deck: Classic',
     pokerClassicDeckNote: 'Chin-Poquer uses the Classic deck for now.',
-    pokerHandSize: 'Hand size',
-    pokerHand5: '5 cards',
-    pokerHand7: '7 cards',
     pokerBadge5: 'Chin-Poquer · 5 cards',
-    pokerBadge7: 'Chin-Poquer · 7 cards',
     pokerShowdown: 'Showdown',
     modeExplainClassic: 'Standard family rules — close at leftover ≤ 5, clean close −10, Chinchón wins the match, out at 101.',
     modeExplainMinus10: 'Clean −10 closes only, out at 51, reach −50 to win; bad close exposes your hand.',
@@ -1088,11 +1084,7 @@ const I18N = {
     pokerNewWeekBest: 'Nuevo record semanal',
     pokerClassicDeck: 'Baraja: Clasica',
     pokerClassicDeckNote: 'Chin-Poquer usa la baraja Clasica por ahora.',
-    pokerHandSize: 'Tamaño de mano',
-    pokerHand5: '5 cartas',
-    pokerHand7: '7 cartas',
     pokerBadge5: 'Chin-Poquer · 5 cartas',
-    pokerBadge7: 'Chin-Poquer · 7 cartas',
     pokerShowdown: 'Showdown',
     modeExplainClassic: 'Reglas familiares estandar: cierra con sobrante ≤ 5, cierre limpio −10, el Chinchon gana la partida, fuera a 101.',
     modeExplainMinus10: 'Solo cierres limpios −10, fuera a 51, llega a −50 para ganar; un cierre malo muestra tu mano.',
@@ -1293,7 +1285,7 @@ const RULES_EN = [
     id: 'poker',
     mode: 'Chin-Poquer',
     sections: [
-      { title: 'Rules', body: 'Chin-Poquer is a 5-hand ticket run. Every player starts with 1,000 play chips (never Coins). Each hand antes 50, then an opening bet, then normal Chinchón turns with one mid-hand raise. A legal close is a showdown: lowest leftover wins the pot; a 7-card Chinchón beats any other close. Runs may wrap 12 to 1, and the wild 1 of Oros scores 0. Free for signed-up accounts: 3 tickets a day.' },
+      { title: 'Rules', body: 'Chin-Poquer is a 5-hand ticket run. Every player starts with 1,000 play chips (never Coins). Each hand antes 50, then an opening bet, then normal Chinchón turns with one mid-hand raise. Each player holds 5 cards. A legal close is a showdown: lowest leftover wins the pot; a 5-card same-suit run beats any other close. Runs may wrap 12 to 1, and the wild 1 of Oros scores 0. Free for signed-up accounts: 3 tickets a day.' },
     ],
   },
 ];
@@ -1347,7 +1339,7 @@ const RULES_ES = [
     id: 'poker',
     mode: 'Chin-Poquer:',
     sections: [
-      { title: 'Reglas:', body: 'Chin-Poquer es una carrera de 5 manos con ticket. Cada jugador empieza con 1.000 fichas de juego (nunca monedas). Cada mano pone un ante de 50, luego una apuesta de apertura y turnos normales de Chinchon con una subida a mitad de mano. Un cierre legal es el showdown: el sobrante mas bajo gana el bote; un Chinchon de 7 cartas gana a cualquier otro cierre. Las escaleras pueden pasar del 12 al 1, y el 1 de Oros comodin vale 0. Gratis para cuentas registradas: 3 tickets al dia.' },
+      { title: 'Reglas:', body: 'Chin-Poquer es una carrera de 5 manos con ticket. Cada jugador empieza con 1.000 fichas de juego (nunca monedas). Cada mano pone un ante de 50, luego una apuesta de apertura y turnos normales de Chinchon con una subida a mitad de mano. Cada jugador tiene 5 cartas. Un cierre legal es el showdown: el sobrante mas bajo gana el bote; una escalera de 5 cartas del mismo palo gana a cualquier otro cierre. Las escaleras pueden pasar del 12 al 1, y el 1 de Oros comodin vale 0. Gratis para cuentas registradas: 3 tickets al dia.' },
     ],
   },
 ];
@@ -1702,17 +1694,9 @@ function renderPokerDeckLock() {
   }
   const soloLine = $('deck-picker-solo');
   if (pokerModeSelected('solo') && soloLine) soloLine.classList.add('hidden');
-  for (const kind of ['solo', 'create']) {
-    const row = $(kind + '-poker-hand-row');
-    if (row) row.classList.toggle('hidden', !pokerModeSelected(kind));
-  }
-}
-function selectedPokerHandSize(kind) {
-  const sel = $((kind === 'solo' ? 'solo' : 'create') + '-poker-hand');
-  return sel && sel.value === '5' ? 5 : 7;
 }
 function pokerHandTarget(v) {
-  return v && v.gameMode === 'poker' && Number(v.handSize) === 5 ? 5 : 7;
+  return v && v.gameMode === 'poker' ? 5 : 7;
 }
 function fillSoloBots() {
   const sel = $('solo-bots');
@@ -1914,10 +1898,7 @@ async function createRoom(visibility, bots, mode = 'multi', deck) {
   if (deck && deckIsUnlocked(deck)) {
     payload.deck = deck;
   }
-  if (payload.gameMode === 'poker') {
-    payload.deck = 'classic';
-    payload.handSize = selectedPokerHandSize(mode);
-  }
+  if (payload.gameMode === 'poker') payload.deck = 'classic';
   const res = await postJson('/api/room/new', payload).then((r) => r.json()).catch(() => null);
   if (!res || !res.code) {
     const msg = res && res.message && (res.message[lang] || res.message.en);
@@ -3718,7 +3699,7 @@ function render() {
   const arranging = (canAct && phase === 'arrange') || pendingClose || pickingThrow;
   const alwaysClose = v.gameMode === 'minus10' || v.gameMode === 'chinchon' || v.gameMode === 'oneKillerRound';
   const pickClose = discarding && v.yourHand.length === 8 && (!!v.canClose || alwaysClose) && !pendingClose && !pickingThrow;
-  const pickCloseFive = discarding && v.gameMode === 'poker' && v.handSize === 5 && v.yourHand.length === 6 && !!v.canClose && !pendingClose && !pickingThrow;
+  const pickCloseFive = discarding && v.gameMode === 'poker' && v.yourHand.length === 6 && !!v.canClose && !pendingClose && !pickingThrow;
   const handKey = v.yourHand.map((c) => c.id).sort().join(',');
   if (arranging) {
     if (!state.closeMode || !state.closeMode.arrange || (state.closeMode.handKey !== handKey && !pendingClose && !pickingThrow)) {
@@ -4086,7 +4067,7 @@ function arrangeComplete(cm, hand) {
   if (state.view && (state.view.gameMode === 'minus10' || state.view.gameMode === 'chinchon' || state.view.gameMode === 'oneKillerRound')) return true;
   if (!cm.groups.length) return false;
   const loose = looseCards(cm, hand);
-  if (state.view && state.view.gameMode === 'poker' && pokerHandTarget(state.view) === 5) return true;
+  if (state.view && state.view.gameMode === 'poker') return true;
   return loose.length === 0 || (loose.length === 1 && closeCardValue(loose[0]) <= 5);
 }
 
@@ -5233,7 +5214,7 @@ function renderModeBadge(v) {
   const pokerTable = mode === 'poker';
   const text = killer
     ? (modeLabelOf(mode) + ' · ' + t('xpToWinKiller'))
-    : (pokerTable ? t(pokerHandTarget(v) === 5 ? 'pokerBadge5' : 'pokerBadge7') : '');
+    : (pokerTable ? t('pokerBadge5') : '');
   const xpEl = $('xp-to-win');
   if (xpEl) xpEl.classList.toggle('hidden', !!killer || pokerTable || isGuestSoloTable(v));
   for (const el of [header, waiting, over]) {

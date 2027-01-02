@@ -10,7 +10,7 @@ const scoring = require('../src/scoring');
 
 const c = (rank, suit, deckId = 0) => ({ rank, suit, deckId, id: `${rank}-${suit}-${deckId}` });
 
-test('5-card deal gives each active seat 5 cards and 7 stays the default', () => {
+test('Chin-Poquer deals 5 cards and Classic still deals 7', () => {
   const five = turn.startRound(2, () => 0.2, null, null, 5);
   assert.strictEqual(five.handSize, 5);
   assert.strictEqual(five.hands[0].length, 5);
@@ -19,9 +19,8 @@ test('5-card deal gives each active seat 5 cards and 7 stays the default', () =>
   assert.strictEqual(seven.handSize, 7);
   assert.strictEqual(seven.hands[0].length, 7);
   const run = poker.createRun(2);
-  assert.strictEqual(run.handSize, 7);
-  assert.strictEqual(poker.createRun(2, 5).handSize, 5);
-  assert.strictEqual(poker.normalizeHandSize(9), 7);
+  assert.strictEqual(run.handSize, 5);
+  assert.strictEqual(poker.HAND_SIZE, 5);
 });
 
 test('a 5-card close needs a meld of 3; leftovers are the other cards', () => {
@@ -77,20 +76,13 @@ test('one substitute wild may complete a 5-card run; two substitute wilds may no
   assert.strictEqual(poker.isFiveCardChinchon(fiveKind), false);
 });
 
-test('7-card Chin-Poquer scoring and Classic close stay unchanged', () => {
+test('Classic 7-card close stays unchanged beside 5-card Chin-Poquer', () => {
   const chinchon = [c(1, 'Copas'), c(2, 'Copas'), c(3, 'Copas'), c(4, 'Copas'), c(5, 'Copas'), c(6, 'Copas'), c(7, 'Copas')];
   assert.strictEqual(scoring.isChinchon(chinchon), true);
-  assert.strictEqual(poker.handScore(chinchon, 7).chinchon, true);
   const close = [c(4, 'Oros'), c(5, 'Oros'), c(6, 'Oros'), c(7, 'Oros'), c(10, 'Copas'), c(10, 'Espadas'), c(10, 'Bastos')];
   assert.strictEqual(scoring.canClose(close).ok, true);
-  const run = poker.createRun(2);
-  assert.strictEqual(run.handSize, 7);
-  poker.startHand(run, 0);
-  poker.applyBet(run, run.toAct, 'check');
-  poker.applyBet(run, run.toAct, 'check');
-  const other = [c(2, 'Oros'), c(3, 'Copas'), c(5, 'Espadas'), c(7, 'Bastos'), c(10, 'Oros'), c(11, 'Copas'), c(12, 'Espadas')];
-  const result = poker.showdown(run, [close, other]);
-  assert.ok(result.winners.includes(0));
+  const seven = turn.startRound(2, () => 0.4);
+  assert.strictEqual(seven.hands[0].length, 7);
 });
 
 test('declared 5-card close accepts a laid meld and rejects a hand with no meld', () => {

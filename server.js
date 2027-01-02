@@ -1274,9 +1274,9 @@ function turnClockView(room, now = Date.now(), opts = {}) {
   };
 }
 
-function createRoom({ mode, name, bots, lobbyToken, visibility, countdownMs, deck, maxPlayers, family, gameMode, handSize }) {
+function createRoom({ mode, name, bots, lobbyToken, visibility, countdownMs, deck, maxPlayers, family, gameMode }) {
   const rulesMode = gameModes.normalize(gameMode);
-  const pokerHandSize = gameModes.isPoker(rulesMode) ? poker.normalizeHandSize(handSize) : 7;
+  const pokerHandSize = gameModes.isPoker(rulesMode) ? poker.HAND_SIZE : 7;
   const cardDeck = deckForGameMode(rulesMode, deck);
   const code = makeCode();
   const players = [];
@@ -2418,8 +2418,8 @@ function rigHand(state, seat, cardIds) {
 // The hand here is 8 cards (drawn, not yet discarded), so every possible
 // discard is tried. It uses allCloseSplits, the most permissive check, so the
 // button never hides a close the declared-close validator would accept.
-function closeAvailable(hand, total = null, mode = null, handSize = 7) {
-  if (gameModes.isPoker(mode) && poker.normalizeHandSize(handSize) === 5) {
+function closeAvailable(hand, total = null, mode = null) {
+  if (gameModes.isPoker(mode)) {
     if (!Array.isArray(hand) || hand.length !== 6) return false;
     for (let i = 0; i < hand.length; i++) {
       const kept = [...hand.slice(0, i), ...hand.slice(i + 1)];
@@ -2440,8 +2440,8 @@ function closeAvailable(hand, total = null, mode = null, handSize = 7) {
 // Per-card gate for "Discard & close". Ids only, plus a short reason code when
 // throwing that card does not leave a legal close of the other seven. No meld
 // lists. null unless this is an 8-card discard turn.
-function closeCardsFor(hand, total = null, mode = null, handSize = 7) {
-  if (gameModes.isPoker(mode) && poker.normalizeHandSize(handSize) === 5) {
+function closeCardsFor(hand, total = null, mode = null) {
+  if (gameModes.isPoker(mode)) {
     if (!Array.isArray(hand) || hand.length !== 6) return null;
     return hand.map((card) => {
       const kept = hand.filter((c) => c.id !== card.id);
@@ -2678,7 +2678,7 @@ function serialize(room, seatId, since, clockOpts) {
   }));
 
   const modeNow = roomGameMode(room);
-  const canCloseNow = state.turn === viewerSeat && state.phase === 'discard' && closeAvailable(hand, match.players[viewerSeat] ? match.players[viewerSeat].total : null, modeNow, pokerRoom.handSizeOf(room));
+  const canCloseNow = state.turn === viewerSeat && state.phase === 'discard' && closeAvailable(hand, match.players[viewerSeat] ? match.players[viewerSeat].total : null, modeNow);
 
   // Lay-off view (Slice 2): only show each player their own remaining cards.
   let layoffView = null;
@@ -2720,7 +2720,7 @@ function serialize(room, seatId, since, clockOpts) {
     mode: room.mode,
     gameMode: modeNow,
     gameModeLabel: gameModes.labels(modeNow),
-    handSize: pokerRoom.isPokerRoom(room) ? pokerRoom.handSizeOf(room) : 7,
+    handSize: pokerRoom.isPokerRoom(room) ? poker.HAND_SIZE : 7,
     shuffledPlay: !!room.shuffledPlay,
     eliminationScore: roomEliminationScore(room),
     ...xpWinView(modeNow, room),
@@ -2779,13 +2779,13 @@ function serialize(room, seatId, since, clockOpts) {
     discardHistory: state.discard.slice(-DISCARD_HISTORY_N),
     yourHand: hand,
     lastDrawnId: state.lastDrawn ? state.lastDrawn.id : null,
-    yourDeadwood: pokerRoom.isPokerRoom(room) && pokerRoom.handSizeOf(room) === 5
-      ? poker.handScore(hand, 5).deadwood
+    yourDeadwood: pokerRoom.isPokerRoom(room)
+      ? poker.handScore(hand).deadwood
       : scoring.readoutDeadwood(hand),
     canClose: canCloseNow,
     // Which of YOUR 8 cards may be the closing discard. Absent for everyone else.
     closeCards: (state.turn === viewerSeat && state.phase === 'discard')
-      ? closeCardsFor(hand, match.players[viewerSeat] ? match.players[viewerSeat].total : null, modeNow, pokerRoom.handSizeOf(room))
+      ? closeCardsFor(hand, match.players[viewerSeat] ? match.players[viewerSeat].total : null, modeNow)
       : null,
     // R24: a false close shows that player's hand to everyone until their next
     // discard (Classic) or the end of the round (Minus 10).
@@ -4223,7 +4223,7 @@ function handleApi(req, res, url) {
       if (mode === 'solo') {
         const family = canMoreBotsFor(me ? me.id : null);
         const nBots = hostLimits.soloBotsFor(body.bots, family);
-        const room = stampHost(createRoom({ mode, name: body.name, bots: nBots, lobbyToken: body.lobbyToken, deck, family: !!family, gameMode, handSize: body.handSize }));
+        const room = stampHost(createRoom({ mode, name: body.name, bots: nBots, lobbyToken: body.lobbyToken, deck, family: !!family, gameMode }));
         if (gameModes.isPoker(gameMode)) consumePokerTickets(room);
         runBotTurns(room);
         return sendJson(res, 200, { code: room.code, seatId: room.players[0].id, shareUrl: `${publicBase(req)}/?code=${room.code}` });
@@ -4232,7 +4232,7 @@ function handleApi(req, res, url) {
       // most 2 players; with it (or with coins off) up to 7. Only the host needs it.
       const size = hostLimits.checkRoomSize(body.maxPlayers, canHostBigFor(me ? me.id : null));
       if (size.error) return sendJson(res, size.status, { error: size.error, code: size.code, limit: size.limit, message: LIVE_HOST_MSG });
-      const room = stampHost(createRoom({ mode, name: body.name, bots, lobbyToken: body.lobbyToken, visibility, countdownMs: body.countdownMs, deck, maxPlayers: size.max, gameMode, handSize: body.handSize }));
+      const room = stampHost(createRoom({ mode, name: body.name, bots, lobbyToken: body.lobbyToken, visibility, countdownMs: body.countdownMs, deck, maxPlayers: size.max, gameMode }));
       // Private + bots starts immediately (no pending); others wait for the countdown.
       if (!room.pending) runBotTurns(room);
       return sendJson(res, 200, { code: room.code, seatId: room.players[0].id, shareUrl: `${publicBase(req)}/?code=${room.code}`, pending: room.pending ? pendingView(room) : null, visibility: room.visibility, maxPlayers: room.maxPlayers });
@@ -4827,7 +4827,7 @@ function handleApi(req, res, url) {
       // other seven can close. The card hits the discard now and the close is
       // committed; arranging those seven is a later confirm.
       if (body.close && !Array.isArray(body.melds)) {
-        const fivePoker = pokerRoom.isPokerRoom(room) && pokerRoom.handSizeOf(room) === 5;
+        const fivePoker = pokerRoom.isPokerRoom(room);
         if (hand.length !== (fivePoker ? 6 : scoring.HAND_SIZE + 1)) return sendJson(res, 400, { error: 'draw a card before closing' });
         const kept = hand.filter((x) => x.id !== card.id);
         const modeNow = roomGameMode(room);
@@ -4865,7 +4865,7 @@ function handleApi(req, res, url) {
           groups.push(g);
         }
         const kept = hand.filter((x) => x.id !== card.id);
-        verdict = (pokerRoom.isPokerRoom(room) && pokerRoom.handSizeOf(room) === 5)
+        verdict = pokerRoom.isPokerRoom(room)
           ? poker.validateFiveClose(kept, groups)
           : scoring.validateDeclaredClose(kept, groups, room.match.players[viewer.seat].total, roomGameMode(room));
       }
@@ -4907,7 +4907,7 @@ function handleApi(req, res, url) {
       }
       const modeNow = roomGameMode(room);
       const total = room.match.players[viewer.seat].total;
-      let verdict = (pokerRoom.isPokerRoom(room) && pokerRoom.handSizeOf(room) === 5)
+      let verdict = pokerRoom.isPokerRoom(room)
         ? poker.validateFiveClose(hand, groups)
         : scoring.validateDeclaredClose(hand, groups, total, modeNow);
       // Room UPON (Dec 28, 2026): Minus 10 Confirm can arrive with melds: []

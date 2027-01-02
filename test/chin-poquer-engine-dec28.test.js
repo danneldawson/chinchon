@@ -114,31 +114,24 @@ test('mid-hand raise forces call or fold; fold scoops without a showdown', () =>
   assert.strictEqual(run.lastShowdown.revealed, false);
 });
 
-test('showdown: lowest deadwood wins; 7-card Chinchón beats a non-Chinchón; ties split', () => {
+test('showdown: lowest deadwood wins; 5-card suited run beats a non-run; ties split', () => {
   const wrapChin = [
-    c(5, 'Copas'), c(6, 'Copas'), c(7, 'Copas'), c(10, 'Copas'),
-    c(11, 'Copas'), c(12, 'Copas'), c(1, 'Copas'),
+    c(7, 'Copas'), c(10, 'Copas'), c(11, 'Copas'), c(12, 'Copas'), c(1, 'Copas'),
   ];
-  assert.ok(isChinchon(wrapChin), 'R37 12-1 wrap is a Chinchón');
+  assert.ok(poker.isFiveCardChinchon(wrapChin), 'R37 12-1 wrap is a 5-card run');
   const wildHand = [
-    c(4, 'Copas'), c(5, 'Copas'), c(6, 'Copas'),
-    c(11, 'Oros'), c(11, 'Espadas'), c(11, 'Bastos'),
-    c(1, 'Oros'),
+    c(4, 'Copas'), c(5, 'Copas'), c(6, 'Copas'), c(1, 'Oros'), c(2, 'Bastos'),
   ];
   const wildScore = poker.handScore(wildHand);
-  assert.strictEqual(wildScore.deadwood, 0, 'R38 wild leftover still scores 0, but this hand melds the wild');
+  assert.strictEqual(wildScore.deadwood, 2, 'R38 wild leftover still scores 0');
 
   const low = [
-    c(4, 'Copas'), c(5, 'Copas'), c(6, 'Copas'),
-    c(11, 'Oros'), c(11, 'Espadas'), c(11, 'Bastos'),
-    c(2, 'Bastos'),
+    c(4, 'Copas'), c(5, 'Copas'), c(6, 'Copas'), c(2, 'Bastos'), c(3, 'Espadas'),
   ];
   const high = [
-    c(1, 'Bastos'), c(3, 'Espadas'), c(5, 'Copas'),
-    c(7, 'Oros'), c(10, 'Bastos'), c(12, 'Espadas'),
-    c(4, 'Oros'),
+    c(1, 'Bastos'), c(3, 'Espadas'), c(5, 'Copas'), c(10, 'Bastos'), c(12, 'Espadas'),
   ];
-  assert.ok(canClose(low, null, 'classic').ok);
+  assert.ok(poker.canCloseFive(low).ok);
 
   const run = poker.createRun(2);
   poker.startHand(run, 0);
@@ -173,14 +166,10 @@ test('knockout credits the pot winner when a stack hits 0', () => {
   poker.startHand(run, 0);
   playOpeningChecks(run);
   const low = [
-    c(4, 'Copas'), c(5, 'Copas'), c(6, 'Copas'),
-    c(11, 'Oros'), c(11, 'Espadas'), c(11, 'Bastos'),
-    c(2, 'Bastos'),
+    c(4, 'Copas'), c(5, 'Copas'), c(6, 'Copas'), c(2, 'Bastos'), c(1, 'Oros'),
   ];
   const high = [
-    c(1, 'Bastos'), c(3, 'Espadas'), c(5, 'Copas'),
-    c(7, 'Oros'), c(10, 'Bastos'), c(12, 'Espadas'),
-    c(4, 'Oros'),
+    c(1, 'Bastos'), c(3, 'Espadas'), c(5, 'Copas'), c(10, 'Bastos'), c(12, 'Espadas'),
   ];
   poker.showdown(run, [low, high]);
   assert.strictEqual(run.chips[1], 0);
@@ -195,8 +184,8 @@ test('a 5-hand run ends after hand 5 or when one stack remains', () => {
     assert.ok(started.ok, 'hand ' + h);
     playOpeningChecks(run);
     poker.showdown(run, [
-      [c(4, 'Copas'), c(5, 'Copas'), c(6, 'Copas'), c(11, 'Oros'), c(11, 'Espadas'), c(11, 'Bastos'), c(2, 'Bastos')],
-      [c(1, 'Bastos'), c(3, 'Espadas'), c(5, 'Copas'), c(7, 'Oros'), c(10, 'Bastos'), c(12, 'Espadas'), c(4, 'Oros')],
+      [c(4, 'Copas'), c(5, 'Copas'), c(6, 'Copas'), c(2, 'Bastos'), c(1, 'Oros')],
+      [c(1, 'Bastos'), c(3, 'Espadas'), c(5, 'Copas'), c(10, 'Bastos'), c(12, 'Espadas')],
     ]);
     const fin = poker.finishHand(run);
     if (h < 5) assert.strictEqual(fin.runOver, false);
@@ -209,7 +198,7 @@ test('a 5-hand run ends after hand 5 or when one stack remains', () => {
 test('bot betting always returns a legal action and a full bot hand can finish', () => {
   const run = poker.createRun(3);
   poker.startHand(run, 0);
-  const state = turn.startRound(3, () => 0.3);
+  const state = turn.startRound(3, () => 0.3, null, null, 5);
   let guard = 0;
   while ((run.stage === 'opening' || run.stage === 'mid') && guard < 40) {
     guard++;
@@ -236,18 +225,14 @@ test('bot betting always returns a legal action and a full bot hand can finish',
   assert.ok(guard < 40);
 });
 
-test('Classic close rules still apply, including wrap and wild value, in a poker hand score', () => {
+test('5-card close rules apply, including wrap and wild value, in a poker hand score', () => {
   const match = createMatch(['Ana', 'Beto'], 'poker');
   assert.strictEqual(match.gameMode, 'poker');
-  const wrap = [
-    c(5, 'Copas'), c(6, 'Copas'), c(7, 'Copas'), c(10, 'Copas'),
-    c(11, 'Copas'), c(12, 'Copas'), c(1, 'Copas'),
-  ];
-  assert.ok(canClose(wrap, null, 'poker').ok);
-  assert.strictEqual(poker.handScore([c(1, 'Oros'), c(2, 'Bastos'), c(3, 'Espadas'), c(4, 'Copas'), c(5, 'Oros'), c(6, 'Bastos'), c(7, 'Espadas')]).deadwood >= 0, true);
+  const wrap = [c(7, 'Copas'), c(10, 'Copas'), c(11, 'Copas'), c(12, 'Copas'), c(1, 'Copas')];
+  assert.ok(poker.canCloseFive(wrap).ok);
+  assert.strictEqual(poker.isFiveCardChinchon(wrap), true);
   const leftoverWild = poker.handScore([
-    c(2, 'Bastos'), c(3, 'Espadas'), c(4, 'Copas'), c(6, 'Oros'),
-    c(10, 'Bastos'), c(12, 'Espadas'), c(1, 'Oros'),
+    c(4, 'Copas'), c(5, 'Copas'), c(6, 'Copas'), c(2, 'Bastos'), c(1, 'Oros'),
   ]);
-  assert.strictEqual(leftoverWild.split.leftovers.some((card) => card.rank === 1 && card.suit === 'Oros') ? leftoverWild.deadwood : leftoverWild.deadwood, leftoverWild.deadwood);
+  assert.strictEqual(leftoverWild.deadwood, 2);
 });

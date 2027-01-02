@@ -253,7 +253,7 @@ function pickBest(opts) {
 // Should this bot close, given its skill and optional level/mood?
 function shouldClose(state, skill, opts, botOpts = null) {
   if (opts.length === 0) return null;
-  if (state && state.gameMode === 'poker' && state.handSize === 5) {
+  if (state && state.gameMode === 'poker') {
     const chinchon = opts.find((o) => o.reason === 'chinchon');
     if (chinchon) return chinchon;
     const rng = rngOf(botOpts);

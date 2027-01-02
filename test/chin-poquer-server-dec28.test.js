@@ -68,25 +68,25 @@ test('opening Chin-Poquer table accepts check/call and bots finish betting witho
   });
 });
 
-test('Chin-Poquer hand size defaults to 7 and a 5-card table deals 5', async () => {
+test('Chin-Poquer always deals 5, even if the client sends handSize 7', async () => {
   await H.withServer(createServer, async (base) => {
     rooms.clear();
     const host = await H.signUp(base, _internals.mailer, 'poker-hand@example.com', 'Pokerhand');
-    const seven = await H.api(base, 'POST', '/api/room/new', { mode: 'solo', name: 'Pokerhand', gameMode: 'poker', bots: 1 }, host.cookie);
-    assert.strictEqual(seven.status, 200, JSON.stringify(seven.json));
-    const sevenView = await H.api(base, 'GET', `/api/state?code=${seven.json.code}&seat=${seven.json.seatId}`, null, host.cookie);
-    assert.strictEqual(sevenView.json.handSize, 7);
-    assert.strictEqual(sevenView.json.yourHand.length, 7);
-    assert.strictEqual(rooms.get(seven.json.code).pokerHandSize, 7);
+    const plain = await H.api(base, 'POST', '/api/room/new', { mode: 'solo', name: 'Pokerhand', gameMode: 'poker', bots: 1 }, host.cookie);
+    assert.strictEqual(plain.status, 200, JSON.stringify(plain.json));
+    const plainView = await H.api(base, 'GET', `/api/state?code=${plain.json.code}&seat=${plain.json.seatId}`, null, host.cookie);
+    assert.strictEqual(plainView.json.handSize, 5);
+    assert.strictEqual(plainView.json.yourHand.length, 5);
+    assert.strictEqual(rooms.get(plain.json.code).pokerHandSize, 5);
 
-    const five = await H.api(base, 'POST', '/api/room/new', { mode: 'solo', name: 'Pokerhand', gameMode: 'poker', bots: 1, handSize: 5 }, host.cookie);
-    assert.strictEqual(five.status, 200, JSON.stringify(five.json));
-    const fiveView = await H.api(base, 'GET', `/api/state?code=${five.json.code}&seat=${five.json.seatId}`, null, host.cookie);
-    assert.strictEqual(fiveView.json.handSize, 5);
-    assert.strictEqual(fiveView.json.yourHand.length, 5);
-    assert.strictEqual(fiveView.json.poker.handSize, 5);
-    assert.strictEqual(rooms.get(five.json.code).state.hands[0].length, 5);
-    assert.strictEqual(rooms.get(five.json.code).cardDeck, 'classic');
+    const forced = await H.api(base, 'POST', '/api/room/new', { mode: 'solo', name: 'Pokerhand', gameMode: 'poker', bots: 1, handSize: 7 }, host.cookie);
+    assert.strictEqual(forced.status, 200, JSON.stringify(forced.json));
+    const forcedView = await H.api(base, 'GET', `/api/state?code=${forced.json.code}&seat=${forced.json.seatId}`, null, host.cookie);
+    assert.strictEqual(forcedView.json.handSize, 5);
+    assert.strictEqual(forcedView.json.yourHand.length, 5);
+    assert.strictEqual(forcedView.json.poker.handSize, 5);
+    assert.strictEqual(rooms.get(forced.json.code).state.hands[0].length, 5);
+    assert.strictEqual(rooms.get(forced.json.code).cardDeck, 'classic');
   });
 });
 
