@@ -66,8 +66,8 @@ function headingIndex(html, tag, heading) {
 
 test('in-game Rules render separate mode cards in Classic, Minus 10, Chinchon, One Killer Round, Smoking Break order', () => {
   const { en, es } = appRules();
-  assert.deepEqual(modesOf(en), ['Classic Mode', 'Minus 10 Mode', 'Chinchon Mode', 'One Killer Round', 'Smoking Break Mode']);
-  assert.deepEqual(modesOf(es), ['Modo Clasico:', 'Modo Menos 10:', 'Modo Chinchon:', 'Modo Ronda Mortal:', 'Modo Pausa de Cigarro:']);
+  assert.deepEqual(modesOf(en), ['Classic Mode', 'Minus 10 Mode', 'Chinchon Mode', 'One Killer Round', 'Smoking Break Mode', 'Chin-Poquer']);
+  assert.deepEqual(modesOf(es), ['Modo Clasico:', 'Modo Menos 10:', 'Modo Chinchon:', 'Modo Ronda Mortal:', 'Modo Pausa de Cigarro:', 'Chin-Poquer:']);
   assert.match(INDEX, /id="gameplay-rules"/);
   assert.match(APP, /className = 'rules-mode'/);
   assert.match(CSS, /\.rules-mode \{/);

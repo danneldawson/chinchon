@@ -35,10 +35,13 @@ test('homepage has a single H1, the new title, and the new meta description', ()
   assert.match(h1s[0], /<h1 id="title">Play Chinchón Online<\/h1>/);
   assert.match(HTML, /<title>Play Chinchón Online — Spanish Card Game in Your Browser<\/title>/);
   assert.match(HTML, /<meta name="description" content="Play Chinchón in your browser against bots or with friends\. Start as a guest with no account, or learn the Spanish card game with a guided tutorial\." \/>/);
-  assert.doesNotMatch(HTML, /Chin-Poquer/);
   assert.doesNotMatch(HTML, /Yearly Pass|Premium Pass|Yearly/);
   const guide = HTML.slice(HTML.indexOf('id="home-guide"'), HTML.indexOf('</article>', HTML.indexOf('id="home-guide"')));
   assert.doesNotMatch(guide, /\$8\.99/);
+  assert.doesNotMatch(guide, /Chin-Poquer/);
+  assert.doesNotMatch(h1s[0], /Chin-Poquer/);
+  assert.doesNotMatch(HTML, /<title>[^<]*Chin-Poquer/);
+  assert.doesNotMatch(HTML, /<meta name="description"[^>]*Chin-Poquer/);
 });
 
 test('crawlable guide is in the initial HTML, not hidden by CSS or JS, and includes the annotated hand plus real links', () => {

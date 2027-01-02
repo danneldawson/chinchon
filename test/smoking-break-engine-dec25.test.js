@@ -89,6 +89,6 @@ test('catalog descriptions cover every mode so a later mode can plug in', () => 
   assert.match(modes.descriptions('smokingBreak').en, /starts on your turn/);
   assert.match(modes.descriptions('oneKillerRound').en, /1 round/);
   assert.match(modes.descriptions('oneKillerRound').en, /Premier Pass to host/);
-  const extra = modes.extraRulesCards(['Classic Mode', 'Minus 10 Mode', 'Chinchon Mode', 'One Killer Round', 'Smoking Break Mode']);
+  const extra = modes.extraRulesCards(['Classic Mode', 'Minus 10 Mode', 'Chinchon Mode', 'One Killer Round', 'Smoking Break Mode', 'Chin-Poquer']);
   assert.deepStrictEqual(extra, []);
 });

@@ -62,6 +62,13 @@ const RULES_EN = [
       { title: 'Rules', body: 'Smoking Break uses Classic rules with a 17-second turn clock that starts when it is your turn (auto-plays on timeout), out at 51 — fast-paced turns. Premier Pass to host; anyone can join by invite or Quick Play.' },
     ],
   },
+  {
+    id: 'poker',
+    mode: 'Chin-Poquer',
+    sections: [
+      { title: 'Rules', body: 'Chin-Poquer is a 5-hand ticket run. Every player starts with 1,000 play chips (never Coins). Each hand antes 50, then an opening bet, then normal Chinchón turns with one mid-hand raise. Each player holds 5 cards. A legal close is a showdown: lowest leftover wins the pot; a 5-card same-suit run beats any other close. Runs may wrap 12 to 1, and the wild 1 of Oros scores 0. Free for signed-up accounts: 3 tickets a day.' },
+    ],
+  },
 ];
 
 const RULES_ES = [
@@ -106,6 +113,13 @@ const RULES_ES = [
     mode: 'Modo Pausa de Cigarro',
     sections: [
       { title: 'Reglas', body: 'Pausa de Cigarro usa las reglas clásicas, con un reloj de 17 segundos por turno que empieza cuando es tu turno (juega solo al acabarse el tiempo), y quedas fuera a 51 — turnos de ritmo rápido. Hace falta el Pase Premier para organizar; cualquiera puede unirse por invitación o Partida rápida.' },
+    ],
+  },
+  {
+    id: 'poker',
+    mode: 'Chin-Poquer',
+    sections: [
+      { title: 'Reglas', body: 'Chin-Poquer es una carrera de 5 manos con ticket. Cada jugador empieza con 1.000 fichas de juego (nunca monedas). Cada mano pone un ante de 50, luego una apuesta de apertura y turnos normales de Chinchón con una subida a mitad de mano. Cada jugador tiene 5 cartas. Un cierre legal es el showdown: el sobrante más bajo gana el bote; una escalera de 5 cartas del mismo palo gana a cualquier otro cierre. Las escaleras pueden pasar del 12 al 1, y el 1 de Oros comodín vale 0. Gratis para cuentas registradas: 3 tickets al día.' },
     ],
   },
 ];

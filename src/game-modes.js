@@ -17,6 +17,7 @@ const MINUS10 = 'minus10';
 const CHINCHON = 'chinchon';
 const ONE_KILLER_ROUND = 'oneKillerRound';
 const SMOKING_BREAK = 'smokingBreak';
+const POKER = 'poker';
 
 const CLASSIC_ELIMINATION = 101;
 const MINUS10_ELIMINATION = 51;
@@ -34,6 +35,7 @@ function normalize(mode) {
   if (mode === CHINCHON) return CHINCHON;
   if (mode === ONE_KILLER_ROUND) return ONE_KILLER_ROUND;
   if (mode === SMOKING_BREAK) return SMOKING_BREAK;
+  if (mode === POKER) return POKER;
   return CLASSIC;
 }
 
@@ -51,6 +53,10 @@ function isOneKillerRound(mode) {
 
 function isSmokingBreak(mode) {
   return normalize(mode) === SMOKING_BREAK;
+}
+
+function isPoker(mode) {
+  return normalize(mode) === POKER;
 }
 
 // Chinchon mode and One Killer Round share the 7-card close gate.
@@ -198,6 +204,20 @@ const MODE_COPY = Object.freeze({
       publicEs: 'Reglas clásicas con reloj de 17 segundos por turno que empieza cuando es tu turno (juega solo al acabarse el tiempo), fuera a 51 — turnos de ritmo rápido. Hace falta el Pase Premier para organizar; cualquiera puede unirse por invitación o Partida rápida.',
     },
   },
+  [POKER]: {
+    labels: { en: 'Chin-Poquer', es: 'Chin-Poquer' },
+    rulesHeadings: { en: 'Chin-Poquer', es: 'Chin-Poquer:', publicEn: 'Chin-Poquer', publicEs: 'Chin-Poquer' },
+    descriptions: {
+      en: '5-hand ticket run: 1,000 chips, ante 50, opening bets, one mid-hand raise, lowest leftover wins the pot. 3 free tickets a day.',
+      es: 'Carrera de 5 manos con ticket: 1.000 fichas, ante 50, apuestas de apertura, una subida a mitad de mano, el sobrante mas bajo gana el bote. 3 tickets gratis al dia.',
+    },
+    rulesSummary: {
+      en: 'Chin-Poquer is a 5-hand ticket run. Every player starts with 1,000 play chips (never Coins). Each hand antes 50, then an opening bet, then normal Chinchón turns with one mid-hand raise. Each player holds 5 cards. A legal close is a showdown: lowest leftover wins the pot; a 5-card same-suit run beats any other close. Free for signed-up accounts: 3 tickets a day.',
+      es: 'Chin-Poquer es una carrera de 5 manos con ticket. Cada jugador empieza con 1.000 fichas de juego (nunca monedas). Cada mano pone un ante de 50, luego una apuesta de apertura y turnos normales de Chinchon con una subida a mitad de mano. Cada jugador tiene 5 cartas. Un cierre legal es el showdown: el sobrante mas bajo gana el bote; una escalera de 5 cartas del mismo palo gana a cualquier otro cierre. Gratis para cuentas registradas: 3 tickets al dia.',
+      publicEn: 'Chin-Poquer is a 5-hand ticket run. Every player starts with 1,000 play chips (never Coins). Each hand antes 50, then an opening bet, then normal Chinchón turns with one mid-hand raise. Each player holds 5 cards. A legal close is a showdown: lowest leftover wins the pot; a 5-card same-suit run beats any other close. Free for signed-up accounts: 3 tickets a day.',
+      publicEs: 'Chin-Poquer es una carrera de 5 manos con ticket. Cada jugador empieza con 1.000 fichas de juego (nunca monedas). Cada mano pone un ante de 50, luego una apuesta de apertura y turnos normales de Chinchón con una subida a mitad de mano. Cada jugador tiene 5 cartas. Un cierre legal es el showdown: el sobrante más bajo gana el bote; una escalera de 5 cartas del mismo palo gana a cualquier otro cierre. Gratis para cuentas registradas: 3 tickets al día.',
+    },
+  },
 });
 
 function modeIds() {
@@ -242,6 +262,7 @@ function catalog() {
     turnSeconds: hasTurnClock(id) ? TURN_SECONDS : null,
     needsPass: id === SMOKING_BREAK || id === ONE_KILLER_ROUND,
     needsUnlock: id === MINUS10 || id === CHINCHON,
+    freeAccount: id === POKER,
   }));
 }
 
@@ -272,6 +293,7 @@ module.exports = {
   CHINCHON,
   ONE_KILLER_ROUND,
   SMOKING_BREAK,
+  POKER,
   CLASSIC_ELIMINATION,
   MINUS10_ELIMINATION,
   CHINCHON_ELIMINATION,
@@ -285,6 +307,7 @@ module.exports = {
   isChinchonMode,
   isOneKillerRound,
   isSmokingBreak,
+  isPoker,
   needsChinchonClose,
   eliminationScore,
   lastTwoTiebreak,
@@ -300,6 +323,7 @@ module.exports = {
   allowLayoffs,
   layoffTurns,
   hasTurnClock,
+  isPokerMode: isPoker,
   MODE_COPY,
   modeIds,
   labels,

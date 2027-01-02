@@ -24,6 +24,9 @@ const turn = require('./src/turn');
 const scoring = require('./src/scoring');
 const matchMod = require('./src/match');
 const gameModes = require('./src/game-modes');
+const poker = require('./src/poker');
+const pokerRoom = require('./src/poker-room');
+const pokerStoreMod = require('./src/poker-store');
 const bot = require('./src/bot');
 const layoffInteractive = require('./src/layoff-interactive');
 const steps = require('./src/steps');
@@ -55,6 +58,7 @@ const suspensionsMod = require('./src/suspensions');
 const suspensions = suspensionsMod.createSuspensionStore({ file: suspensionsMod.suspensionsFileFromEnv() });
 const adminAuth = require('./src/admin-auth').createAdminAuth();
 const accounts = accountsMod.createStore({ file: accountsMod.accountsFileFromEnv(), testLevels: accountsMod.testLevelsFromEnv(), suspensions });
+const pokerStore = pokerStoreMod.createPokerStore({ file: pokerStoreMod.pokerFileFromEnv() });
 const announcements = announcementsMod.createStore({ file: announcementsMod.announcementsFileFromEnv() });
 if (announcements.file) announcements.load();
 const promoCodes = promoCodesMod.createStore({ file: promoCodesMod.promoCodesFileFromEnv() });
@@ -714,6 +718,12 @@ function startFreshMatch(room) {
   room.pending = null;
   room.started = true;
   room.startedAt = Date.now();
+  if (gameModes.isPoker(roomGameMode(room))) {
+    room.cardDeck = 'classic';
+    pokerRoom.startMatch(room);
+    consumePokerTickets(room);
+    pokerRoom.beginHand(room, { dealRng });
+  }
   lobbySystem(`Room ${room.code} started.`, room.code);
   runBotTurns(room);
   return true;
@@ -743,7 +753,14 @@ function startPendingMatch(room) {
   room.startedAt = Date.now();
   room.started = true;
   room.recentTakenRanks = [];
+  room.pokerPersisted = false;
   rollRoomBotMoods(room);
+  if (gameModes.isPoker(roomGameMode(room))) {
+    room.cardDeck = 'classic';
+    pokerRoom.startMatch(room);
+    consumePokerTickets(room);
+    pokerRoom.beginHand(room, { dealRng });
+  }
   // Chat is kept across rematches (same room, same players) — no clearing.
   lobbySystem(`Room ${room.code} started a new match.`, room.code);
   runBotTurns(room);
@@ -862,6 +879,16 @@ function cardDeckOf(value) {
   return isCardDeck(value) ? value : DEFAULT_CARD_DECK;
 }
 
+// Chin-Poquer Phase 1: this mode always uses the Classic deck.
+function deckForGameMode(gameMode, deck) {
+  return gameModes.isPoker(gameMode) ? 'classic' : cardDeckOf(deck);
+}
+
+function roomCardDeck(room) {
+  if (room && gameModes.isPoker(room.gameMode || (room.match && room.match.gameMode))) return 'classic';
+  return cardDeckOf(room && room.cardDeck);
+}
+
 function hispaniaBackOf(value) {
   return HISPANIA_BACKS.includes(value) ? value : null;
 }
@@ -950,6 +977,38 @@ const GAME_MODES_MSG = Object.freeze({
   en: 'Minus 10 and Chinchon need "Extra Game Modes" (in the shop, Extras). Classic is free.',
   es: 'Menos 10 y Chinchon necesitan "Modos de Juego" (en la tienda, Extras). Clasico es gratis.',
 });
+const POKER_GUEST_MSG = Object.freeze({
+  en: 'Sign up for a free account to play Chin-Poquer with free Tickets and Chips.',
+  es: 'Crea una cuenta gratis para jugar Chin-Poquer con tickets y fichas gratis.',
+});
+const POKER_TICKETS_MSG = Object.freeze({
+  en: "Out of today's free tickets — refills tomorrow.",
+  es: 'Se acabaron los tickets gratis de hoy — se recargan manana.',
+});
+function pokerStartGate(me) {
+  if (!me) return { status: 403, error: 'needs account', code: 'needs-account', message: POKER_GUEST_MSG };
+  const st = accounts.pokerStatus(me.id);
+  if (!st || st.tickets < 1) return { status: 403, error: 'no tickets', code: 'no-tickets', message: POKER_TICKETS_MSG, tickets: 0 };
+  return null;
+}
+function consumePokerTickets(room) {
+  if (!room || room.pokerTicketsConsumed) return;
+  for (const p of room.players || []) {
+    if (!p || p.isBot || !p.accountId) continue;
+    accounts.consumePokerTicket(p.accountId);
+  }
+  room.pokerTicketsConsumed = true;
+}
+function pokerExtrasFor(viewer) {
+  const accountId = viewer && viewer.accountId;
+  const st = accountId ? accounts.pokerStatus(accountId) : null;
+  return {
+    tickets: st,
+    leaderboard: pokerStore.top(),
+    personal: st,
+    careerKnockouts: st ? st.knockouts : 0,
+  };
+}
 const SMOKING_BREAK_MSG = Object.freeze({
   en: 'Smoking Break needs Premier Pass. Anyone can join a Smoking Break table.',
   es: 'Pausa de Cigarro necesita el Pase Premier. Cualquiera puede unirse a una mesa de Pausa de Cigarro.',
@@ -1216,8 +1275,9 @@ function turnClockView(room, now = Date.now(), opts = {}) {
 }
 
 function createRoom({ mode, name, bots, lobbyToken, visibility, countdownMs, deck, maxPlayers, family, gameMode }) {
-  const cardDeck = cardDeckOf(deck);
   const rulesMode = gameModes.normalize(gameMode);
+  const pokerHandSize = gameModes.isPoker(rulesMode) ? poker.HAND_SIZE : 7;
+  const cardDeck = deckForGameMode(rulesMode, deck);
   const code = makeCode();
   const players = [];
 
@@ -1236,8 +1296,12 @@ function createRoom({ mode, name, bots, lobbyToken, visibility, countdownMs, dec
     const match = matchMod.createMatch(players.map((p) => p.name), rulesMode);
     const state = turn.startRound(players.length, dealRng);
     state.gameMode = rulesMode;
-    const room = { code, mode, gameMode: rulesMode, players, match, state, started: true, startedAt: Date.now(), hostId: host.id, chat: [], pending: null, banned: [], visibility: 'private', cardDeck, openHosted: false, createdAt: Date.now(), recentTakenRanks: [] };
+    const room = { code, mode, gameMode: rulesMode, pokerHandSize, players, match, state, started: true, startedAt: Date.now(), hostId: host.id, chat: [], pending: null, banned: [], visibility: 'private', cardDeck, openHosted: false, createdAt: Date.now(), recentTakenRanks: [] };
     rotateHispaniaBack(room);
+    if (gameModes.isPoker(rulesMode)) {
+      pokerRoom.startMatch(room);
+      pokerRoom.beginHand(room, { dealRng });
+    }
     rooms.set(code, room);
     return room;
   }
@@ -1259,7 +1323,7 @@ function createRoom({ mode, name, bots, lobbyToken, visibility, countdownMs, dec
   const until = Date.now() + (countdownMs || MULTI_COUNTDOWN_MS);
   pending = { until, hold: false, hostName: host.name, startedBy: host.id, type: 'fresh', visibility: vis };
 
-  const room = { code, mode, gameMode: rulesMode, players, match, state, started, startedAt, hostId: host.id, chat: [], pending, banned: [], visibility: vis, cardDeck, openHosted: true, createdAt: Date.now() };
+  const room = { code, mode, gameMode: rulesMode, pokerHandSize, players, match, state, started, startedAt, hostId: host.id, chat: [], pending, banned: [], visibility: vis, cardDeck, openHosted: true, createdAt: Date.now() };
   // R54: the most players this room takes (set by /api/room/new from the host's
   // live host unlock). Rooms without it (tables, older saves) keep the cap of 7.
   if (maxPlayers) room.maxPlayers = maxPlayers;
@@ -1277,14 +1341,32 @@ function runBotTurns(room) {
     syncTotals(room);
     let guard = 0;
     let noStockStreak = 0;
+    if (pokerRoom.isPokerRoom(room)) {
+      pokerRoom.runBettingBots(room);
+      if (room.poker && room.poker.stage === 'showdown') return;
+      if (room.match && room.match.gameOver) return;
+    }
     while (state && (state.phase === 'draw' || state.phase === 'discard') && guard < 500) {
       guard++;
+      if (pokerRoom.bettingNow(room)) {
+        pokerRoom.runBettingBots(room);
+        if (pokerRoom.bettingNow(room)) return;
+        if (room.poker && room.poker.stage === 'showdown') return;
+      }
+      if (pokerRoom.isPokerRoom(room) && room.poker && room.poker.stage !== 'play') return;
       const seat = state.turn;
       const p = players[seat];
       // A dropped human covered by a stand-in (see evaluateStandIn) plays here
       // exactly like a bot: same engine calls, so every ruling applies.
       if (!p || !(p.isBot || p.standIn)) return; // hand back to a human
-      if (seatIsOut(room, seat)) { state.turn = turn.nextActiveTurn(state); continue; }
+      if (seatIsOut(room, seat) || pokerRoom.skippedSeat(room, seat)) { state.turn = turn.nextActiveTurn(state); continue; }
+      if (pokerRoom.isPokerRoom(room) && state.phase === 'draw') {
+        pokerRoom.maybeBotMidRaise(room, seat);
+        if (pokerRoom.bettingNow(room)) {
+          pokerRoom.runBettingBots(room);
+          if (pokerRoom.bettingNow(room) || (room.poker && room.poker.stage === 'showdown')) return;
+        }
+      }
 
       const bOpts = botOptsFor(room, p);
       // Bot draw. Recorded after it happens; the turn itself is not delayed.
@@ -1313,7 +1395,8 @@ function runBotTurns(room) {
     // If the round just closed, set up an interactive lay-off (Slice 2). Bots
     // auto-play their lay-off turns; humans act via /api/layoff/*.
     if (state && state.phase === 'closed') {
-      beginLayoffForRoom(room);
+      if (pokerRoom.isPokerRoom(room)) pokerRoom.resolveClose(room, accounts);
+      else beginLayoffForRoom(room);
     }
     // If a lay-off is in progress and it's a bot's turn, auto-play it.
     if (room.layoff && room.layoff.phase === 'layoff') {
@@ -1362,6 +1445,7 @@ function othersLive(room, seat, now = Date.now()) {
 function actingSeat(room) {
   const st = room.state;
   if (!room.started || !st || (room.match && room.match.gameOver)) return null;
+  if (pokerRoom.bettingNow(room)) return room.poker.toAct;
   if (st.phase === 'draw' || st.phase === 'discard') return st.turn;
   if (st.phase === 'arrange' && st.closerIndex != null) return st.closerIndex;
   if (st.phase === 'layoff' && room.layoff && room.layoff.phase === 'layoff') return layoffInteractive.currentPlayer(room.layoff);
@@ -1956,6 +2040,10 @@ function startPersistence() {
 // laid out themselves (room.pendingCloseChoice, a validated declaration) when a
 // human closed; bots fall back to the engine's split.
 function beginLayoffForRoom(room) {
+  if (pokerRoom.isPokerRoom(room)) {
+    pokerRoom.resolveClose(room, accounts);
+    return;
+  }
   const { state, players } = room;
   const active = playingSeats(room);
   const chosen = room.pendingCloseChoice || null;
@@ -2196,6 +2284,11 @@ function recordMonthlyMatch(room, key, awards) {
 function awardMatchXp(room) {
   const match = room.match;
   if (!match || !match.gameOver || match.xp) return match && match.xp;
+  if (pokerRoom.isPokerRoom(room)) {
+    pokerRoom.persistRun(room, accounts, pokerStore);
+    match.xp = [];
+    return match.xp;
+  }
   const key = `${room.code}:${room.startedAt || 0}`;
   // Tiebreak crowns the winner and writes no lifetime or monthly XP.
   if (room.potmTiebreak) {
@@ -2270,6 +2363,15 @@ function continueRound(room) {
   if (!room.state || room.state.phase !== 'roundEnd') return false;
   room.state.phase = 'over';
   room.roundEndAt = null;
+  if (pokerRoom.isPokerRoom(room)) {
+    pokerRoom.continueAfterShowdown(room);
+    if (room.match && room.match.gameOver) {
+      pokerRoom.persistRun(room, accounts, pokerStore);
+    } else {
+      runBotTurns(room);
+    }
+    return true;
+  }
   maybeRedeal(room);
   return true;
 }
@@ -2317,6 +2419,14 @@ function rigHand(state, seat, cardIds) {
 // discard is tried. It uses allCloseSplits, the most permissive check, so the
 // button never hides a close the declared-close validator would accept.
 function closeAvailable(hand, total = null, mode = null) {
+  if (gameModes.isPoker(mode)) {
+    if (!Array.isArray(hand) || hand.length !== 6) return false;
+    for (let i = 0; i < hand.length; i++) {
+      const kept = [...hand.slice(0, i), ...hand.slice(i + 1)];
+      if (poker.canCloseFive(kept).ok) return true;
+    }
+    return false;
+  }
   if (!Array.isArray(hand) || hand.length !== scoring.HAND_SIZE + 1) return false;
   // Minus 10: Close is always offered on the discard turn. The player decides.
   if (gameModes.closeAlwaysAvailable(mode)) return true;
@@ -2331,6 +2441,15 @@ function closeAvailable(hand, total = null, mode = null) {
 // throwing that card does not leave a legal close of the other seven. No meld
 // lists. null unless this is an 8-card discard turn.
 function closeCardsFor(hand, total = null, mode = null) {
+  if (gameModes.isPoker(mode)) {
+    if (!Array.isArray(hand) || hand.length !== 6) return null;
+    return hand.map((card) => {
+      const kept = hand.filter((c) => c.id !== card.id);
+      const check = poker.canCloseFive(kept);
+      if (check.ok) return { id: card.id, ok: true };
+      return { id: card.id, ok: false, reason: 'no' };
+    });
+  }
   if (!Array.isArray(hand) || hand.length !== scoring.HAND_SIZE + 1) return null;
   return hand.map((card) => {
     if (gameModes.closeAlwaysAvailable(mode)) return { id: card.id, ok: true };
@@ -2408,6 +2527,9 @@ function serialize(room, seatId, since, clockOpts) {
   const { state, match, players } = room;
   if (room.gone) return { gone: true, code: room.code };
   noteGameOver(room);
+  if (room.match && room.match.gameOver && pokerRoom.isPokerRoom(room)) {
+    pokerRoom.persistRun(room, accounts, pokerStore);
+  }
   if (!state) {
       const viewer = roomViewer(room, seatId);
       // No seat (or an unknown one) sees no private cards: -1 matches nobody.
@@ -2459,7 +2581,7 @@ function serialize(room, seatId, since, clockOpts) {
         gameMode: roomGameMode(room),
         eliminationScore: roomEliminationScore(room),
         ...xpWinView(roomGameMode(room), room),
-        cardDeck: cardDeckOf(room.cardDeck),
+        cardDeck: roomCardDeck(room),
         hispaniaBack: hispaniaBackView(room),
         unlockedDecks: unlockedDecksFor(viewer),
         visibility: room.visibility || 'private', // always 'private' for new rooms (R48); older saved rooms may say 'public'
@@ -2550,6 +2672,9 @@ function serialize(room, seatId, since, clockOpts) {
     exposed: !!exposedHandFor(room, i),
     // Face-up cards for a currently exposed hand. Hidden hands stay hidden.
     exposedHand: (i !== viewerSeat && exposedHandFor(room, i)) ? exposedHandFor(room, i) : null,
+    chips: room.poker ? room.poker.chips[i] : null,
+    folded: !!(room.poker && room.poker.folded[i]),
+    allIn: !!(room.poker && room.poker.allIn[i]),
   }));
 
   const modeNow = roomGameMode(room);
@@ -2595,6 +2720,7 @@ function serialize(room, seatId, since, clockOpts) {
     mode: room.mode,
     gameMode: modeNow,
     gameModeLabel: gameModes.labels(modeNow),
+    handSize: pokerRoom.isPokerRoom(room) ? poker.HAND_SIZE : 7,
     shuffledPlay: !!room.shuffledPlay,
     eliminationScore: roomEliminationScore(room),
     ...xpWinView(modeNow, room),
@@ -2605,7 +2731,7 @@ function serialize(room, seatId, since, clockOpts) {
     winXp: room.shuffledPlay && shuffledPlay.isWinXpTier(room.winXp) ? room.winXp : null,
     abandonXp: room.shuffledPlay ? shuffledPlay.ABANDON_XP : null,
     ...shuffledReshuffleView(room, viewer),
-    cardDeck: cardDeckOf(room.cardDeck),
+    cardDeck: roomCardDeck(room),
     hispaniaBack: hispaniaBackView(room),
     unlockedDecks: unlockedDecksFor(viewer),
     started: room.started,
@@ -2637,8 +2763,13 @@ function serialize(room, seatId, since, clockOpts) {
     ...pauseView(room),
     ...turnClockView(room, Date.now(), clockOpts),
     phase: state.phase,
-    turnSeat: state.turn,
-    isYourTurn: !soloPauseActive(room) && (state.turn === viewerSeat && (state.phase === 'draw' || state.phase === 'discard' || state.phase === 'arrange') || layoffYourTurn),
+    turnSeat: pokerRoom.bettingNow(room) ? room.poker.toAct : state.turn,
+    isYourTurn: !soloPauseActive(room) && (
+      (pokerRoom.bettingNow(room) && room.poker.toAct === viewerSeat)
+      || (state.turn === viewerSeat && (state.phase === 'draw' || state.phase === 'discard' || state.phase === 'arrange') && pokerRoom.canPlayCards(room))
+      || layoffYourTurn
+    ),
+    poker: pokerRoom.view(room, viewerSeat, pokerExtrasFor(viewer)),
     layoff: layoffView,
     stockCount: state.stock.length,
     lastReshuffle: room.lastReshuffle || 0,
@@ -2648,7 +2779,9 @@ function serialize(room, seatId, since, clockOpts) {
     discardHistory: state.discard.slice(-DISCARD_HISTORY_N),
     yourHand: hand,
     lastDrawnId: state.lastDrawn ? state.lastDrawn.id : null,
-    yourDeadwood: scoring.readoutDeadwood(hand),
+    yourDeadwood: pokerRoom.isPokerRoom(room)
+      ? poker.handScore(hand).deadwood
+      : scoring.readoutDeadwood(hand),
     canClose: canCloseNow,
     // Which of YOUR 8 cards may be the closing discard. Absent for everyone else.
     closeCards: (state.turn === viewerSeat && state.phase === 'discard')
@@ -2683,6 +2816,9 @@ function serialize(room, seatId, since, clockOpts) {
         standIn: !!pc.standIn,
         connected,
         spectator: !!pc.spectator,
+        chips: room.poker ? room.poker.chips[i] : null,
+        folded: !!(room.poker && room.poker.folded[i]),
+        allIn: !!(room.poker && room.poker.allIn[i]),
       };
     }),
     chat: roomChatOut(room),
@@ -3051,6 +3187,8 @@ function handleAuth(req, res, p, method) {
       return sendJson(res, 200, {
         signedIn: true, account: { ...account, goldenCrown: wearsGoldenCrown(a.id), podiumMedal: podiumMedal(a.id) }, ...podiumPayload(), unlockedDecks: unlockedDecksFor({ accountId: a.id }),
         coins: coinsEnabled() ? coins.balance(a.id) : null,
+        poker: accounts.pokerStatus(a.id),
+        pokerLeaderboard: pokerStore.top(),
         membership: { active: st.active, status: st.status, renewsAt: st.renewsAt, endsAt: st.endsAt },
       });
     }
@@ -4062,8 +4200,14 @@ function handleApi(req, res, url) {
       }
       if (!me && guestNameTaken(req, body.name)) return sendJson(res, 400, { error: 'name-registered', message: NAME_REGISTERED_MSG });
       if (me) body.name = me.name; // a signed-in player always plays as their account name
-      const deck = requestedDeckForNewHost(body.deck, me ? { accountId: me.id } : null);
       const gameMode = gameModes.normalize(body.gameMode);
+      const deck = gameModes.isPoker(gameMode)
+        ? 'classic'
+        : requestedDeckForNewHost(body.deck, me ? { accountId: me.id } : null);
+      if (gameModes.isPoker(gameMode)) {
+        const gate = pokerStartGate(me);
+        if (gate) return sendJson(res, gate.status, gate);
+      }
       // Classic is free. Minus 10 and Chinchon need the host's pack; joiners do not.
       if (hostLimits.modeNeedsUnlock(gameMode) && !canExtraModesFor(me ? me.id : null)) {
         return sendJson(res, 403, { error: 'needs the game modes pack', code: 'needs-game-modes', message: GAME_MODES_MSG });
@@ -4080,6 +4224,7 @@ function handleApi(req, res, url) {
         const family = canMoreBotsFor(me ? me.id : null);
         const nBots = hostLimits.soloBotsFor(body.bots, family);
         const room = stampHost(createRoom({ mode, name: body.name, bots: nBots, lobbyToken: body.lobbyToken, deck, family: !!family, gameMode }));
+        if (gameModes.isPoker(gameMode)) consumePokerTickets(room);
         runBotTurns(room);
         return sendJson(res, 200, { code: room.code, seatId: room.players[0].id, shareUrl: `${publicBase(req)}/?code=${room.code}` });
       }
@@ -4111,6 +4256,10 @@ function handleApi(req, res, url) {
     return withRoom((body, room) => {
       // Reserve ".Bot" usernames for our official bots only.
       const me = requestAccount(req);
+      if (gameModes.isPoker(roomGameMode(room))) {
+        const gate = pokerStartGate(me);
+        if (gate) return sendJson(res, gate.status, gate);
+      }
       if (me) body.name = me.name;
       // A bot's name never takes or reclaims a seat (bots are never reclaimed).
       if (!me && body.name && isBotName(body.name)) return sendJson(res, 400, guestNameError(body.name) || { error: NAME_MSGS['name-bot'].en, code: 'name-bot', message: NAME_MSGS['name-bot'] });
@@ -4526,6 +4675,10 @@ function handleApi(req, res, url) {
         return sendJson(res, 403, { error: 'only the host can choose the deck' });
       }
       if (room.started) return sendJson(res, 403, { error: 'the deck is locked once the game starts' });
+      if (gameModes.isPoker(roomGameMode(room))) {
+        room.cardDeck = 'classic';
+        return sendJson(res, 200, { ok: true, cardDeck: 'classic', hispaniaBack: null });
+      }
       if (!isCardDeck(body.deck)) return sendJson(res, 400, { error: 'invalid deck' });
       if (!unlockedDecksFor(viewer).includes(body.deck)) {
         return sendJson(res, 400, { error: 'deck not unlocked' });
@@ -4596,10 +4749,32 @@ function handleApi(req, res, url) {
       return sendJson(res, 200, serialize(room, viewer.id));
     });
   }
+  if (method === 'GET' && p === '/api/poker/me') {
+    const me = requestAccount(req);
+    if (!me) return sendJson(res, 200, { signedIn: false, tickets: null, leaderboard: pokerStore.top() });
+    return sendJson(res, 200, { signedIn: true, ...accounts.pokerStatus(me.id), leaderboard: pokerStore.top() });
+  }
+  if (method === 'POST' && p === '/api/poker/act') {
+    return withRoomState((body, room) => {
+      if (!pokerRoom.isPokerRoom(room)) return sendJson(res, 400, { error: 'not Chin-Poquer' });
+      const viewer = room.players.find((pl) => pl.id === body.seat);
+      if (!viewer) return sendJson(res, 403, { error: 'not in this room' });
+      let result;
+      if (body.action === 'midraise') result = pokerRoom.applyMidRaise(room, viewer.seat, body.size);
+      else result = pokerRoom.applyAction(room, viewer.seat, body);
+      if (!result || !result.ok) return sendJson(res, 400, { error: (result && result.reason) || 'illegal action' });
+      if (room.poker && room.poker.stage === 'showdown') pokerRoom.settleShowdownPause(room);
+      runBotTurns(room);
+      if (room.match && room.match.gameOver) pokerRoom.persistRun(room, accounts, pokerStore);
+      return sendJson(res, 200, serialize(room, viewer.id));
+    });
+  }
+
   if (method === 'POST' && p === '/api/draw') {
     return withRoomState((body, room) => {
       const viewer = room.players.find((pl) => pl.id === body.seat);
       if (!viewer || room.state.turn !== viewer.seat || seatIsOut(room, viewer.seat)) return sendJson(res, 400, { error: 'not your turn' });
+      if (pokerRoom.isPokerRoom(room) && !pokerRoom.canPlayCards(room)) return sendJson(res, 400, { error: 'betting first' });
       if (room.state.phase !== 'draw') return sendJson(res, 400, { error: 'not the draw phase' });
       const fromDiscard = body.from === 'discard';
       const r = fromDiscard ? turn.drawFromDiscard(room.state) : turn.drawFromStock(room.state);
@@ -4638,6 +4813,7 @@ function handleApi(req, res, url) {
     return withRoomState((body, room) => {
       const viewer = room.players.find((pl) => pl.id === body.seat);
       if (!viewer || room.state.turn !== viewer.seat) return sendJson(res, 400, { error: 'not your turn' });
+      if (pokerRoom.isPokerRoom(room) && !pokerRoom.canPlayCards(room)) return sendJson(res, 400, { error: 'betting first' });
       if (room.state.phase !== 'discard') return sendJson(res, 400, { error: 'not the discard phase' });
       const hand = room.state.hands[viewer.seat];
       const card = hand.find((c) => c.id === body.cardId);
@@ -4651,10 +4827,11 @@ function handleApi(req, res, url) {
       // other seven can close. The card hits the discard now and the close is
       // committed; arranging those seven is a later confirm.
       if (body.close && !Array.isArray(body.melds)) {
-        if (hand.length !== scoring.HAND_SIZE + 1) return sendJson(res, 400, { error: 'draw a card before closing' });
+        const fivePoker = pokerRoom.isPokerRoom(room);
+        if (hand.length !== (fivePoker ? 6 : scoring.HAND_SIZE + 1)) return sendJson(res, 400, { error: 'draw a card before closing' });
         const kept = hand.filter((x) => x.id !== card.id);
         const modeNow = roomGameMode(room);
-        const check = scoring.canClose(kept, room.match.players[viewer.seat].total, modeNow);
+        const check = fivePoker ? poker.canCloseFive(kept) : scoring.canClose(kept, room.match.players[viewer.seat].total, modeNow);
         // Minus 10 never pre-checks: Close is always allowed, and a miss is a false close later.
         if (!check.ok && !gameModes.closeAlwaysAvailable(modeNow)) {
           return sendJson(res, 400, { error: 'throwing this card does not close' });
@@ -4688,7 +4865,9 @@ function handleApi(req, res, url) {
           groups.push(g);
         }
         const kept = hand.filter((x) => x.id !== card.id);
-        verdict = scoring.validateDeclaredClose(kept, groups, room.match.players[viewer.seat].total, roomGameMode(room));
+        verdict = pokerRoom.isPokerRoom(room)
+          ? poker.validateFiveClose(kept, groups)
+          : scoring.validateDeclaredClose(kept, groups, room.match.players[viewer.seat].total, roomGameMode(room));
       }
       syncTotals(room);
       const res2 = turn.discardCard(room.state, card, !!body.close, verdict);
@@ -4728,7 +4907,9 @@ function handleApi(req, res, url) {
       }
       const modeNow = roomGameMode(room);
       const total = room.match.players[viewer.seat].total;
-      let verdict = scoring.validateDeclaredClose(hand, groups, total, modeNow);
+      let verdict = pokerRoom.isPokerRoom(room)
+        ? poker.validateFiveClose(hand, groups)
+        : scoring.validateDeclaredClose(hand, groups, total, modeNow);
       // Room UPON (Dec 28, 2026): Minus 10 Confirm can arrive with melds: []
       // even when the kept seven are a legal -10. An empty declaration is not
       // a laid-out miss: if the hand still closes, lay the engine's best split
@@ -5256,7 +5437,7 @@ if (require.main === module) {
   // Daily backups of the volume (coins.db + accounts.json), newest 30 kept.
   if (STATE_FILE || process.env.CHINCHON_BACKUP_DIR) {
     const dir = process.env.CHINCHON_BACKUP_DIR || path.join(path.dirname(STATE_FILE), 'backups');
-    backupsMod.scheduleBackups({ dir, coins: coins && coins.file !== ':memory:' ? coins : null, accountsFile: accounts.file, extraFiles: [suspensions.file, announcements.file, promoCodes.file, playerOfMonth.file].filter(Boolean), extraDirs: [playerPhotos.dir].filter(Boolean) });
+    backupsMod.scheduleBackups({ dir, coins: coins && coins.file !== ':memory:' ? coins : null, accountsFile: accounts.file, extraFiles: [suspensions.file, announcements.file, promoCodes.file, playerOfMonth.file, pokerStore.file].filter(Boolean), extraDirs: [playerPhotos.dir].filter(Boolean) });
   }
   if (visitors.file) console.log(`Visitor counter ${visitors.file}: ${visitors.load() ? 'restored' : 'new'}`);
   if (STATE_FILE) console.log(`State file ${STATE_FILE}: restored ${restored} room(s), ${lobby.members.size} lobby member(s)`);
